@@ -36,44 +36,17 @@
 
 
     <!-- =====================================================
-         LOCAL FONT
+         TYPEFACE
     ====================================================== -->
 
-    <style>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
 
-        @font-face {
-            font-family: "Poppins";
-            src: url("assets/fonts/Poppins-Regular.woff2") format("woff2");
-            font-weight: 400;
-            font-style: normal;
-            font-display: swap;
-        }
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 
-        @font-face {
-            font-family: "Poppins";
-            src: url("assets/fonts/Poppins-Medium.woff2") format("woff2");
-            font-weight: 500;
-            font-style: normal;
-            font-display: swap;
-        }
-
-        @font-face {
-            font-family: "Poppins";
-            src: url("assets/fonts/Poppins-SemiBold.woff2") format("woff2");
-            font-weight: 600;
-            font-style: normal;
-            font-display: swap;
-        }
-
-        @font-face {
-            font-family: "Poppins";
-            src: url("assets/fonts/Poppins-Bold.woff2") format("woff2");
-            font-weight: 700;
-            font-style: normal;
-            font-display: swap;
-        }
-
-    </style>
+    <link
+        href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap"
+        rel="stylesheet"
+    >
 
 
     <!-- =====================================================
@@ -109,7 +82,7 @@
 
             --text-dark: #243447;
 
-            --text-muted: #667085;
+            --text-muted: #475467;
 
             --border: #e5e7eb;
 
@@ -136,7 +109,11 @@
 
             margin: 0;
 
-            font-family: "Poppins", sans-serif;
+            font-family: "IBM Plex Sans", "Segoe UI", Arial, sans-serif;
+
+            font-size: 16px;
+
+            line-height: 1.6;
 
             color: var(--text-dark);
 
@@ -222,7 +199,7 @@
 
             color: #00005B;
 
-            font-size: 15px;
+            font-size: 16px;
 
             font-weight: 700;
 
@@ -235,9 +212,9 @@
 
             margin-top: 3px;
 
-            color: #667085;
+            font-size: 12px;
 
-            font-size: 10px;
+            color: var(--text-muted);
 
             font-weight: 500;
 
@@ -259,7 +236,7 @@
 
             color: #475467;
 
-            font-size: 13px;
+            font-size: 14px;
 
             font-weight: 500;
 
@@ -301,7 +278,7 @@
 
             color: #ffffff !important;
 
-            font-size: 12px !important;
+            font-size: 13px !important;
 
             font-weight: 600 !important;
 
@@ -332,7 +309,7 @@
 
             position: relative;
 
-            padding: 54px 0;
+            padding: 36px 0;
 
             background-color: #00005B;
 
@@ -360,7 +337,7 @@
 
             align-items: center;
 
-            gap: clamp(36px, 5vw, 72px);
+            gap: clamp(28px, 3vw, 48px);
 
         }
 
@@ -415,9 +392,9 @@
             color:
                 rgba(255, 255, 255, 0.94);
 
-            font-size: 15px;
+            font-size: 17px;
 
-            line-height: 1.8;
+            line-height: 1.7;
 
         }
 
@@ -452,7 +429,7 @@
             gap: 7px;
 
             padding:
-                11px 21px;
+                12px 22px;
 
             border:
                 1px solid #ffffff;
@@ -463,7 +440,7 @@
 
             color: #00005B;
 
-            font-size: 13px;
+            font-size: 14px;
 
             font-weight: 600;
 
@@ -499,7 +476,7 @@
             gap: 7px;
 
             padding:
-                10px 20px;
+                11px 21px;
 
             border:
                 1px solid
@@ -512,7 +489,7 @@
 
             color: #ffffff;
 
-            font-size: 13px;
+            font-size: 14px;
 
             font-weight: 600;
 
@@ -563,7 +540,7 @@
 
         .information-item {
 
-            min-height: 82px;
+            min-height: 74px;
 
             display: flex;
 
@@ -572,7 +549,7 @@
             gap: 13px;
 
             padding:
-                15px 20px;
+                12px 20px;
 
         }
 
@@ -606,7 +583,7 @@
 
             color: #ffffff;
 
-            font-size: 12px;
+            font-size: 14px;
 
             font-weight: 700;
 
@@ -621,7 +598,7 @@
 
             color: #ffffff;
 
-            font-size: 10px;
+            font-size: 12px;
 
         }
 
@@ -633,14 +610,14 @@
         .content-section {
 
             padding:
-                70px 0;
+                54px 0;
 
         }
 
 
         .section-heading {
 
-            margin-bottom: 40px;
+            margin-bottom: 30px;
 
             text-align: center;
 
@@ -662,16 +639,16 @@
 
         .section-heading p {
 
-            max-width: 650px;
+            max-width: 700px;
 
             margin:
                 0 auto;
 
-            color: #667085;
+            color: var(--text-muted);
 
-            font-size: 13px;
+            font-size: 15px;
 
-            line-height: 1.7;
+            line-height: 1.75;
 
         }
 
@@ -680,7 +657,7 @@
 
             height: 100%;
 
-            padding: 25px;
+            padding: 22px;
 
             border:
                 1px solid var(--border);
@@ -721,7 +698,7 @@
 
             color: #00005B;
 
-            font-size: 15px;
+            font-size: 16px;
 
             font-weight: 700;
 
@@ -732,9 +709,9 @@
 
             margin: 0;
 
-            color: #667085;
+            color: var(--text-muted);
 
-            font-size: 11px;
+            font-size: 14px;
 
             line-height: 1.8;
 
@@ -748,7 +725,7 @@
         .welcome-section {
 
             padding:
-                65px 0;
+                52px 0;
 
             background: #00005B;
 
@@ -776,7 +753,7 @@
             max-width: 760px;
 
             margin:
-                0 auto 42px;
+                0 auto 30px;
 
             text-align: center;
 
@@ -789,7 +766,7 @@
 
             color: #ffffff;
 
-            font-size: 11px;
+            font-size: 12px;
 
             font-weight: 700;
 
@@ -807,7 +784,7 @@
 
             color: #EFF100;
 
-            font-size: 28px;
+            font-size: 30px;
 
             font-weight: 700;
 
@@ -822,7 +799,7 @@
 
             color: #ffffff;
 
-            font-size: 13px;
+            font-size: 15px;
 
             line-height: 1.8;
 
@@ -851,7 +828,9 @@
 
             padding: 22px;
 
-            background: #00005B;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+
+            background: #0750c0;
 
         }
 
@@ -886,7 +865,7 @@
 
             color: #ffffff;
 
-            font-size: 14px;
+            font-size: 15px;
 
             font-weight: 700;
 
@@ -899,7 +878,7 @@
 
             color: #ffffff;
 
-            font-size: 11px;
+            font-size: 13px;
 
             line-height: 1.7;
 
@@ -918,7 +897,7 @@
 
             justify-content: flex-start;
 
-            margin-top: 25px;
+            margin-top: 18px;
 
         }
 
@@ -980,7 +959,7 @@
 
             color: var(--text-muted);
 
-            font-size: 11px;
+            font-size: 12px;
 
         }
 
@@ -1005,7 +984,7 @@
 
             color: var(--pita-dark-blue);
 
-            font-size: 10px;
+            font-size: 11px;
 
             font-weight: 600;
 
@@ -1044,7 +1023,7 @@
 
             color: var(--text-muted);
 
-            font-size: 10px;
+            font-size: 12px;
 
             font-weight: 600;
 
@@ -1098,7 +1077,7 @@
 
             color: var(--pita-dark-blue);
 
-            font-size: 10px;
+            font-size: 11px;
 
             font-weight: 600;
 
@@ -1219,7 +1198,7 @@
 
             color: #00005B;
 
-            font-size: 12px;
+            font-size: 13px;
 
             font-weight: 700;
 
@@ -1230,9 +1209,9 @@
 
         .footer-text {
 
-            color: #98a2b3;
+            color: #475467;
 
-            font-size: 10px;
+            font-size: 12px;
 
             line-height: 1.5;
 
@@ -1300,14 +1279,14 @@
 
             .institution-name strong {
 
-                font-size: 12px;
+                font-size: 13px;
 
             }
 
 
             .institution-name span {
 
-                font-size: 8px;
+                font-size: 10px;
 
             }
 
@@ -1321,7 +1300,7 @@
 
             .main-navigation a {
 
-                font-size: 11px;
+                font-size: 12px;
 
             }
 
@@ -1330,7 +1309,7 @@
 
             .hero {
 
-                padding: 48px 0;
+                padding: 36px 0;
 
             }
 
@@ -1364,9 +1343,9 @@
 
             .hero-description {
 
-                margin: 0 auto 25px;
+                margin: 0 auto 22px;
 
-                font-size: 13px;
+                font-size: 15px;
 
                 line-height: 1.75;
 
@@ -1444,7 +1423,7 @@
 
             .information-item {
 
-                min-height: 65px;
+                min-height: 70px;
 
                 padding:
                     10px 5px;
@@ -1457,7 +1436,7 @@
             .content-section {
 
                 padding:
-                    55px 0;
+                    42px 0;
 
             }
 
@@ -1474,7 +1453,7 @@
             .welcome-section {
 
                 padding:
-                    55px 0;
+                    42px 0;
 
             }
 
@@ -1495,7 +1474,7 @@
 
             .welcome-heading p {
 
-                font-size: 12px;
+                font-size: 14px;
 
             }
 
@@ -1536,6 +1515,33 @@
             .footer-copyright {
 
                 text-align: center;
+
+            }
+
+        }
+
+
+        @media (max-width: 480px) {
+
+            .main-navigation a:not(.login-badge) {
+
+                display: none;
+
+            }
+
+
+            .hero-buttons {
+
+                flex-direction: column;
+
+                align-items: stretch;
+
+            }
+
+
+            .hero-buttons > a {
+
+                min-height: 44px;
 
             }
 
