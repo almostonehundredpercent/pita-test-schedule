@@ -1878,6 +1878,7 @@
             <a
                 href="index.php"
                 class="institution"
+                aria-label="Polytechnic Institute of Tabaco home"
             >
 
                 <img
@@ -1893,7 +1894,7 @@
                     </strong>
 
                     <span>
-                        100 Panal, Tabaco City, Albay
+                        Smart Class Scheduling
                     </span>
 
                 </div>
@@ -1901,7 +1902,7 @@
             </a>
 
 
-            <nav class="main-navigation">
+            <nav class="main-navigation" aria-label="Homepage navigation">
 
                 <a href="#about">
                     About
@@ -1918,7 +1919,7 @@
 
                     <i class="bi bi-box-arrow-in-right"></i>
 
-                    Login
+                    Sign in
 
                 </a>
 
