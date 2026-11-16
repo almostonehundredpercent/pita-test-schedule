@@ -46,6 +46,11 @@ if ($sectionId <= 0) {
     ");
     $registrationStmt->execute([(int)$student['id']]);
     $sectionId = (int)($registrationStmt->fetchColumn() ?: 0);
+    if ($sectionId > 0) {
+        $sectionCodeStmt = $pdo->prepare('SELECT section_code FROM sections WHERE id = ?');
+        $sectionCodeStmt->execute([$sectionId]);
+        $student['section_code'] = $sectionCodeStmt->fetchColumn() ?: null;
+    }
 }
 
 $currentPeriod = $pdo->query("
