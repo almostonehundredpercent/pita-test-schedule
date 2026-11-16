@@ -669,16 +669,7 @@ try {
                    AND sc.published_at IS NOT NULL
                    AND ts.status = 'AVAILABLE'
                  ORDER BY
-                    FIELD(
-                        ts.day_of_week,
-                        'MONDAY',
-                        'TUESDAY',
-                        'WEDNESDAY',
-                        'THURSDAY',
-                        'FRIDAY',
-                        'SATURDAY',
-                        'SUNDAY'
-                    ),
+                    CASE ts.day_of_week WHEN 'MONDAY' THEN 1 WHEN 'TUESDAY' THEN 2 WHEN 'WEDNESDAY' THEN 3 WHEN 'THURSDAY' THEN 4 WHEN 'FRIDAY' THEN 5 WHEN 'SATURDAY' THEN 6 WHEN 'SUNDAY' THEN 7 ELSE 8 END,
                     ts.start_time"
             );
 
