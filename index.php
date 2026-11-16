@@ -375,9 +375,9 @@
             padding: 36px 0;
 
             background:
-                radial-gradient(ellipse at 82% 20%, rgba(45, 112, 205, 0.34) 0%, rgba(45, 112, 205, 0) 34%),
-                radial-gradient(ellipse at 38% 90%, rgba(18, 55, 139, 0.42) 0%, rgba(18, 55, 139, 0) 45%),
-                linear-gradient(118deg, #020326 0%, #06113d 32%, #0a285d 66%, #123d78 100%);
+                radial-gradient(ellipse at 82% 20%, rgba(45, 112, 205, 0.18) 0%, rgba(45, 112, 205, 0) 28%),
+                radial-gradient(ellipse at 38% 90%, rgba(18, 55, 139, 0.25) 0%, rgba(18, 55, 139, 0) 35%),
+                linear-gradient(118deg, #01021d 0%, #030b2c 34%, #061b43 68%, #0b2a53 100%);
 
             background-size: 100% 100%, 100% 100%, 220% 220%;
 
@@ -407,14 +407,14 @@
 
             pointer-events: none;
 
-            opacity: 0.96;
+            opacity: 0.86;
 
             will-change: transform;
 
             background:
-                radial-gradient(ellipse at 24% 32%, rgba(104, 194, 255, 0.66) 0%, rgba(104, 194, 255, 0) 48%),
-                radial-gradient(ellipse at 72% 64%, rgba(78, 158, 255, 0.60) 0%, rgba(78, 158, 255, 0) 52%),
-                radial-gradient(ellipse at 83% 16%, rgba(175, 225, 255, 0.48) 0%, rgba(175, 225, 255, 0) 38%);
+                radial-gradient(ellipse at 24% 32%, rgba(116, 202, 255, 0.72) 0%, rgba(116, 202, 255, 0) 34%),
+                radial-gradient(ellipse at 72% 64%, rgba(88, 169, 255, 0.66) 0%, rgba(88, 169, 255, 0) 38%),
+                radial-gradient(ellipse at 83% 16%, rgba(190, 233, 255, 0.54) 0%, rgba(190, 233, 255, 0) 25%);
 
             transform: translate3d(-3.8%, -2%, 0) scale(1.04);
 
@@ -438,9 +438,9 @@
             opacity: 0.88;
 
             background:
-                radial-gradient(ellipse at 18% 76%, rgba(54, 220, 255, 0.62) 0%, rgba(54, 220, 255, 0) 25%),
-                radial-gradient(ellipse at 84% 34%, rgba(126, 188, 255, 0.58) 0%, rgba(126, 188, 255, 0) 29%),
-                radial-gradient(ellipse at 53% 52%, rgba(68, 124, 255, 0.36) 0%, rgba(68, 124, 255, 0) 37%);
+                radial-gradient(ellipse at 18% 76%, rgba(54, 220, 255, 0.68) 0%, rgba(54, 220, 255, 0) 19%),
+                radial-gradient(ellipse at 84% 34%, rgba(126, 188, 255, 0.62) 0%, rgba(126, 188, 255, 0) 21%),
+                radial-gradient(ellipse at 53% 52%, rgba(68, 124, 255, 0.42) 0%, rgba(68, 124, 255, 0) 26%);
 
             filter: blur(22px);
 
