@@ -1,0 +1,480 @@
+<?php
+
+$currentPage = basename($_SERVER['PHP_SELF']);
+
+?>
+
+<aside id="sidebar" class="sidebar">
+
+    <ul class="sidebar-nav" id="sidebar-nav">
+
+        <!-- =================================================
+             DASHBOARD
+        ================================================== -->
+
+        <li class="nav-item">
+
+            <a
+                class="nav-link <?= $currentPage === 'dashboard.php' ? '' : 'collapsed' ?>"
+                href="dashboard.php"
+            >
+
+                <i class="bi bi-grid"></i>
+
+                <span>
+                    Dashboard
+                </span>
+
+            </a>
+
+        </li>
+
+
+        <!-- =================================================
+             ACADEMIC MANAGEMENT
+        ================================================== -->
+
+        <li class="nav-item">
+
+            <a
+                class="nav-link collapsed"
+                data-bs-target="#academic-nav"
+                data-bs-toggle="collapse"
+                href="#"
+            >
+
+                <i class="bi bi-mortarboard"></i>
+
+                <span>
+                    Academic Management
+                </span>
+
+                <i class="bi bi-chevron-down ms-auto"></i>
+
+            </a>
+
+
+            <ul
+                id="academic-nav"
+                class="nav-content collapse"
+                data-bs-parent="#sidebar-nav"
+            >
+
+                <!-- Programs -->
+
+                <li>
+
+                    <a
+                        href="programs.php"
+                        class="<?= $currentPage === 'programs.php' ? 'active' : '' ?>"
+                    >
+
+                        <i class="bi bi-circle"></i>
+
+                        <span>
+                            Programs
+                        </span>
+
+                    </a>
+
+                </li>
+
+
+                <!-- Year Levels -->
+
+                <li>
+
+                    <a
+                        href="year-levels.php"
+                        class="<?= $currentPage === 'year-levels.php' ? 'active' : '' ?>"
+                    >
+
+                        <i class="bi bi-circle"></i>
+
+                        <span>
+                            Year Levels
+                        </span>
+
+                    </a>
+
+                </li>
+
+
+                <!-- Sections -->
+
+                <li>
+
+                    <a
+                        href="sections.php"
+                        class="<?= $currentPage === 'sections.php' ? 'active' : '' ?>"
+                    >
+
+                        <i class="bi bi-circle"></i>
+
+                        <span>
+                            Sections / Blocks
+                        </span>
+
+                    </a>
+
+                </li>
+
+
+                <!-- Subjects -->
+
+                <li>
+
+                    <a
+                        href="subjects.php"
+                        class="<?= $currentPage === 'subjects.php' ? 'active' : '' ?>"
+                    >
+
+                        <i class="bi bi-circle"></i>
+
+                        <span>
+                            Subjects
+                        </span>
+
+                    </a>
+
+                </li>
+                
+
+            </ul>
+
+        </li>
+
+
+        <!-- =================================================
+             PEOPLE MANAGEMENT
+        ================================================== -->
+
+        <li class="nav-item">
+
+            <a
+                class="nav-link collapsed"
+                data-bs-target="#people-nav"
+                data-bs-toggle="collapse"
+                href="#"
+            >
+
+                <i class="bi bi-people"></i>
+
+                <span>
+                    People
+                </span>
+
+                <i class="bi bi-chevron-down ms-auto"></i>
+
+            </a>
+
+
+            <ul
+                id="people-nav"
+                class="nav-content collapse"
+                data-bs-parent="#sidebar-nav"
+            >
+
+                <li>
+
+                    <a href="instructors.php"
+                    class="<?= $currentPage === 'instructors.php' ? 'active' : '' ?>">
+
+                        <i class="bi bi-circle"></i>
+
+                        <span>
+                            Instructors
+                        </span>
+
+                    </a>
+
+                </li>
+
+
+                <li>
+
+                    <a href="students.php"
+                    class="<?= $currentPage === 'students.php' ? 'active' : '' ?>">
+
+                        <i class="bi bi-circle"></i>
+
+                        <span>
+                            Students
+                        </span>
+
+                    </a>
+
+                </li>
+
+            </ul>
+
+        </li>
+
+
+        <!-- =================================================
+             FACILITIES
+        ================================================== -->
+
+        <li class="nav-item">
+
+            <a
+                class="nav-link collapsed"
+                data-bs-target="#facilities-nav"
+                data-bs-toggle="collapse"
+                href="#"
+            >
+
+                <i class="bi bi-building"></i>
+
+                <span>
+                    Facilities
+                </span>
+
+                <i class="bi bi-chevron-down ms-auto"></i>
+
+            </a>
+
+
+            <ul
+                id="facilities-nav"
+                class="nav-content collapse"
+                data-bs-parent="#sidebar-nav"
+            >
+
+                <li>
+
+                    <a href="rooms.php"
+                    class="<?= $currentPage === 'rooms.php' ? 'active' : '' ?>">
+
+                        <i class="bi bi-circle"></i>
+
+                        <span>
+                            Rooms / Laboratories
+                        </span>
+
+                    </a>
+
+                </li>
+
+            </ul>
+
+        </li>
+
+
+        <!-- =================================================
+             SCHEDULING
+        ================================================== -->
+
+        <li class="nav-item">
+
+            <a
+                class="nav-link collapsed"
+                data-bs-target="#scheduling-nav"
+                data-bs-toggle="collapse"
+                href="#"
+            >
+
+                <i class="bi bi-calendar3"></i>
+
+                <span>
+                    Scheduling
+                </span>
+
+                <i class="bi bi-chevron-down ms-auto"></i>
+
+            </a>
+
+
+            <ul
+                id="scheduling-nav"
+                class="nav-content collapse"
+                data-bs-parent="#sidebar-nav"
+            >
+
+                <li>
+
+                    <a href="academic-years.php"
+                    class="<?= $currentPage === 'academic-years.php' ? 'active' : '' ?>">
+
+                        <i class="bi bi-circle"></i>
+
+                        <span>
+                            Academic Years
+                        </span>
+
+                    </a>
+
+                </li>
+
+
+                <li>
+
+                    <a href="time-slots.php"
+                    class="<?= $currentPage === 'time-slots.php' ? 'active' : '' ?>">
+
+                        <i class="bi bi-circle"></i>
+
+                        <span>
+                            Time Slots
+                        </span>
+
+                    </a>
+
+                </li>
+
+
+                <li>
+
+                    <a href="schedules.php"
+                     class="<?= $currentPage === 'schedules.php' ? 'active' : '' ?>">
+
+                        <i class="bi bi-circle"></i>
+
+                        <span>
+                            Class Schedules
+                        </span>
+
+                    </a>
+
+                </li>
+
+                <li>
+
+                    <a href="schedule-history.php"
+                    class="<?= $currentPage === 'schedule-history.php' ? 'active' : '' ?>">
+
+                        <i class="bi bi-circle"></i>
+
+                        <span>
+                            Schedule History
+                        </span>
+
+                    </a>
+
+                </li>
+
+
+                <li>
+
+                    <a href="conflicts.php"
+                     class="<?= $currentPage === 'conflicts.php' ? 'active' : '' ?>">
+
+                        <i class="bi bi-circle"></i>
+
+                        <span>
+                            Conflict Detection
+                        </span>
+
+                    </a>
+
+                </li>
+
+            </ul>
+
+        </li>
+
+
+        <!-- =================================================
+             SYSTEM
+        ================================================== -->
+
+        <li class="nav-item">
+
+            <a
+                class="nav-link collapsed"
+                data-bs-target="#system-nav"
+                data-bs-toggle="collapse"
+                href="#"
+            >
+
+                <i class="bi bi-gear"></i>
+
+                <span>
+                    System
+                </span>
+
+                <i class="bi bi-chevron-down ms-auto"></i>
+
+            </a>
+
+
+            <ul
+                id="system-nav"
+                class="nav-content collapse"
+                data-bs-parent="#sidebar-nav"
+            >
+
+                <li>
+
+                    <a href="users.php"
+                    class="<?= $currentPage === 'users.php' ? 'active' : '' ?>">
+
+                        <i class="bi bi-circle"></i>
+
+                        <span>
+                            User Accounts
+                        </span>
+
+                    </a>
+
+                </li>
+
+
+                <li>
+
+                    <a href="activity-logs.php"
+                    class="<?= $currentPage === 'activity-logs.php' ? 'active' : '' ?>">
+
+                        <i class="bi bi-circle"></i>
+
+                        <span>
+                            Activity Logs
+                        </span>
+
+                    </a>
+
+                </li>
+
+            </ul>
+
+        </li>
+
+
+     <!-- =================================================
+            SIDEBAR DIVIDER
+        ================================================== -->
+
+        <li class="nav-item">
+
+            <hr
+                class="my-2 mx-3"
+                style="border-top: 1px solid #0750C0;"
+            >
+
+        </li>
+
+
+        <!-- =================================================
+             LOGOUT
+        ================================================== -->
+
+        <li class="nav-item mt-3">
+
+            <a
+                class="nav-link collapsed text-danger"
+                href="../logout.php"
+            >
+
+                <i class="bi bi-box-arrow-right text-danger"></i>
+
+                <span>
+                    Logout
+                </span>
+
+            </a>
+
+        </li>
+
+    </ul>
+
+</aside>

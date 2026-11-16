@@ -1,0 +1,1381 @@
+<?php
+
+session_start();
+
+require_once __DIR__ . '/../config/database.php';
+
+$errors = [];
+$success = '';
+
+/*
+|--------------------------------------------------------------------------
+| Load Programs
+|--------------------------------------------------------------------------
+*/
+
+$programs = [];
+
+try {
+    $stmt = $pdo->query("
+        SELECT
+            id,
+            program_code,
+            program_name
+        FROM programs
+        WHERE status = 'ACTIVE'
+        ORDER BY program_code ASC
+    ");
+
+    $programs = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+} catch (PDOException $e) {
+    $errors[] = 'Unable to load academic programs.';
+}
+
+
+/*
+|--------------------------------------------------------------------------
+| Load Year Levels
+|--------------------------------------------------------------------------
+*/
+
+$yearLevels = [];
+
+try {
+    $stmt = $pdo->query("
+        SELECT
+            id,
+            year_number,
+            year_name
+        FROM year_levels
+        ORDER BY year_number ASC
+    ");
+
+    $yearLevels = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+} catch (PDOException $e) {
+    $errors[] = 'Unable to load year levels.';
+}
+
+
+/*
+|--------------------------------------------------------------------------
+| Registration
+|--------------------------------------------------------------------------
+*/
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+
+    $studentNumber = trim($_POST['student_number'] ?? '');
+    $firstName     = trim($_POST['first_name'] ?? '');
+    $middleName    = trim($_POST['middle_name'] ?? '');
+    $lastName      = trim($_POST['last_name'] ?? '');
+    $email         = trim($_POST['email'] ?? '');
+    $contactNumber = trim($_POST['contact_number'] ?? '');
+
+    $programId     = (int) ($_POST['program_id'] ?? 0);
+    $yearLevelId   = (int) ($_POST['year_level_id'] ?? 0);
+    $sectionId     = (int) ($_POST['section_id'] ?? 0);
+
+    $username      = trim($_POST['username'] ?? '');
+    $password      = $_POST['password'] ?? '';
+    $confirmPassword = $_POST['confirm_password'] ?? '';
+
+
+    /*
+    |--------------------------------------------------------------------------
+    | Validation
+    |--------------------------------------------------------------------------
+    */
+
+    if ($studentNumber === '') {
+        $errors[] = 'Student number is required.';
+    }
+
+    if ($firstName === '') {
+        $errors[] = 'First name is required.';
+    }
+
+    if ($lastName === '') {
+        $errors[] = 'Last name is required.';
+    }
+
+    if ($email === '') {
+        $errors[] = 'Email address is required.';
+    } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+        $errors[] = 'Please enter a valid email address.';
+    }
+
+    if ($programId <= 0) {
+        $errors[] = 'Please select your program.';
+    }
+
+    if ($yearLevelId <= 0) {
+        $errors[] = 'Please select your year level.';
+    }
+
+    if ($sectionId <= 0) {
+        $errors[] = 'Please select your section/block.';
+    }
+
+    if ($username === '') {
+        $errors[] = 'Username is required.';
+    } elseif (strlen($username) < 4) {
+        $errors[] = 'Username must contain at least 4 characters.';
+    }
+
+    if ($password === '') {
+        $errors[] = 'Password is required.';
+    } elseif (strlen($password) < 8) {
+        $errors[] = 'Password must contain at least 8 characters.';
+    }
+
+    if ($password !== $confirmPassword) {
+        $errors[] = 'Passwords do not match.';
+    }
+
+
+    /*
+    |--------------------------------------------------------------------------
+    | Check Existing Accounts
+    |--------------------------------------------------------------------------
+    */
+
+    if (empty($errors)) {
+
+        try {
+
+            /*
+             * Check student number
+             */
+
+            $stmt = $pdo->prepare("
+                SELECT id
+                FROM students
+                WHERE student_number = ?
+                LIMIT 1
+            ");
+
+            $stmt->execute([$studentNumber]);
+
+            if ($stmt->fetch()) {
+                $errors[] = 'This student number is already registered.';
+            }
+
+
+            /*
+             * Check username
+             */
+
+            $stmt = $pdo->prepare("
+                SELECT id
+                FROM users
+                WHERE username = ?
+                LIMIT 1
+            ");
+
+            $stmt->execute([$username]);
+
+            if ($stmt->fetch()) {
+                $errors[] = 'This username is already taken.';
+            }
+
+
+            /*
+             * Check email
+             */
+
+            $stmt = $pdo->prepare("
+                SELECT id
+                FROM students
+                WHERE email = ?
+                LIMIT 1
+            ");
+
+            $stmt->execute([$email]);
+
+            if ($stmt->fetch()) {
+                $errors[] = 'This email address is already registered.';
+            }
+
+        } catch (PDOException $e) {
+
+            $errors[] = 'Unable to validate registration information.';
+        }
+    }
+
+
+    /*
+    |--------------------------------------------------------------------------
+    | Validate Section
+    |--------------------------------------------------------------------------
+    */
+
+    if (empty($errors)) {
+
+        try {
+
+            $stmt = $pdo->prepare("
+                SELECT id
+                FROM sections
+                WHERE id = ?
+                  AND program_id = ?
+                  AND year_level_id = ?
+                  AND status = 'ACTIVE'
+                LIMIT 1
+            ");
+
+            $stmt->execute([
+                $sectionId,
+                $programId,
+                $yearLevelId
+            ]);
+
+            if (!$stmt->fetch()) {
+                $errors[] = 'The selected section does not belong to the selected program and year level.';
+            }
+
+        } catch (PDOException $e) {
+
+            $errors[] = 'Unable to validate the selected section.';
+        }
+    }
+
+
+    /*
+    |--------------------------------------------------------------------------
+    | Create Account
+    |--------------------------------------------------------------------------
+    */
+
+    if (empty($errors)) {
+
+        try {
+
+            $pdo->beginTransaction();
+
+
+            /*
+             * Create USER account
+             */
+
+            $passwordHash = password_hash(
+                $password,
+                PASSWORD_DEFAULT
+            );
+
+            $stmt = $pdo->prepare("
+                INSERT INTO users (
+                    username,
+                    password_hash,
+                    role,
+                    status
+                )
+                VALUES (
+                    ?,
+                    ?,
+                    'STUDENT',
+                    'ACTIVE'
+                )
+            ");
+
+            $stmt->execute([
+                $username,
+                $passwordHash
+            ]);
+
+            $userId = $pdo->lastInsertId();
+
+
+            /*
+             * Create STUDENT record
+             */
+
+            $stmt = $pdo->prepare("
+                INSERT INTO students (
+                    user_id,
+                    student_number,
+                    first_name,
+                    middle_name,
+                    last_name,
+                    email,
+                    contact_number,
+                    program_id,
+                    year_level_id,
+                    section_id,
+                    status
+                )
+                VALUES (
+                    ?,
+                    ?,
+                    ?,
+                    ?,
+                    ?,
+                    ?,
+                    ?,
+                    ?,
+                    ?,
+                    ?,
+                    'ACTIVE'
+                )
+            ");
+
+            $stmt->execute([
+                $userId,
+                $studentNumber,
+                $firstName,
+                $middleName !== '' ? $middleName : null,
+                $lastName,
+                $email,
+                $contactNumber !== '' ? $contactNumber : null,
+                $programId,
+                $yearLevelId,
+                $sectionId
+            ]);
+
+
+            /*
+             * Commit
+             */
+
+            $pdo->commit();
+
+
+            /*
+             * Success message
+             */
+
+            $success = 'Your student account has been created successfully. You may now log in.';
+
+
+            /*
+             * Clear form
+             */
+
+            $studentNumber = '';
+            $firstName = '';
+            $middleName = '';
+            $lastName = '';
+            $email = '';
+            $contactNumber = '';
+            $programId = 0;
+            $yearLevelId = 0;
+            $sectionId = 0;
+            $username = '';
+
+        } catch (PDOException $e) {
+
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+
+            $errors[] = 'Registration failed. Please try again.';
+        }
+    }
+}
+
+?>
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="utf-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+
+    <title>Student Registration - PITA Scheduler</title>
+
+    <meta
+        name="description"
+        content="Student registration for the Polytechnic Institute of Tabaco Smart Class Scheduling System"
+    >
+
+    <!-- Favicon -->
+
+    <link
+        href="../assets/img/pita.ico"
+        rel="icon"
+    >
+
+    <link
+        href="../assets/img/pita.png"
+        rel="apple-touch-icon"
+    >
+
+
+    <!-- Google Fonts -->
+
+    <link
+        href="https://fonts.gstatic.com"
+        rel="preconnect"
+    >
+
+    <link
+        href="https://fonts.googleapis.com/css?family=Open+Sans:300,300i,400,400i,600,600i,700,700i|Nunito:300,300i,400,400i,600,600i,700,700i|Poppins:300,300i,400,400i,500,500i,600,600i,700,700i"
+        rel="stylesheet"
+    >
+
+
+    <!-- Bootstrap -->
+
+    <link
+        href="../assets/vendor/bootstrap/css/bootstrap.min.css"
+        rel="stylesheet"
+    >
+
+    <link
+        href="../assets/vendor/bootstrap-icons/bootstrap-icons.css"
+        rel="stylesheet"
+    >
+
+    <!-- NiceAdmin -->
+
+    <link
+        href="../assets/css/style.css"
+        rel="stylesheet"
+    >
+
+
+    <style>
+
+        body {
+            background: #f6f9ff;
+        }
+
+        .register-wrapper {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 30px 15px;
+        }
+
+        .register-container {
+            width: 100%;
+            max-width: 950px;
+        }
+
+        .register-card {
+            border: 0;
+            border-radius: 16px;
+            overflow: hidden;
+            box-shadow: 0 8px 30px rgba(1, 41, 112, 0.10);
+        }
+
+        .register-header {
+            background: #00005B;
+            color: #fff;
+            padding: 28px 30px;
+        }
+
+        .register-brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .register-brand img {
+            width: 48px;
+            height: 48px;
+            object-fit: contain;
+            background: #fff;
+            border-radius: 50%;
+            padding: 5px;
+        }
+
+        .register-brand h4 {
+            margin: 0;
+            font-weight: 700;
+            color: #fff;
+        }
+
+        .register-brand span {
+            font-size: 12px;
+            opacity: 0.8;
+        }
+
+        .register-body {
+            padding: 32px;
+            background: #fff;
+        }
+
+        .section-heading {
+            font-size: 16px;
+            font-weight: 700;
+            color: #00005B;
+            margin-bottom: 18px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #edf1f7;
+        }
+
+        .form-label {
+            font-size: 13px;
+            font-weight: 600;
+            color: #444;
+        }
+
+        .form-control,
+        .form-select {
+            min-height: 45px;
+            border-radius: 8px;
+            border: 1px solid #dfe5ec;
+            font-size: 14px;
+        }
+
+        .form-control:focus,
+        .form-select:focus {
+            border-color: #00005B;
+            box-shadow: 0 0 0 0.2rem rgba(13, 110, 253, 0.10);
+        }
+
+        .required {
+            color: #dc3545;
+        }
+
+        .register-button {
+            min-height: 48px;
+            border-radius: 8px;
+            font-weight: 600;
+        }
+
+        .login-link {
+            color: #4154f1;
+            font-weight: 600;
+            text-decoration: none;
+        }
+
+        .login-link:hover {
+            text-decoration: underline;
+        }
+
+        .password-note {
+            font-size: 11px;
+            color: #899bbd;
+            margin-top: 5px;
+        }
+
+        .alert {
+            border-radius: 8px;
+            font-size: 14px;
+        }
+
+        @media (max-width: 767px) {
+
+            .register-wrapper {
+                padding: 15px;
+            }
+
+            .register-header {
+                padding: 22px;
+            }
+
+            .register-body {
+                padding: 22px;
+            }
+
+        }
+
+    </style>
+
+</head>
+
+<body>
+
+
+<div class="register-wrapper">
+
+    <div class="register-container">
+
+        <div class="card register-card">
+
+
+            <!-- =================================================
+                 HEADER
+            ================================================== -->
+
+            <div class="register-header">
+
+                <div class="register-brand">
+
+                    <img
+                        src="../assets/img/pita.png"
+                        alt="PITA Logo"
+                    >
+
+                    <div>
+
+                        <h4>
+                            PITA - Student Registration Form
+                        </h4>
+
+                        <span>
+                            Student Registration
+                        </span>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+
+            <!-- =================================================
+                 BODY
+            ================================================== -->
+
+            <div class="register-body">
+
+
+                <div class="mb-4">
+
+                    <h5 class="fw-bold text-primary mb-1">
+                        Create Student Account
+                    </h5>
+
+                    <p class="text-muted small mb-0">
+                        Register your student information to access the
+                        Smart Class Scheduling System.
+                    </p>
+
+                </div>
+
+
+                <!-- =================================================
+                     ERRORS
+                ================================================== -->
+
+                <?php if (!empty($errors)): ?>
+
+                    <div class="alert alert-danger">
+
+                        <div class="fw-semibold mb-2">
+                            Please correct the following:
+                        </div>
+
+                        <ul class="mb-0">
+
+                            <?php foreach ($errors as $error): ?>
+
+                                <li>
+                                    <?= htmlspecialchars($error) ?>
+                                </li>
+
+                            <?php endforeach; ?>
+
+                        </ul>
+
+                    </div>
+
+                <?php endif; ?>
+
+
+                <!-- =================================================
+                     SUCCESS
+                ================================================== -->
+
+                <?php if ($success !== ''): ?>
+
+                    <div class="alert alert-success">
+
+                        <i class="bi bi-check-circle me-2"></i>
+
+                        <?= htmlspecialchars($success) ?>
+
+                        <div class="mt-3">
+
+                            <a
+                                href="../login.php"
+                                class="btn btn-success btn-sm"
+                            >
+
+                                <i class="bi bi-box-arrow-in-right me-1"></i>
+
+                                Go to Login
+
+                            </a>
+
+                        </div>
+
+                    </div>
+
+                <?php endif; ?>
+
+
+                <!-- =================================================
+                     REGISTRATION FORM
+                ================================================== -->
+
+                <?php if ($success === ''): ?>
+
+                <form
+                    method="POST"
+                    action=""
+                    autocomplete="off"
+                >
+
+
+                    <!-- =================================================
+                         STUDENT INFORMATION
+                    ================================================== -->
+
+                    <div class="section-heading">
+
+                        <i class="bi bi-person-vcard me-2"></i>
+
+                        Student Information
+
+                    </div>
+
+
+                    <div class="row g-3">
+
+
+                        <!-- STUDENT NUMBER -->
+
+                        <div class="col-md-6">
+
+                            <label
+                                for="student_number"
+                                class="form-label"
+                            >
+
+                                Student Number
+                                <span class="required">*</span>
+
+                            </label>
+
+                            <input
+                                type="text"
+                                class="form-control"
+                                id="student_number"
+                                name="student_number"
+                                value="<?= htmlspecialchars($studentNumber ?? '') ?>"
+                                placeholder="Enter student number"
+                                required
+                            >
+
+                        </div>
+
+
+                        <!-- EMAIL -->
+
+                        <div class="col-md-6">
+
+                            <label
+                                for="email"
+                                class="form-label"
+                            >
+
+                                Email Address
+                                <span class="required">*</span>
+
+                            </label>
+
+                            <input
+                                type="email"
+                                class="form-control"
+                                id="email"
+                                name="email"
+                                value="<?= htmlspecialchars($email ?? '') ?>"
+                                placeholder="Enter email address"
+                                required
+                            >
+
+                        </div>
+
+
+                        <!-- FIRST NAME -->
+
+                        <div class="col-md-4">
+
+                            <label
+                                for="first_name"
+                                class="form-label"
+                            >
+
+                                First Name
+                                <span class="required">*</span>
+
+                            </label>
+
+                            <input
+                                type="text"
+                                class="form-control"
+                                id="first_name"
+                                name="first_name"
+                                value="<?= htmlspecialchars($firstName ?? '') ?>"
+                                placeholder="First name"
+                                required
+                            >
+
+                        </div>
+
+
+                        <!-- MIDDLE NAME -->
+
+                        <div class="col-md-4">
+
+                            <label
+                                for="middle_name"
+                                class="form-label"
+                            >
+
+                                Middle Name
+
+                            </label>
+
+                            <input
+                                type="text"
+                                class="form-control"
+                                id="middle_name"
+                                name="middle_name"
+                                value="<?= htmlspecialchars($middleName ?? '') ?>"
+                                placeholder="Middle name"
+                            >
+
+                        </div>
+
+
+                        <!-- LAST NAME -->
+
+                        <div class="col-md-4">
+
+                            <label
+                                for="last_name"
+                                class="form-label"
+                            >
+
+                                Last Name
+                                <span class="required">*</span>
+
+                            </label>
+
+                            <input
+                                type="text"
+                                class="form-control"
+                                id="last_name"
+                                name="last_name"
+                                value="<?= htmlspecialchars($lastName ?? '') ?>"
+                                placeholder="Last name"
+                                required
+                            >
+
+                        </div>
+
+
+                        <!-- CONTACT -->
+
+                        <div class="col-md-6">
+
+                            <label
+                                for="contact_number"
+                                class="form-label"
+                            >
+
+                                Contact Number
+
+                            </label>
+
+                            <input
+                                type="text"
+                                class="form-control"
+                                id="contact_number"
+                                name="contact_number"
+                                value="<?= htmlspecialchars($contactNumber ?? '') ?>"
+                                placeholder="09XXXXXXXXX"
+                            >
+
+                        </div>
+
+                    </div>
+
+
+                    <!-- =================================================
+                         ACADEMIC INFORMATION
+                    ================================================== -->
+
+                    <div class="section-heading mt-4">
+
+                        <i class="bi bi-mortarboard me-2"></i>
+
+                        Academic Information
+
+                    </div>
+
+
+                    <div class="row g-3">
+
+
+                        <!-- PROGRAM -->
+
+                        <div class="col-md-4">
+
+                            <label
+                                for="program_id"
+                                class="form-label"
+                            >
+
+                                Program
+                                <span class="required">*</span>
+
+                            </label>
+
+                            <select
+                                class="form-select"
+                                id="program_id"
+                                name="program_id"
+                                required
+                            >
+
+                                <option value="">
+                                    Select Program
+                                </option>
+
+                                <?php foreach ($programs as $program): ?>
+
+                                    <option
+                                        value="<?= (int) $program['id'] ?>"
+                                        <?= (($programId ?? 0) == $program['id']) ? 'selected' : '' ?>
+                                    >
+
+                                        <?= htmlspecialchars($program['program_code']) ?>
+                                        -
+                                        <?= htmlspecialchars($program['program_name']) ?>
+
+                                    </option>
+
+                                <?php endforeach; ?>
+
+                            </select>
+
+                        </div>
+
+
+                        <!-- YEAR LEVEL -->
+
+                        <div class="col-md-4">
+
+                            <label
+                                for="year_level_id"
+                                class="form-label"
+                            >
+
+                                Year Level
+                                <span class="required">*</span>
+
+                            </label>
+
+                            <select
+                                class="form-select"
+                                id="year_level_id"
+                                name="year_level_id"
+                                required
+                            >
+
+                                <option value="">
+                                    Select Year Level
+                                </option>
+
+                                <?php foreach ($yearLevels as $yearLevel): ?>
+
+                                    <option
+                                        value="<?= (int) $yearLevel['id'] ?>"
+                                        <?= (($yearLevelId ?? 0) == $yearLevel['id']) ? 'selected' : '' ?>
+                                    >
+
+                                        <?= htmlspecialchars($yearLevel['year_name']) ?>
+
+                                    </option>
+
+                                <?php endforeach; ?>
+
+                            </select>
+
+                        </div>
+
+
+                        <!-- SECTION -->
+
+                        <div class="col-md-4">
+
+                            <label
+                                for="section_id"
+                                class="form-label"
+                            >
+
+                                Section / Block
+                                <span class="required">*</span>
+
+                            </label>
+
+                            <select
+                                class="form-select"
+                                id="section_id"
+                                name="section_id"
+                                required
+                            >
+
+                                <option value="">
+                                    Select Program and Year Level First
+                                </option>
+
+                            </select>
+
+                        </div>
+
+                    </div>
+
+
+                    <!-- =================================================
+                         ACCOUNT INFORMATION
+                    ================================================== -->
+
+                    <div class="section-heading mt-4">
+
+                        <i class="bi bi-shield-lock me-2"></i>
+
+                        Login Information
+
+                    </div>
+
+
+                    <div class="row g-3">
+
+
+                        <!-- USERNAME -->
+
+                        <div class="col-md-4">
+
+                            <label
+                                for="username"
+                                class="form-label"
+                            >
+
+                                Username
+                                <span class="required">*</span>
+
+                            </label>
+
+                            <input
+                                type="text"
+                                class="form-control"
+                                id="username"
+                                name="username"
+                                value="<?= htmlspecialchars($username ?? '') ?>"
+                                placeholder="Create username"
+                                required
+                            >
+
+                        </div>
+
+
+                        <!-- PASSWORD -->
+
+                        <div class="col-md-4">
+
+                            <label
+                                for="password"
+                                class="form-label"
+                            >
+
+                                Password
+                                <span class="required">*</span>
+
+                            </label>
+
+                            <input
+                                type="password"
+                                class="form-control"
+                                id="password"
+                                name="password"
+                                placeholder="Create password"
+                                minlength="8"
+                                required
+                            >
+
+                            <div class="password-note">
+                                Minimum of 8 characters.
+                            </div>
+
+                        </div>
+
+
+                        <!-- CONFIRM PASSWORD -->
+
+                        <div class="col-md-4">
+
+                            <label
+                                for="confirm_password"
+                                class="form-label"
+                            >
+
+                                Confirm Password
+                                <span class="required">*</span>
+
+                            </label>
+
+                            <input
+                                type="password"
+                                class="form-control"
+                                id="confirm_password"
+                                name="confirm_password"
+                                placeholder="Confirm password"
+                                minlength="8"
+                                required
+                            >
+
+                        </div>
+
+                    </div>
+
+
+                    <!-- =================================================
+                         BUTTONS
+                    ================================================== -->
+
+                    <div class="row mt-4">
+
+                        <div class="col-md-6 mb-2">
+
+                            <button
+                                type="submit"
+                                class="btn btn-primary w-100 register-button"
+                            >
+
+                                <i class="bi bi-person-plus me-2"></i>
+
+                                Create Student Account
+
+                            </button>
+
+                        </div>
+
+                        <div class="col-md-6 mb-2">
+
+                            <a
+                                href="../login.php"
+                                class="btn btn-outline-secondary w-100 register-button d-flex align-items-center justify-content-center"
+                            >
+
+                                <i class="bi bi-arrow-left me-2"></i>
+
+                                Back to Login
+
+                            </a>
+
+                        </div>
+
+                    </div>
+
+
+                    <!-- LOGIN -->
+
+                    <div class="text-center mt-3">
+
+                        <p class="small mb-0">
+
+                            Already have an account?
+
+                            <a
+                                href="../login.php"
+                                class="login-link"
+                            >
+
+                                Sign in
+
+                            </a>
+
+                        </p>
+
+                    </div>
+
+
+                </form>
+
+                <?php endif; ?>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+<!-- =====================================================
+     JAVASCRIPT
+====================================================== -->
+
+<script src="../assets/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
+
+<script>
+
+document.addEventListener('DOMContentLoaded', function () {
+
+    const programSelect = document.getElementById('program_id');
+    const yearLevelSelect = document.getElementById('year_level_id');
+    const sectionSelect = document.getElementById('section_id');
+
+    /*
+    |--------------------------------------------------------------------------
+    | Load Sections
+    |--------------------------------------------------------------------------
+    */
+
+    function loadSections() {
+
+        const programId = programSelect.value;
+        const yearLevelId = yearLevelSelect.value;
+
+        sectionSelect.innerHTML = '';
+
+        if (!programId || !yearLevelId) {
+
+            const option = document.createElement('option');
+
+            option.value = '';
+            option.textContent = 'Select Program and Year Level First';
+
+            sectionSelect.appendChild(option);
+
+            return;
+        }
+
+        const loadingOption = document.createElement('option');
+
+        loadingOption.value = '';
+        loadingOption.textContent = 'Loading sections...';
+
+        sectionSelect.appendChild(loadingOption);
+
+
+        fetch(
+            'get-sections.php?program_id=' +
+            encodeURIComponent(programId) +
+            '&year_level_id=' +
+            encodeURIComponent(yearLevelId)
+        )
+
+        .then(response => response.json())
+
+        .then(data => {
+
+            sectionSelect.innerHTML = '';
+
+            if (!data.success || data.sections.length === 0) {
+
+                const option = document.createElement('option');
+
+                option.value = '';
+                option.textContent = 'No sections available';
+
+                sectionSelect.appendChild(option);
+
+                return;
+            }
+
+
+            const defaultOption = document.createElement('option');
+
+            defaultOption.value = '';
+            defaultOption.textContent = 'Select Section / Block';
+
+            sectionSelect.appendChild(defaultOption);
+
+
+            data.sections.forEach(section => {
+
+                const option = document.createElement('option');
+
+                option.value = section.id;
+
+                option.textContent =
+                    section.section_code +
+                    ' - ' +
+                    section.section_name;
+
+                sectionSelect.appendChild(option);
+
+            });
+
+        })
+
+        .catch(error => {
+
+            console.error(error);
+
+            sectionSelect.innerHTML = '';
+
+            const option = document.createElement('option');
+
+            option.value = '';
+            option.textContent = 'Unable to load sections';
+
+            sectionSelect.appendChild(option);
+
+        });
+
+    }
+
+
+    programSelect.addEventListener(
+        'change',
+        loadSections
+    );
+
+    yearLevelSelect.addEventListener(
+        'change',
+        loadSections
+    );
+
+
+    /*
+    |--------------------------------------------------------------------------
+    | Password Match
+    |--------------------------------------------------------------------------
+    */
+
+    const password = document.getElementById('password');
+    const confirmPassword = document.getElementById('confirm_password');
+
+    function checkPasswordMatch() {
+
+        if (
+            confirmPassword.value !== '' &&
+            password.value !== confirmPassword.value
+        ) {
+
+            confirmPassword.setCustomValidity(
+                'Passwords do not match.'
+            );
+
+        } else {
+
+            confirmPassword.setCustomValidity('');
+
+        }
+
+    }
+
+    password.addEventListener(
+        'input',
+        checkPasswordMatch
+    );
+
+    confirmPassword.addEventListener(
+        'input',
+        checkPasswordMatch
+    );
+
+});
+
+</script>
+
+</body>
+</html>
