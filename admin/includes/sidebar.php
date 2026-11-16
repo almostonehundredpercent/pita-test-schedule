@@ -39,7 +39,9 @@ $currentPage = basename($_SERVER['PHP_SELF']);
             <a
                 class="nav-link collapsed"
                 data-bs-target="#academic-nav"
-                data-bs-toggle="collapse"
+                data-sidebar-toggle
+                aria-controls="academic-nav"
+                aria-expanded="false"
                 href="#"
             >
 
@@ -154,7 +156,9 @@ $currentPage = basename($_SERVER['PHP_SELF']);
             <a
                 class="nav-link collapsed"
                 data-bs-target="#people-nav"
-                data-bs-toggle="collapse"
+                data-sidebar-toggle
+                aria-controls="people-nav"
+                aria-expanded="false"
                 href="#"
             >
 
@@ -227,7 +231,9 @@ $currentPage = basename($_SERVER['PHP_SELF']);
             <a
                 class="nav-link collapsed"
                 data-bs-target="#facilities-nav"
-                data-bs-toggle="collapse"
+                data-sidebar-toggle
+                aria-controls="facilities-nav"
+                aria-expanded="false"
                 href="#"
             >
 
@@ -277,7 +283,9 @@ $currentPage = basename($_SERVER['PHP_SELF']);
             <a
                 class="nav-link collapsed"
                 data-bs-target="#scheduling-nav"
-                data-bs-toggle="collapse"
+                data-sidebar-toggle
+                aria-controls="scheduling-nav"
+                aria-expanded="false"
                 href="#"
             >
 
@@ -413,7 +421,9 @@ $currentPage = basename($_SERVER['PHP_SELF']);
             <a
                 class="nav-link collapsed"
                 data-bs-target="#system-nav"
-                data-bs-toggle="collapse"
+                data-sidebar-toggle
+                aria-controls="system-nav"
+                aria-expanded="false"
                 href="#"
             >
 
@@ -506,5 +516,49 @@ $currentPage = basename($_SERVER['PHP_SELF']);
         </li>
 
     </ul>
+
+
+<script>
+(() => {
+    const sidebar = document.getElementById('sidebar-nav');
+    if (!sidebar) return;
+
+    const setExpanded = (toggle, submenu, expanded) => {
+        submenu.classList.toggle('show', expanded);
+        toggle.classList.toggle('collapsed', !expanded);
+        toggle.setAttribute('aria-expanded', String(expanded));
+    };
+
+    sidebar.querySelectorAll('.nav-content').forEach((submenu) => {
+        const toggle = sidebar.querySelector(
+            '[data-sidebar-toggle][data-bs-target="#' + submenu.id + '"]'
+        );
+        if (toggle && submenu.querySelector('a.active')) {
+            setExpanded(toggle, submenu, true);
+        }
+    });
+
+    sidebar.addEventListener('click', (event) => {
+        const toggle = event.target.closest('[data-sidebar-toggle]');
+        if (!toggle) return;
+
+        event.preventDefault();
+        const selector = toggle.getAttribute('data-bs-target');
+        const submenu = selector ? sidebar.querySelector(selector) : null;
+        if (!submenu) return;
+
+        const willExpand = !submenu.classList.contains('show');
+        sidebar.querySelectorAll('.nav-content.show').forEach((openMenu) => {
+            if (openMenu === submenu) return;
+            const openToggle = sidebar.querySelector(
+                '[data-sidebar-toggle][data-bs-target="#' + openMenu.id + '"]'
+            );
+            if (openToggle) setExpanded(openToggle, openMenu, false);
+        });
+
+        setExpanded(toggle, submenu, willExpand);
+    });
+})();
+</script>
 
 </aside>
