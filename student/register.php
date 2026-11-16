@@ -743,12 +743,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             padding: 6px 8px;
         }
 
-        .academic-picker .section-picker-letter {
-            flex-basis: 34px;
-            width: 34px;
-            height: 34px;
-        }
-
         .academic-picker .section-picker-option-copy {
             min-width: 0;
         }
@@ -778,22 +772,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             background: #edf4ff;
         }
 
-        .section-picker-letter {
-            display: grid;
-            flex: 0 0 32px;
-            width: 32px;
-            height: 32px;
-            place-items: center;
-            border: 1px solid #d7e5ff;
-            border-radius: 9px;
-            background: #f3f7ff;
-            color: #0d5ed7;
-            font-size: 13px;
-            font-weight: 800;
-        }
-
         .section-picker-option-copy {
             display: grid;
+            flex: 1;
+            min-width: 0;
             gap: 1px;
         }
 
@@ -805,16 +787,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         .section-picker-option-copy small {
             color: #71809a;
             font-size: 10px;
-        }
-
-        .section-picker-check {
-            margin-left: auto;
-            color: #0d5ed7;
-            opacity: 0;
-        }
-
-        .section-picker-option[aria-selected="true"] .section-picker-check {
-            opacity: 1;
         }
 
         .section-picker-native {
@@ -1745,12 +1717,9 @@ document.addEventListener('DOMContentLoaded', function () {
             button.dataset.label = label;
             button.setAttribute('role', 'option');
             button.setAttribute('aria-selected', option.selected ? 'true' : 'false');
-            button.innerHTML = '<span class="section-picker-letter" aria-hidden="true"></span>' +
-                '<span class="section-picker-option-copy"><strong></strong><small></small></span>' +
-                '<i class="bi bi-check2 section-picker-check" aria-hidden="true"></i>';
-            button.querySelector('.section-picker-letter').textContent = parts[0].slice(0, 4);
-            button.querySelector('.section-picker-option-copy strong').textContent = type === 'program' ? (parts[1] || label) : label;
-            button.querySelector('.section-picker-option-copy small').textContent = type === 'program' ? parts[0] + ' program' : 'Year level';
+            button.innerHTML = '<span class="section-picker-option-copy"><strong></strong><small></small></span>';
+            button.querySelector('.section-picker-option-copy strong').textContent = label;
+            button.querySelector('.section-picker-option-copy small').textContent = type === 'program' ? 'Program' : 'Year level';
             button.addEventListener('click', () => choose(button));
             list.appendChild(button);
             if (option.selected) value.textContent = label;
@@ -1861,10 +1830,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 button.dataset.value = String(section.id);
                 button.setAttribute('role', 'option');
                 button.setAttribute('aria-selected', 'false');
-                button.innerHTML = '<span class="section-picker-letter" aria-hidden="true"></span>' +
-                    '<span class="section-picker-option-copy"><strong></strong><small>Class block</small></span>' +
-                    '<i class="bi bi-check2 section-picker-check" aria-hidden="true"></i>';
-                button.querySelector('.section-picker-letter').textContent = letter;
+                button.innerHTML = '<span class="section-picker-option-copy"><strong></strong><small>Class block</small></span>';
                 button.querySelector('.section-picker-option-copy strong').textContent = label;
                 button.addEventListener('click', () => chooseSection(String(section.id), label));
                 pickerOptions.appendChild(button);
