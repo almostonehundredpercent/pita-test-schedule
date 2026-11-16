@@ -1150,8 +1150,8 @@ document.addEventListener("DOMContentLoaded", function () {
     let pointerY = 0;
     let pointerActive = false;
 
-    if (loginSection && pointerGlow && !reducedMotion) {
-        if (finePointer) {
+    if (loginSection && pointerGlow) {
+        if (finePointer && !reducedMotion) {
             let pointerFrame = 0;
 
             loginSection.addEventListener("pointermove", function (event) {
@@ -1243,7 +1243,9 @@ document.addEventListener("DOMContentLoaded", function () {
                     particleContext.fill();
                 }
 
-                window.requestAnimationFrame(animateParticles);
+                if (!reducedMotion) {
+                    window.requestAnimationFrame(animateParticles);
+                }
             }
 
             resizeParticleCanvas();
