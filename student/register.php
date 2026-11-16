@@ -739,6 +739,29 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             transition: background-color 130ms ease, border-color 130ms ease, transform 130ms ease;
         }
 
+        .academic-picker .section-picker-option {
+            padding: 6px 8px;
+        }
+
+        .academic-picker .section-picker-letter {
+            flex-basis: 34px;
+            width: 34px;
+            height: 34px;
+        }
+
+        .academic-picker .section-picker-option-copy {
+            min-width: 0;
+        }
+
+        .academic-picker .section-picker-option-copy strong {
+            font-size: 12px;
+            line-height: 1.25;
+        }
+
+        .academic-picker .section-picker-option-copy small {
+            display: none;
+        }
+
         .section-picker-option + .section-picker-option {
             margin-top: 3px;
         }
