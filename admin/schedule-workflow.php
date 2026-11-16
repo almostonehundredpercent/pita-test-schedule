@@ -2,13 +2,11 @@
 declare(strict_types=1);
 
 session_start();
+require_once __DIR__ . '/includes/require-admin.php';
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/schedule_conflict_helper.php';
 
-if (($_SESSION['role'] ?? '') !== 'SCHEDULING_ADMIN') {
-    header('Location: ../login.php');
-    exit;
-}
+
 
 function e(mixed $value): string
 {
