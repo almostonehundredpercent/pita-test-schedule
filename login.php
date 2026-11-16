@@ -559,6 +559,33 @@ unset($_SESSION['login_error']);
             to { transform: translate3d(34px, -34px, 0); }
         }
 
+        .login-pointer-glow {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            z-index: -1;
+            width: clamp(300px, 42vw, 620px);
+            aspect-ratio: 1;
+            border-radius: 50%;
+            pointer-events: none;
+            opacity: 0;
+            background: radial-gradient(circle, rgba(151, 211, 255, .34) 0%, rgba(79, 151, 255, .18) 34%, rgba(28, 97, 221, .08) 52%, transparent 72%);
+            filter: blur(8px);
+            transform: translate3d(-50%, -50%, 0);
+            transition: opacity 220ms ease;
+            will-change: left, top;
+        }
+
+        .login-section.has-pointer .login-pointer-glow {
+            opacity: 1;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .login-pointer-glow {
+                display: none;
+            }
+        }
+
         .login-section > .container {
             position: relative;
             z-index: 1;
@@ -796,6 +823,8 @@ unset($_SESSION['login_error']);
     <section
         class="login-section d-flex align-items-center justify-content-center"
     >
+
+        <span class="login-pointer-glow" aria-hidden="true"></span>
 
         <div class="container">
 
@@ -1117,6 +1146,35 @@ unset($_SESSION['login_error']);
 
 document.addEventListener("DOMContentLoaded", function () {
 
+    const loginSection = document.querySelector(".login-section");
+    const pointerGlow = loginSection?.querySelector(".login-pointer-glow");
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const finePointer = window.matchMedia("(pointer: fine)").matches;
+
+    if (loginSection && pointerGlow && finePointer && !reducedMotion) {
+        let pointerFrame = 0;
+        let pointerX = 0;
+        let pointerY = 0;
+
+        loginSection.addEventListener("pointermove", function (event) {
+            const bounds = loginSection.getBoundingClientRect();
+            pointerX = event.clientX - bounds.left;
+            pointerY = event.clientY - bounds.top;
+
+            if (!pointerFrame) {
+                pointerFrame = window.requestAnimationFrame(function () {
+                    pointerGlow.style.left = pointerX + "px";
+                    pointerGlow.style.top = pointerY + "px";
+                    loginSection.classList.add("has-pointer");
+                    pointerFrame = 0;
+                });
+            }
+        }, { passive: true });
+
+        loginSection.addEventListener("pointerleave", function () {
+            loginSection.classList.remove("has-pointer");
+        }, { passive: true });
+    }
 
     /*
     |--------------------------------------------------------------------------
