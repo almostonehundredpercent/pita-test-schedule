@@ -644,6 +644,24 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             outline-offset: 2px;
         }
 
+        .register-button.btn-primary {
+            color: #fff;
+        }
+
+        .register-button.btn-outline-secondary {
+            color: #082d83;
+            border: 1px solid #b7c8e4;
+            background: #fff;
+            box-shadow: none;
+        }
+
+        .register-button.btn-outline-secondary:hover {
+            color: #082d83;
+            border-color: #0d5ed7;
+            background: #f2f7ff;
+            box-shadow: 0 8px 18px rgba(13, 94, 214, 0.10);
+        }
+
         .login-link {
             color: #4154f1;
             font-weight: 600;
