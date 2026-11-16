@@ -43,7 +43,7 @@ try {
           AND s.year_level_id = ?
           AND s.status = 'ACTIVE'
           AND p.status = 'ACTIVE'
-          AND p.program_code <> 'BSHM'
+          AND p.program_code IN ('BSEE', 'BSIT', 'BSBA', 'BEED')
           AND UPPER(s.section_name) IN ('A', 'B', 'C', 'D')
         ORDER BY UPPER(s.section_name), s.section_code
     ");
