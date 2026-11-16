@@ -68,7 +68,7 @@ if (!function_exists('databaseTableProbe')) {
                 'SELECT table_name FROM information_schema.tables WHERE table_schema = current_schema() AND table_name = ?'
             );
         } else {
-            $statement = $pdo->prepare('SHOW TABLES LIKE ?');
+            $statement = $pdo->prepare('SELECT table_name FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = ?');
         }
 
         $statement->execute([$tableName]);
