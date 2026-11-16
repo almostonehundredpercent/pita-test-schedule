@@ -2632,14 +2632,10 @@
 
                     </div>
 
-                    <div class="schedule-preview-actions">
-                        <button type="button" class="schedule-preview-badge schedule-action" id="scheduleNextSample" aria-label="Load the next sample timetable">
-                            Next sample
-                        </button>
-                        <button type="button" class="schedule-preview-badge schedule-action" id="scheduleMotionToggle" aria-pressed="false" aria-label="Pause timetable animation">
-                            Pause motion
-                        </button>
-                    </div>
+                    <span class="schedule-preview-badge" aria-label="Sample timetable">
+                        <i class="bi bi-calendar3" aria-hidden="true"></i>
+                        Sample
+                    </span>
 
                 </div>
 
@@ -3463,16 +3459,14 @@
     (() => {
         const preview = document.querySelector(".schedule-preview");
         const table = preview?.querySelector(".schedule-table");
-        const nextSampleButton = document.getElementById("scheduleNextSample");
-        const motionButton = document.getElementById("scheduleMotionToggle");
         const status = document.getElementById("schedulePreviewStatus");
-        if (!preview || !table || !nextSampleButton || !motionButton || !status) return;
+        if (!preview || !table) return;
 
         const rows = Array.from(table.tBodies[0].rows);
         const dayNames = Array.from(table.tHead.rows[0].cells).slice(1).map(cell => cell.textContent.trim());
         const slots = [];
 
-        const announce = message => { status.textContent = message; };
+        const announce = message => { if (status) status.textContent = message; };
 
         const updateLabel = slot => {
             const kind = slot.dataset.kind;
@@ -3529,36 +3523,6 @@
             });
         });
 
-        const samples = [
-            [[0,0,"class"],[0,3,"lab"],[1,1,"class"],[1,4,"class"],[2,2,"lab"],[2,3,"class"],[3,0,"lab"],[3,2,"class"]],
-            [[0,1,"class"],[0,4,"lab"],[1,0,"lab"],[1,3,"class"],[2,1,"lab"],[2,4,"class"],[3,2,"lab"],[3,4,"class"]],
-            [[0,2,"lab"],[0,4,"class"],[1,0,"class"],[1,2,"lab"],[2,0,"lab"],[2,3,"class"],[3,1,"class"],[3,3,"lab"]]
-        ];
-        let sampleIndex = 0;
-
-        const applySample = () => {
-            slots.forEach(slot => setSlot(slot, "empty", false));
-            samples[sampleIndex].forEach(([rowIndex, columnIndex, kind], sequence) => {
-                const slot = slots[rowIndex * dayNames.length + columnIndex];
-                if (!slot) return;
-                slot.dataset.sequence = String(sequence + 1);
-                setSlot(slot, kind);
-            });
-            announce(`Sample timetable ${sampleIndex + 1} of ${samples.length} loaded. Select any slot to edit it.`);
-        };
-
-        nextSampleButton.addEventListener("click", () => {
-            sampleIndex = (sampleIndex + 1) % samples.length;
-            applySample();
-        });
-
-        motionButton.addEventListener("click", () => {
-            const paused = preview.classList.toggle("is-animation-paused");
-            motionButton.setAttribute("aria-pressed", String(paused));
-            motionButton.setAttribute("aria-label", paused ? "Resume timetable animation" : "Pause timetable animation");
-            motionButton.textContent = paused ? "Resume motion" : "Pause motion";
-            announce(paused ? "Timetable animation paused." : "Timetable animation resumed.");
-        });
     })();
 </script>
 
