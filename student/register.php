@@ -8,7 +8,7 @@ $errors = [];
 $fieldErrors = [];
 $success = '';
 
-function registrationFieldNote(string $field, string $hint): string
+function registrationFieldNote(string $field): string
 {
     global $fieldErrors;
     if (!isset($fieldErrors[$field])) {
@@ -1328,7 +1328,7 @@ foreach ($fieldErrors as $field => $message) {
                             >
 
 
-                            <?= registrationFieldNote('student_number', 'Enter the student number shown on your official school records.') ?>
+                            <?= registrationFieldNote('student_number') ?>
                         </div>
 
 
@@ -1360,7 +1360,7 @@ foreach ($fieldErrors as $field => $message) {
                             >
 
 
-                            <?= registrationFieldNote('email', 'Use an active email address you can access.') ?>
+                            <?= registrationFieldNote('email') ?>
                         </div>
 
 
@@ -1392,7 +1392,7 @@ foreach ($fieldErrors as $field => $message) {
                             >
 
 
-                            <?= registrationFieldNote('first_name', 'Enter your given name as it appears in school records.') ?>
+                            <?= registrationFieldNote('first_name') ?>
                         </div>
 
 
@@ -1422,7 +1422,7 @@ foreach ($fieldErrors as $field => $message) {
                             >
 
 
-                            <?= registrationFieldNote('middle_name', 'Optional. Enter your middle name if you use one.') ?>
+                            <?= registrationFieldNote('middle_name') ?>
                         </div>
 
 
@@ -1454,7 +1454,7 @@ foreach ($fieldErrors as $field => $message) {
                             >
 
 
-                            <?= registrationFieldNote('last_name', 'Enter your family name as it appears in school records.') ?>
+                            <?= registrationFieldNote('last_name') ?>
                         </div>
 
 
@@ -1484,7 +1484,7 @@ foreach ($fieldErrors as $field => $message) {
                             >
 
 
-                            <?= registrationFieldNote('contact_number', 'Optional. Include the country code if needed.') ?>
+                            <?= registrationFieldNote('contact_number') ?>
                         </div>
 
                     </div>
@@ -1551,7 +1551,7 @@ foreach ($fieldErrors as $field => $message) {
                                     <?php endforeach; ?>
                                 </select>
                                 <div class="section-picker-message" id="program_picker_message" aria-live="polite"></div>
-                                <?= registrationFieldNote('program_id', 'Choose your degree program: BSEE, BSIT, BSBA, or BEED.') ?>
+                                <?= registrationFieldNote('program_id') ?>
                             </div>
 
                         </div>
@@ -1602,7 +1602,7 @@ foreach ($fieldErrors as $field => $message) {
                                     <?php endforeach; ?>
                                 </select>
                                 <div class="section-picker-message" id="year_picker_message" aria-live="polite"></div>
-                                <?= registrationFieldNote('year_level_id', 'Choose the year level you are currently enrolled in.') ?>
+                                <?= registrationFieldNote('year_level_id') ?>
                             </div>
 
                         </div>
@@ -1667,7 +1667,7 @@ foreach ($fieldErrors as $field => $message) {
                                     disabled
                                 ></select>
                                 <div class="section-picker-message" id="section_picker_message" aria-live="polite"></div>
-                                <?= registrationFieldNote('section_id', 'Choose the section or block assigned to your program and year level.') ?>
+                                <?= registrationFieldNote('section_id') ?>
                             </div>
 
                         </div>
@@ -1719,7 +1719,7 @@ foreach ($fieldErrors as $field => $message) {
                             >
 
 
-                            <?= registrationFieldNote('username', 'Create a unique 4–50 character username using letters, numbers, dots, underscores, or hyphens.') ?>
+                            <?= registrationFieldNote('username') ?>
                         </div>
 
 
@@ -1750,7 +1750,7 @@ foreach ($fieldErrors as $field => $message) {
                             >
 
 
-                            <?= registrationFieldNote('password', 'Choose a password with at least 8 characters.') ?>
+                            <?= registrationFieldNote('password') ?>
 
                         </div>
 
@@ -1782,7 +1782,7 @@ foreach ($fieldErrors as $field => $message) {
                             >
 
 
-                            <?= registrationFieldNote('confirm_password', 'Type the same password again.') ?>
+                            <?= registrationFieldNote('confirm_password') ?>
                         </div>
 
                     </div>
