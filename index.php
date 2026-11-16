@@ -1125,16 +1125,16 @@
 
             scroll-margin-top: calc(var(--site-header-height) + 8px);
 
-            min-height: 50vh;
+            min-height: 58vh;
 
-            min-height: 50svh;
+            min-height: 58svh;
 
             display: flex;
 
             align-items: center;
 
             padding:
-                52px 0;
+                68px 0;
 
             background: #00005B;
 
@@ -1156,7 +1156,7 @@
 
         .welcome-box {
 
-            max-width: 1050px;
+            max-width: 1180px;
 
             margin:
                 0 auto;
@@ -1166,10 +1166,10 @@
 
         .welcome-heading {
 
-            max-width: 760px;
+            max-width: 900px;
 
             margin:
-                0 auto 30px;
+                0 auto 38px;
 
             text-align: center;
 
@@ -1182,7 +1182,7 @@
 
             color: #ffffff;
 
-            font-size: 12px;
+            font-size: 13px;
 
             font-weight: 700;
 
@@ -1200,11 +1200,11 @@
 
             color: #EFF100;
 
-            font-size: 30px;
+            font-size: clamp(32px, 2.6vw, 36px);
 
             font-weight: 700;
 
-            line-height: 1.3;
+            line-height: 1.25;
 
         }
 
@@ -1215,9 +1215,9 @@
 
             color: #ffffff;
 
-            font-size: 15px;
+            font-size: 16px;
 
-            line-height: 1.8;
+            line-height: 1.75;
 
         }
 
@@ -1227,9 +1227,9 @@
             display: grid;
 
             grid-template-columns:
-                repeat(3, 1fr);
+                repeat(3, minmax(0, 1fr));
 
-            gap: 32px;
+            gap: 20px;
 
         }
 
@@ -1240,9 +1240,34 @@
 
             align-items: flex-start;
 
-            gap: 15px;
+            gap: 17px;
 
-            padding: 8px 0;
+            min-height: 220px;
+
+            padding: 24px 22px;
+
+            border: 1px solid rgba(255, 255, 255, 0.2);
+
+            border-radius: 16px;
+
+            background: rgba(255, 255, 255, 0.07);
+
+            box-shadow: 0 14px 30px rgba(0, 0, 40, 0.16);
+
+            transition: transform 220ms ease, background-color 220ms ease, border-color 220ms ease, box-shadow 220ms ease;
+
+        }
+
+
+        .welcome-highlight:hover {
+
+            transform: translateY(-4px);
+
+            background: rgba(255, 255, 255, 0.11);
+
+            border-color: rgba(239, 241, 0, 0.48);
+
+            box-shadow: 0 20px 34px rgba(0, 0, 40, 0.24);
 
         }
 
@@ -1251,9 +1276,9 @@
 
             flex-shrink: 0;
 
-            width: 40px;
+            width: 48px;
 
-            height: 40px;
+            height: 48px;
 
             display: flex;
 
@@ -1261,11 +1286,15 @@
 
             justify-content: center;
 
-            border-radius: 5px;
+            border: 1px solid rgba(239, 241, 0, 0.32);
+
+            border-radius: 13px;
+
+            background: rgba(239, 241, 0, 0.1);
 
             color: #EFF100;
 
-            font-size: 21px;
+            font-size: 23px;
 
         }
 
@@ -1277,7 +1306,7 @@
 
             color: #ffffff;
 
-            font-size: 15px;
+            font-size: 17px;
 
             font-weight: 700;
 
@@ -1290,9 +1319,62 @@
 
             color: #ffffff;
 
-            font-size: 13px;
+            font-size: 14px;
 
             line-height: 1.7;
+
+        }
+
+
+        .welcome-details {
+
+            display: grid;
+
+            gap: 9px;
+
+            margin: 14px 0 0;
+
+            padding: 0;
+
+            list-style: none;
+
+        }
+
+
+        .welcome-details li {
+
+            position: relative;
+
+            padding-left: 17px;
+
+            color: rgba(255, 255, 255, 0.88);
+
+            font-size: 13px;
+
+            line-height: 1.55;
+
+        }
+
+
+        .welcome-details li::before {
+
+            content: "";
+
+            position: absolute;
+
+            left: 0;
+
+            top: 0.58em;
+
+            width: 6px;
+
+            height: 6px;
+
+            border-radius: 50%;
+
+            background: #EFF100;
+
+            box-shadow: 0 0 8px rgba(239, 241, 0, 0.6);
 
         }
 
@@ -1930,8 +2012,10 @@
 
             .welcome-section {
 
+                min-height: auto;
+
                 padding:
-                    42px 0;
+                    56px 0;
 
             }
 
@@ -1966,16 +2050,18 @@
             }
 
 
-            .welcome-highlight {
+            .welcome-highlights {
 
-                padding: 18px 0;
+                gap: 14px;
 
             }
 
 
-            .welcome-highlight + .welcome-highlight {
+            .welcome-highlight {
 
-                border-top: 1px solid rgba(255, 255, 255, 0.28);
+                min-height: 0;
+
+                padding: 20px 18px;
 
             }
 
@@ -2884,11 +2970,14 @@
 
                         <p>
 
-                            Organize class schedules, subjects, sections,
-                            instructors, classrooms, and time slots
-                            in one centralized platform.
+                            Bring class, lab, section, room, and instructor assignments together in one timetable.
 
                         </p>
+
+                        <ul class="welcome-details">
+                            <li>Review weekly schedules from one place.</li>
+                            <li>See where classes and labs are assigned.</li>
+                        </ul>
 
                     </div>
 
@@ -2914,11 +3003,14 @@
 
                         <p>
 
-                            Identify potential conflicts involving
-                            instructors, classrooms, sections, subjects,
-                            and assigned time periods.
+                            Catch overlapping instructor, room, section, subject, and time-slot assignments before publication.
 
                         </p>
+
+                        <ul class="welcome-details">
+                            <li>Check availability while drafting schedules.</li>
+                            <li>Resolve collisions before publishing.</li>
+                        </ul>
 
                     </div>
 
@@ -2944,11 +3036,14 @@
 
                         <p>
 
-                            Keep academic scheduling information organized
-                            in one system for administrators, instructors,
-                            and students.
+                            Keep the academic information that drives scheduling connected in one workflow.
 
                         </p>
+
+                        <ul class="welcome-details">
+                            <li>Link programs, year levels, sections, and subjects.</li>
+                            <li>Keep rooms, instructors, and availability together.</li>
+                        </ul>
 
                     </div>
 
