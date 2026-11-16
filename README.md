@@ -12,7 +12,7 @@ PHP and MariaDB web app for managing academic schedules, classrooms, instructors
 
 The app connects to Aiven over TLS and verifies the server certificate. On the first connection to an empty database, it imports the project SQL schema and baseline records, clears the imported activity log, and initializes the demo administrator. On each startup, the administrator password is synchronized from `DEMO_ADMIN_PASSWORD`. Existing records in another database are not copied automatically; export and import them separately if you need them.
 
-Aiven's free MySQL service has limited storage and compute and can be powered off after extended inactivity. Do not deploy real student or staff data to this public test service.
+Aiven plan availability and pricing depend on the account and selected tier. Review the displayed price before creating the service. Do not deploy real student or staff data to this public test service.
 
 ## Run in XAMPP
 
