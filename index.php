@@ -763,6 +763,8 @@
 
         .content-section {
 
+            scroll-margin-top: calc(var(--site-header-height) + 8px);
+
             min-height: 50vh;
 
             min-height: 50svh;
@@ -907,6 +909,8 @@
         ====================================================== */
 
         .welcome-section {
+
+            scroll-margin-top: calc(var(--site-header-height) + 8px);
 
             min-height: 50vh;
 
@@ -1808,6 +1812,14 @@
             .site-header {
 
                 position: relative;
+
+            }
+
+
+            .content-section,
+            .welcome-section {
+
+                scroll-margin-top: 0;
 
             }
 
