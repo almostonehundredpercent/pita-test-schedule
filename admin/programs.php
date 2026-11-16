@@ -143,6 +143,10 @@ $currentUserId = intval(
     $_SESSION['user_id'] ?? 0
 );
 
+if (empty($_SESSION['program_purge_csrf'])) {
+    $_SESSION['program_purge_csrf'] = bin2hex(random_bytes(32));
+}
+
 
 function synchronizeProgramSectionCounts(PDO $pdo): void
 {
@@ -943,9 +947,123 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         }
 
+        elseif ($action === 'purge') {
+
+            $id = intval($_POST['id'] ?? 0);
+            $purgeTargets = [
+                3 => ['code' => 'BSHM', 'name' => 'Bachelor of Science in Hospitality Management'],
+                5 => ['code' => 'BSCOE', 'name' => 'Bachelor of Science in Computer Engineering'],
+                6 => ['code' => 'BSED', 'name' => 'Bachelor of Science in Secondary Education']
+            ];
+
+            if (!isset($purgeTargets[$id])) {
+                throw new Exception('This permanent delete action is limited to the three approved programs.');
+            }
+
+            $submittedToken = (string) ($_POST['csrf_token'] ?? '');
+            $sessionToken = (string) ($_SESSION['program_purge_csrf'] ?? '');
+
+            if ($sessionToken === '' || !hash_equals($sessionToken, $submittedToken)) {
+                throw new Exception('The delete request expired. Refresh the page and try again.');
+            }
+
+            $pdo->beginTransaction();
+
+            $programCheck = $pdo->prepare(
+                "SELECT program_code, program_name, status
+                 FROM programs
+                 WHERE id = ?
+                 FOR UPDATE"
+            );
+            $programCheck->execute([$id]);
+            $program = $programCheck->fetch(PDO::FETCH_ASSOC);
+
+            if (!$program) {
+                $pdo->rollBack();
+                throw new Exception('Program not found.');
+            }
+
+            $target = $purgeTargets[$id];
+            if (
+                strtoupper((string) ($program['status'] ?? '')) !== 'INACTIVE' ||
+                strtoupper((string) ($program['program_code'] ?? '')) !== $target['code'] ||
+                (string) ($program['program_name'] ?? '') !== $target['name']
+            ) {
+                $pdo->rollBack();
+                throw new Exception('This record does not match an approved inactive program.');
+            }
+
+            $referenceChecks = [
+                ['sections', 'section(s)'],
+                ['program_subjects', 'curriculum link(s)'],
+                ['students', 'student record(s)'],
+                ['student_registrations', 'registration record(s)']
+            ];
+
+            $references = [];
+
+            foreach ($referenceChecks as [$table, $label]) {
+                $referenceCheck = $pdo->prepare(
+                    "SELECT COUNT(*) FROM {$table} WHERE program_id = ?"
+                );
+                $referenceCheck->execute([$id]);
+                $referenceCount = intval($referenceCheck->fetchColumn());
+
+                if ($referenceCount > 0) {
+                    $references[] = $referenceCount . ' ' . $label;
+                }
+            }
+
+            if ($references) {
+                $pdo->rollBack();
+                throw new Exception(
+                    'This program still has linked records (' .
+                    implode(', ', $references) .
+                    '). They were left untouched, so the program was not deleted.'
+                );
+            }
+
+            $deleteProgram = $pdo->prepare(
+                "DELETE FROM programs
+                 WHERE id = ?
+                   AND status = 'INACTIVE'"
+            );
+            $deleteProgram->execute([$id]);
+
+            if ($deleteProgram->rowCount() !== 1) {
+                $pdo->rollBack();
+                throw new Exception('The program was not deleted. Refresh and try again.');
+            }
+
+            logProgramActivity(
+                $pdo,
+                $currentUserId,
+                'DELETE_PROGRAM',
+                'Permanently deleted program: ' .
+                ($program['program_code'] ?? '') .
+                ' - ' .
+                ($program['program_name'] ?? '')
+            );
+
+            $pdo->commit();
+
+            setProgramFlashMessage(
+                'Program has been permanently deleted.',
+                'success'
+            );
+
+            header('Location: ' . $_SERVER['PHP_SELF']);
+            exit;
+
+        }
+
     }
 
     catch (PDOException $e) {
+
+        if ($pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
 
         setProgramFlashMessage(
 
@@ -966,6 +1084,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 
     catch (Exception $e) {
+
+        if ($pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
 
         setProgramFlashMessage(
 
@@ -2732,7 +2854,32 @@ include __DIR__ . '/includes/sidebar.php';
                                                         </a>
 
 
+                                                        <?php if (
+                                                        strtoupper((string) ($program['status'] ?? '')) === 'INACTIVE' &&
+                                                        in_array((int) $program['id'], [3, 5, 6], true) &&
+                                                        in_array((string) ($program['program_code'] ?? ''), ['BSCOE', 'BSHM', 'BSED'], true)
+                                                    ): ?>
+
                                                         <button
+                                                            type="button"
+                                                            class="program-action-btn delete"
+                                                            title="Permanently delete"
+                                                            onclick='permanentlyDeleteProgram(<?= json_encode(
+                                                                $program,
+                                                                JSON_HEX_TAG |
+                                                                JSON_HEX_APOS |
+                                                                JSON_HEX_QUOT |
+                                                                JSON_HEX_AMP
+                                                            ) ?>)'
+                                                        >
+
+                                                            <i class="bi bi-trash"></i>
+
+                                                        </button>
+
+                                                    <?php else: ?>
+
+<button
                                                             type="button"
                                                             class="program-action-btn delete"
                                                             title="Deactivate"
@@ -2748,6 +2895,8 @@ include __DIR__ . '/includes/sidebar.php';
                                                             <i class="bi bi-trash"></i>
 
                                                         </button>
+
+                                                    <?php endif; ?>
 
                                                     </div>
 
@@ -3481,6 +3630,55 @@ include __DIR__ . '/includes/sidebar.php';
 
 
 <!-- =====================================================
+     PERMANENTLY DELETE APPROVED INACTIVE PROGRAM MODAL
+====================================================== -->
+
+<div
+    id="purgeProgramModalOverlay"
+    class="program-modal-overlay"
+>
+    <div class="program-modal delete-confirm-modal" id="purgeProgramModal">
+        <div class="program-modal-header">
+            <div>
+                <h5 class="program-modal-title">Permanently Delete Program</h5>
+                <p class="program-modal-subtitle">Review the program before permanently deleting it.</p>
+            </div>
+            <button type="button" class="modal-close-btn" id="closePurgeProgramModal">
+                <i class="bi bi-x-lg"></i>
+            </button>
+        </div>
+        <div class="program-modal-body">
+            <div class="delete-confirm-content">
+                <div class="delete-confirm-icon">
+                    <i class="bi bi-exclamation-triangle"></i>
+                </div>
+                <div class="delete-confirm-text">
+                    <h5>Permanently delete this program?</h5>
+                    <p>You are about to permanently delete:</p>
+                    <div id="purgeProgramName" class="delete-program-name">—</div>
+                    <p class="delete-warning-text">
+                        This cannot be undone in the app. Deletion will stop if sections,
+                        curriculum links, students, or registrations are still attached.
+                    </p>
+                    <input type="hidden" id="programPurgeCsrfToken"
+                        value="<?= htmlspecialchars($_SESSION['program_purge_csrf'], ENT_QUOTES, 'UTF-8') ?>">
+                </div>
+            </div>
+        </div>
+        <div class="program-modal-footer">
+            <button type="button" class="btn btn-light btn-modal" id="cancelPurgeProgramModal">
+                Cancel
+            </button>
+            <button type="button" class="btn btn-danger btn-modal" id="confirmPurgeProgramBtn">
+                <i class="bi bi-trash me-1"></i>
+                Delete permanently
+            </button>
+        </div>
+    </div>
+</div>
+
+
+<!-- =====================================================
      FOOTER
 ====================================================== -->
 
@@ -3901,6 +4099,48 @@ function closeDeleteProgramModal() {
 
 
 // =====================================================
+function permanentlyDeleteProgram(program) {
+
+    const allowedTargets = {
+        3: { code: "BSHM", name: "Bachelor of Science in Hospitality Management" },
+        5: { code: "BSCOE", name: "Bachelor of Science in Computer Engineering" },
+        6: { code: "BSED", name: "Bachelor of Science in Secondary Education" }
+    };
+
+    const target = allowedTargets[Number(program.id)];
+    if (
+        !target ||
+        String(program.program_code || "").toUpperCase() !== target.code ||
+        String(program.status || "").toUpperCase() !== "INACTIVE"
+    ) {
+        return;
+    }
+
+    programToDelete = program;
+
+    const overlay = document.getElementById("purgeProgramModalOverlay");
+    document.getElementById("purgeProgramName").textContent =
+        target.code + " - " + target.name;
+
+    overlay.classList.add("show");
+    document.body.style.overflow = "hidden";
+
+}
+
+function closePurgeProgramModal() {
+
+    const overlay = document.getElementById("purgeProgramModalOverlay");
+
+    if (overlay) {
+        overlay.classList.remove("show");
+    }
+
+    document.body.style.overflow = "";
+    programToDelete = null;
+
+}
+
+
 // DOM READY
 // =====================================================
 
@@ -5127,6 +5367,65 @@ document.addEventListener(
     }
 
 );
+
+
+document.addEventListener("DOMContentLoaded", function () {
+
+    const overlay = document.getElementById("purgeProgramModalOverlay");
+    const closeButton = document.getElementById("closePurgeProgramModal");
+    const cancelButton = document.getElementById("cancelPurgeProgramModal");
+    const confirmButton = document.getElementById("confirmPurgeProgramBtn");
+
+    const closeModal = function () {
+        closePurgeProgramModal();
+    };
+
+    closeButton.addEventListener("click", closeModal);
+    cancelButton.addEventListener("click", closeModal);
+
+    overlay.addEventListener("click", function (event) {
+        if (event.target === overlay) {
+            closeModal();
+        }
+    });
+
+    confirmButton.addEventListener("click", function () {
+
+        if (!programToDelete) {
+            return;
+        }
+
+        const form = document.createElement("form");
+        form.method = "POST";
+        form.action = "";
+
+        const fields = {
+            action: "purge",
+            id: programToDelete.id,
+            csrf_token: document.getElementById("programPurgeCsrfToken").value
+        };
+
+        Object.entries(fields).forEach(function ([name, value]) {
+            const input = document.createElement("input");
+            input.type = "hidden";
+            input.name = name;
+            input.value = String(value);
+            form.appendChild(input);
+        });
+
+        document.body.appendChild(form);
+        form.submit();
+
+    });
+
+    document.addEventListener("keydown", function (event) {
+        if (event.key === "Escape" && overlay.classList.contains("show")) {
+            closeModal();
+        }
+    });
+
+});
+
 
 </script>
 
