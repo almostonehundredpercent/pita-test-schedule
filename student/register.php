@@ -1744,10 +1744,7 @@ foreach ($fieldErrors as $field => $message) {
                             >
 
 
-                            <?= registrationFieldNote('password', 'Use at least 8 characters. Passwords stay blank if the form needs correction.') ?>
-                            <div class="password-note">
-                                Minimum of 8 characters.
-                            </div>
+                            <?= registrationFieldNote('password', 'Choose a password with at least 8 characters.') ?>
 
                         </div>
 
