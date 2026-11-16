@@ -74,8 +74,11 @@ SELECT setval(
     COALESCE((SELECT MAX(id) FROM public.programs), 0) > 0
 );
 
+SQL
+
 # Ensure approved program/year pairs have A-D registration blocks.
 # Existing section records and their capacities are preserved.
+psql --no-psqlrc --set=ON_ERROR_STOP=on <<'SQL'
 SELECT setval(
     pg_get_serial_sequence('public.sections', 'id'),
     GREATEST(COALESCE((SELECT MAX(id) FROM public.sections), 0), 1),
