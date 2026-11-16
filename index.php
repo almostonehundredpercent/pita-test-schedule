@@ -2440,7 +2440,6 @@
             <nav class="main-navigation" aria-label="Homepage navigation">
 
                 <a href="#home" data-section="home" class="is-active" aria-current="location">
-                    <i class="bi bi-house-door" aria-hidden="true"></i>
                     Home
                 </a>
 
@@ -2457,9 +2456,7 @@
                     class="login-badge"
                 >
 
-                    <i class="bi bi-box-arrow-in-right"></i>
-
-                    Sign in
+                    Login
 
                 </a>
 
