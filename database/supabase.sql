@@ -154,7 +154,7 @@ CREATE TABLE "notifications" (
   "title" varchar(200) NOT NULL,
   "message" TEXT NOT NULL,
   "type" VARCHAR(100) NOT NULL DEFAULT 'INFO',
-  "is_read" tinyINTEGER NOT NULL DEFAULT 0,
+  "is_read" SMALLINT NOT NULL DEFAULT 0,
   "created_at" timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
