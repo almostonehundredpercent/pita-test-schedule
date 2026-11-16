@@ -1003,6 +1003,16 @@ unset($_SESSION['login_error']);
                                 </div>
 
 
+                                <div class="col-12 text-center">
+                                    <p class="small mb-1">
+                                        New student?
+                                        <a href="student/register.php" class="fw-semibold">Create a student account</a>
+                                    </p>
+                                    <p class="small text-muted mb-0">
+                                        Instructor and administrator accounts are created by the scheduling administrator.
+                                    </p>
+                                </div>
+
                                 <!-- =====================================
                                      BACK TO HOME
                                 ====================================== -->
