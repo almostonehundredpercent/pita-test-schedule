@@ -1302,7 +1302,7 @@ foreach ($fieldErrors as $field => $message) {
 
                         <!-- STUDENT NUMBER -->
 
-                        <div class="col-md-6">
+                        <div class="col-md-4">
 
                             <label
                                 for="student_number"
@@ -1334,7 +1334,7 @@ foreach ($fieldErrors as $field => $message) {
 
                         <!-- EMAIL -->
 
-                        <div class="col-md-6">
+                        <div class="col-md-4">
 
                             <label
                                 for="email"
@@ -1362,6 +1362,39 @@ foreach ($fieldErrors as $field => $message) {
 
                             <?= registrationFieldNote('email') ?>
                         </div>
+
+
+                        <!-- CONTACT -->
+
+                        <div class="col-md-4">
+
+                            <label
+                                for="contact_number"
+                                class="form-label"
+                            >
+
+                                Contact Number
+
+                            </label>
+
+                            <input
+                                type="text"
+                                class="form-control <?= registrationFieldClass('contact_number') ?>"
+                                aria-invalid="<?= registrationFieldInvalid('contact_number') ?>"
+                                <?= registrationFieldDescribedBy('contact_number') ?>
+                                id="contact_number"
+                                name="contact_number"
+                                value="<?= htmlspecialchars($contactNumber ?? '') ?>"
+                                maxlength="30" inputmode="tel"
+                                placeholder="09XXXXXXXXX"
+                            >
+
+
+                            <?= registrationFieldNote('contact_number') ?>
+                        </div>
+
+
+                        
 
 
                         <!-- FIRST NAME -->
@@ -1458,34 +1491,7 @@ foreach ($fieldErrors as $field => $message) {
                         </div>
 
 
-                        <!-- CONTACT -->
-
-                        <div class="col-md-6">
-
-                            <label
-                                for="contact_number"
-                                class="form-label"
-                            >
-
-                                Contact Number
-
-                            </label>
-
-                            <input
-                                type="text"
-                                class="form-control <?= registrationFieldClass('contact_number') ?>"
-                                aria-invalid="<?= registrationFieldInvalid('contact_number') ?>"
-                                <?= registrationFieldDescribedBy('contact_number') ?>
-                                id="contact_number"
-                                name="contact_number"
-                                value="<?= htmlspecialchars($contactNumber ?? '') ?>"
-                                maxlength="30" inputmode="tel"
-                                placeholder="09XXXXXXXXX"
-                            >
-
-
-                            <?= registrationFieldNote('contact_number') ?>
-                        </div>
+                        
 
                     </div>
 
