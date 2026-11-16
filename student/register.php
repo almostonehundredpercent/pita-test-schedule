@@ -1511,11 +1511,13 @@ foreach ($fieldErrors as $field => $message) {
 
                             </label>
 
-                            <div class="section-picker academic-picker" id="program_picker">
+                            <div class="section-picker academic-picker <?= isset($fieldErrors['program_id']) ? 'has-error' : '' ?>" id="program_picker">
                                 <button
                                     type="button"
                                     class="section-picker-trigger"
                                     id="program_picker_trigger"
+                                    aria-invalid="<?= registrationFieldInvalid('program_id') ?>"
+                                    aria-describedby="program_id_help"
                                     aria-labelledby="program_picker_label program_picker_value"
                                     aria-haspopup="listbox"
                                     aria-expanded="false"
@@ -1539,6 +1541,7 @@ foreach ($fieldErrors as $field => $message) {
                                     <?php endforeach; ?>
                                 </select>
                                 <div class="section-picker-message" id="program_picker_message" aria-live="polite"></div>
+                                <?= registrationFieldNote('program_id', 'Choose your degree program: BSEE, BSIT, BSBA, or BEED.') ?>
                             </div>
 
                         </div>
@@ -1559,11 +1562,13 @@ foreach ($fieldErrors as $field => $message) {
 
                             </label>
 
-                            <div class="section-picker academic-picker" id="year_picker">
+                            <div class="section-picker academic-picker <?= isset($fieldErrors['year_level_id']) ? 'has-error' : '' ?>" id="year_picker">
                                 <button
                                     type="button"
                                     class="section-picker-trigger"
                                     id="year_picker_trigger"
+                                    aria-invalid="<?= registrationFieldInvalid('year_level_id') ?>"
+                                    aria-describedby="year_level_id_help"
                                     aria-labelledby="year_picker_label year_picker_value"
                                     aria-haspopup="listbox"
                                     aria-expanded="false"
@@ -1587,6 +1592,7 @@ foreach ($fieldErrors as $field => $message) {
                                     <?php endforeach; ?>
                                 </select>
                                 <div class="section-picker-message" id="year_picker_message" aria-live="polite"></div>
+                                <?= registrationFieldNote('year_level_id', 'Choose the year level you are currently enrolled in.') ?>
                             </div>
 
                         </div>
@@ -1608,7 +1614,7 @@ foreach ($fieldErrors as $field => $message) {
                             </label>
 
                             <div
-                                class="section-picker"
+                                class="section-picker <?= isset($fieldErrors['section_id']) ? 'has-error' : '' ?>"
                                 id="section_picker"
                                 data-selected-section="<?= (int) ($sectionId ?? 0) ?>"
                             >
@@ -1616,6 +1622,8 @@ foreach ($fieldErrors as $field => $message) {
                                     type="button"
                                     class="section-picker-trigger"
                                     id="section_picker_trigger"
+                                    aria-invalid="<?= registrationFieldInvalid('section_id') ?>"
+                                    aria-describedby="section_id_help"
                                     aria-labelledby="section_label section_picker_value"
                                     aria-haspopup="listbox"
                                     aria-expanded="false"
@@ -1649,6 +1657,7 @@ foreach ($fieldErrors as $field => $message) {
                                     disabled
                                 ></select>
                                 <div class="section-picker-message" id="section_picker_message" aria-live="polite"></div>
+                                <?= registrationFieldNote('section_id', 'Choose the section or block assigned to your program and year level.') ?>
                             </div>
 
                         </div>
