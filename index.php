@@ -356,7 +356,7 @@
 
             display: grid;
 
-            grid-template-columns: minmax(0, 1.08fr) minmax(340px, 0.92fr);
+            grid-template-columns: minmax(0, 1.12fr) minmax(340px, 0.88fr);
 
             align-items: center;
 
@@ -632,17 +632,20 @@
 
         .content-section {
 
-            padding:
-                54px 0;
+            padding: clamp(48px, 5vw, 68px) 0;
+
+            background: #f7f9fd;
 
         }
 
 
         .section-heading {
 
-            margin-bottom: 30px;
+            max-width: 760px;
 
-            text-align: center;
+            margin: 0 0 34px;
+
+            text-align: left;
 
         }
 
@@ -662,10 +665,9 @@
 
         .section-heading p {
 
-            max-width: 700px;
+            max-width: 720px;
 
-            margin:
-                0 auto;
+            margin: 0;
 
             color: var(--text-muted);
 
@@ -680,21 +682,28 @@
 
             height: 100%;
 
-            padding: 22px;
+            display: grid;
 
-            border:
-                1px solid var(--border);
+            grid-template-columns: 44px minmax(0, 1fr);
 
-            background: #ffffff;
+            align-content: start;
+
+            column-gap: 16px;
+
+            padding: 22px 18px 22px 0;
+
+            border-top: 1px solid var(--border);
+
+            background: transparent;
 
         }
 
 
         .feature-icon {
 
-            width: 45px;
+            width: 44px;
 
-            height: 45px;
+            height: 44px;
 
             display: flex;
 
@@ -702,7 +711,9 @@
 
             justify-content: center;
 
-            margin-bottom: 17px;
+            grid-column: 1;
+
+            grid-row: 1 / span 2;
 
             border-radius: 5px;
 
@@ -717,7 +728,9 @@
 
         .feature h3 {
 
-            margin-bottom: 9px;
+            grid-column: 2;
+
+            margin: 0 0 7px;
 
             color: #00005B;
 
@@ -729,6 +742,8 @@
 
 
         .feature p {
+
+            grid-column: 2;
 
             margin: 0;
 
@@ -836,7 +851,7 @@
             grid-template-columns:
                 repeat(3, 1fr);
 
-            gap: 25px;
+            gap: 32px;
 
         }
 
@@ -849,11 +864,7 @@
 
             gap: 15px;
 
-            padding: 22px;
-
-            border: 1px solid rgba(255, 255, 255, 0.3);
-
-            background: #0750c0;
+            padding: 8px 0;
 
         }
 
@@ -862,9 +873,9 @@
 
             flex-shrink: 0;
 
-            width: 44px;
+            width: 40px;
 
-            height: 44px;
+            height: 40px;
 
             display: flex;
 
@@ -874,9 +885,9 @@
 
             border-radius: 5px;
 
-            color: #ffffff;
+            color: #EFF100;
 
-            font-size: 19px;
+            font-size: 21px;
 
         }
 
@@ -928,6 +939,10 @@
         .schedule-preview {
 
             min-width: 0;
+
+            width: min(100%, 560px);
+
+            justify-self: end;
 
             overflow: hidden;
 
@@ -1515,7 +1530,21 @@
 
                 grid-template-columns: 1fr;
 
-                gap: 15px;
+                gap: 0;
+
+            }
+
+
+            .welcome-highlight {
+
+                padding: 18px 0;
+
+            }
+
+
+            .welcome-highlight + .welcome-highlight {
+
+                border-top: 1px solid rgba(255, 255, 255, 0.28);
 
             }
 
@@ -1555,9 +1584,61 @@
 
         @media (max-width: 480px) {
 
-            .main-navigation a:not(.login-badge) {
+            .institution {
+
+                min-width: 0;
+
+                gap: 8px;
+
+            }
+
+
+            .institution-name {
+
+                min-width: 0;
+
+            }
+
+
+            .institution-name strong {
+
+                max-width: 108px;
+
+                font-size: 12px;
+
+                line-height: 1.15;
+
+            }
+
+
+            .institution-name span {
 
                 display: none;
+
+            }
+
+
+            .main-navigation {
+
+                flex-shrink: 0;
+
+                gap: 4px;
+
+            }
+
+
+            .main-navigation a {
+
+                font-size: 10.5px;
+
+            }
+
+
+            .login-badge {
+
+                padding: 6px 8px;
+
+                font-size: 10.5px !important;
 
             }
 
@@ -1967,7 +2048,7 @@
 
         <div
             id="about-features"
-            class="row g-4"
+            class="row g-0"
         >
 
 
@@ -1975,7 +2056,7 @@
                  FEATURE 1
             ================================================== -->
 
-            <div class="col-md-6 col-lg-4">
+            <div class="col-md-6">
 
                 <div class="feature">
 
@@ -2007,7 +2088,7 @@
                  FEATURE 2
             ================================================== -->
 
-            <div class="col-md-6 col-lg-4">
+            <div class="col-md-6">
 
                 <div class="feature">
 
@@ -2039,7 +2120,7 @@
                  FEATURE 3
             ================================================== -->
 
-            <div class="col-md-6 col-lg-4">
+            <div class="col-md-6">
 
                 <div class="feature">
 
@@ -2071,7 +2152,7 @@
                  FEATURE 4
             ================================================== -->
 
-            <div class="col-md-6 col-lg-4">
+            <div class="col-md-6">
 
                 <div class="feature">
 
@@ -2102,7 +2183,7 @@
                  FEATURE 5
             ================================================== -->
 
-            <div class="col-md-6 col-lg-4">
+            <div class="col-md-6">
 
                 <div class="feature">
 
@@ -2133,7 +2214,7 @@
                  FEATURE 6
             ================================================== -->
 
-            <div class="col-md-6 col-lg-4">
+            <div class="col-md-6">
 
                 <div class="feature">
 
