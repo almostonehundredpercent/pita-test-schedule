@@ -580,6 +580,78 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         }
 
+
+        /* Compact desktop layout keeps the full registration form in view. */
+        @media (min-width: 768px) {
+            .register-wrapper {
+                padding: 10px 18px;
+            }
+
+            .register-container {
+                max-width: 1100px;
+            }
+
+            .register-header {
+                padding: 16px 26px;
+            }
+
+            .register-body {
+                padding: 18px 26px;
+            }
+
+            .register-body > .mb-4 {
+                margin-bottom: 10px !important;
+            }
+
+            .register-body .section-heading {
+                font-size: 15px;
+                margin-bottom: 9px;
+                padding-bottom: 6px;
+            }
+
+            .register-body .section-heading.mt-4 {
+                margin-top: 12px !important;
+            }
+
+            .register-body .row.g-3 {
+                --bs-gutter-x: 0.75rem;
+                --bs-gutter-y: 0.45rem;
+            }
+
+            .register-body form > .section-heading:first-child + .row > .col-md-6 {
+                width: 33.333333%;
+            }
+
+            .register-body .form-label {
+                margin-bottom: 0.2rem;
+                font-size: 12px;
+            }
+
+            .register-body .form-control,
+            .register-body .form-select {
+                min-height: 38px;
+                padding-top: 0.35rem;
+                padding-bottom: 0.35rem;
+            }
+
+            .register-body .password-note {
+                margin-top: 2px;
+                line-height: 1.2;
+            }
+
+            .register-body .register-button {
+                min-height: 40px;
+            }
+
+            .register-body form > .row.mt-4 {
+                margin-top: 12px !important;
+            }
+
+            .register-body form > .row.mt-4 > div {
+                margin-bottom: 0 !important;
+            }
+        }
+
     </style>
 
 </head>
