@@ -10,12 +10,16 @@ services:
       - key: APP_ENV
         value: production
       - key: DB_HOST
-        value: 127.0.0.1
+        sync: false
+      - key: DB_PORT
+        sync: false
       - key: DB_NAME
-        value: smart_class_scheduling
+        sync: false
       - key: DB_USER
-        value: pita_app
+        sync: false
       - key: DB_PASSWORD
-        generateValue: true
+        sync: false
+      - key: DB_SSL_CA_FILE
+        value: /etc/secrets/aiven-ca.pem
       - key: DEMO_ADMIN_PASSWORD
         generateValue: true
