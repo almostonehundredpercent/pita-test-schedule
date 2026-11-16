@@ -794,7 +794,7 @@ unset($_SESSION['login_error']);
             <a href="index#home">Home</a>
             <a href="index#about">About</a>
             <a href="index#benefits">Benefits</a>
-            <a class="login-nav-cta active" href="login.php" aria-current="page"><i class="bi bi-box-arrow-in-right" aria-hidden="true"></i> Sign in</a>
+            <a class="login-nav-cta active" href="login.php" aria-current="page">Login</a>
         </nav>
     </div>
 </header>
@@ -1010,9 +1010,7 @@ unset($_SESSION['login_error']);
                                         class="btn btn-primary login-button w-100"
                                     >
 
-                                        <i class="bi bi-box-arrow-in-right me-1"></i>
-
-                                        Sign In
+                                        Sign in
 
                                     </button>
 
