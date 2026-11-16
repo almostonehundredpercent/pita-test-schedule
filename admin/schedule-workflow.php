@@ -419,11 +419,31 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $newSlotStmt = $pdo->prepare('SELECT day_of_week, start_time, end_time, status FROM time_slots WHERE id = ?');
                 $newSlotStmt->execute([$timeSlotId]);
                 $newSlot = $newSlotStmt->fetch(PDO::FETCH_ASSOC);
-                $roomStmt = $pdo->prepare('SELECT status, capacity FROM rooms WHERE id = ?');
+                $roomStmt = $pdo->prepare('SELECT status, capacity, room_type FROM rooms WHERE id = ?');
                 $roomStmt->execute([$roomId]);
                 $newRoom = $roomStmt->fetch(PDO::FETCH_ASSOC);
-                if (!$newSlot || $newSlot['status'] !== 'AVAILABLE' || !$newRoom || $newRoom['status'] !== 'AVAILABLE') {
+                $requirementsStmt = $pdo->prepare("
+                    SELECT sec.capacity AS section_capacity, sub.room_type AS subject_room_type
+                    FROM sections sec CROSS JOIN subjects sub
+                    WHERE sec.id = ? AND sub.id = ?
+                ");
+                $requirementsStmt->execute([(int)$request['section_id'], (int)$request['subject_id']]);
+                $requirements = $requirementsStmt->fetch(PDO::FETCH_ASSOC);
+                if (!$newSlot || $newSlot['status'] !== 'AVAILABLE' || !$newRoom || $newRoom['status'] !== 'AVAILABLE' || !$requirements) {
                     throw new RuntimeException('The proposed time or room is no longer available.');
+                }
+                $roomIsLab = str_contains(strtoupper((string)$newRoom['room_type']), 'LAB');
+                $subjectNeedsLab = str_contains(strtoupper((string)$requirements['subject_room_type']), 'LAB');
+                if ((int)$newRoom['capacity'] < (int)$requirements['section_capacity'] || $roomIsLab !== $subjectNeedsLab) {
+                    throw new RuntimeException('The proposed room does not match the section capacity or subject room type.');
+                }
+                if (getInstructorAvailabilityConflicts($pdo, [
+                    'instructor_id' => (int)$request['instructor_id'],
+                    'day_of_week' => $newSlot['day_of_week'],
+                    'start_time' => $newSlot['start_time'],
+                    'end_time' => $newSlot['end_time']
+                ])) {
+                    throw new RuntimeException('The instructor is not available during the proposed time.');
                 }
                 $conflictStmt = $pdo->prepare("
                     SELECT COUNT(*)
@@ -431,7 +451,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     INNER JOIN time_slots ts ON ts.id = s.time_slot_id
                     WHERE s.id <> ?
                       AND s.academic_year_id = ? AND s.semester_id = ?
-                      AND s.status IN ('APPROVED', 'PUBLISHED')
+                      AND s.status <> 'REJECTED'
                       AND UPPER(ts.day_of_week) = UPPER(?)
                       AND ts.start_time < ? AND ts.end_time > ?
                       AND (s.instructor_id = ? OR s.room_id = ? OR s.section_id = ?)
