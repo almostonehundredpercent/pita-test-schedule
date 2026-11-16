@@ -279,6 +279,38 @@
         }
 
 
+        .main-navigation a.is-active:not(.login-badge) {
+
+            background: #dceaff;
+
+            color: #0644a8;
+
+            box-shadow: inset 0 -2px #0750c0;
+
+        }
+
+
+        .main-navigation a.is-active:not(.login-badge)::after {
+
+            content: "";
+
+            width: 6px;
+
+            height: 6px;
+
+            flex: 0 0 6px;
+
+            margin-left: 7px;
+
+            border-radius: 50%;
+
+            background: #EFF100;
+
+            box-shadow: 0 0 0 2px rgba(7, 80, 192, 0.16);
+
+        }
+
+
         .main-navigation a:focus-visible,
         .institution:focus-visible {
 
@@ -2227,11 +2259,16 @@
 
             <nav class="main-navigation" aria-label="Homepage navigation">
 
-                <a href="#about">
+                <a href="#home" data-section="home" class="is-active" aria-current="location">
+                    <i class="bi bi-house-door" aria-hidden="true"></i>
+                    Home
+                </a>
+
+                <a href="#about" data-section="about">
                     About
                 </a>
 
-                <a href="#benefits">
+                <a href="#benefits" data-section="benefits">
                     Benefits
                 </a>
 
@@ -2261,7 +2298,7 @@
      HERO
 ====================================================== -->
 
-<section class="hero">
+<section class="hero" id="home">
 
     <div class="hero-particles" aria-hidden="true">
         <span></span><span></span><span></span><span></span><span></span>
@@ -3026,6 +3063,96 @@
         syncVisibility();
 
         document.addEventListener("visibilitychange", syncVisibility);
+
+    })();
+
+</script>
+
+
+<script>
+
+    (() => {
+
+        const navigationLinks = Array.from(
+            document.querySelectorAll(".main-navigation [data-section]")
+        );
+
+        const sections = navigationLinks
+            .map(link => document.getElementById(link.dataset.section))
+            .filter(Boolean);
+
+        if (!navigationLinks.length || !sections.length) return;
+
+        const setActiveSection = sectionId => {
+
+            navigationLinks.forEach(link => {
+
+                const active = link.dataset.section === sectionId;
+
+                link.classList.toggle("is-active", active);
+
+                if (active) {
+
+                    link.setAttribute("aria-current", "location");
+
+                } else {
+
+                    link.removeAttribute("aria-current");
+
+                }
+
+            });
+
+        };
+
+        const updateActiveSection = () => {
+
+            const marker = window.innerHeight * 0.44;
+            let currentSection = sections[0];
+
+            for (const section of sections) {
+
+                const bounds = section.getBoundingClientRect();
+
+                if (bounds.top <= marker) currentSection = section;
+
+                if (bounds.top <= marker && bounds.bottom > marker) {
+
+                    currentSection = section;
+
+                    break;
+
+                }
+
+            }
+
+            setActiveSection(currentSection.id);
+
+        };
+
+        let updateQueued = false;
+
+        window.addEventListener("scroll", () => {
+
+            if (updateQueued) return;
+
+            updateQueued = true;
+
+            window.requestAnimationFrame(() => {
+
+                updateActiveSection();
+
+                updateQueued = false;
+
+            });
+
+        }, { passive: true });
+
+        window.addEventListener("resize", updateActiveSection, { passive: true });
+
+        window.addEventListener("hashchange", updateActiveSection);
+
+        updateActiveSection();
 
     })();
 
