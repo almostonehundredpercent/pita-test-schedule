@@ -325,18 +325,14 @@
 
         /* =====================================================
            HERO
-           BLUE BACKGROUND + IMAGE OVERLAY
+           BRAND COLOR AND ACCENT RULE
         ====================================================== */
 
         .hero {
 
             position: relative;
 
-            min-height: 620px;
-
-            display: flex;
-
-            align-items: center;
+            padding: 54px 0;
 
             background-color: #00005B;
 
@@ -351,53 +347,6 @@
 
 
         /* =====================================================
-           HERO BACKGROUND IMAGE
-        ====================================================== */
-
-        .hero::before {
-
-            content: "";
-
-            position: absolute;
-
-            inset: 0;
-
-            background-image:
-                url("assets/img/");
-
-            background-size: cover;
-
-            background-position: center;
-
-            background-repeat: no-repeat;
-
-            opacity: 0.25;
-
-            z-index: 0;
-
-        }
-
-
-        /* =====================================================
-           BLUE IMAGE OVERLAY
-        ====================================================== */
-
-        .hero::after {
-
-            content: "";
-
-            position: absolute;
-
-            inset: 0;
-
-            background: rgba(0, 0, 91, 0.80);
-
-            z-index: 1;
-
-        }
-
-
-        /* =====================================================
            HERO INNER
         ====================================================== */
 
@@ -405,17 +354,13 @@
 
             position: relative;
 
-            z-index: 2;
+            display: grid;
 
-            min-height: 620px;
-
-            display: flex;
+            grid-template-columns: minmax(0, 1.08fr) minmax(340px, 0.92fr);
 
             align-items: center;
 
-            justify-content: center;
-
-            text-align: center;
+            gap: clamp(36px, 5vw, 72px);
 
         }
 
@@ -428,38 +373,9 @@
 
             position: relative;
 
-            z-index: 3;
-
             width: 100%;
 
-            max-width: 900px;
-
-            margin: 0 auto;
-
-            padding: 70px 20px;
-
-        }
-
-
-        /* =====================================================
-           HERO LABEL
-        ====================================================== */
-
-        .hero-label {
-
-            display: inline-block;
-
-            margin-bottom: 17px;
-
-            color: #ffffff;
-
-            font-size: 12px;
-
-            font-weight: 700;
-
-            text-transform: uppercase;
-
-            letter-spacing: 1px;
+            max-width: 680px;
 
         }
 
@@ -470,17 +386,16 @@
 
         .hero-title {
 
-            max-width: 850px;
+            max-width: 680px;
 
-            margin:
-                0 auto 22px;
+            margin: 0 0 22px;
 
             color: #EFF100;
 
             font-size:
-                clamp(34px, 5vw, 54px);
+                clamp(38px, 4.1vw, 56px);
 
-            line-height: 1.2;
+            line-height: 1.12;
 
             font-weight: 700;
 
@@ -493,15 +408,14 @@
 
         .hero-description {
 
-            max-width: 720px;
+            max-width: 620px;
 
-            margin:
-                0 auto 30px;
+            margin: 0 0 30px;
 
             color:
                 rgba(255, 255, 255, 0.94);
 
-            font-size: 14px;
+            font-size: 15px;
 
             line-height: 1.8;
 
@@ -518,9 +432,9 @@
 
             align-items: center;
 
-            justify-content: center;
+            justify-content: flex-start;
 
-            gap: 10px;
+            gap: 12px;
 
             flex-wrap: wrap;
 
@@ -619,6 +533,16 @@
 
             color:
                 #0000F7;
+
+        }
+
+
+        .primary-button:focus-visible,
+        .secondary-button:focus-visible {
+
+            outline: 3px solid #EFF100;
+
+            outline-offset: 3px;
 
         }
 
@@ -992,9 +916,205 @@
 
             align-items: center;
 
-            justify-content: center;
+            justify-content: flex-start;
 
             margin-top: 25px;
+
+        }
+
+
+        .schedule-preview {
+
+            min-width: 0;
+
+            overflow: hidden;
+
+            border: 1px solid rgba(255, 255, 255, 0.78);
+
+            border-radius: 10px;
+
+            background: #ffffff;
+
+            color: var(--text-dark);
+
+            box-shadow: 0 20px 44px rgba(0, 0, 25, 0.28);
+
+        }
+
+
+        .schedule-preview-header {
+
+            display: flex;
+
+            align-items: flex-start;
+
+            justify-content: space-between;
+
+            gap: 14px;
+
+            padding: 20px 22px 16px;
+
+            border-bottom: 1px solid var(--border);
+
+            background: var(--light-blue);
+
+        }
+
+
+        .schedule-preview-title {
+
+            margin: 0 0 4px;
+
+            color: var(--pita-deep-blue);
+
+            font-size: 16px;
+
+            font-weight: 700;
+
+        }
+
+
+        .schedule-preview-note {
+
+            margin: 0;
+
+            color: var(--text-muted);
+
+            font-size: 11px;
+
+        }
+
+
+        .schedule-preview-badge {
+
+            display: inline-flex;
+
+            align-items: center;
+
+            gap: 6px;
+
+            flex: 0 0 auto;
+
+            padding: 6px 9px;
+
+            border: 1px solid #dce7fa;
+
+            border-radius: 5px;
+
+            background: #ffffff;
+
+            color: var(--pita-dark-blue);
+
+            font-size: 10px;
+
+            font-weight: 600;
+
+        }
+
+
+        .schedule-scroll {
+
+            min-width: 0;
+
+            overflow-x: auto;
+
+            padding: 14px 16px 18px;
+
+        }
+
+
+        .schedule-table {
+
+            width: 100%;
+
+            min-width: 390px;
+
+            border-collapse: separate;
+
+            border-spacing: 4px;
+
+            table-layout: fixed;
+
+        }
+
+
+        .schedule-table th {
+
+            padding: 5px 3px;
+
+            color: var(--text-muted);
+
+            font-size: 10px;
+
+            font-weight: 600;
+
+            text-align: center;
+
+        }
+
+
+        .schedule-table th:first-child {
+
+            width: 58px;
+
+            text-align: left;
+
+        }
+
+
+        .schedule-table tbody th {
+
+            color: var(--pita-dark-blue);
+
+            font-variant-numeric: tabular-nums;
+
+        }
+
+
+        .schedule-table td {
+
+            height: 39px;
+
+            padding: 2px;
+
+            border-radius: 4px;
+
+            background: #f4f6fa;
+
+        }
+
+
+        .schedule-block {
+
+            display: flex;
+
+            min-height: 31px;
+
+            align-items: center;
+
+            justify-content: center;
+
+            border-radius: 3px;
+
+            color: var(--pita-dark-blue);
+
+            font-size: 10px;
+
+            font-weight: 600;
+
+        }
+
+
+        .schedule-block.is-class {
+
+            background: #dfeaff;
+
+        }
+
+
+        .schedule-block.is-lab {
+
+            background: #f5f7b7;
 
         }
 
@@ -1130,6 +1250,35 @@
            MOBILE
         ====================================================== */
 
+        @media (max-width: 991px) {
+
+            .hero-inner {
+
+                grid-template-columns: minmax(0, 1fr);
+
+                gap: 28px;
+
+            }
+
+
+            .hero-content {
+
+                max-width: 760px;
+
+            }
+
+
+            .schedule-preview {
+
+                width: min(100%, 640px);
+
+                margin: 0 auto;
+
+            }
+
+        }
+
+
         @media (max-width: 767px) {
 
 
@@ -1181,62 +1330,43 @@
 
             .hero {
 
-                min-height: 620px;
-
-            }
-
-
-            .hero::before {
-
-                background-position: center;
-
-                opacity: 0.20;
-
-            }
-
-
-            .hero::after {
-
-                background:
-                    rgba(0, 0, 91, 0.84);
+                padding: 48px 0;
 
             }
 
 
             .hero-inner {
 
-                min-height: 620px;
+                gap: 28px;
 
             }
 
 
             .hero-content {
 
-                padding:
-                    50px 15px;
+                margin: 0 auto;
 
-            }
+                padding: 0 8px;
 
-
-            .hero-label {
-
-                font-size: 10px;
-
-                letter-spacing: 0.8px;
+                text-align: center;
 
             }
 
 
             .hero-title {
 
-                font-size: 31px;
+                margin: 0 auto 18px;
+
+                font-size: clamp(30px, 8vw, 38px);
 
             }
 
 
             .hero-description {
 
-                font-size: 12px;
+                margin: 0 auto 25px;
+
+                font-size: 13px;
 
                 line-height: 1.75;
 
@@ -1246,6 +1376,22 @@
             .hero-buttons {
 
                 justify-content: center;
+
+                margin-top: 0;
+
+            }
+
+
+            .schedule-preview-header {
+
+                padding: 16px 14px 13px;
+
+            }
+
+
+            .schedule-scroll {
+
+                padding: 12px 10px 14px;
 
             }
 
@@ -1485,13 +1631,6 @@
             <div class="hero-content">
 
 
-                <div class="hero-label">
-
-                    Polytechnic Institute of Tabaco
-
-                </div>
-
-
                 <h1 class="hero-title">
 
                     Smart Class Scheduling
@@ -1512,7 +1651,148 @@
                 </p>
 
 
+                <div class="hero-buttons">
+
+                    <a href="login.php" class="primary-button">
+
+                        <i class="bi bi-box-arrow-in-right" aria-hidden="true"></i>
+
+                        Sign in to the system
+
+                    </a>
+
+                    <a href="#about" class="secondary-button">
+
+                        Explore the system
+
+                    </a>
+
+                </div>
+
+
             </div>
+
+
+            <aside class="schedule-preview" aria-label="Illustrative weekly schedule layout">
+
+                <div class="schedule-preview-header">
+
+                    <div>
+
+                        <h2 class="schedule-preview-title">Weekly timetable</h2>
+
+                        <p class="schedule-preview-note">Illustrative layout only</p>
+
+                    </div>
+
+                    <span class="schedule-preview-badge">
+
+                        <i class="bi bi-calendar3" aria-hidden="true"></i>
+
+                        Sample
+
+                    </span>
+
+                </div>
+
+
+                <div class="schedule-scroll">
+
+                    <table class="schedule-table" aria-label="Sample weekly timetable">
+
+                        <thead>
+
+                            <tr>
+
+                                <th scope="col">Time</th>
+
+                                <th scope="col">Mon</th>
+
+                                <th scope="col">Tue</th>
+
+                                <th scope="col">Wed</th>
+
+                                <th scope="col">Thu</th>
+
+                                <th scope="col">Fri</th>
+
+                            </tr>
+
+                        </thead>
+
+                        <tbody>
+
+                            <tr>
+
+                                <th scope="row">8:00</th>
+
+                                <td><span class="schedule-block is-class">Class</span></td>
+
+                                <td></td>
+
+                                <td></td>
+
+                                <td><span class="schedule-block is-lab">Lab</span></td>
+
+                                <td></td>
+
+                            </tr>
+
+                            <tr>
+
+                                <th scope="row">9:00</th>
+
+                                <td></td>
+
+                                <td><span class="schedule-block is-class">Class</span></td>
+
+                                <td></td>
+
+                                <td></td>
+
+                                <td><span class="schedule-block is-class">Class</span></td>
+
+                            </tr>
+
+                            <tr>
+
+                                <th scope="row">10:00</th>
+
+                                <td></td>
+
+                                <td></td>
+
+                                <td><span class="schedule-block is-lab">Lab</span></td>
+
+                                <td><span class="schedule-block is-class">Class</span></td>
+
+                                <td></td>
+
+                            </tr>
+
+                            <tr>
+
+                                <th scope="row">11:00</th>
+
+                                <td><span class="schedule-block is-lab">Lab</span></td>
+
+                                <td></td>
+
+                                <td><span class="schedule-block is-class">Class</span></td>
+
+                                <td></td>
+
+                                <td></td>
+
+                            </tr>
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+            </aside>
 
         </div>
 
@@ -2074,4 +2354,5 @@
 </body>
 
 </html>
+
 
