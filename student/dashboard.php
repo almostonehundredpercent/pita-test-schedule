@@ -70,7 +70,7 @@ if (!empty($currentPeriod['year_id']) && !empty($currentPeriod['semester_id'])) 
 $scheduleStmt = $pdo->prepare("
     SELECT s.id, ay.academic_year, sem.semester_name,
            sub.subject_code, sub.subject_name,
-           CONCAT(i.first_name, ' ', COALESCE(i.middle_name || ' ', ''), i.last_name) AS instructor_name,
+           CONCAT(i.first_name, ' ', CONCAT(COALESCE(i.middle_name, ''), ' '), i.last_name) AS instructor_name,
            r.room_code, ts.day_of_week, ts.start_time, ts.end_time
     FROM schedules s
     INNER JOIN academic_years ay ON ay.id = s.academic_year_id
