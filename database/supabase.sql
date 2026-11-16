@@ -450,122 +450,193 @@ INSERT INTO "year_levels" ("id", "year_number", "year_name", "period_type") VALU
 (3, 3, '3rd Year', 'YEAR'),
 (4, 4, '4th Year', 'YEAR');
 
-ALTER TABLE "academic_years" ADD PRIMARY KEY ("id"),
-  ADD UNIQUE KEY "uk_academic_year" ("academic_year"),
-  ADD KEY "idx_academic_year_status" ("status");
+ALTER TABLE "academic_years" ADD PRIMARY KEY ("id");
 
-ALTER TABLE "activity_logs" ADD PRIMARY KEY ("id"),
-  ADD KEY "idx_activity_user" ("user_id"),
-  ADD KEY "idx_activity_action" ("action"),
-  ADD KEY "idx_activity_module" ("module");
+CREATE UNIQUE INDEX "uk_academic_year" ON "academic_years" ("academic_year");
 
-ALTER TABLE "instructors" ADD PRIMARY KEY ("id"),
-  ADD UNIQUE KEY "uk_instructor_user" ("user_id"),
-  ADD UNIQUE KEY "uk_employee_number" ("employee_number"),
-  ADD KEY "idx_instructor_status" ("status");
+CREATE INDEX "idx_academic_year_status" ON "academic_years" ("status");
 
-ALTER TABLE "instructor_availability" ADD PRIMARY KEY ("id"),
-  ADD KEY "idx_availability_instructor" ("instructor_id");
+ALTER TABLE "activity_logs" ADD PRIMARY KEY ("id");
 
-ALTER TABLE "notifications" ADD PRIMARY KEY ("id"),
-  ADD KEY "idx_notifications_user" ("user_id"),
-  ADD KEY "idx_notifications_read" ("is_read");
+CREATE INDEX "idx_activity_user" ON "activity_logs" ("user_id");
 
-ALTER TABLE "programs" ADD PRIMARY KEY ("id"),
-  ADD UNIQUE KEY "uk_program_code" ("program_code");
+CREATE INDEX "idx_activity_action" ON "activity_logs" ("action");
 
-ALTER TABLE "program_subjects" ADD PRIMARY KEY ("id"),
-  ADD KEY "idx_program_subject_program" ("program_id"),
-  ADD KEY "idx_program_subject_subject" ("subject_id"),
-  ADD KEY "fk_program_subject_year" ("year_level_id");
+CREATE INDEX "idx_activity_module" ON "activity_logs" ("module");
 
-ALTER TABLE "rooms" ADD PRIMARY KEY ("id"),
-  ADD UNIQUE KEY "uk_room_code" ("room_code"),
-  ADD KEY "idx_room_type" ("room_type"),
-  ADD KEY "idx_room_status" ("status");
+ALTER TABLE "instructors" ADD PRIMARY KEY ("id");
 
-ALTER TABLE "schedules" ADD PRIMARY KEY ("id"),
-  ADD KEY "idx_schedule_academic_year" ("academic_year_id"),
-  ADD KEY "idx_schedule_semester" ("semester_id"),
-  ADD KEY "idx_schedule_section" ("section_id"),
-  ADD KEY "idx_schedule_subject" ("subject_id"),
-  ADD KEY "idx_schedule_instructor" ("instructor_id"),
-  ADD KEY "idx_schedule_room" ("room_id"),
-  ADD KEY "idx_schedule_timeslot" ("time_slot_id"),
-  ADD KEY "idx_schedule_status" ("status"),
-  ADD KEY "fk_schedules_created_by" ("created_by"),
-  ADD KEY "fk_schedules_approved_by" ("approved_by");
+CREATE UNIQUE INDEX "uk_instructor_user" ON "instructors" ("user_id");
 
-ALTER TABLE "schedule_change_requests" ADD PRIMARY KEY ("id"),
-  ADD KEY "idx_change_schedule" ("schedule_id"),
-  ADD KEY "idx_change_requester" ("requested_by"),
-  ADD KEY "idx_change_status" ("status"),
-  ADD KEY "fk_change_room" ("proposed_room_id"),
-  ADD KEY "fk_change_timeslot" ("proposed_time_slot_id"),
-  ADD KEY "fk_change_reviewer" ("reviewed_by");
+CREATE UNIQUE INDEX "uk_employee_number" ON "instructors" ("employee_number");
 
-ALTER TABLE "schedule_conflicts" ADD PRIMARY KEY ("id"),
-  ADD KEY "idx_conflict_schedule" ("schedule_id"),
-  ADD KEY "idx_conflict_status" ("status"),
-  ADD KEY "fk_conflicts_resolved_by" ("resolved_by");
+CREATE INDEX "idx_instructor_status" ON "instructors" ("status");
 
-ALTER TABLE "schedule_history" ADD PRIMARY KEY ("id"),
-  ADD KEY "idx_history_schedule" ("schedule_id"),
-  ADD KEY "idx_history_user" ("changed_by");
+ALTER TABLE "instructor_availability" ADD PRIMARY KEY ("id");
 
-ALTER TABLE "sections" ADD PRIMARY KEY ("id"),
-  ADD UNIQUE KEY "uk_section_code" ("section_code"),
-  ADD KEY "idx_section_program" ("program_id"),
-  ADD KEY "idx_section_year" ("year_level_id");
+CREATE INDEX "idx_availability_instructor" ON "instructor_availability" ("instructor_id");
 
-ALTER TABLE "semesters" ADD PRIMARY KEY ("id"),
-  ADD UNIQUE KEY "uk_semester_name" ("semester_name");
+ALTER TABLE "notifications" ADD PRIMARY KEY ("id");
 
-ALTER TABLE "students" ADD PRIMARY KEY ("id"),
-  ADD UNIQUE KEY "uk_student_number" ("student_number"),
-  ADD UNIQUE KEY "uk_student_user" ("user_id"),
-  ADD KEY "idx_student_program" ("program_id"),
-  ADD KEY "idx_student_year" ("year_level_id"),
-  ADD KEY "idx_student_section" ("section_id");
+CREATE INDEX "idx_notifications_user" ON "notifications" ("user_id");
 
-ALTER TABLE "student_registrations" ADD PRIMARY KEY ("id"),
-  ADD KEY "idx_registration_student" ("student_id"),
-  ADD KEY "idx_registration_academic_year" ("academic_year_id"),
-  ADD KEY "idx_registration_semester" ("semester_id"),
-  ADD KEY "idx_registration_section" ("section_id"),
-  ADD KEY "fk_registration_program" ("program_id"),
-  ADD KEY "fk_registration_year" ("year_level_id");
+CREATE INDEX "idx_notifications_read" ON "notifications" ("is_read");
 
-ALTER TABLE "student_subject_enrollments" ADD PRIMARY KEY ("id"),
-  ADD UNIQUE KEY "uq_registration_subject" ("registration_id","subject_id"),
-  ADD KEY "idx_enrollment_subject" ("subject_id"),
-  ADD KEY "idx_enrollment_schedule" ("schedule_id"),
-  ADD KEY "idx_enrollment_status" ("enrollment_status");
+ALTER TABLE "programs" ADD PRIMARY KEY ("id");
 
-ALTER TABLE "student_transfer_credits" ADD PRIMARY KEY ("id"),
-  ADD KEY "idx_transfer_student" ("student_id"),
-  ADD KEY "idx_transfer_equivalent" ("equivalent_subject_id"),
-  ADD KEY "idx_transfer_status" ("evaluation_status"),
-  ADD KEY "idx_transfer_reviewer" ("reviewed_by");
+CREATE UNIQUE INDEX "uk_program_code" ON "programs" ("program_code");
 
-ALTER TABLE "subjects" ADD PRIMARY KEY ("id"),
-  ADD UNIQUE KEY "uk_subject_code" ("subject_code"),
-  ADD KEY "idx_subject_status" ("status");
+ALTER TABLE "program_subjects" ADD PRIMARY KEY ("id");
 
-ALTER TABLE "subject_prerequisites" ADD PRIMARY KEY ("id"),
-  ADD UNIQUE KEY "uq_subject_prerequisite" ("subject_id","prerequisite_subject_id"),
-  ADD KEY "idx_prerequisite_subject" ("prerequisite_subject_id");
+CREATE INDEX "idx_program_subject_program" ON "program_subjects" ("program_id");
 
-ALTER TABLE "time_slots" ADD PRIMARY KEY ("id"),
-  ADD KEY "idx_time_day" ("day_of_week");
+CREATE INDEX "idx_program_subject_subject" ON "program_subjects" ("subject_id");
 
-ALTER TABLE "users" ADD PRIMARY KEY ("id"),
-  ADD UNIQUE KEY "uk_users_username" ("username"),
-  ADD KEY "idx_users_role" ("role"),
-  ADD KEY "idx_users_status" ("status");
+CREATE INDEX "fk_program_subject_year" ON "program_subjects" ("year_level_id");
 
-ALTER TABLE "year_levels" ADD PRIMARY KEY ("id"),
-  ADD UNIQUE KEY "uk_year_number_period_type" ("year_number","period_type");
+ALTER TABLE "rooms" ADD PRIMARY KEY ("id");
+
+CREATE UNIQUE INDEX "uk_room_code" ON "rooms" ("room_code");
+
+CREATE INDEX "idx_room_type" ON "rooms" ("room_type");
+
+CREATE INDEX "idx_room_status" ON "rooms" ("status");
+
+ALTER TABLE "schedules" ADD PRIMARY KEY ("id");
+
+CREATE INDEX "idx_schedule_academic_year" ON "schedules" ("academic_year_id");
+
+CREATE INDEX "idx_schedule_semester" ON "schedules" ("semester_id");
+
+CREATE INDEX "idx_schedule_section" ON "schedules" ("section_id");
+
+CREATE INDEX "idx_schedule_subject" ON "schedules" ("subject_id");
+
+CREATE INDEX "idx_schedule_instructor" ON "schedules" ("instructor_id");
+
+CREATE INDEX "idx_schedule_room" ON "schedules" ("room_id");
+
+CREATE INDEX "idx_schedule_timeslot" ON "schedules" ("time_slot_id");
+
+CREATE INDEX "idx_schedule_status" ON "schedules" ("status");
+
+CREATE INDEX "fk_schedules_created_by" ON "schedules" ("created_by");
+
+CREATE INDEX "fk_schedules_approved_by" ON "schedules" ("approved_by");
+
+ALTER TABLE "schedule_change_requests" ADD PRIMARY KEY ("id");
+
+CREATE INDEX "idx_change_schedule" ON "schedule_change_requests" ("schedule_id");
+
+CREATE INDEX "idx_change_requester" ON "schedule_change_requests" ("requested_by");
+
+CREATE INDEX "idx_change_status" ON "schedule_change_requests" ("status");
+
+CREATE INDEX "fk_change_room" ON "schedule_change_requests" ("proposed_room_id");
+
+CREATE INDEX "fk_change_timeslot" ON "schedule_change_requests" ("proposed_time_slot_id");
+
+CREATE INDEX "fk_change_reviewer" ON "schedule_change_requests" ("reviewed_by");
+
+ALTER TABLE "schedule_conflicts" ADD PRIMARY KEY ("id");
+
+CREATE INDEX "idx_conflict_schedule" ON "schedule_conflicts" ("schedule_id");
+
+CREATE INDEX "idx_conflict_status" ON "schedule_conflicts" ("status");
+
+CREATE INDEX "fk_conflicts_resolved_by" ON "schedule_conflicts" ("resolved_by");
+
+ALTER TABLE "schedule_history" ADD PRIMARY KEY ("id");
+
+CREATE INDEX "idx_history_schedule" ON "schedule_history" ("schedule_id");
+
+CREATE INDEX "idx_history_user" ON "schedule_history" ("changed_by");
+
+ALTER TABLE "sections" ADD PRIMARY KEY ("id");
+
+CREATE UNIQUE INDEX "uk_section_code" ON "sections" ("section_code");
+
+CREATE INDEX "idx_section_program" ON "sections" ("program_id");
+
+CREATE INDEX "idx_section_year" ON "sections" ("year_level_id");
+
+ALTER TABLE "semesters" ADD PRIMARY KEY ("id");
+
+CREATE UNIQUE INDEX "uk_semester_name" ON "semesters" ("semester_name");
+
+ALTER TABLE "students" ADD PRIMARY KEY ("id");
+
+CREATE UNIQUE INDEX "uk_student_number" ON "students" ("student_number");
+
+CREATE UNIQUE INDEX "uk_student_user" ON "students" ("user_id");
+
+CREATE INDEX "idx_student_program" ON "students" ("program_id");
+
+CREATE INDEX "idx_student_year" ON "students" ("year_level_id");
+
+CREATE INDEX "idx_student_section" ON "students" ("section_id");
+
+ALTER TABLE "student_registrations" ADD PRIMARY KEY ("id");
+
+CREATE INDEX "idx_registration_student" ON "student_registrations" ("student_id");
+
+CREATE INDEX "idx_registration_academic_year" ON "student_registrations" ("academic_year_id");
+
+CREATE INDEX "idx_registration_semester" ON "student_registrations" ("semester_id");
+
+CREATE INDEX "idx_registration_section" ON "student_registrations" ("section_id");
+
+CREATE INDEX "fk_registration_program" ON "student_registrations" ("program_id");
+
+CREATE INDEX "fk_registration_year" ON "student_registrations" ("year_level_id");
+
+ALTER TABLE "student_subject_enrollments" ADD PRIMARY KEY ("id");
+
+CREATE UNIQUE INDEX "uq_registration_subject" ON "student_subject_enrollments" ("registration_id","subject_id");
+
+CREATE INDEX "idx_enrollment_subject" ON "student_subject_enrollments" ("subject_id");
+
+CREATE INDEX "idx_enrollment_schedule" ON "student_subject_enrollments" ("schedule_id");
+
+CREATE INDEX "idx_enrollment_status" ON "student_subject_enrollments" ("enrollment_status");
+
+ALTER TABLE "student_transfer_credits" ADD PRIMARY KEY ("id");
+
+CREATE INDEX "idx_transfer_student" ON "student_transfer_credits" ("student_id");
+
+CREATE INDEX "idx_transfer_equivalent" ON "student_transfer_credits" ("equivalent_subject_id");
+
+CREATE INDEX "idx_transfer_status" ON "student_transfer_credits" ("evaluation_status");
+
+CREATE INDEX "idx_transfer_reviewer" ON "student_transfer_credits" ("reviewed_by");
+
+ALTER TABLE "subjects" ADD PRIMARY KEY ("id");
+
+CREATE UNIQUE INDEX "uk_subject_code" ON "subjects" ("subject_code");
+
+CREATE INDEX "idx_subject_status" ON "subjects" ("status");
+
+ALTER TABLE "subject_prerequisites" ADD PRIMARY KEY ("id");
+
+CREATE UNIQUE INDEX "uq_subject_prerequisite" ON "subject_prerequisites" ("subject_id","prerequisite_subject_id");
+
+CREATE INDEX "idx_prerequisite_subject" ON "subject_prerequisites" ("prerequisite_subject_id");
+
+ALTER TABLE "time_slots" ADD PRIMARY KEY ("id");
+
+CREATE INDEX "idx_time_day" ON "time_slots" ("day_of_week");
+
+ALTER TABLE "users" ADD PRIMARY KEY ("id");
+
+CREATE UNIQUE INDEX "uk_users_username" ON "users" ("username");
+
+CREATE INDEX "idx_users_role" ON "users" ("role");
+
+CREATE INDEX "idx_users_status" ON "users" ("status");
+
+ALTER TABLE "year_levels" ADD PRIMARY KEY ("id");
+
+CREATE UNIQUE INDEX "uk_year_number_period_type" ON "year_levels" ("year_number","period_type");
 
 ALTER TABLE "activity_logs" ADD CONSTRAINT "fk_activity_user" FOREIGN KEY ("user_id") REFERENCES "users" ("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
