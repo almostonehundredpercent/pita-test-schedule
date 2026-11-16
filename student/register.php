@@ -5,7 +5,30 @@ session_start();
 require_once __DIR__ . '/../config/database.php';
 
 $errors = [];
+$fieldErrors = [];
 $success = '';
+
+function registrationFieldNote(string $field, string $hint): string
+{
+    global $fieldErrors;
+    $message = $fieldErrors[$field] ?? $hint;
+    $class = isset($fieldErrors[$field]) ? 'field-error' : 'field-hint';
+    return '<div class="' . $class . '" id="' . htmlspecialchars($field . '_help', ENT_QUOTES, 'UTF-8') . '">' .
+        htmlspecialchars((string)$message, ENT_QUOTES, 'UTF-8') .
+        '</div>';
+}
+
+function registrationFieldClass(string $field): string
+{
+    global $fieldErrors;
+    return isset($fieldErrors[$field]) ? 'is-invalid' : '';
+}
+
+function registrationFieldInvalid(string $field): string
+{
+    global $fieldErrors;
+    return isset($fieldErrors[$field]) ? 'true' : 'false';
+}
 
 /*
 |--------------------------------------------------------------------------
@@ -82,6 +105,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $password      = $_POST['password'] ?? '';
     $confirmPassword = $_POST['confirm_password'] ?? '';
 
+    $setFieldError = static function (string $field, string $message) use (&$fieldErrors, &$errors): void {
+        $fieldErrors[$field] = $message;
+        if (!in_array($message, $errors, true)) {
+            $errors[] = $message;
+        }
+    };
 
     /*
     |--------------------------------------------------------------------------
@@ -90,51 +119,65 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     */
 
     if ($studentNumber === '') {
-        $errors[] = 'Student number is required.';
+        $setFieldError('student_number', 'Enter your official student number.');
+    } elseif (strlen($studentNumber) > 50) {
+        $setFieldError('student_number', 'Student number must be 50 characters or fewer.');
     }
 
     if ($firstName === '') {
-        $errors[] = 'First name is required.';
+        $setFieldError('first_name', 'Enter your given name.');
+    } elseif ((function_exists('mb_strlen') ? mb_strlen($firstName, 'UTF-8') : strlen($firstName)) > 100) {
+        $setFieldError('first_name', 'First name must be 100 characters or fewer.');
+    }
+
+    if ($middleName !== '' && (function_exists('mb_strlen') ? mb_strlen($middleName, 'UTF-8') : strlen($middleName)) > 100) {
+        $setFieldError('middle_name', 'Middle name must be 100 characters or fewer.');
     }
 
     if ($lastName === '') {
-        $errors[] = 'Last name is required.';
+        $setFieldError('last_name', 'Enter your family name.');
+    } elseif ((function_exists('mb_strlen') ? mb_strlen($lastName, 'UTF-8') : strlen($lastName)) > 100) {
+        $setFieldError('last_name', 'Last name must be 100 characters or fewer.');
     }
 
     if ($email === '') {
-        $errors[] = 'Email address is required.';
+        $setFieldError('email', 'Enter an email address you can access.');
     } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
-        $errors[] = 'Please enter a valid email address.';
+        $setFieldError('email', 'Enter a valid email address, such as name@example.com.');
+    } elseif (strlen($email) > 150) {
+        $setFieldError('email', 'Email address must be 150 characters or fewer.');
     }
 
     if ($programId <= 0) {
-        $errors[] = 'Please select your program.';
+        $setFieldError('program_id', 'Choose your program: BSEE, BSIT, BSBA, or BEED.');
     }
 
     if ($yearLevelId <= 0) {
-        $errors[] = 'Please select your year level.';
+        $setFieldError('year_level_id', 'Choose your current year level.');
     }
 
     if ($sectionId <= 0) {
-        $errors[] = 'Please select your section/block.';
+        $setFieldError('section_id', 'Choose the section/block assigned to you.');
     }
 
     if ($username === '') {
-        $errors[] = 'Username is required.';
-    } elseif (strlen($username) < 4) {
-        $errors[] = 'Username must contain at least 4 characters.';
+        $setFieldError('username', 'Create a username.');
+    } elseif (!preg_match('/^[A-Za-z0-9._-]{4,50}$/', $username)) {
+        $setFieldError('username', 'Use 4–50 characters: letters, numbers, periods, underscores, or hyphens.');
     }
 
     if ($password === '') {
-        $errors[] = 'Password is required.';
+        $setFieldError('password', 'Enter a password with at least 8 characters.');
     } elseif (strlen($password) < 8) {
-        $errors[] = 'Password must contain at least 8 characters.';
+        $setFieldError('password', 'Password must contain at least 8 characters.');
     }
 
-    if ($password !== $confirmPassword) {
-        $errors[] = 'Passwords do not match.';
+    if ($confirmPassword === '') {
+        $setFieldError('confirm_password', 'Re-enter your password to confirm it.');
+    } elseif ($password !== $confirmPassword) {
+        $setFieldError('password', 'Passwords do not match. Enter a new password.');
+        $setFieldError('confirm_password', 'Passwords do not match. Re-enter the same password.');
     }
-
 
     /*
     |--------------------------------------------------------------------------
@@ -160,7 +203,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $stmt->execute([$studentNumber]);
 
             if ($stmt->fetch()) {
-                $errors[] = 'This student number is already registered.';
+                $setFieldError('student_number', 'This student number is already registered. Check it or contact the registrar.');
             }
 
 
@@ -178,7 +221,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $stmt->execute([$username]);
 
             if ($stmt->fetch()) {
-                $errors[] = 'This username is already taken.';
+                $setFieldError('username', 'This username is already taken. Choose another username.');
             }
 
 
@@ -196,7 +239,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $stmt->execute([$email]);
 
             if ($stmt->fetch()) {
-                $errors[] = 'This email address is already registered.';
+                $setFieldError('email', 'This email address is already registered. Use another email or contact the registrar.');
             }
 
         } catch (PDOException $e) {
@@ -236,7 +279,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             ]);
 
             if (!$stmt->fetch()) {
-                $errors[] = 'The selected section does not belong to the selected program and year level.';
+                $setFieldError('section_id', 'That section does not match the selected program and year level. Choose a matching section.');
             }
 
         } catch (PDOException $e) {
@@ -263,13 +306,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
              * Create USER account
              */
 
-            $passwordHash = password_hash(
-                $password,
-                PASSWORD_DEFAULT
-            );
+            $passwordHash = password_hash($password, PASSWORD_DEFAULT);
+            $fullName = trim(implode(' ', array_filter([$firstName, $middleName, $lastName], static fn($part) => trim((string)$part) !== '')));
+            $driver = strtolower((string)$pdo->getAttribute(PDO::ATTR_DRIVER_NAME));
 
-            $stmt = $pdo->prepare("
+            $insertUserSql = "
                 INSERT INTO users (
+                    fullname,
                     username,
                     password_hash,
                     role,
@@ -278,17 +321,24 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 VALUES (
                     ?,
                     ?,
+                    ?,
                     'STUDENT',
                     'ACTIVE'
-                )
-            ");
+                )" . ($driver === 'pgsql' ? ' RETURNING id' : '');
 
+            $stmt = $pdo->prepare($insertUserSql);
             $stmt->execute([
+                $fullName,
                 $username,
                 $passwordHash
             ]);
 
-            $userId = $pdo->lastInsertId();
+            $userId = $driver === 'pgsql'
+                ? (int)$stmt->fetchColumn()
+                : (int)$pdo->lastInsertId();
+            if ($userId <= 0) {
+                throw new RuntimeException('The account record could not be created.');
+            }
 
 
             /*
@@ -367,15 +417,36 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $sectionId = 0;
             $username = '';
 
-        } catch (PDOException $e) {
+        } catch (Throwable $e) {
 
             if ($pdo->inTransaction()) {
                 $pdo->rollBack();
             }
 
-            $errors[] = 'Registration failed. Please try again.';
+            $errorText = strtolower($e->getMessage());
+            if (str_contains($errorText, 'uk_student_number')) {
+                $setFieldError('student_number', 'This student number is already registered.');
+            } elseif (str_contains($errorText, 'uk_users_username')) {
+                $setFieldError('username', 'This username is already taken.');
+            } else {
+                error_log('Student registration save failed: ' . $e->getMessage());
+                $errors[] = 'We could not create the account. Your other details were kept; check the highlighted fields or try again shortly.';
+            }
         }
     }
+}
+
+foreach ($fieldErrors as $field => $message) {
+    if ($field === 'student_number') $studentNumber = '';
+    if ($field === 'email') $email = '';
+    if ($field === 'first_name') $firstName = '';
+    if ($field === 'middle_name') $middleName = '';
+    if ($field === 'last_name') $lastName = '';
+    if ($field === 'contact_number') $contactNumber = '';
+    if ($field === 'program_id') $programId = 0;
+    if ($field === 'year_level_id') $yearLevelId = 0;
+    if ($field === 'section_id') $sectionId = 0;
+    if ($field === 'username') $username = '';
 }
 
 ?>
@@ -449,6 +520,27 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         body {
             background: #f6f9ff;
+        }
+
+        .field-hint,
+        .field-error {
+            margin-top: 5px;
+            font-size: 12px;
+            line-height: 1.4;
+        }
+
+        .field-hint {
+            color: #5d6f88;
+        }
+
+        .field-error {
+            color: #b42318;
+            font-weight: 600;
+        }
+
+        .section-picker.has-error .section-picker-trigger {
+            border-color: #dc3545;
+            box-shadow: 0 0 0 .2rem rgba(220, 53, 69, .12);
         }
 
         .register-wrapper {
@@ -1113,7 +1205,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                 <?php if (!empty($errors)): ?>
 
-                    <div class="alert alert-danger">
+                    <div class="alert alert-danger" role="alert" aria-live="assertive">
 
                         <div class="fw-semibold mb-2">
                             Please correct the following:
@@ -1178,6 +1270,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     method="POST"
                     action=""
                     autocomplete="off"
+                    novalidate
                 >
 
 
@@ -1213,14 +1306,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                             <input
                                 type="text"
-                                class="form-control"
+                                class="form-control <?= registrationFieldClass('student_number') ?>"
+                                aria-invalid="<?= registrationFieldInvalid('student_number') ?>"
+                                aria-describedby="student_number_help"
                                 id="student_number"
                                 name="student_number"
                                 value="<?= htmlspecialchars($studentNumber ?? '') ?>"
+                                maxlength="50"
                                 placeholder="Enter student number"
                                 required
                             >
 
+
+                            <?= registrationFieldNote('student_number', 'Enter the student number shown on your official school records.') ?>
                         </div>
 
 
@@ -1240,14 +1338,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                             <input
                                 type="email"
-                                class="form-control"
+                                class="form-control <?= registrationFieldClass('email') ?>"
+                                aria-invalid="<?= registrationFieldInvalid('email') ?>"
+                                aria-describedby="email_help"
                                 id="email"
                                 name="email"
                                 value="<?= htmlspecialchars($email ?? '') ?>"
+                                maxlength="150"
                                 placeholder="Enter email address"
                                 required
                             >
 
+
+                            <?= registrationFieldNote('email', 'Use an active email address you can access.') ?>
                         </div>
 
 
@@ -1267,14 +1370,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                             <input
                                 type="text"
-                                class="form-control"
+                                class="form-control <?= registrationFieldClass('first_name') ?>"
+                                aria-invalid="<?= registrationFieldInvalid('first_name') ?>"
+                                aria-describedby="first_name_help"
                                 id="first_name"
                                 name="first_name"
                                 value="<?= htmlspecialchars($firstName ?? '') ?>"
+                                maxlength="100"
                                 placeholder="First name"
                                 required
                             >
 
+
+                            <?= registrationFieldNote('first_name', 'Enter your given name as it appears in school records.') ?>
                         </div>
 
 
@@ -1293,13 +1401,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                             <input
                                 type="text"
-                                class="form-control"
+                                class="form-control <?= registrationFieldClass('middle_name') ?>"
+                                aria-invalid="<?= registrationFieldInvalid('middle_name') ?>"
+                                aria-describedby="middle_name_help"
                                 id="middle_name"
                                 name="middle_name"
                                 value="<?= htmlspecialchars($middleName ?? '') ?>"
+                                maxlength="100"
                                 placeholder="Middle name"
                             >
 
+
+                            <?= registrationFieldNote('middle_name', 'Optional. Enter your middle name if you use one.') ?>
                         </div>
 
 
@@ -1319,14 +1432,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                             <input
                                 type="text"
-                                class="form-control"
+                                class="form-control <?= registrationFieldClass('last_name') ?>"
+                                aria-invalid="<?= registrationFieldInvalid('last_name') ?>"
+                                aria-describedby="last_name_help"
                                 id="last_name"
                                 name="last_name"
                                 value="<?= htmlspecialchars($lastName ?? '') ?>"
+                                maxlength="100"
                                 placeholder="Last name"
                                 required
                             >
 
+
+                            <?= registrationFieldNote('last_name', 'Enter your family name as it appears in school records.') ?>
                         </div>
 
 
@@ -1345,13 +1463,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                             <input
                                 type="text"
-                                class="form-control"
+                                class="form-control <?= registrationFieldClass('contact_number') ?>"
+                                aria-invalid="<?= registrationFieldInvalid('contact_number') ?>"
+                                aria-describedby="contact_number_help"
                                 id="contact_number"
                                 name="contact_number"
                                 value="<?= htmlspecialchars($contactNumber ?? '') ?>"
+                                maxlength="30" inputmode="tel"
                                 placeholder="09XXXXXXXXX"
                             >
 
+
+                            <?= registrationFieldNote('contact_number', 'Optional. Include the country code if needed.') ?>
                         </div>
 
                     </div>
@@ -1565,14 +1688,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                             <input
                                 type="text"
-                                class="form-control"
+                                class="form-control <?= registrationFieldClass('username') ?>"
+                                aria-invalid="<?= registrationFieldInvalid('username') ?>"
+                                aria-describedby="username_help"
                                 id="username"
                                 name="username"
                                 value="<?= htmlspecialchars($username ?? '') ?>"
+                                maxlength="50"
                                 placeholder="Create username"
                                 required
                             >
 
+
+                            <?= registrationFieldNote('username', 'Create a unique 4–50 character username using letters, numbers, dots, underscores, or hyphens.') ?>
                         </div>
 
 
@@ -1592,7 +1720,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                             <input
                                 type="password"
-                                class="form-control"
+                                class="form-control <?= registrationFieldClass('password') ?>"
+                                aria-invalid="<?= registrationFieldInvalid('password') ?>"
+                                aria-describedby="password_help"
                                 id="password"
                                 name="password"
                                 placeholder="Create password"
@@ -1600,6 +1730,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                                 required
                             >
 
+
+                            <?= registrationFieldNote('password', 'Use at least 8 characters. Passwords stay blank if the form needs correction.') ?>
                             <div class="password-note">
                                 Minimum of 8 characters.
                             </div>
@@ -1623,7 +1755,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                             <input
                                 type="password"
-                                class="form-control"
+                                class="form-control <?= registrationFieldClass('confirm_password') ?>"
+                                aria-invalid="<?= registrationFieldInvalid('confirm_password') ?>"
+                                aria-describedby="confirm_password_help"
                                 id="confirm_password"
                                 name="confirm_password"
                                 placeholder="Confirm password"
@@ -1631,6 +1765,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                                 required
                             >
 
+
+                            <?= registrationFieldNote('confirm_password', 'Type the same password again.') ?>
                         </div>
 
                     </div>
