@@ -45,6 +45,25 @@ if [ "$has_users" != "t" ]; then
     psql --no-psqlrc --set=ON_ERROR_STOP=on --command "TRUNCATE TABLE public.activity_logs RESTART IDENTITY"
 fi
 
+# Ensure every available program/year pair has the requested A-D registration blocks.
+# Existing section records and their capacities are preserved.
+psql --no-psqlrc --set=ON_ERROR_STOP=on <<'SQL'
+INSERT INTO public.sections (program_id, year_level_id, section_name, section_code, capacity, status)
+SELECT
+    p.id,
+    yl.id,
+    block.section_name,
+    p.program_code || '-' || yl.year_number::text || block.section_name,
+    40,
+    'ACTIVE'
+FROM public.programs AS p
+CROSS JOIN public.year_levels AS yl
+CROSS JOIN (VALUES ('A'), ('B'), ('C'), ('D')) AS block(section_name)
+WHERE p.status = 'ACTIVE'
+  AND p.program_code <> 'BSHM'
+ON CONFLICT (section_code) DO NOTHING;
+SQL
+
 # Keep the demo admin password synchronized on every startup.
 DEMO_ADMIN_PASSWORD="$DEMO_ADMIN_PASSWORD" php <<'PHP'
 <?php
