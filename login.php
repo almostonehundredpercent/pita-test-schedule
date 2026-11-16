@@ -563,7 +563,7 @@ unset($_SESSION['login_error']);
             position: absolute;
             top: 50%;
             left: 50%;
-            z-index: -1;
+            z-index: 0;
             width: clamp(300px, 42vw, 620px);
             aspect-ratio: 1;
             border-radius: 50%;
