@@ -471,7 +471,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         .register-card {
             border: 1px solid rgba(13, 94, 214, 0.08);
             border-radius: 20px;
-            overflow: hidden;
+            overflow: visible;
             background: #fff;
             box-shadow: 0 22px 60px rgba(1, 41, 112, 0.14);
             animation: register-enter 520ms cubic-bezier(.2,.75,.25,1) both;
@@ -488,6 +488,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         .register-header {
             position: relative;
+            border-radius: 19px 19px 0 0;
             background: linear-gradient(118deg, #00005b 0%, #082d83 58%, #0d5ed7 100%);
             color: #fff;
             padding: 28px 30px;
@@ -683,6 +684,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             top: calc(100% + 7px);
             right: 0;
             left: 0;
+            max-height: min(320px, calc(100vh - 24px));
+            overflow-y: auto;
+            overscroll-behavior: contain;
             padding: 8px;
             border: 1px solid #dbe5f4;
             border-radius: 13px;
@@ -691,12 +695,23 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             animation: picker-menu-in 140ms ease-out both;
         }
 
+        .section-picker-menu.opens-up {
+            top: auto;
+            bottom: calc(100% + 7px);
+            animation-name: picker-menu-in-up;
+        }
+
         .section-picker-menu[hidden] {
             display: none;
         }
 
         @keyframes picker-menu-in {
             from { opacity: 0; transform: translateY(-4px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes picker-menu-in-up {
+            from { opacity: 0; transform: translateY(4px); }
             to { opacity: 1; transform: translateY(0); }
         }
 
@@ -1303,6 +1318,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                             <label
                                 for="program_id"
                                 class="form-label"
+                                id="program_picker_label"
                             >
 
                                 Program
@@ -1310,33 +1326,35 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                             </label>
 
-                            <select
-                                class="form-select"
-                                id="program_id"
-                                name="program_id"
-                                required
-                            >
-
-                                <option value="">
-                                    Select Program
-                                </option>
-
-                                <?php foreach ($programs as $program): ?>
-
-                                    <option
-                                        value="<?= (int) $program['id'] ?>"
-                                        <?= (($programId ?? 0) == $program['id']) ? 'selected' : '' ?>
-                                    >
-
-                                        <?= htmlspecialchars($program['program_code']) ?>
-                                        -
-                                        <?= htmlspecialchars($program['program_name']) ?>
-
-                                    </option>
-
-                                <?php endforeach; ?>
-
-                            </select>
+                            <div class="section-picker academic-picker" id="program_picker">
+                                <button
+                                    type="button"
+                                    class="section-picker-trigger"
+                                    id="program_picker_trigger"
+                                    aria-labelledby="program_picker_label program_picker_value"
+                                    aria-haspopup="listbox"
+                                    aria-expanded="false"
+                                    aria-controls="program_picker_menu"
+                                    aria-required="true"
+                                >
+                                    <span id="program_picker_value">Select Program</span>
+                                    <i class="bi bi-chevron-down section-picker-chevron" aria-hidden="true"></i>
+                                </button>
+                                <div class="section-picker-menu" id="program_picker_menu" hidden>
+                                    <div class="section-picker-menu-heading" id="program_picker_heading">Choose a program</div>
+                                    <div id="program_picker_options" role="listbox" aria-labelledby="program_picker_heading"></div>
+                                </div>
+                                <select class="section-picker-native" id="program_id" name="program_id" tabindex="-1" aria-hidden="true">
+                                    <option value="">Select Program</option>
+                                    <?php foreach ($programs as $program): ?>
+                                        <option
+                                            value="<?= (int) $program['id'] ?>"
+                                            <?= (($programId ?? 0) == $program['id']) ? 'selected' : '' ?>
+                                        ><?= htmlspecialchars($program['program_code']) ?> - <?= htmlspecialchars($program['program_name']) ?></option>
+                                    <?php endforeach; ?>
+                                </select>
+                                <div class="section-picker-message" id="program_picker_message" aria-live="polite"></div>
+                            </div>
 
                         </div>
 
@@ -1348,6 +1366,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                             <label
                                 for="year_level_id"
                                 class="form-label"
+                                id="year_picker_label"
                             >
 
                                 Year Level
@@ -1355,31 +1374,35 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                             </label>
 
-                            <select
-                                class="form-select"
-                                id="year_level_id"
-                                name="year_level_id"
-                                required
-                            >
-
-                                <option value="">
-                                    Select Year Level
-                                </option>
-
-                                <?php foreach ($yearLevels as $yearLevel): ?>
-
-                                    <option
-                                        value="<?= (int) $yearLevel['id'] ?>"
-                                        <?= (($yearLevelId ?? 0) == $yearLevel['id']) ? 'selected' : '' ?>
-                                    >
-
-                                        <?= htmlspecialchars($yearLevel['year_name']) ?>
-
-                                    </option>
-
-                                <?php endforeach; ?>
-
-                            </select>
+                            <div class="section-picker academic-picker" id="year_picker">
+                                <button
+                                    type="button"
+                                    class="section-picker-trigger"
+                                    id="year_picker_trigger"
+                                    aria-labelledby="year_picker_label year_picker_value"
+                                    aria-haspopup="listbox"
+                                    aria-expanded="false"
+                                    aria-controls="year_picker_menu"
+                                    aria-required="true"
+                                >
+                                    <span id="year_picker_value">Select Year Level</span>
+                                    <i class="bi bi-chevron-down section-picker-chevron" aria-hidden="true"></i>
+                                </button>
+                                <div class="section-picker-menu" id="year_picker_menu" hidden>
+                                    <div class="section-picker-menu-heading" id="year_picker_heading">Choose a year level</div>
+                                    <div id="year_picker_options" role="listbox" aria-labelledby="year_picker_heading"></div>
+                                </div>
+                                <select class="section-picker-native" id="year_level_id" name="year_level_id" tabindex="-1" aria-hidden="true">
+                                    <option value="">Select Year Level</option>
+                                    <?php foreach ($yearLevels as $yearLevel): ?>
+                                        <option
+                                            value="<?= (int) $yearLevel['id'] ?>"
+                                            <?= (($yearLevelId ?? 0) == $yearLevel['id']) ? 'selected' : '' ?>
+                                        ><?= htmlspecialchars($yearLevel['year_name']) ?></option>
+                                    <?php endforeach; ?>
+                                </select>
+                                <div class="section-picker-message" id="year_picker_message" aria-live="polite"></div>
+                            </div>
 
                         </div>
 
@@ -1645,6 +1668,113 @@ document.addEventListener('DOMContentLoaded', function () {
     const pickerMessage = document.getElementById('section_picker_message');
     const registrationForm = document.querySelector('form[method="POST"]');
 
+    function initializeAcademicPicker(selectId, pickerId, type) {
+        const select = document.getElementById(selectId);
+        const picker = document.getElementById(pickerId);
+        if (!select || !picker) return;
+
+        const trigger = picker.querySelector('.section-picker-trigger');
+        const value = picker.querySelector('.section-picker-trigger span');
+        const menu = picker.querySelector('.section-picker-menu');
+        const list = picker.querySelector('[role="listbox"]');
+        const message = picker.querySelector('.section-picker-message');
+        const options = Array.from(select.options).filter(option => option.value !== '');
+
+        function close(returnFocus = false) {
+            menu.hidden = true;
+            menu.classList.remove('opens-up');
+            trigger.setAttribute('aria-expanded', 'false');
+            if (returnFocus) trigger.focus();
+        }
+
+        function open(focusFirst = false) {
+            if (trigger.disabled) return;
+            menu.hidden = false;
+            const rect = trigger.getBoundingClientRect();
+            const desiredHeight = menu.scrollHeight;
+            const below = window.innerHeight - rect.bottom - 12;
+            const above = rect.top - 12;
+            menu.classList.toggle('opens-up', desiredHeight > below && above > below);
+            trigger.setAttribute('aria-expanded', 'true');
+            if (focusFirst) list.querySelector('.section-picker-option')?.focus();
+        }
+
+        function choose(option, returnFocus = true) {
+            select.value = option.dataset.value;
+            value.textContent = option.dataset.label;
+            trigger.setAttribute('aria-invalid', 'false');
+            message.textContent = '';
+            list.querySelectorAll('[role="option"]').forEach(item => {
+                item.setAttribute('aria-selected', item === option ? 'true' : 'false');
+            });
+            close(returnFocus);
+            select.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+
+        options.forEach((option, index) => {
+            const label = option.textContent.trim().replace(/\\s+/g, ' ');
+            const parts = type === 'program' ? label.split(/\\s+-\\s+/, 2) : [label.match(/^\\d+(?:st|nd|rd|th)?/i)?.[0] || 'Year', label];
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'section-picker-option';
+            button.id = pickerId + '-option-' + index;
+            button.dataset.value = option.value;
+            button.dataset.label = label;
+            button.setAttribute('role', 'option');
+            button.setAttribute('aria-selected', option.selected ? 'true' : 'false');
+            button.innerHTML = '<span class="section-picker-letter" aria-hidden="true"></span>' +
+                '<span class="section-picker-option-copy"><strong></strong><small></small></span>' +
+                '<i class="bi bi-check2 section-picker-check" aria-hidden="true"></i>';
+            button.querySelector('.section-picker-letter').textContent = parts[0].slice(0, 4);
+            button.querySelector('.section-picker-option-copy strong').textContent = type === 'program' ? (parts[1] || label) : label;
+            button.querySelector('.section-picker-option-copy small').textContent = type === 'program' ? parts[0] + ' program' : 'Year level';
+            button.addEventListener('click', () => choose(button));
+            list.appendChild(button);
+            if (option.selected) value.textContent = label;
+        });
+
+        trigger.addEventListener('click', () => menu.hidden ? open(true) : close());
+        trigger.addEventListener('keydown', event => {
+            if (['ArrowDown', 'Enter', ' '].includes(event.key)) {
+                event.preventDefault();
+                open(true);
+            }
+        });
+        list.addEventListener('keydown', event => {
+            const items = Array.from(list.querySelectorAll('.section-picker-option'));
+            const current = items.indexOf(document.activeElement);
+            let next = current;
+            if (event.key === 'ArrowDown') next = (current + 1) % items.length;
+            else if (event.key === 'ArrowUp') next = (current - 1 + items.length) % items.length;
+            else if (event.key === 'Home') next = 0;
+            else if (event.key === 'End') next = items.length - 1;
+            else if (event.key === 'Escape') {
+                event.preventDefault();
+                close(true);
+                return;
+            } else return;
+            event.preventDefault();
+            items[next]?.focus();
+        });
+
+        document.addEventListener('click', event => {
+            if (!picker.contains(event.target)) close();
+        });
+
+        return {
+            validate() {
+                const valid = Boolean(select.value);
+                trigger.setAttribute('aria-invalid', valid ? 'false' : 'true');
+                message.textContent = valid ? '' : 'Choose ' + (type === 'program' ? 'a program' : 'a year level') + ' to continue.';
+                return valid;
+            },
+            focus() { trigger.focus(); }
+        };
+    }
+
+    const programPicker = initializeAcademicPicker('program_id', 'program_picker', 'program');
+    const yearPicker = initializeAcademicPicker('year_level_id', 'year_picker', 'year');
+
     if (programSelect && yearLevelSelect && sectionSelect && picker) {
         const initialSectionId = picker.dataset.selectedSection || '';
         let activeRequest = 0;
@@ -1799,6 +1929,14 @@ document.addEventListener('DOMContentLoaded', function () {
 
         if (registrationForm) {
             registrationForm.addEventListener('submit', event => {
+                const programValid = programPicker ? programPicker.validate() : Boolean(programSelect.value);
+                const yearValid = yearPicker ? yearPicker.validate() : Boolean(yearLevelSelect.value);
+                if (!programValid || !yearValid) {
+                    event.preventDefault();
+                    (!programValid ? programPicker : yearPicker)?.focus();
+                    return;
+                }
+
                 if (!sectionSelect.value) {
                     event.preventDefault();
                     pickerTrigger.setAttribute('aria-invalid', 'true');
