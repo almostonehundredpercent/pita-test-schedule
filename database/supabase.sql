@@ -575,57 +575,57 @@ ALTER TABLE "instructor_availability" ADD CONSTRAINT "fk_availability_instructor
 
 ALTER TABLE "notifications" ADD CONSTRAINT "fk_notifications_user" FOREIGN KEY ("user_id") REFERENCES "users" ("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
-ALTER TABLE "program_subjects" ADD CONSTRAINT "fk_program_subject_program" FOREIGN KEY ("program_id") REFERENCES "programs" ("id") ON DELETE CASCADE ON UPDATE CASCADE,
-  ADD CONSTRAINT "fk_program_subject_subject" FOREIGN KEY ("subject_id") REFERENCES "subjects" ("id") ON DELETE CASCADE ON UPDATE CASCADE,
-  ADD CONSTRAINT "fk_program_subject_year" FOREIGN KEY ("year_level_id") REFERENCES "year_levels" ("id") ON DELETE SET NULL ON UPDATE CASCADE;
+ALTER TABLE "program_subjects" ADD CONSTRAINT "fk_program_subject_program" FOREIGN KEY ("program_id") REFERENCES "programs" ("id") ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE "program_subjects" ADD CONSTRAINT "fk_program_subject_subject" FOREIGN KEY ("subject_id") REFERENCES "subjects" ("id") ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE "program_subjects" ADD CONSTRAINT "fk_program_subject_year" FOREIGN KEY ("year_level_id") REFERENCES "year_levels" ("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
-ALTER TABLE "schedules" ADD CONSTRAINT "fk_schedules_academic_year" FOREIGN KEY ("academic_year_id") REFERENCES "academic_years" ("id") ON UPDATE CASCADE,
-  ADD CONSTRAINT "fk_schedules_approved_by" FOREIGN KEY ("approved_by") REFERENCES "users" ("id") ON DELETE SET NULL ON UPDATE CASCADE,
-  ADD CONSTRAINT "fk_schedules_created_by" FOREIGN KEY ("created_by") REFERENCES "users" ("id") ON DELETE SET NULL ON UPDATE CASCADE,
-  ADD CONSTRAINT "fk_schedules_instructor" FOREIGN KEY ("instructor_id") REFERENCES "instructors" ("id") ON UPDATE CASCADE,
-  ADD CONSTRAINT "fk_schedules_room" FOREIGN KEY ("room_id") REFERENCES "rooms" ("id") ON UPDATE CASCADE,
-  ADD CONSTRAINT "fk_schedules_section" FOREIGN KEY ("section_id") REFERENCES "sections" ("id") ON UPDATE CASCADE,
-  ADD CONSTRAINT "fk_schedules_semester" FOREIGN KEY ("semester_id") REFERENCES "semesters" ("id") ON UPDATE CASCADE,
-  ADD CONSTRAINT "fk_schedules_subject" FOREIGN KEY ("subject_id") REFERENCES "subjects" ("id") ON UPDATE CASCADE,
-  ADD CONSTRAINT "fk_schedules_timeslot" FOREIGN KEY ("time_slot_id") REFERENCES "time_slots" ("id") ON UPDATE CASCADE;
+ALTER TABLE "schedules" ADD CONSTRAINT "fk_schedules_academic_year" FOREIGN KEY ("academic_year_id") REFERENCES "academic_years" ("id") ON UPDATE CASCADE;
+ALTER TABLE "schedules" ADD CONSTRAINT "fk_schedules_approved_by" FOREIGN KEY ("approved_by") REFERENCES "users" ("id") ON DELETE SET NULL ON UPDATE CASCADE;
+ALTER TABLE "schedules" ADD CONSTRAINT "fk_schedules_created_by" FOREIGN KEY ("created_by") REFERENCES "users" ("id") ON DELETE SET NULL ON UPDATE CASCADE;
+ALTER TABLE "schedules" ADD CONSTRAINT "fk_schedules_instructor" FOREIGN KEY ("instructor_id") REFERENCES "instructors" ("id") ON UPDATE CASCADE;
+ALTER TABLE "schedules" ADD CONSTRAINT "fk_schedules_room" FOREIGN KEY ("room_id") REFERENCES "rooms" ("id") ON UPDATE CASCADE;
+ALTER TABLE "schedules" ADD CONSTRAINT "fk_schedules_section" FOREIGN KEY ("section_id") REFERENCES "sections" ("id") ON UPDATE CASCADE;
+ALTER TABLE "schedules" ADD CONSTRAINT "fk_schedules_semester" FOREIGN KEY ("semester_id") REFERENCES "semesters" ("id") ON UPDATE CASCADE;
+ALTER TABLE "schedules" ADD CONSTRAINT "fk_schedules_subject" FOREIGN KEY ("subject_id") REFERENCES "subjects" ("id") ON UPDATE CASCADE;
+ALTER TABLE "schedules" ADD CONSTRAINT "fk_schedules_timeslot" FOREIGN KEY ("time_slot_id") REFERENCES "time_slots" ("id") ON UPDATE CASCADE;
 
-ALTER TABLE "schedule_change_requests" ADD CONSTRAINT "fk_change_requester" FOREIGN KEY ("requested_by") REFERENCES "users" ("id") ON UPDATE CASCADE,
-  ADD CONSTRAINT "fk_change_reviewer" FOREIGN KEY ("reviewed_by") REFERENCES "users" ("id") ON DELETE SET NULL ON UPDATE CASCADE,
-  ADD CONSTRAINT "fk_change_room" FOREIGN KEY ("proposed_room_id") REFERENCES "rooms" ("id") ON DELETE SET NULL ON UPDATE CASCADE,
-  ADD CONSTRAINT "fk_change_schedule" FOREIGN KEY ("schedule_id") REFERENCES "schedules" ("id") ON DELETE CASCADE ON UPDATE CASCADE,
-  ADD CONSTRAINT "fk_change_timeslot" FOREIGN KEY ("proposed_time_slot_id") REFERENCES "time_slots" ("id") ON DELETE SET NULL ON UPDATE CASCADE;
+ALTER TABLE "schedule_change_requests" ADD CONSTRAINT "fk_change_requester" FOREIGN KEY ("requested_by") REFERENCES "users" ("id") ON UPDATE CASCADE;
+ALTER TABLE "schedule_change_requests" ADD CONSTRAINT "fk_change_reviewer" FOREIGN KEY ("reviewed_by") REFERENCES "users" ("id") ON DELETE SET NULL ON UPDATE CASCADE;
+ALTER TABLE "schedule_change_requests" ADD CONSTRAINT "fk_change_room" FOREIGN KEY ("proposed_room_id") REFERENCES "rooms" ("id") ON DELETE SET NULL ON UPDATE CASCADE;
+ALTER TABLE "schedule_change_requests" ADD CONSTRAINT "fk_change_schedule" FOREIGN KEY ("schedule_id") REFERENCES "schedules" ("id") ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE "schedule_change_requests" ADD CONSTRAINT "fk_change_timeslot" FOREIGN KEY ("proposed_time_slot_id") REFERENCES "time_slots" ("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
-ALTER TABLE "schedule_conflicts" ADD CONSTRAINT "fk_conflicts_resolved_by" FOREIGN KEY ("resolved_by") REFERENCES "users" ("id") ON DELETE SET NULL ON UPDATE CASCADE,
-  ADD CONSTRAINT "fk_conflicts_schedule" FOREIGN KEY ("schedule_id") REFERENCES "schedules" ("id") ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE "schedule_conflicts" ADD CONSTRAINT "fk_conflicts_resolved_by" FOREIGN KEY ("resolved_by") REFERENCES "users" ("id") ON DELETE SET NULL ON UPDATE CASCADE;
+ALTER TABLE "schedule_conflicts" ADD CONSTRAINT "fk_conflicts_schedule" FOREIGN KEY ("schedule_id") REFERENCES "schedules" ("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
-ALTER TABLE "schedule_history" ADD CONSTRAINT "fk_history_schedule" FOREIGN KEY ("schedule_id") REFERENCES "schedules" ("id") ON DELETE CASCADE ON UPDATE CASCADE,
-  ADD CONSTRAINT "fk_history_user" FOREIGN KEY ("changed_by") REFERENCES "users" ("id") ON DELETE SET NULL ON UPDATE CASCADE;
+ALTER TABLE "schedule_history" ADD CONSTRAINT "fk_history_schedule" FOREIGN KEY ("schedule_id") REFERENCES "schedules" ("id") ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE "schedule_history" ADD CONSTRAINT "fk_history_user" FOREIGN KEY ("changed_by") REFERENCES "users" ("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
-ALTER TABLE "sections" ADD CONSTRAINT "fk_sections_program" FOREIGN KEY ("program_id") REFERENCES "programs" ("id") ON UPDATE CASCADE,
-  ADD CONSTRAINT "fk_sections_year" FOREIGN KEY ("year_level_id") REFERENCES "year_levels" ("id") ON UPDATE CASCADE;
+ALTER TABLE "sections" ADD CONSTRAINT "fk_sections_program" FOREIGN KEY ("program_id") REFERENCES "programs" ("id") ON UPDATE CASCADE;
+ALTER TABLE "sections" ADD CONSTRAINT "fk_sections_year" FOREIGN KEY ("year_level_id") REFERENCES "year_levels" ("id") ON UPDATE CASCADE;
 
-ALTER TABLE "students" ADD CONSTRAINT "fk_students_program" FOREIGN KEY ("program_id") REFERENCES "programs" ("id") ON DELETE SET NULL ON UPDATE CASCADE,
-  ADD CONSTRAINT "fk_students_section" FOREIGN KEY ("section_id") REFERENCES "sections" ("id") ON DELETE SET NULL ON UPDATE CASCADE,
-  ADD CONSTRAINT "fk_students_user" FOREIGN KEY ("user_id") REFERENCES "users" ("id") ON DELETE SET NULL ON UPDATE CASCADE,
-  ADD CONSTRAINT "fk_students_year" FOREIGN KEY ("year_level_id") REFERENCES "year_levels" ("id") ON DELETE SET NULL ON UPDATE CASCADE;
+ALTER TABLE "students" ADD CONSTRAINT "fk_students_program" FOREIGN KEY ("program_id") REFERENCES "programs" ("id") ON DELETE SET NULL ON UPDATE CASCADE;
+ALTER TABLE "students" ADD CONSTRAINT "fk_students_section" FOREIGN KEY ("section_id") REFERENCES "sections" ("id") ON DELETE SET NULL ON UPDATE CASCADE;
+ALTER TABLE "students" ADD CONSTRAINT "fk_students_user" FOREIGN KEY ("user_id") REFERENCES "users" ("id") ON DELETE SET NULL ON UPDATE CASCADE;
+ALTER TABLE "students" ADD CONSTRAINT "fk_students_year" FOREIGN KEY ("year_level_id") REFERENCES "year_levels" ("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
-ALTER TABLE "student_registrations" ADD CONSTRAINT "fk_registration_academic_year" FOREIGN KEY ("academic_year_id") REFERENCES "academic_years" ("id") ON UPDATE CASCADE,
-  ADD CONSTRAINT "fk_registration_program" FOREIGN KEY ("program_id") REFERENCES "programs" ("id") ON UPDATE CASCADE,
-  ADD CONSTRAINT "fk_registration_section" FOREIGN KEY ("section_id") REFERENCES "sections" ("id") ON DELETE SET NULL ON UPDATE CASCADE,
-  ADD CONSTRAINT "fk_registration_semester" FOREIGN KEY ("semester_id") REFERENCES "semesters" ("id") ON UPDATE CASCADE,
-  ADD CONSTRAINT "fk_registration_student" FOREIGN KEY ("student_id") REFERENCES "students" ("id") ON DELETE CASCADE ON UPDATE CASCADE,
-  ADD CONSTRAINT "fk_registration_year" FOREIGN KEY ("year_level_id") REFERENCES "year_levels" ("id") ON UPDATE CASCADE;
+ALTER TABLE "student_registrations" ADD CONSTRAINT "fk_registration_academic_year" FOREIGN KEY ("academic_year_id") REFERENCES "academic_years" ("id") ON UPDATE CASCADE;
+ALTER TABLE "student_registrations" ADD CONSTRAINT "fk_registration_program" FOREIGN KEY ("program_id") REFERENCES "programs" ("id") ON UPDATE CASCADE;
+ALTER TABLE "student_registrations" ADD CONSTRAINT "fk_registration_section" FOREIGN KEY ("section_id") REFERENCES "sections" ("id") ON DELETE SET NULL ON UPDATE CASCADE;
+ALTER TABLE "student_registrations" ADD CONSTRAINT "fk_registration_semester" FOREIGN KEY ("semester_id") REFERENCES "semesters" ("id") ON UPDATE CASCADE;
+ALTER TABLE "student_registrations" ADD CONSTRAINT "fk_registration_student" FOREIGN KEY ("student_id") REFERENCES "students" ("id") ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE "student_registrations" ADD CONSTRAINT "fk_registration_year" FOREIGN KEY ("year_level_id") REFERENCES "year_levels" ("id") ON UPDATE CASCADE;
 
-ALTER TABLE "student_subject_enrollments" ADD CONSTRAINT "fk_sse_registration" FOREIGN KEY ("registration_id") REFERENCES "student_registrations" ("id") ON UPDATE CASCADE,
-  ADD CONSTRAINT "fk_sse_schedule" FOREIGN KEY ("schedule_id") REFERENCES "schedules" ("id") ON UPDATE CASCADE,
-  ADD CONSTRAINT "fk_sse_subject" FOREIGN KEY ("subject_id") REFERENCES "subjects" ("id") ON UPDATE CASCADE;
+ALTER TABLE "student_subject_enrollments" ADD CONSTRAINT "fk_sse_registration" FOREIGN KEY ("registration_id") REFERENCES "student_registrations" ("id") ON UPDATE CASCADE;
+ALTER TABLE "student_subject_enrollments" ADD CONSTRAINT "fk_sse_schedule" FOREIGN KEY ("schedule_id") REFERENCES "schedules" ("id") ON UPDATE CASCADE;
+ALTER TABLE "student_subject_enrollments" ADD CONSTRAINT "fk_sse_subject" FOREIGN KEY ("subject_id") REFERENCES "subjects" ("id") ON UPDATE CASCADE;
 
-ALTER TABLE "student_transfer_credits" ADD CONSTRAINT "fk_stc_equivalent_subject" FOREIGN KEY ("equivalent_subject_id") REFERENCES "subjects" ("id") ON UPDATE CASCADE,
-  ADD CONSTRAINT "fk_stc_reviewer" FOREIGN KEY ("reviewed_by") REFERENCES "users" ("id") ON UPDATE CASCADE,
-  ADD CONSTRAINT "fk_stc_student" FOREIGN KEY ("student_id") REFERENCES "students" ("id") ON UPDATE CASCADE;
+ALTER TABLE "student_transfer_credits" ADD CONSTRAINT "fk_stc_equivalent_subject" FOREIGN KEY ("equivalent_subject_id") REFERENCES "subjects" ("id") ON UPDATE CASCADE;
+ALTER TABLE "student_transfer_credits" ADD CONSTRAINT "fk_stc_reviewer" FOREIGN KEY ("reviewed_by") REFERENCES "users" ("id") ON UPDATE CASCADE;
+ALTER TABLE "student_transfer_credits" ADD CONSTRAINT "fk_stc_student" FOREIGN KEY ("student_id") REFERENCES "students" ("id") ON UPDATE CASCADE;
 
-ALTER TABLE "subject_prerequisites" ADD CONSTRAINT "fk_sp_prerequisite" FOREIGN KEY ("prerequisite_subject_id") REFERENCES "subjects" ("id") ON UPDATE CASCADE,
-  ADD CONSTRAINT "fk_sp_subject" FOREIGN KEY ("subject_id") REFERENCES "subjects" ("id") ON UPDATE CASCADE;
+ALTER TABLE "subject_prerequisites" ADD CONSTRAINT "fk_sp_prerequisite" FOREIGN KEY ("prerequisite_subject_id") REFERENCES "subjects" ("id") ON UPDATE CASCADE;
+ALTER TABLE "subject_prerequisites" ADD CONSTRAINT "fk_sp_subject" FOREIGN KEY ("subject_id") REFERENCES "subjects" ("id") ON UPDATE CASCADE;
 
 COMMIT;
 
