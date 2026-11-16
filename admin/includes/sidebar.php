@@ -340,6 +340,22 @@ $currentPage = basename($_SERVER['PHP_SELF']);
 
                 <li>
 
+                    <a href="schedule-workflow.php"
+                    class="<?= $currentPage === 'schedule-workflow.php' ? 'active' : '' ?>">
+
+                        <i class="bi bi-circle"></i>
+
+                        <span>
+                            Generate and Publish
+                        </span>
+
+                    </a>
+
+                </li>
+
+
+                <li>
+
                     <a href="schedule-history.php"
                     class="<?= $currentPage === 'schedule-history.php' ? 'active' : '' ?>">
 

@@ -248,9 +248,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $_POST['time_slot_id'] ?? 0
             );
 
-            $status = strtoupper(
-                trim($_POST['status'] ?? 'DRAFT')
-            );
+            // New or revised entries return to draft; only the workflow page may approve or publish.
+            $status = 'DRAFT';
 
             if (
                 !$academicYearId ||
@@ -264,19 +263,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 throw new Exception(
                     'Please complete all required schedule fields.'
                 );
-            }
-
-            $allowedStatuses = [
-                'DRAFT',
-                'FOR_CHECKING',
-                'FOR_REVIEW',
-                'APPROVED',
-                'PUBLISHED',
-                'REJECTED'
-            ];
-
-            if (!in_array($status, $allowedStatuses, true)) {
-                $status = 'DRAFT';
             }
 
             if ($action === 'edit' && $id <= 0) {
@@ -641,7 +627,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                             instructor_id = ?,
                             room_id = ?,
                             time_slot_id = ?,
-                            status = ?
+                            status = ?,
+                            approved_by = NULL,
+                            approved_at = NULL,
+                            published_at = NULL
                         WHERE id = ?
                     ");
 
@@ -2024,28 +2013,8 @@ class="form-select filter-select"
     All Status
 </option>
 
-<option value="DRAFT">
-    Draft
-</option>
-
-<option value="FOR_CHECKING">
-    For Checking
-</option>
-
-<option value="FOR_REVIEW">
-    For Review
-</option>
-
-<option value="APPROVED">
-    Approved
-</option>
-
-<option value="PUBLISHED">
-    Published
-</option>
-
-<option value="REJECTED">
-    Rejected
+<option value="DRAFT" selected>
+    Draft · approval required
 </option>
 
 </select>
