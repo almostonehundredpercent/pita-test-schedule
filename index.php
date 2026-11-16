@@ -407,16 +407,18 @@
 
             pointer-events: none;
 
-            opacity: 0.62;
+            opacity: 0.82;
+
+            will-change: transform;
 
             background:
-                radial-gradient(ellipse at 24% 32%, rgba(77, 159, 255, 0.26) 0%, rgba(77, 159, 255, 0) 38%),
-                radial-gradient(ellipse at 72% 64%, rgba(69, 153, 255, 0.23) 0%, rgba(69, 153, 255, 0) 42%),
-                radial-gradient(ellipse at 83% 16%, rgba(133, 197, 255, 0.16) 0%, rgba(133, 197, 255, 0) 34%);
+                radial-gradient(ellipse at 24% 32%, rgba(77, 159, 255, 0.42) 0%, rgba(77, 159, 255, 0) 44%),
+                radial-gradient(ellipse at 72% 64%, rgba(69, 153, 255, 0.36) 0%, rgba(69, 153, 255, 0) 48%),
+                radial-gradient(ellipse at 83% 16%, rgba(133, 197, 255, 0.27) 0%, rgba(133, 197, 255, 0) 34%);
 
-            transform: translate3d(-1.2%, -0.4%, 0) scale(1.02);
+            transform: translate3d(-3.8%, -2%, 0) scale(1.04);
 
-            animation: ambient-gradient-flow 28s ease-in-out infinite alternate;
+            animation: ambient-gradient-flow 20s ease-in-out infinite alternate;
 
         }
 
@@ -425,13 +427,13 @@
 
             from {
 
-                transform: translate3d(-1.2%, -0.4%, 0) scale(1.02);
+                transform: translate3d(-3.8%, -2%, 0) scale(1.04);
 
             }
 
             to {
 
-                transform: translate3d(1.2%, 0.8%, 0) scale(1.05);
+                transform: translate3d(3.8%, 2.2%, 0) scale(1.10);
 
             }
 
