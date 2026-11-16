@@ -2,50 +2,60 @@
 set -Eeuo pipefail
 
 : "${PORT:=10000}"
-: "${DB_NAME:=smart_class_scheduling}"
-: "${DB_USER:=pita_app}"
+: "${DB_HOST:?Set DB_HOST to the Aiven MySQL hostname}"
+: "${DB_PORT:?Set DB_PORT to the Aiven MySQL port}"
+: "${DB_NAME:=defaultdb}"
+: "${DB_USER:?Set DB_USER to the Aiven MySQL username}"
 : "${DB_PASSWORD:?Set DB_PASSWORD}"
+: "${DB_SSL_CA_FILE:=/etc/secrets/aiven-ca.pem}"
 : "${DEMO_ADMIN_PASSWORD:?Set DEMO_ADMIN_PASSWORD}"
+
+if [ ! -r "$DB_SSL_CA_FILE" ]; then
+    echo "Aiven CA certificate not found or unreadable at $DB_SSL_CA_FILE." >&2
+    exit 1
+fi
 
 # Render routes traffic to the port supplied through PORT.
 sed -i "s/^Listen 80$/Listen ${PORT}/" /etc/apache2/ports.conf
 sed -i "s/<VirtualHost \\*:80>/<VirtualHost *:${PORT}>/" /etc/apache2/sites-available/000-default.conf
 
-if [ ! -d /var/lib/mysql/mysql ]; then
-    mariadb-install-db --user=mysql --datadir=/var/lib/mysql
-fi
-mkdir -p /run/mysqld
-chown mysql:mysql /run/mysqld /var/lib/mysql
-service mariadb start
+mysql_args=(
+    --protocol=TCP
+    --host="$DB_HOST"
+    --port="$DB_PORT"
+    --user="$DB_USER"
+    --ssl
+    --ssl-ca="$DB_SSL_CA_FILE"
+    --ssl-verify-server-cert
+    --connect-timeout=10
+    --default-character-set=utf8mb4
+    "$DB_NAME"
+)
 
-for attempt in $(seq 1 40); do
-    if mariadb-admin --protocol=socket ping --silent >/dev/null 2>&1; then
+mysql_exec() {
+    MYSQL_PWD="$DB_PASSWORD" mariadb "${mysql_args[@]}" "$@"
+}
+
+for attempt in $(seq 1 60); do
+    if mysql_exec --batch --skip-column-names -e "SELECT 1" >/dev/null 2>&1; then
         break
     fi
-    if [ "$attempt" -eq 40 ]; then
-        echo "MariaDB did not become ready." >&2
+    if [ "$attempt" -eq 60 ]; then
+        echo "Unable to connect to the configured Aiven MySQL database after 60 attempts." >&2
         exit 1
     fi
-    sleep 1
+    sleep 2
 done
 
-# Render generates alphanumeric values for these secrets.
-mariadb -u root <<SQL
-CREATE DATABASE IF NOT EXISTS $DB_NAME CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-CREATE USER IF NOT EXISTS '$DB_USER'@'127.0.0.1' IDENTIFIED BY '$DB_PASSWORD';
-ALTER USER '$DB_USER'@'127.0.0.1' IDENTIFIED BY '$DB_PASSWORD';
-GRANT ALL PRIVILEGES ON $DB_NAME.* TO '$DB_USER'@'127.0.0.1';
-FLUSH PRIVILEGES;
-SQL
-
-has_users="$(mariadb -u root --batch --skip-column-names "$DB_NAME" -e "SHOW TABLES LIKE 'users';" 2>/dev/null || true)"
+has_users="$(mysql_exec --batch --skip-column-names -e "SHOW TABLES LIKE 'users';" 2>/dev/null || true)"
 if [ -z "$has_users" ]; then
-    mariadb -u root "$DB_NAME" < /var/www/html/database/smart_class_scheduling.sql
+    echo "Initializing the empty Aiven database from the project SQL dump."
+    mysql_exec < /var/www/html/database/smart_class_scheduling.sql
 
-    # Replace the local admin account and erase local activity history from the
-    # uploaded snapshot before the public test instance starts.
+    # Replace the snapshot administrator with the demo account and clear its
+    # imported local activity history before serving requests.
     demo_hash="$(DEMO_ADMIN_PASSWORD="$DEMO_ADMIN_PASSWORD" php -r 'echo password_hash(getenv("DEMO_ADMIN_PASSWORD"), PASSWORD_DEFAULT);')"
-    mariadb -u root "$DB_NAME" <<SQL
+    mysql_exec <<SQL
 TRUNCATE TABLE activity_logs;
 UPDATE users
 SET fullname = 'Render Demo Administrator',
@@ -58,11 +68,10 @@ WHERE id = 1;
 SQL
 fi
 
-# Keep the demo admin password in sync with Render's environment setting on
-# every startup. This lets the owner reset a forgotten test password without
-# deleting the rest of the test database.
+# Keep the demo admin password in sync on each startup so a reset only requires
+# changing DEMO_ADMIN_PASSWORD in Render.
 demo_hash="$(DEMO_ADMIN_PASSWORD="$DEMO_ADMIN_PASSWORD" php -r 'echo password_hash(getenv("DEMO_ADMIN_PASSWORD"), PASSWORD_DEFAULT);')"
-mariadb -u root "$DB_NAME" <<SQL
+mysql_exec <<SQL
 UPDATE users
 SET password_hash = '$demo_hash',
     status = 'ACTIVE'
