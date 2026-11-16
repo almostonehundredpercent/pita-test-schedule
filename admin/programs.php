@@ -994,7 +994,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
 
             $referenceChecks = [
-                ['sections', 'section(s)'],
                 ['program_subjects', 'curriculum link(s)'],
                 ['students', 'student record(s)'],
                 ['student_registrations', 'registration record(s)']
@@ -1023,6 +1022,77 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 );
             }
 
+            $sectionCountCheck = $pdo->prepare(
+                "SELECT COUNT(*) FROM sections WHERE program_id = ?"
+            );
+            $sectionCountCheck->execute([$id]);
+            $sectionCount = intval($sectionCountCheck->fetchColumn());
+
+            if ($sectionCount !== 16) {
+                $pdo->rollBack();
+                throw new Exception(
+                    'Expected 16 linked sections, found ' . $sectionCount .
+                    '. No sections or program records were deleted.'
+                );
+            }
+
+            $sectionReferenceChecks = [
+                ['schedules', 'section_id', 'schedule(s)'],
+                ['students', 'section_id', 'student section assignment(s)'],
+                ['student_registrations', 'section_id', 'student registration(s)'],
+                ['section_subjects', 'section_id', 'section-subject link(s)']
+            ];
+
+            foreach ($sectionReferenceChecks as [$table, $column, $label]) {
+                $referenceCheck = $pdo->prepare(
+                    "SELECT COUNT(*)
+                     FROM {$table}
+                     WHERE {$column} IN (
+                         SELECT id FROM sections WHERE program_id = ?
+                     )"
+                );
+                $referenceCheck->execute([$id]);
+                $referenceCount = intval($referenceCheck->fetchColumn());
+
+                if ($referenceCount > 0) {
+                    $pdo->rollBack();
+                    throw new Exception(
+                        'This program has linked section records (' .
+                        $referenceCount . ' ' . $label .
+                        '). They were left untouched, so nothing was deleted.'
+                    );
+                }
+            }
+
+            $historyCheck = $pdo->prepare(
+                "SELECT COUNT(*)
+                 FROM schedule_history sh
+                 JOIN schedules sc ON sc.id = sh.schedule_id
+                 WHERE sc.section_id IN (
+                     SELECT id FROM sections WHERE program_id = ?
+                 )"
+            );
+            $historyCheck->execute([$id]);
+            if (intval($historyCheck->fetchColumn()) > 0) {
+                $pdo->rollBack();
+                throw new Exception(
+                    'This program has linked schedule history. It was left untouched, so nothing was deleted.'
+                );
+            }
+
+            $deleteSections = $pdo->prepare(
+                "DELETE FROM sections
+                 WHERE program_id = ?"
+            );
+            $deleteSections->execute([$id]);
+
+            if ($deleteSections->rowCount() !== 16) {
+                $pdo->rollBack();
+                throw new Exception(
+                    'The 16 linked sections were not deleted as expected. The program was not deleted.'
+                );
+            }
+
             $deleteProgram = $pdo->prepare(
                 "DELETE FROM programs
                  WHERE id = ?
@@ -1039,7 +1109,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $pdo,
                 $currentUserId,
                 'DELETE_PROGRAM',
-                'Permanently deleted program: ' .
+                'Permanently deleted program and 16 linked sections: ' .
                 ($program['program_code'] ?? '') .
                 ' - ' .
                 ($program['program_name'] ?? '')
@@ -1048,7 +1118,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $pdo->commit();
 
             setProgramFlashMessage(
-                'Program has been permanently deleted.',
+                'Program and its 16 linked sections were permanently deleted.',
                 'success'
             );
 
@@ -3657,8 +3727,8 @@ include __DIR__ . '/includes/sidebar.php';
                     <p>You are about to permanently delete:</p>
                     <div id="purgeProgramName" class="delete-program-name">—</div>
                     <p class="delete-warning-text">
-                        This cannot be undone in the app. Deletion will stop if sections,
-                        curriculum links, students, or registrations are still attached.
+                        This cannot be undone in the app. This permanently deletes the inactive program and its 16 sections. It stops if curriculum,
+                        student, registration, schedule, section-subject, or schedule-history records are linked.
                     </p>
                     <input type="hidden" id="programPurgeCsrfToken"
                         value="<?= htmlspecialchars($_SESSION['program_purge_csrf'], ENT_QUOTES, 'UTF-8') ?>">
