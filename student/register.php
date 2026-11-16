@@ -23,7 +23,7 @@ try {
             program_name
         FROM programs
         WHERE status = 'ACTIVE'
-          AND program_code <> 'BSHM'
+          AND program_code IN ('BSEE', 'BSIT', 'BSBA', 'BEED')
         ORDER BY program_code ASC
     ");
 
@@ -225,7 +225,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                   AND s.year_level_id = ?
                   AND s.status = 'ACTIVE'
                   AND p.status = 'ACTIVE'
-                  AND p.program_code <> 'BSHM'
+                  AND p.program_code IN ('BSEE', 'BSIT', 'BSBA', 'BEED')
                 LIMIT 1
             ");
 
