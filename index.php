@@ -362,11 +362,14 @@
 
             padding: 36px 0;
 
-            background: linear-gradient(118deg, #00005B 0%, #08277e 50%, #0750c0 100%);
+            background:
+                radial-gradient(ellipse at 82% 20%, rgba(69, 153, 255, 0.68) 0%, rgba(69, 153, 255, 0) 34%),
+                radial-gradient(ellipse at 38% 90%, rgba(27, 75, 190, 0.55) 0%, rgba(27, 75, 190, 0) 45%),
+                linear-gradient(118deg, #00004d 0%, #061f70 30%, #084bb4 64%, #2885e8 100%);
 
-            background-size: 180% 180%;
+            background-size: 100% 100%, 100% 100%, 220% 220%;
 
-            background-position: 100% 50%;
+            background-position: center, center, 100% 50%;
 
             animation: hero-gradient-arrive 850ms cubic-bezier(0.16, 1, 0.3, 1) both;
 
@@ -384,13 +387,13 @@
 
             from {
 
-                background-position: 100% 50%;
+                background-position: center, center, 100% 50%;
 
             }
 
             to {
 
-                background-position: 0% 50%;
+                background-position: center, center, 0% 50%;
 
             }
 
@@ -1187,6 +1190,81 @@
 
             font-weight: 600;
 
+            position: relative;
+
+            z-index: 1;
+
+            animation: schedule-slot-shift 32s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+
+            animation-play-state: paused;
+
+        }
+
+
+        .schedule-preview.is-in-view:not(.is-page-hidden) .schedule-block {
+
+            animation-play-state: running;
+
+        }
+
+
+        .schedule-block[data-move="down"] {
+
+            --schedule-shift-x: 0px;
+
+            --schedule-shift-y: calc(100% + 12px);
+
+        }
+
+
+        .schedule-block[data-move="up"] {
+
+            --schedule-shift-x: 0px;
+
+            --schedule-shift-y: calc(-100% - 12px);
+
+        }
+
+
+        .schedule-block[data-move="right"] {
+
+            --schedule-shift-x: calc(100% + 8px);
+
+            --schedule-shift-y: 0px;
+
+        }
+
+
+        .schedule-block[data-sequence="2"] { animation-delay: 4s; }
+
+        .schedule-block[data-sequence="3"] { animation-delay: 8s; }
+
+        .schedule-block[data-sequence="4"] { animation-delay: 12s; }
+
+        .schedule-block[data-sequence="5"] { animation-delay: 16s; }
+
+        .schedule-block[data-sequence="6"] { animation-delay: 20s; }
+
+        .schedule-block[data-sequence="7"] { animation-delay: 24s; }
+
+        .schedule-block[data-sequence="8"] { animation-delay: 28s; }
+
+
+        @keyframes schedule-slot-shift {
+
+            0%, 4%, 16%, 100% {
+
+                transform: translate3d(0, 0, 0);
+
+            }
+
+
+            8%, 12% {
+
+                transform: translate3d(var(--schedule-shift-x, 0px), var(--schedule-shift-y, 0px), 0);
+
+            }
+
         }
 
 
@@ -1756,7 +1834,14 @@
 
                 animation: none;
 
-                background-position: 0% 50%;
+                background-position: center, center, 0% 50%;
+
+            }
+
+
+            .schedule-block {
+
+                animation: none !important;
 
             }
 
@@ -1956,13 +2041,13 @@
 
                                 <th scope="row">8:00</th>
 
-                                <td><span class="schedule-block is-class">Class</span></td>
+                                <td><span class="schedule-block is-class" data-move="down" data-sequence="1">Class</span></td>
 
                                 <td></td>
 
                                 <td></td>
 
-                                <td><span class="schedule-block is-lab">Lab</span></td>
+                                <td><span class="schedule-block is-lab" data-move="down" data-sequence="2">Lab</span></td>
 
                                 <td></td>
 
@@ -1974,13 +2059,13 @@
 
                                 <td></td>
 
-                                <td><span class="schedule-block is-class">Class</span></td>
+                                <td><span class="schedule-block is-class" data-move="down" data-sequence="3">Class</span></td>
 
                                 <td></td>
 
                                 <td></td>
 
-                                <td><span class="schedule-block is-class">Class</span></td>
+                                <td><span class="schedule-block is-class" data-move="up" data-sequence="4">Class</span></td>
 
                             </tr>
 
@@ -1992,9 +2077,9 @@
 
                                 <td></td>
 
-                                <td><span class="schedule-block is-lab">Lab</span></td>
+                                <td><span class="schedule-block is-lab" data-move="right" data-sequence="5">Lab</span></td>
 
-                                <td><span class="schedule-block is-class">Class</span></td>
+                                <td><span class="schedule-block is-class" data-move="right" data-sequence="6">Class</span></td>
 
                                 <td></td>
 
@@ -2004,11 +2089,11 @@
 
                                 <th scope="row">11:00</th>
 
-                                <td><span class="schedule-block is-lab">Lab</span></td>
+                                <td><span class="schedule-block is-lab" data-move="up" data-sequence="7">Lab</span></td>
 
                                 <td></td>
 
-                                <td><span class="schedule-block is-class">Class</span></td>
+                                <td><span class="schedule-block is-class" data-move="right" data-sequence="8">Class</span></td>
 
                                 <td></td>
 
@@ -2579,6 +2664,43 @@
 ====================================================== -->
 
 <script src="assets/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
+
+
+<script>
+
+    (() => {
+
+        const schedulePreview = document.querySelector(".schedule-preview");
+
+        if (!schedulePreview || !("IntersectionObserver" in window)) {
+
+            return;
+
+        }
+
+
+        const observer = new IntersectionObserver(([entry]) => {
+
+            schedulePreview.classList.toggle("is-in-view", entry.isIntersecting);
+
+        }, { threshold: 0.12 });
+
+        observer.observe(schedulePreview);
+
+
+        const syncVisibility = () => {
+
+            schedulePreview.classList.toggle("is-page-hidden", document.hidden);
+
+        };
+
+        syncVisibility();
+
+        document.addEventListener("visibilitychange", syncVisibility);
+
+    })();
+
+</script>
 
 
 </body>
