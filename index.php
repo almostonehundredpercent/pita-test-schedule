@@ -130,9 +130,9 @@
 
         .site-header {
 
-            background: #ffffff;
+            background: linear-gradient(100deg, #f5f8ff 0%, #ffffff 42%, #ffffff 100%);
 
-            border-bottom: 1px solid #dbe4f2;
+            border-bottom: 4px solid var(--pita-yellow);
 
             position: sticky;
 
@@ -140,7 +140,7 @@
 
             z-index: 100;
 
-            box-shadow: 0 5px 18px rgba(0, 24, 74, 0.07);
+            box-shadow: 0 9px 26px rgba(0, 24, 74, 0.11);
 
         }
 
@@ -232,7 +232,15 @@
 
             align-items: center;
 
-            gap: 28px;
+            gap: 7px;
+
+            padding: 5px;
+
+            border: 1px solid #e2eaf7;
+
+            border-radius: 15px;
+
+            background: #f3f7fd;
 
         }
 
@@ -245,22 +253,26 @@
 
             align-items: center;
 
-            padding: 0 2px;
+            padding: 0 13px;
 
-            color: #475467;
+            border-radius: 10px;
+
+            color: #17345d;
 
             font-size: 14px;
 
-            font-weight: 500;
+            font-weight: 600;
 
             text-decoration: none;
 
-            transition: 0.2s ease;
+            transition: background-color 180ms ease, color 180ms ease, transform 180ms ease;
 
         }
 
 
-        .main-navigation a:hover {
+        .main-navigation a:not(.login-badge):hover {
+
+            background: #ffffff;
 
             color: #00005B;
 
@@ -297,9 +309,9 @@
 
             border: 1px solid #0750c0;
 
-            border-radius: 10px;
+            border-radius: 11px;
 
-            min-height: 44px;
+            min-height: 46px;
 
             background: #0750c0;
 
@@ -1491,7 +1503,9 @@
 
             .main-navigation {
 
-                gap: 8px;
+                gap: 4px;
+
+                padding: 4px;
 
             }
 
@@ -2707,4 +2721,5 @@
 </body>
 
 </html>
+
 
