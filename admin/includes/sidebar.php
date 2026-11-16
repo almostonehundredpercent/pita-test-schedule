@@ -312,6 +312,13 @@ $currentPage = basename($_SERVER['PHP_SELF']);
                     </a>
 
                 </li>
+                    <li>
+                        <a href="semesters.php"
+                        class="<?= $currentPage === 'semesters.php' ? 'active' : '' ?>">
+                            <i class="bi bi-circle"></i>
+                            <span> Semesters </span>
+                        </a>
+                    </li>
 
 
                 <li>
