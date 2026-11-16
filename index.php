@@ -395,6 +395,48 @@
         }
 
 
+        .hero::before {
+
+            content: "";
+
+            position: absolute;
+
+            inset: -8%;
+
+            z-index: 0;
+
+            pointer-events: none;
+
+            opacity: 0.62;
+
+            background:
+                radial-gradient(ellipse at 24% 32%, rgba(77, 159, 255, 0.26) 0%, rgba(77, 159, 255, 0) 38%),
+                radial-gradient(ellipse at 72% 64%, rgba(69, 153, 255, 0.23) 0%, rgba(69, 153, 255, 0) 42%),
+                radial-gradient(ellipse at 83% 16%, rgba(133, 197, 255, 0.16) 0%, rgba(133, 197, 255, 0) 34%);
+
+            transform: translate3d(-1.2%, -0.4%, 0) scale(1.02);
+
+            animation: ambient-gradient-flow 28s ease-in-out infinite alternate;
+
+        }
+
+
+        @keyframes ambient-gradient-flow {
+
+            from {
+
+                transform: translate3d(-1.2%, -0.4%, 0) scale(1.02);
+
+            }
+
+            to {
+
+                transform: translate3d(1.2%, 0.8%, 0) scale(1.05);
+
+            }
+
+        }
+
         @keyframes hero-gradient-arrive {
 
             from {
@@ -417,6 +459,10 @@
         ====================================================== */
 
         .hero > .container {
+
+            position: relative;
+
+            z-index: 1;
 
             width: 100%;
 
@@ -1849,6 +1895,15 @@
                 animation: none;
 
                 background-position: center, center, 0% 50%;
+
+            }
+
+
+            .hero::before {
+
+                animation: none;
+
+                transform: none;
 
             }
 
