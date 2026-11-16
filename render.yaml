@@ -9,13 +9,21 @@ services:
     envVars:
       - key: APP_ENV
         value: production
-      - key: DB_HOST
-        value: 127.0.0.1
-      - key: DB_NAME
-        value: smart_class_scheduling
-      - key: DB_USER
-        value: pita_app
-      - key: DB_PASSWORD
-        generateValue: true
+      - key: DB_DRIVER
+        value: pgsql
+      - key: PGHOST
+        sync: false
+      - key: PGPORT
+        sync: false
+      - key: PGDATABASE
+        sync: false
+      - key: PGUSER
+        sync: false
+      - key: PGPASSWORD
+        sync: false
+      - key: PGSSLMODE
+        value: verify-full
+      - key: PGSSLROOTCERT
+        value: /etc/secrets/supabase-root.crt
       - key: DEMO_ADMIN_PASSWORD
         generateValue: true
