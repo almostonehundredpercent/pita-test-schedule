@@ -321,9 +321,9 @@
 
             padding: 36px 0;
 
-            background-color: #00005B;
+            background-color: #f7f6f2;
 
-            color: #ffffff;
+            color: var(--text-dark);
 
             border-bottom:
                 5px solid #EFF100;
@@ -390,7 +390,7 @@
 
             margin: 0 0 22px;
 
-            color: #EFF100;
+            color: #00005B;
 
             font-size:
                 clamp(38px, 4.1vw, 56px);
@@ -412,8 +412,7 @@
 
             margin: 0 0 30px;
 
-            color:
-                rgba(255, 255, 255, 0.94);
+            color: var(--text-muted);
 
             font-size: 17px;
 
@@ -455,60 +454,11 @@
                 12px 22px;
 
             border:
-                1px solid #ffffff;
+                1px solid #0750c0;
 
             border-radius: 5px;
 
-            background: #ffffff;
-
-            color: #00005B;
-
-            font-size: 14px;
-
-            font-weight: 600;
-
-            text-decoration: none;
-
-            transition: 0.2s ease;
-
-        }
-
-
-        .primary-button:hover {
-
-            background:
-                #e8e8ff;
-
-            border-color:
-                #e8e8ff;
-
-            color:
-                #00005B;
-
-        }
-
-
-        .secondary-button {
-
-            display: inline-flex;
-
-            align-items: center;
-
-            justify-content: center;
-
-            gap: 7px;
-
-            padding:
-                11px 21px;
-
-            border:
-                1px solid
-                rgba(255, 255, 255, 0.80);
-
-            border-radius: 5px;
-
-            background:
-                rgba(255, 255, 255, 0.08);
+            background: #0750c0;
 
             color: #ffffff;
 
@@ -523,16 +473,57 @@
         }
 
 
+        .primary-button:hover {
+
+            background: #00005B;
+
+            border-color: #00005B;
+
+            color: #ffffff;
+
+        }
+
+
+        .secondary-button {
+
+            display: inline-flex;
+
+            align-items: center;
+
+            justify-content: center;
+
+            gap: 7px;
+
+            padding: 12px 8px;
+
+            border: 1px solid transparent;
+
+            border-radius: 5px;
+
+            background: transparent;
+
+            color: #00005B;
+
+            font-size: 14px;
+
+            font-weight: 600;
+
+            text-decoration: underline;
+
+            text-underline-offset: 4px;
+
+            transition: 0.2s ease;
+
+        }
+
+
         .secondary-button:hover {
 
-            border-color:
-                #ffffff;
+            border-color: transparent;
 
-            background:
-                #ffffff;
+            background: transparent;
 
-            color:
-                #0000F7;
+            color: #0750c0;
 
         }
 
@@ -540,7 +531,7 @@
         .primary-button:focus-visible,
         .secondary-button:focus-visible {
 
-            outline: 3px solid #EFF100;
+            outline: 3px solid #0750c0;
 
             outline-offset: 3px;
 
@@ -946,15 +937,15 @@
 
             overflow: hidden;
 
-            border: 1px solid rgba(255, 255, 255, 0.78);
+            border: 0;
 
-            border-radius: 10px;
+            border-radius: 12px;
 
             background: #ffffff;
 
             color: var(--text-dark);
 
-            box-shadow: 0 20px 44px rgba(0, 0, 25, 0.28);
+            box-shadow: 0 16px 36px rgba(17, 24, 39, 0.12);
 
         }
 
