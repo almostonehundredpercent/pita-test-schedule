@@ -375,9 +375,9 @@
             padding: 36px 0;
 
             background:
-                radial-gradient(ellipse at 82% 20%, rgba(45, 112, 205, 0.18) 0%, rgba(45, 112, 205, 0) 28%),
-                radial-gradient(ellipse at 38% 90%, rgba(18, 55, 139, 0.25) 0%, rgba(18, 55, 139, 0) 35%),
-                linear-gradient(118deg, #01021d 0%, #030b2c 34%, #061b43 68%, #0b2a53 100%);
+                radial-gradient(ellipse at 82% 20%, rgba(7, 80, 192, 0.28) 0%, rgba(7, 80, 192, 0) 38%),
+                radial-gradient(ellipse at 38% 90%, rgba(20, 93, 205, 0.30) 0%, rgba(20, 93, 205, 0) 44%),
+                linear-gradient(118deg, #00005B 0%, #063b9d 48%, #0750c0 100%);
 
             background-size: 100% 100%, 100% 100%, 220% 220%;
 
@@ -407,18 +407,18 @@
 
             pointer-events: none;
 
-            opacity: 0.86;
+            opacity: 0.78;
 
             will-change: transform;
 
             background:
-                radial-gradient(ellipse at 24% 32%, rgba(116, 202, 255, 0.72) 0%, rgba(116, 202, 255, 0) 34%),
-                radial-gradient(ellipse at 72% 64%, rgba(88, 169, 255, 0.66) 0%, rgba(88, 169, 255, 0) 38%),
-                radial-gradient(ellipse at 83% 16%, rgba(190, 233, 255, 0.54) 0%, rgba(190, 233, 255, 0) 25%);
+                radial-gradient(ellipse at 24% 32%, rgba(63, 143, 255, 0.58) 0%, rgba(63, 143, 255, 0) 34%),
+                radial-gradient(ellipse at 72% 64%, rgba(7, 80, 192, 0.58) 0%, rgba(7, 80, 192, 0) 38%),
+                radial-gradient(ellipse at 83% 16%, rgba(116, 202, 255, 0.38) 0%, rgba(116, 202, 255, 0) 25%);
 
             transform: translate3d(-3.8%, -2%, 0) scale(1.04);
 
-            animation: ambient-gradient-flow 13s ease-in-out infinite alternate;
+            animation: ambient-gradient-flow 7s ease-in-out infinite alternate;
 
         }
 
@@ -438,15 +438,89 @@
             opacity: 0.88;
 
             background:
-                radial-gradient(ellipse at 18% 76%, rgba(54, 220, 255, 0.68) 0%, rgba(54, 220, 255, 0) 19%),
-                radial-gradient(ellipse at 84% 34%, rgba(126, 188, 255, 0.62) 0%, rgba(126, 188, 255, 0) 21%),
-                radial-gradient(ellipse at 53% 52%, rgba(68, 124, 255, 0.42) 0%, rgba(68, 124, 255, 0) 26%);
+                radial-gradient(ellipse at 18% 76%, rgba(7, 80, 192, 0.60) 0%, rgba(7, 80, 192, 0) 23%),
+                radial-gradient(ellipse at 84% 34%, rgba(116, 202, 255, 0.48) 0%, rgba(116, 202, 255, 0) 25%),
+                radial-gradient(ellipse at 53% 52%, rgba(44, 119, 255, 0.42) 0%, rgba(44, 119, 255, 0) 29%);
 
             filter: blur(22px);
 
             transform: translate3d(-5%, 3%, 0) scale(0.96);
 
-            animation: ambient-light-drift 16s ease-in-out infinite alternate;
+            animation: ambient-light-drift 8s ease-in-out infinite alternate;
+
+        }
+
+
+        .hero-particles {
+
+            position: absolute;
+
+            inset: 0;
+
+            z-index: 0;
+
+            overflow: hidden;
+
+            pointer-events: none;
+
+        }
+
+
+        .hero-particles span {
+
+            position: absolute;
+
+            width: 4px;
+
+            height: 4px;
+
+            border-radius: 50%;
+
+            background: rgba(205, 231, 255, 0.92);
+
+            box-shadow: 0 0 11px rgba(116, 202, 255, 0.9);
+
+            opacity: 0;
+
+            will-change: transform, opacity;
+
+            animation: hero-particle-drift var(--particle-duration, 7s) ease-in-out var(--particle-delay, 0s) infinite;
+
+        }
+
+
+        .hero-particles span:nth-child(1) { left: 12%; top: 22%; --particle-x: 23px; --particle-y: -28px; --particle-duration: 6s; }
+        .hero-particles span:nth-child(2) { left: 28%; top: 74%; --particle-x: -18px; --particle-y: -34px; --particle-duration: 7.4s; --particle-delay: -2s; }
+        .hero-particles span:nth-child(3) { left: 47%; top: 18%; --particle-x: 15px; --particle-y: -24px; --particle-duration: 5.6s; --particle-delay: -3s; }
+        .hero-particles span:nth-child(4) { left: 61%; top: 82%; --particle-x: 21px; --particle-y: -25px; --particle-duration: 8s; --particle-delay: -1s; }
+        .hero-particles span:nth-child(5) { left: 76%; top: 23%; --particle-x: -24px; --particle-y: -32px; --particle-duration: 6.7s; --particle-delay: -4s; }
+        .hero-particles span:nth-child(6) { left: 89%; top: 68%; --particle-x: -14px; --particle-y: -27px; --particle-duration: 5.9s; --particle-delay: -2.5s; }
+        .hero-particles span:nth-child(7) { left: 37%; top: 46%; --particle-x: -16px; --particle-y: -36px; --particle-duration: 7.8s; --particle-delay: -5s; }
+        .hero-particles span:nth-child(8) { left: 55%; top: 59%; --particle-x: 23px; --particle-y: -21px; --particle-duration: 6.3s; --particle-delay: -1.5s; }
+        .hero-particles span:nth-child(9) { left: 7%; top: 66%; --particle-x: 14px; --particle-y: -23px; --particle-duration: 7.1s; --particle-delay: -3.5s; }
+        .hero-particles span:nth-child(10) { left: 95%; top: 41%; --particle-x: -20px; --particle-y: -30px; --particle-duration: 8.2s; --particle-delay: -2.8s; }
+
+
+        .hero-particles span:nth-child(2n) {
+
+            width: 3px;
+
+            height: 3px;
+
+            background: #EFF100;
+
+            box-shadow: 0 0 10px rgba(239, 241, 0, 0.72);
+
+        }
+
+
+        @keyframes hero-particle-drift {
+
+            0%, 100% { opacity: 0.12; transform: translate3d(0, 0, 0) scale(0.7); }
+
+            45% { opacity: 0.9; }
+
+            55% { opacity: 0.9; transform: translate3d(var(--particle-x), var(--particle-y), 0) scale(1); }
 
         }
 
@@ -2068,6 +2142,15 @@
             }
 
 
+            .hero-particles span {
+
+                animation: none;
+
+                opacity: 0.35;
+
+            }
+
+
             .site-header,
             .hero-title,
             .hero-description,
@@ -2179,6 +2262,11 @@
 ====================================================== -->
 
 <section class="hero">
+
+    <div class="hero-particles" aria-hidden="true">
+        <span></span><span></span><span></span><span></span><span></span>
+        <span></span><span></span><span></span><span></span><span></span>
+    </div>
 
     <div class="container">
 
