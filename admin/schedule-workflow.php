@@ -222,6 +222,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     (academic_year_id, semester_id, section_id, subject_id, instructor_id, room_id, time_slot_id, status, created_by)
                 VALUES
                     (?, ?, ?, ?, ?, ?, ?, 'DRAFT', ?)
+                RETURNING id
             ");
             $inserted = 0;
             foreach ($courses as $course) {
@@ -274,6 +275,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                                 'start_time' => $slotStart,
                                 'end_time' => $slotEnd
                             ];
+                            if (getInstructorAvailabilityConflicts($pdo, $candidate)) {
+                                continue;
+                            }
                             $conflict = false;
                             foreach ($occupied as $current) {
                                 if (conflictFor($candidate, $current)) {
@@ -295,7 +299,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                                 (int)$slot['id'],
                                 $userId
                             ]);
-                            $newId = (int)$pdo->lastInsertId();
+                            $newId = (int)$insert->fetchColumn();
                             $candidate['id'] = $newId;
                             $candidate['status'] = 'DRAFT';
                             $occupied[] = $candidate;
