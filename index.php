@@ -290,27 +290,6 @@
         }
 
 
-        .main-navigation a.is-active:not(.login-badge)::after {
-
-            content: "";
-
-            width: 6px;
-
-            height: 6px;
-
-            flex: 0 0 6px;
-
-            margin-left: 7px;
-
-            border-radius: 50%;
-
-            background: #EFF100;
-
-            box-shadow: 0 0 0 2px rgba(7, 80, 192, 0.16);
-
-        }
-
-
         .main-navigation a:focus-visible,
         .institution:focus-visible {
 
