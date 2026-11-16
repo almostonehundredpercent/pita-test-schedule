@@ -763,9 +763,24 @@
 
         .content-section {
 
+            min-height: 50vh;
+
+            min-height: 50svh;
+
+            display: flex;
+
+            align-items: center;
+
             padding: clamp(48px, 5vw, 68px) 0;
 
             background: #f7f9fd;
+
+        }
+
+
+        .content-section > .container {
+
+            width: 100%;
 
         }
 
@@ -893,6 +908,14 @@
 
         .welcome-section {
 
+            min-height: 50vh;
+
+            min-height: 50svh;
+
+            display: flex;
+
+            align-items: center;
+
             padding:
                 52px 0;
 
@@ -903,6 +926,13 @@
 
             border-bottom:
                 1px solid var(--border);
+
+        }
+
+
+        .welcome-section > .container {
+
+            width: 100%;
 
         }
 
