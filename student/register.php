@@ -452,20 +452,84 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
 
         .register-wrapper {
+            position: relative;
+            isolation: isolate;
+            overflow: hidden;
             min-height: 100vh;
+            min-height: 100svh;
             display: flex;
             align-items: center;
             justify-content: center;
             padding: 30px 15px;
             background:
-                radial-gradient(ellipse at 12% 10%, rgba(13, 94, 214, 0.09), transparent 38%),
-                radial-gradient(ellipse at 92% 90%, rgba(244, 234, 0, 0.07), transparent 30%),
-                #f4f7fd;
+                radial-gradient(ellipse at 76% 18%, rgba(67, 145, 255, .64), transparent 38%),
+                radial-gradient(ellipse at 20% 84%, rgba(17, 91, 205, .68), transparent 42%),
+                linear-gradient(118deg, #00005B 0%, #063b9d 52%, #0750c0 100%);
+            border-bottom: 5px solid #EFF100;
+        }
+
+        .register-wrapper::before {
+            content: "";
+            position: absolute;
+            inset: -14%;
+            z-index: -1;
+            pointer-events: none;
+            will-change: transform;
+            opacity: .78;
+            background:
+                radial-gradient(ellipse at 26% 32%, rgba(91, 164, 255, .65), transparent 34%),
+                radial-gradient(ellipse at 74% 64%, rgba(12, 98, 224, .6), transparent 38%),
+                radial-gradient(ellipse at 84% 18%, rgba(151, 218, 255, .4), transparent 25%);
+            animation: register-gradient-drift 10s ease-in-out infinite alternate;
+        }
+
+        .register-particle-canvas,
+        .register-pointer-glow {
+            position: absolute;
+            inset: 0;
+            z-index: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+        }
+
+        .register-particle-canvas {
+            opacity: .46;
+        }
+
+        @keyframes register-gradient-drift {
+            from { transform: translate3d(-3%, 2%, 0) scale(1.02); }
+            to { transform: translate3d(3%, -2%, 0) scale(1.1); }
+        }
+
+        .register-pointer-glow {
+            inset: auto;
+            top: 50%;
+            left: 50%;
+            width: clamp(300px, 42vw, 620px);
+            aspect-ratio: 1;
+            border-radius: 50%;
+            opacity: 0;
+            background: radial-gradient(circle, rgba(151, 211, 255, .34) 0%, rgba(79, 151, 255, .18) 34%, rgba(28, 97, 221, .08) 52%, transparent 72%);
+            filter: blur(8px);
+            transform: translate3d(-50%, -50%, 0);
+            transition: opacity 220ms ease;
+            will-change: left, top;
+        }
+
+        .register-wrapper.has-pointer .register-pointer-glow {
+            opacity: 1;
         }
 
         .register-container {
+            position: relative;
+            z-index: 1;
             width: 100%;
             max-width: 950px;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .register-pointer-glow { display: none; }
         }
 
         .register-card {
@@ -983,6 +1047,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 
 <div class="register-wrapper">
+
+    <canvas class="register-particle-canvas" aria-hidden="true"></canvas>
+    <span class="register-pointer-glow" aria-hidden="true"></span>
 
     <div class="register-container">
 
@@ -1957,6 +2024,114 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 });
 
+</script>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const surface = document.querySelector(".register-wrapper");
+    const canvas = surface?.querySelector(".register-particle-canvas");
+    const glow = surface?.querySelector(".register-pointer-glow");
+    if (!surface || !canvas) return;
+
+    const context = canvas.getContext("2d");
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const finePointer = window.matchMedia("(pointer: fine)").matches;
+    let pointerX = 0;
+    let pointerY = 0;
+    let pointerActive = false;
+
+    if (glow && finePointer && !reducedMotion) {
+        let pointerFrame = 0;
+        surface.addEventListener("pointermove", function (event) {
+            const bounds = surface.getBoundingClientRect();
+            pointerX = event.clientX - bounds.left;
+            pointerY = event.clientY - bounds.top;
+
+            if (!pointerFrame) {
+                pointerFrame = window.requestAnimationFrame(function () {
+                    glow.style.left = pointerX + "px";
+                    glow.style.top = pointerY + "px";
+                    surface.classList.add("has-pointer");
+                    pointerFrame = 0;
+                });
+            }
+            pointerActive = true;
+        }, { passive: true });
+
+        surface.addEventListener("pointerleave", function () {
+            pointerActive = false;
+            surface.classList.remove("has-pointer");
+        }, { passive: true });
+    }
+
+    if (!context) return;
+
+    const spacing = 34;
+    let particles = [];
+    let width = 0;
+    let height = 0;
+    let pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+    const startedAt = performance.now();
+
+    function resizeCanvas() {
+        const bounds = surface.getBoundingClientRect();
+        width = bounds.width;
+        height = bounds.height;
+        pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.round(width * pixelRatio);
+        canvas.height = Math.round(height * pixelRatio);
+        context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+        particles = [];
+
+        for (let y = -spacing; y < height + spacing; y += spacing) {
+            for (let x = -spacing; x < width + spacing; x += spacing) {
+                particles.push({ x, y, drawX: x, drawY: y });
+            }
+        }
+    }
+
+    function animateParticles(now) {
+        context.clearRect(0, 0, width, height);
+        const drift = ((now - startedAt) * .0011) % spacing;
+        const driftY = (spacing - drift) % spacing;
+
+        for (const particle of particles) {
+            let baseX = particle.x + drift;
+            let baseY = particle.y + driftY;
+            if (baseX > width + spacing) baseX -= width + spacing * 2;
+            if (baseY > height + spacing) baseY -= height + spacing * 2;
+
+            let targetX = baseX;
+            let targetY = baseY;
+            if (pointerActive) {
+                const dx = baseX - pointerX;
+                const dy = baseY - pointerY;
+                const distance = Math.sqrt(dx * dx + dy * dy);
+                const influence = Math.pow(Math.max(0, 1 - distance / 300), 2);
+                const compression = 1 - influence * .42;
+                targetX = pointerX + dx * compression;
+                targetY = pointerY + dy * compression;
+            }
+
+            particle.drawX += (targetX - particle.drawX) * .12;
+            particle.drawY += (targetY - particle.drawY) * .12;
+            const dx = pointerActive ? particle.drawX - pointerX : 0;
+            const dy = pointerActive ? particle.drawY - pointerY : 0;
+            const distance = Math.sqrt(dx * dx + dy * dy);
+            const focus = pointerActive ? Math.max(0, 1 - distance / 300) : 0;
+            context.beginPath();
+            context.arc(particle.drawX, particle.drawY, 1.05 + focus * .22, 0, Math.PI * 2);
+            context.fillStyle = "rgba(255, 255, 255, " + (.42 + focus * .28) + ")";
+            context.fill();
+        }
+
+        if (!reducedMotion) window.requestAnimationFrame(animateParticles);
+    }
+
+    resizeCanvas();
+    window.addEventListener("resize", resizeCanvas, { passive: true });
+    window.requestAnimationFrame(animateParticles);
+});
 </script>
 
 </body>
