@@ -23,6 +23,7 @@ try {
             program_name
         FROM programs
         WHERE status = 'ACTIVE'
+          AND program_code <> 'BSHM'
         ORDER BY program_code ASC
     ");
 
@@ -216,12 +217,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         try {
 
             $stmt = $pdo->prepare("
-                SELECT id
-                FROM sections
-                WHERE id = ?
-                  AND program_id = ?
-                  AND year_level_id = ?
-                  AND status = 'ACTIVE'
+                SELECT s.id
+                FROM sections AS s
+                INNER JOIN programs AS p ON p.id = s.program_id
+                WHERE s.id = ?
+                  AND s.program_id = ?
+                  AND s.year_level_id = ?
+                  AND s.status = 'ACTIVE'
+                  AND p.status = 'ACTIVE'
+                  AND p.program_code <> 'BSHM'
                 LIMIT 1
             ");
 
@@ -453,6 +457,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             align-items: center;
             justify-content: center;
             padding: 30px 15px;
+            background:
+                radial-gradient(ellipse at 12% 10%, rgba(13, 94, 214, 0.09), transparent 38%),
+                radial-gradient(ellipse at 92% 90%, rgba(244, 234, 0, 0.07), transparent 30%),
+                #f4f7fd;
         }
 
         .register-container {
@@ -461,16 +469,29 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
 
         .register-card {
-            border: 0;
-            border-radius: 16px;
+            border: 1px solid rgba(13, 94, 214, 0.08);
+            border-radius: 20px;
             overflow: hidden;
-            box-shadow: 0 8px 30px rgba(1, 41, 112, 0.10);
+            background: #fff;
+            box-shadow: 0 22px 60px rgba(1, 41, 112, 0.14);
+            animation: register-enter 520ms cubic-bezier(.2,.75,.25,1) both;
+        }
+
+        @keyframes register-enter {
+            from { opacity: 0; transform: translateY(14px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .register-card { animation: none; }
         }
 
         .register-header {
-            background: #00005B;
+            position: relative;
+            background: linear-gradient(118deg, #00005b 0%, #082d83 58%, #0d5ed7 100%);
             color: #fff;
             padding: 28px 30px;
+            border-bottom: 4px solid #f4ea00;
         }
 
         .register-brand {
@@ -505,12 +526,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
 
         .section-heading {
+            display: flex;
+            align-items: center;
             font-size: 16px;
-            font-weight: 700;
+            font-weight: 750;
             color: #00005B;
             margin-bottom: 18px;
             padding-bottom: 10px;
-            border-bottom: 1px solid #edf1f7;
+            border-bottom: 1px solid #e4eaf4;
+        }
+
+        .section-heading .bi {
+            color: #0d5ed7;
         }
 
         .form-label {
@@ -567,6 +594,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             cursor: not-allowed;
         }
 
+        .register-body .form-control,
+        .register-body .form-select {
+            transition: border-color 160ms ease, box-shadow 160ms ease, background-color 160ms ease;
+        }
+
+        .register-body .form-control:hover:not(:focus),
+        .register-body .form-select:hover:not(:disabled) {
+            border-color: #9ab8ed;
+        }
+
         .register-body .form-select option {
             padding: 0.65rem 0.8rem;
             color: #13234a;
@@ -588,8 +625,23 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         .register-button {
             min-height: 48px;
-            border-radius: 8px;
-            font-weight: 600;
+            border: 0;
+            border-radius: 10px;
+            background: linear-gradient(115deg, #0d5ed7, #0845ae);
+            box-shadow: 0 8px 18px rgba(13, 94, 214, 0.20);
+            font-weight: 700;
+            transition: transform 160ms ease, box-shadow 160ms ease, filter 160ms ease;
+        }
+
+        .register-button:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 12px 22px rgba(13, 94, 214, 0.26);
+            filter: brightness(1.04);
+        }
+
+        .register-button:focus-visible {
+            outline: 3px solid rgba(13, 94, 214, 0.24);
+            outline-offset: 2px;
         }
 
         .login-link {
