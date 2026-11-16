@@ -533,6 +533,55 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             box-shadow: 0 0 0 0.2rem rgba(13, 110, 253, 0.10);
         }
 
+        .register-body .form-select {
+            appearance: none;
+            -webkit-appearance: none;
+            padding-right: 2.65rem;
+            color: #071b55;
+            font-weight: 550;
+            background-color: #f8faff;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16' fill='none'%3E%3Cpath d='m3 6 5 5 5-5' stroke='%2300005B' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 0.9rem center;
+            background-size: 15px 15px;
+            cursor: pointer;
+            transition: border-color 160ms ease, background-color 160ms ease, box-shadow 160ms ease;
+        }
+
+        .register-body .form-select:hover:not(:disabled) {
+            border-color: #7da9f7;
+            background-color: #fff;
+        }
+
+        .register-body .form-select:focus-visible {
+            outline: 3px solid rgba(13, 94, 214, 0.16);
+            outline-offset: 1px;
+            border-color: #0d5ed7;
+            box-shadow: 0 0 0 0.18rem rgba(13, 94, 214, 0.12);
+        }
+
+        .register-body .form-select:disabled {
+            color: #71809a;
+            background-color: #f0f3f8;
+            border-color: #e0e6ef;
+            cursor: not-allowed;
+        }
+
+        .register-body .form-select option {
+            padding: 0.65rem 0.8rem;
+            color: #13234a;
+            background: #fff;
+        }
+
+        .register-body .form-select option:checked {
+            color: #fff;
+            background: #0d5ed7 linear-gradient(0deg, #0d5ed7, #0d5ed7);
+        }
+
+        .register-body .form-select option:disabled {
+            color: #71809a;
+        }
+
         .required {
             color: #dc3545;
         }
@@ -1090,6 +1139,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                                 id="section_id"
                                 name="section_id"
                                 required
+                                disabled
                             >
 
                                 <option value="">
@@ -1302,6 +1352,8 @@ document.addEventListener('DOMContentLoaded', function () {
 
     function loadSections() {
 
+        sectionSelect.disabled = true;
+
         const programId = programSelect.value;
         const yearLevelId = yearLevelSelect.value;
 
@@ -1360,6 +1412,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
             sectionSelect.appendChild(defaultOption);
 
+            sectionSelect.disabled = false;
 
             data.sections.forEach(section => {
 
