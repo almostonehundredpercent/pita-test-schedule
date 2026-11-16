@@ -17,6 +17,11 @@ if [ ! -r "$PGSSLROOTCERT" ]; then
     exit 1
 fi
 
+# Render mounts secret files with permissions that may exclude Apache's www-data user.
+# The Supabase CA is public; copy it to a readable runtime path for both psql and PHP.
+install -m 0644 "$PGSSLROOTCERT" /tmp/supabase-root.crt
+export PGSSLROOTCERT=/tmp/supabase-root.crt
+
 # Render routes traffic to the port supplied through PORT.
 sed -i "s/^Listen 80$/Listen ${PORT}/" /etc/apache2/ports.conf
 sed -i "s/<VirtualHost \\*:80>/<VirtualHost *:${PORT}>/" /etc/apache2/sites-available/000-default.conf
