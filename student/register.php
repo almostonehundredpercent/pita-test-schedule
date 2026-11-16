@@ -1788,6 +1788,11 @@ document.addEventListener('DOMContentLoaded', function () {
         function openPicker(focusFirst = false) {
             if (pickerTrigger.disabled) return;
             pickerMenu.hidden = false;
+            const rect = pickerTrigger.getBoundingClientRect();
+            const desiredHeight = pickerMenu.scrollHeight;
+            const below = window.innerHeight - rect.bottom - 12;
+            const above = rect.top - 12;
+            pickerMenu.classList.toggle('opens-up', desiredHeight > below && above > below);
             pickerTrigger.setAttribute('aria-expanded', 'true');
             if (focusFirst) pickerOptions.querySelector('.section-picker-option')?.focus();
         }
