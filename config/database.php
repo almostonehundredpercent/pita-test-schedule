@@ -1,23 +1,50 @@
 <?php
 
-$host = getenv('DB_HOST') ?: 'localhost';
-$dbname = getenv('DB_NAME') ?: 'smart_class_scheduling';
-$dbuser = getenv('DB_USER') ?: 'root';
-$dbpass = getenv('DB_PASSWORD') ?: '';
-$dbport = getenv('DB_PORT') ?: '3306';
+$driver = strtolower(getenv('DB_DRIVER') ?: 'mysql');
 
 try {
-    $pdo = new PDO(
-        "mysql:host={$host};port={$dbport};dbname={$dbname};charset=utf8mb4",
-        $dbuser,
-        $dbpass,
-        [
+    if ($driver === 'pgsql') {
+        $host = getenv('PGHOST') ?: '';
+        $dbname = getenv('PGDATABASE') ?: 'postgres';
+        $dbuser = getenv('PGUSER') ?: '';
+        $dbpass = getenv('PGPASSWORD') ?: '';
+        $dbport = getenv('PGPORT') ?: '5432';
+        $sslmode = getenv('PGSSLMODE') ?: 'verify-full';
+        $sslrootcert = getenv('PGSSLROOTCERT') ?: '/etc/secrets/supabase-root.crt';
+
+        if ($host === '' || $dbuser === '' || $dbpass === '') {
+            throw new RuntimeException('Supabase PostgreSQL connection settings are incomplete.');
+        }
+
+        if (!is_readable($sslrootcert)) {
+            throw new RuntimeException('The Supabase root certificate is missing or unreadable.');
+        }
+
+        $dsn = "pgsql:host={$host};port={$dbport};dbname={$dbname};sslmode={$sslmode};sslrootcert={$sslrootcert}";
+        $pdo = new PDO($dsn, $dbuser, $dbpass, [
             PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
             PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
             PDO::ATTR_EMULATE_PREPARES => false
-        ]
-    );
-} catch (PDOException $e) {
+        ]);
+    } else {
+        $host = getenv('DB_HOST') ?: 'localhost';
+        $dbname = getenv('DB_NAME') ?: 'smart_class_scheduling';
+        $dbuser = getenv('DB_USER') ?: 'root';
+        $dbpass = getenv('DB_PASSWORD') ?: '';
+        $dbport = getenv('DB_PORT') ?: '3306';
+
+        $pdo = new PDO(
+            "mysql:host={$host};port={$dbport};dbname={$dbname};charset=utf8mb4",
+            $dbuser,
+            $dbpass,
+            [
+                PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+                PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+                PDO::ATTR_EMULATE_PREPARES => false
+            ]
+        );
+    }
+} catch (Throwable $e) {
     error_log('Database connection failed: ' . $e->getMessage());
 
     http_response_code(500);
@@ -31,4 +58,20 @@ try {
         '<p><strong>' . $message . '</strong></p>' .
         '</div>'
     );
+}
+
+if (!function_exists('databaseTableProbe')) {
+    function databaseTableProbe(PDO $pdo, string $tableName): PDOStatement
+    {
+        if ($pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'pgsql') {
+            $statement = $pdo->prepare(
+                'SELECT table_name FROM information_schema.tables WHERE table_schema = current_schema() AND table_name = ?'
+            );
+        } else {
+            $statement = $pdo->prepare('SHOW TABLES LIKE ?');
+        }
+
+        $statement->execute([$tableName]);
+        return $statement;
+    }
 }
