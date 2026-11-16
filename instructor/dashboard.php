@@ -46,7 +46,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $reason = trim((string)($_POST['reason'] ?? ''));
         $roomInput = trim((string)($_POST['proposed_room_id'] ?? ''));
         $slotInput = trim((string)($_POST['proposed_time_slot_id'] ?? ''));
-        if ($scheduleId <= 0 || mb_strlen($reason) < 5) {
+        if ($scheduleId <= 0 || strlen($reason) < 5) {
             throw new RuntimeException('Choose a class and explain the concern in at least five characters.');
         }
 
