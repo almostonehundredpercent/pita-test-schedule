@@ -2,7 +2,6 @@ FROM php:8.2-apache-bookworm
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
-        mariadb-server \
         mariadb-client \
         libfreetype6-dev \
         libjpeg62-turbo-dev \
@@ -12,9 +11,7 @@ RUN apt-get update \
     && docker-php-ext-configure gd --with-freetype --with-jpeg \
     && docker-php-ext-install -j"$(nproc)" pdo_mysql mysqli gd intl zip \
     && a2enmod rewrite headers expires deflate \
-    && rm -rf /var/lib/apt/lists/* /var/lib/mysql/* \
-    && mkdir -p /var/lib/mysql /run/mysqld \
-    && chown -R mysql:mysql /var/lib/mysql /run/mysqld
+    && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /var/www/html
 COPY --chown=www-data:www-data . /var/www/html/
