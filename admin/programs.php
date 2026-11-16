@@ -1039,8 +1039,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $sectionReferenceChecks = [
                 ['schedules', 'section_id', 'schedule(s)'],
                 ['students', 'section_id', 'student section assignment(s)'],
-                ['student_registrations', 'section_id', 'student registration(s)'],
-                ['section_subjects', 'section_id', 'section-subject link(s)']
+                ['student_registrations', 'section_id', 'student registration(s)']
             ];
 
             foreach ($sectionReferenceChecks as [$table, $column, $label]) {
@@ -3728,7 +3727,7 @@ include __DIR__ . '/includes/sidebar.php';
                     <div id="purgeProgramName" class="delete-program-name">—</div>
                     <p class="delete-warning-text">
                         This cannot be undone in the app. This permanently deletes the inactive program and its 16 sections. It stops if curriculum,
-                        student, registration, schedule, section-subject, or schedule-history records are linked.
+                        student, registration, schedule or schedule-history records are linked.
                     </p>
                     <input type="hidden" id="programPurgeCsrfToken"
                         value="<?= htmlspecialchars($_SESSION['program_purge_csrf'], ENT_QUOTES, 'UTF-8') ?>">
