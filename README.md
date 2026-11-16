@@ -2,6 +2,18 @@
 
 PHP web app for managing academic schedules, classrooms, instructors, subjects, sections, and conflicts.
 
+
+## Scheduling workflow
+
+1. Use the admin pages to maintain the active academic year and semester, sections, program subject mappings, instructors, rooms, instructor availability, and available time slots.
+2. Open **Generate and Publish** from the Scheduling menu. Choose a period, assign an active instructor to every course in each active section, and generate a draft. The generator uses subject lecture and laboratory hours, room type and capacity, instructor availability, and time slots.
+3. Review draft classes and the conflict report. Resolve instructor, room, section, or availability conflicts, then approve the period.
+4. Publish approved classes. Only published schedules appear in instructor and student portals.
+5. Instructors can submit a schedule change request from their portal. An administrator reviews requests; accepted room/time changes are checked for availability, capacity, and conflicts.
+
+Creating or editing a class in the manual schedule editor returns it to draft. Drafts can be regenerated only when selected explicitly. Approved or published periods are protected from regeneration.
+
+
 ## Deploy a test copy on Render with Supabase
 
 1. Create a Supabase project on the Free plan.
