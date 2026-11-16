@@ -36,7 +36,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $id = filter_var($_POST['id'] ?? null, FILTER_VALIDATE_INT);
             $name = trim((string)($_POST['semester_name'] ?? ''));
             $status = strtoupper(trim((string)($_POST['status'] ?? 'INACTIVE')));
-            if ($name === '' || mb_strlen($name) > 100) {
+            if ($name === '' || (function_exists('mb_strlen') ? mb_strlen($name, 'UTF-8') : strlen($name)) > 100) {
                 throw new RuntimeException('Enter a semester name up to 100 characters.');
             }
             if (!in_array($status, ['ACTIVE', 'INACTIVE'], true)) {
