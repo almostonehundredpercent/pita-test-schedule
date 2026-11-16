@@ -407,18 +407,125 @@
 
             pointer-events: none;
 
-            opacity: 0.82;
+            opacity: 0.96;
 
             will-change: transform;
 
             background:
-                radial-gradient(ellipse at 24% 32%, rgba(77, 159, 255, 0.42) 0%, rgba(77, 159, 255, 0) 44%),
-                radial-gradient(ellipse at 72% 64%, rgba(69, 153, 255, 0.36) 0%, rgba(69, 153, 255, 0) 48%),
-                radial-gradient(ellipse at 83% 16%, rgba(133, 197, 255, 0.27) 0%, rgba(133, 197, 255, 0) 34%);
+                radial-gradient(ellipse at 24% 32%, rgba(81, 177, 255, 0.62) 0%, rgba(81, 177, 255, 0) 48%),
+                radial-gradient(ellipse at 72% 64%, rgba(57, 143, 255, 0.56) 0%, rgba(57, 143, 255, 0) 52%),
+                radial-gradient(ellipse at 83% 16%, rgba(143, 218, 255, 0.42) 0%, rgba(143, 218, 255, 0) 38%);
 
             transform: translate3d(-3.8%, -2%, 0) scale(1.04);
 
-            animation: ambient-gradient-flow 20s ease-in-out infinite alternate;
+            animation: ambient-gradient-flow 13s ease-in-out infinite alternate;
+
+        }
+
+
+        .hero::after {
+
+            content: "";
+
+            position: absolute;
+
+            inset: -28%;
+
+            z-index: 0;
+
+            pointer-events: none;
+
+            opacity: 0.72;
+
+            background:
+                radial-gradient(ellipse at 18% 76%, rgba(0, 196, 255, 0.52) 0%, rgba(0, 196, 255, 0) 25%),
+                radial-gradient(ellipse at 84% 34%, rgba(93, 161, 255, 0.48) 0%, rgba(93, 161, 255, 0) 29%),
+                radial-gradient(ellipse at 53% 52%, rgba(47, 98, 238, 0.28) 0%, rgba(47, 98, 238, 0) 37%);
+
+            filter: blur(22px);
+
+            transform: translate3d(-5%, 3%, 0) scale(0.96);
+
+            animation: ambient-light-drift 16s ease-in-out infinite alternate;
+
+        }
+
+
+        @keyframes ambient-light-drift {
+
+            from {
+
+                transform: translate3d(-5%, 3%, 0) scale(0.96);
+
+            }
+
+            to {
+
+                transform: translate3d(5%, -3%, 0) scale(1.08);
+
+            }
+
+        }
+
+
+        .site-header {
+
+            animation: header-arrive 600ms cubic-bezier(0.16, 1, 0.3, 1) both;
+
+        }
+
+
+        .hero-title {
+
+            animation: hero-copy-arrive 760ms 90ms cubic-bezier(0.16, 1, 0.3, 1) both;
+
+        }
+
+
+        .hero-description {
+
+            animation: hero-copy-arrive 760ms 210ms cubic-bezier(0.16, 1, 0.3, 1) both;
+
+        }
+
+
+        .hero-buttons {
+
+            animation: hero-copy-arrive 760ms 330ms cubic-bezier(0.16, 1, 0.3, 1) both;
+
+        }
+
+
+        .schedule-preview {
+
+            animation: schedule-card-arrive 900ms 180ms cubic-bezier(0.16, 1, 0.3, 1) both;
+
+        }
+
+
+        @keyframes header-arrive {
+
+            from { opacity: 0; transform: translateY(-12px); }
+
+            to { opacity: 1; transform: translateY(0); }
+
+        }
+
+
+        @keyframes hero-copy-arrive {
+
+            from { opacity: 0; transform: translateY(24px); }
+
+            to { opacity: 1; transform: translateY(0); }
+
+        }
+
+
+        @keyframes schedule-card-arrive {
+
+            from { opacity: 0; transform: translate3d(0, 28px, 0) scale(0.97); }
+
+            to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
 
         }
 
@@ -1948,6 +2055,26 @@
                 animation: none;
 
                 transform: none;
+
+            }
+
+
+            .hero::after {
+
+                animation: none;
+
+                transform: none;
+
+            }
+
+
+            .site-header,
+            .hero-title,
+            .hero-description,
+            .hero-buttons,
+            .schedule-preview {
+
+                animation: none;
 
             }
 
