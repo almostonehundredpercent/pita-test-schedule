@@ -36,12 +36,16 @@ try {
     require_once __DIR__ . '/../config/database.php';
 
     $stmt = $pdo->prepare("
-        SELECT id, section_code, section_name
-        FROM sections
-        WHERE program_id = ?
-          AND year_level_id = ?
-          AND status = 'ACTIVE'
-        ORDER BY section_code, section_name
+        SELECT s.id, s.section_code, s.section_name
+        FROM sections AS s
+        INNER JOIN programs AS p ON p.id = s.program_id
+        WHERE s.program_id = ?
+          AND s.year_level_id = ?
+          AND s.status = 'ACTIVE'
+          AND p.status = 'ACTIVE'
+          AND p.program_code <> 'BSHM'
+          AND UPPER(s.section_name) IN ('A', 'B', 'C', 'D')
+        ORDER BY UPPER(s.section_name), s.section_code
     ");
     $stmt->execute([$programId, $yearLevelId]);
 
