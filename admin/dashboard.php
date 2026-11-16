@@ -50,16 +50,6 @@ $firstName = $nameParts[0] ?? $fullname;
 
 require_once __DIR__ . '/../config/database.php';
 
-function dashboardCount(PDO $pdo, string $sql): ?int
-{
-    try {
-        return (int)$pdo->query($sql)->fetchColumn();
-    } catch (Throwable $e) {
-        error_log('Admin dashboard count failed: ' . $e->getMessage());
-        return null;
-    }
-}
-
 function dashboardValue(?int $value): string
 {
     return $value === null ? '—' : number_format($value);
@@ -70,22 +60,48 @@ function dashboardEscape(mixed $value): string
     return htmlspecialchars((string)$value, ENT_QUOTES, 'UTF-8');
 }
 
-$dashboardCounts = [
-    'programs' => dashboardCount($pdo, "SELECT COUNT(*) FROM programs WHERE status = 'ACTIVE'"),
-    'students' => dashboardCount($pdo, "SELECT COUNT(*) FROM students WHERE status = 'ACTIVE'"),
-    'instructors' => dashboardCount($pdo, "SELECT COUNT(*) FROM instructors WHERE status = 'ACTIVE'"),
-    'rooms' => dashboardCount($pdo, "SELECT COUNT(*) FROM rooms WHERE status = 'AVAILABLE'"),
-    'published' => dashboardCount($pdo, "SELECT COUNT(*) FROM schedules WHERE status = 'PUBLISHED'"),
-    'conflicts' => dashboardCount($pdo, "SELECT COUNT(*) FROM schedule_conflicts WHERE status = 'OPEN'"),
-    'registrations' => dashboardCount($pdo, "SELECT COUNT(*) FROM student_registrations WHERE status = 'PENDING'")
+$dashboardMetricKeys = [
+    'programs',
+    'students',
+    'instructors',
+    'rooms',
+    'published',
+    'conflicts',
+    'registrations'
 ];
-
+$dashboardCounts = array_fill_keys($dashboardMetricKeys, null);
 $activeYear = null;
 $activeSemester = null;
 $recentSchedules = [];
+
 try {
-    $activeYear = $pdo->query("SELECT academic_year FROM academic_years WHERE status = 'ACTIVE' ORDER BY start_date DESC, id DESC LIMIT 1")->fetchColumn() ?: null;
-    $activeSemester = $pdo->query("SELECT semester_name FROM semesters WHERE status = 'ACTIVE' ORDER BY id LIMIT 1")->fetchColumn() ?: null;
+    $summary = $pdo->query("
+        SELECT
+            (SELECT COUNT(*) FROM programs WHERE status = 'ACTIVE') AS programs,
+            (SELECT COUNT(*) FROM students WHERE status = 'ACTIVE') AS students,
+            (SELECT COUNT(*) FROM instructors WHERE status = 'ACTIVE') AS instructors,
+            (SELECT COUNT(*) FROM rooms WHERE status = 'AVAILABLE') AS rooms,
+            (SELECT COUNT(*) FROM schedules WHERE status = 'PUBLISHED') AS published,
+            (SELECT COUNT(*) FROM schedule_conflicts WHERE status = 'OPEN') AS conflicts,
+            (SELECT COUNT(*) FROM student_registrations WHERE status = 'PENDING') AS registrations,
+            (SELECT academic_year FROM academic_years
+             WHERE status = 'ACTIVE' ORDER BY start_date DESC, id DESC LIMIT 1) AS active_year,
+            (SELECT semester_name FROM semesters
+             WHERE status = 'ACTIVE' ORDER BY id LIMIT 1) AS active_semester
+    ")->fetch(PDO::FETCH_ASSOC);
+
+    if ($summary) {
+        foreach ($dashboardMetricKeys as $key) {
+            $dashboardCounts[$key] = isset($summary[$key]) ? (int)$summary[$key] : null;
+        }
+        $activeYear = $summary['active_year'] ?: null;
+        $activeSemester = $summary['active_semester'] ?: null;
+    }
+} catch (Throwable $e) {
+    error_log('Admin dashboard summary failed: ' . $e->getMessage());
+}
+
+try {
     $recentSchedules = $pdo->query("
         SELECT s.status, sec.section_code, sub.subject_code, sub.subject_name,
                i.first_name, i.last_name, r.room_code, ts.day_of_week, ts.start_time, ts.end_time
@@ -99,7 +115,7 @@ try {
         LIMIT 6
     ")->fetchAll(PDO::FETCH_ASSOC);
 } catch (Throwable $e) {
-    error_log('Admin dashboard summary failed: ' . $e->getMessage());
+    error_log('Admin dashboard schedule list failed: ' . $e->getMessage());
 }
 
 ?>
