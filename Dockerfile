@@ -19,7 +19,15 @@ RUN apt-get update \
 WORKDIR /var/www/html
 COPY --chown=www-data:www-data . /var/www/html/
 COPY docker/entrypoint.sh /usr/local/bin/pita-entrypoint
-RUN chmod 0755 /usr/local/bin/pita-entrypoint
+RUN chmod 0755 /usr/local/bin/pita-entrypoint \
+    && mkdir -p assets/vendor \
+    && ln -s ../img assets/img \
+    && ln -s ../css assets/css \
+    && ln -s ../js assets/js \
+    && ln -s ../../bootstrap assets/vendor/bootstrap \
+    && ln -s ../../bootstrap-icons assets/vendor/bootstrap-icons \
+    && ln -s ../../boxicons assets/vendor/boxicons \
+    && ln -s ../../quill assets/vendor/quill
 
 EXPOSE 10000
 ENTRYPOINT ["/usr/local/bin/pita-entrypoint"]
