@@ -11,11 +11,20 @@ $success = '';
 function registrationFieldNote(string $field, string $hint): string
 {
     global $fieldErrors;
-    $message = $fieldErrors[$field] ?? $hint;
-    $class = isset($fieldErrors[$field]) ? 'field-error' : 'field-hint';
-    return '<div class="' . $class . '" id="' . htmlspecialchars($field . '_help', ENT_QUOTES, 'UTF-8') . '">' .
-        htmlspecialchars((string)$message, ENT_QUOTES, 'UTF-8') .
+    if (!isset($fieldErrors[$field])) {
+        return '';
+    }
+    return '<div class="field-error" id="' . htmlspecialchars($field . '_help', ENT_QUOTES, 'UTF-8') . '">' .
+        htmlspecialchars((string)$fieldErrors[$field], ENT_QUOTES, 'UTF-8') .
         '</div>';
+}
+
+function registrationFieldDescribedBy(string $field): string
+{
+    global $fieldErrors;
+    return isset($fieldErrors[$field])
+        ? 'aria-describedby="' . htmlspecialchars($field . '_help', ENT_QUOTES, 'UTF-8') . '"'
+        : '';
 }
 
 function registrationFieldClass(string $field): string
@@ -526,15 +535,12 @@ foreach ($fieldErrors as $field => $message) {
             background: #f6f9ff;
         }
 
-        .field-hint,
         .field-error {
             margin-top: 5px;
+            color: #b42318;
             font-size: 12px;
+            font-weight: 600;
             line-height: 1.4;
-        }
-
-        .field-hint {
-            color: #5d6f88;
         }
 
         .field-error {
@@ -1207,7 +1213,7 @@ foreach ($fieldErrors as $field => $message) {
                      ERRORS
                 ================================================== -->
 
-                <?php if (!empty($errors)): ?>
+                <?php if (!empty($errors) && empty($fieldErrors)): ?>
 
                     <div class="alert alert-danger" role="alert" aria-live="assertive">
 
@@ -1312,12 +1318,12 @@ foreach ($fieldErrors as $field => $message) {
                                 type="text"
                                 class="form-control <?= registrationFieldClass('student_number') ?>"
                                 aria-invalid="<?= registrationFieldInvalid('student_number') ?>"
-                                aria-describedby="student_number_help"
+                                <?= registrationFieldDescribedBy('student_number') ?>
                                 id="student_number"
                                 name="student_number"
                                 value="<?= htmlspecialchars($studentNumber ?? '') ?>"
                                 maxlength="50"
-                                placeholder="Enter student number"
+                                placeholder="School-issued student number"
                                 required
                             >
 
@@ -1344,12 +1350,12 @@ foreach ($fieldErrors as $field => $message) {
                                 type="email"
                                 class="form-control <?= registrationFieldClass('email') ?>"
                                 aria-invalid="<?= registrationFieldInvalid('email') ?>"
-                                aria-describedby="email_help"
+                                <?= registrationFieldDescribedBy('email') ?>
                                 id="email"
                                 name="email"
                                 value="<?= htmlspecialchars($email ?? '') ?>"
                                 maxlength="150"
-                                placeholder="Enter email address"
+                                placeholder="name@example.com"
                                 required
                             >
 
@@ -1376,12 +1382,12 @@ foreach ($fieldErrors as $field => $message) {
                                 type="text"
                                 class="form-control <?= registrationFieldClass('first_name') ?>"
                                 aria-invalid="<?= registrationFieldInvalid('first_name') ?>"
-                                aria-describedby="first_name_help"
+                                <?= registrationFieldDescribedBy('first_name') ?>
                                 id="first_name"
                                 name="first_name"
                                 value="<?= htmlspecialchars($firstName ?? '') ?>"
                                 maxlength="100"
-                                placeholder="First name"
+                                placeholder="Given name"
                                 required
                             >
 
@@ -1407,12 +1413,12 @@ foreach ($fieldErrors as $field => $message) {
                                 type="text"
                                 class="form-control <?= registrationFieldClass('middle_name') ?>"
                                 aria-invalid="<?= registrationFieldInvalid('middle_name') ?>"
-                                aria-describedby="middle_name_help"
+                                <?= registrationFieldDescribedBy('middle_name') ?>
                                 id="middle_name"
                                 name="middle_name"
                                 value="<?= htmlspecialchars($middleName ?? '') ?>"
                                 maxlength="100"
-                                placeholder="Middle name"
+                                placeholder="Middle name (optional)"
                             >
 
 
@@ -1438,12 +1444,12 @@ foreach ($fieldErrors as $field => $message) {
                                 type="text"
                                 class="form-control <?= registrationFieldClass('last_name') ?>"
                                 aria-invalid="<?= registrationFieldInvalid('last_name') ?>"
-                                aria-describedby="last_name_help"
+                                <?= registrationFieldDescribedBy('last_name') ?>
                                 id="last_name"
                                 name="last_name"
                                 value="<?= htmlspecialchars($lastName ?? '') ?>"
                                 maxlength="100"
-                                placeholder="Last name"
+                                placeholder="Family name"
                                 required
                             >
 
@@ -1469,7 +1475,7 @@ foreach ($fieldErrors as $field => $message) {
                                 type="text"
                                 class="form-control <?= registrationFieldClass('contact_number') ?>"
                                 aria-invalid="<?= registrationFieldInvalid('contact_number') ?>"
-                                aria-describedby="contact_number_help"
+                                <?= registrationFieldDescribedBy('contact_number') ?>
                                 id="contact_number"
                                 name="contact_number"
                                 value="<?= htmlspecialchars($contactNumber ?? '') ?>"
@@ -1521,7 +1527,7 @@ foreach ($fieldErrors as $field => $message) {
                                     class="section-picker-trigger"
                                     id="program_picker_trigger"
                                     aria-invalid="<?= registrationFieldInvalid('program_id') ?>"
-                                    aria-describedby="program_id_help"
+                                    <?= registrationFieldDescribedBy('program_id') ?>
                                     aria-labelledby="program_picker_label program_picker_value"
                                     aria-haspopup="listbox"
                                     aria-expanded="false"
@@ -1572,7 +1578,7 @@ foreach ($fieldErrors as $field => $message) {
                                     class="section-picker-trigger"
                                     id="year_picker_trigger"
                                     aria-invalid="<?= registrationFieldInvalid('year_level_id') ?>"
-                                    aria-describedby="year_level_id_help"
+                                    <?= registrationFieldDescribedBy('year_level_id') ?>
                                     aria-labelledby="year_picker_label year_picker_value"
                                     aria-haspopup="listbox"
                                     aria-expanded="false"
@@ -1627,7 +1633,7 @@ foreach ($fieldErrors as $field => $message) {
                                     class="section-picker-trigger"
                                     id="section_picker_trigger"
                                     aria-invalid="<?= registrationFieldInvalid('section_id') ?>"
-                                    aria-describedby="section_id_help"
+                                    <?= registrationFieldDescribedBy('section_id') ?>
                                     aria-labelledby="section_label section_picker_value"
                                     aria-haspopup="listbox"
                                     aria-expanded="false"
@@ -1703,12 +1709,12 @@ foreach ($fieldErrors as $field => $message) {
                                 type="text"
                                 class="form-control <?= registrationFieldClass('username') ?>"
                                 aria-invalid="<?= registrationFieldInvalid('username') ?>"
-                                aria-describedby="username_help"
+                                <?= registrationFieldDescribedBy('username') ?>
                                 id="username"
                                 name="username"
                                 value="<?= htmlspecialchars($username ?? '') ?>"
                                 maxlength="50"
-                                placeholder="Create username"
+                                placeholder="4+ chars: letters, numbers, . _ -"
                                 required
                             >
 
@@ -1735,10 +1741,10 @@ foreach ($fieldErrors as $field => $message) {
                                 type="password"
                                 class="form-control <?= registrationFieldClass('password') ?>"
                                 aria-invalid="<?= registrationFieldInvalid('password') ?>"
-                                aria-describedby="password_help"
+                                <?= registrationFieldDescribedBy('password') ?>
                                 id="password"
                                 name="password"
-                                placeholder="Create password"
+                                placeholder="At least 8 characters"
                                 minlength="8"
                                 required
                             >
@@ -1767,10 +1773,10 @@ foreach ($fieldErrors as $field => $message) {
                                 type="password"
                                 class="form-control <?= registrationFieldClass('confirm_password') ?>"
                                 aria-invalid="<?= registrationFieldInvalid('confirm_password') ?>"
-                                aria-describedby="confirm_password_help"
+                                <?= registrationFieldDescribedBy('confirm_password') ?>
                                 id="confirm_password"
                                 name="confirm_password"
-                                placeholder="Confirm password"
+                                placeholder="Repeat password"
                                 minlength="8"
                                 required
                             >
