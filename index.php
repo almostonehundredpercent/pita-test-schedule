@@ -978,15 +978,15 @@
 
             scroll-margin-top: calc(var(--site-header-height) + 8px);
 
-            min-height: 50vh;
+            min-height: 58vh;
 
-            min-height: 50svh;
+            min-height: 58svh;
 
             display: flex;
 
             align-items: center;
 
-            padding: clamp(48px, 5vw, 68px) 0;
+            padding: 68px 0;
 
             background: #f7f9fd;
 
@@ -1002,9 +1002,9 @@
 
         .section-heading {
 
-            max-width: 760px;
+            max-width: 900px;
 
-            margin: 0 0 34px;
+            margin: 0 0 38px;
 
             text-align: left;
 
@@ -1017,9 +1017,11 @@
 
             color: #00005B;
 
-            font-size: 28px;
+            font-size: 32px;
 
             font-weight: 700;
+
+            line-height: 1.25;
 
         }
 
@@ -1032,7 +1034,7 @@
 
             color: var(--text-muted);
 
-            font-size: 15px;
+            font-size: 16px;
 
             line-height: 1.75;
 
@@ -1043,28 +1045,47 @@
 
             height: 100%;
 
+            min-height: 192px;
+
             display: grid;
 
-            grid-template-columns: 44px minmax(0, 1fr);
+            grid-template-columns: 48px minmax(0, 1fr);
 
             align-content: start;
 
-            column-gap: 16px;
+            column-gap: 17px;
 
-            padding: 22px 18px 22px 0;
+            padding: 24px;
 
-            border-top: 1px solid var(--border);
+            border: 1px solid #dce6f4;
 
-            background: transparent;
+            border-radius: 16px;
+
+            background: #ffffff;
+
+            box-shadow: 0 8px 22px rgba(13, 40, 90, 0.06);
+
+            transition: transform 200ms ease, box-shadow 200ms ease, border-color 200ms ease;
+
+        }
+
+
+        .feature:hover {
+
+            transform: translateY(-3px);
+
+            border-color: rgba(7, 80, 192, 0.32);
+
+            box-shadow: 0 14px 28px rgba(13, 40, 90, 0.11);
 
         }
 
 
         .feature-icon {
 
-            width: 44px;
+            width: 48px;
 
-            height: 44px;
+            height: 48px;
 
             display: flex;
 
@@ -1074,9 +1095,11 @@
 
             grid-column: 1;
 
-            grid-row: 1 / span 2;
+            grid-row: 1 / span 3;
 
-            border-radius: 5px;
+            border: 1px solid #d9e7fb;
+
+            border-radius: 13px;
 
             background: #edf4ff;
 
@@ -1095,7 +1118,7 @@
 
             color: #00005B;
 
-            font-size: 16px;
+            font-size: 17px;
 
             font-weight: 700;
 
@@ -1110,9 +1133,62 @@
 
             color: var(--text-muted);
 
-            font-size: 14px;
+            font-size: 15px;
 
-            line-height: 1.8;
+            line-height: 1.7;
+
+        }
+
+
+        .feature-details {
+
+            grid-column: 2;
+
+            display: grid;
+
+            gap: 6px;
+
+            margin: 12px 0 0;
+
+            padding: 0;
+
+            list-style: none;
+
+        }
+
+
+        .feature-details li {
+
+            position: relative;
+
+            padding-left: 16px;
+
+            color: #475467;
+
+            font-size: 13px;
+
+            line-height: 1.5;
+
+        }
+
+
+        .feature-details li::before {
+
+            content: "";
+
+            position: absolute;
+
+            left: 0;
+
+            top: 0.55em;
+
+            width: 6px;
+
+            height: 6px;
+
+            border-radius: 50%;
+
+            background: #0750c0;
 
         }
 
@@ -2003,7 +2079,25 @@
 
             .section-heading h2 {
 
-                font-size: 24px;
+                font-size: 27px;
+
+            }
+
+
+            .content-section {
+
+                min-height: auto;
+
+                padding: 52px 0;
+
+            }
+
+
+            .feature {
+
+                min-height: 0;
+
+                padding: 20px;
 
             }
 
@@ -2683,10 +2777,9 @@
 
             <p>
 
-                The Smart Class Scheduling and Conflict Detection
-                System provides a centralized platform for managing
-                academic scheduling activities at the
-                Polytechnic Institute of Tabaco.
+                The system brings schedules and academic resources together in one workspace.
+                Administrators can coordinate classes, instructors, rooms, and sections, then
+                review conflicts before publishing an approved schedule.
 
             </p>
 
@@ -2696,7 +2789,7 @@
 
         <div
             id="about-features"
-            class="row g-0"
+            class="row g-3"
         >
 
 
@@ -2720,11 +2813,15 @@
 
                     <p>
 
-                        Manage subjects, sections, instructors,
-                        classrooms, and assigned time slots through
-                        a centralized scheduling system.
+                        Build and review schedules that connect subjects, sections, instructors,
+                        classrooms, and time slots in one clear view.
 
                     </p>
+
+                    <ul class="feature-details">
+                        <li>Review weekly assignments by section.</li>
+                        <li>Keep class and lab times together.</li>
+                    </ul>
 
                 </div>
 
@@ -2752,11 +2849,15 @@
 
                     <p>
 
-                        Identify overlapping schedules involving
-                        instructors, sections, classrooms, and
-                        other scheduling requirements.
+                        Check for overlapping instructors, sections, classrooms, subjects, and
+                        time slots before publishing a schedule.
 
                     </p>
+
+                    <ul class="feature-details">
+                        <li>Catch room or instructor double-bookings early.</li>
+                        <li>Review availability while drafting.</li>
+                    </ul>
 
                 </div>
 
@@ -2784,11 +2885,14 @@
 
                     <p>
 
-                        Maintain programs, year levels, sections,
-                        subjects, instructors, rooms, and student
-                        academic information.
+                        Keep programs, year levels, sections, subjects, instructors, rooms, and
+                        student records organized for scheduling.
 
                     </p>
+
+                    <ul class="feature-details">
+                        <li>Reuse linked academic records across schedules.</li>
+                    </ul>
 
                 </div>
 
@@ -2816,10 +2920,14 @@
 
                     <p>
 
-                        Manage instructor information and availability
-                        as part of the academic scheduling process.
+                        Maintain instructor profiles and availability as inputs to schedule
+                        generation and assignment.
 
                     </p>
+
+                    <ul class="feature-details">
+                        <li>Match assignments to recorded availability.</li>
+                    </ul>
 
                 </div>
 
@@ -2847,10 +2955,14 @@
 
                     <p>
 
-                        Record classrooms and laboratories together
-                        with their capacity and room requirements.
+                        Manage classrooms and labs with capacity and room requirements so
+                        assignments fit the planned class.
 
                     </p>
+
+                    <ul class="feature-details">
+                        <li>Choose spaces that fit each class or lab.</li>
+                    </ul>
 
                 </div>
 
@@ -2878,11 +2990,14 @@
 
                     <p>
 
-                        Maintain scheduling records and activity
-                        information throughout the academic scheduling
-                        process.
+                        Keep schedule drafts, approved schedules, and activity records
+                        together through each scheduling cycle.
 
                     </p>
+
+                    <ul class="feature-details">
+                        <li>Track changes through review and publication.</li>
+                    </ul>
 
                 </div>
 
