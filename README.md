@@ -1,23 +1,26 @@
 # Smart Class Scheduling System
 
-PHP and MariaDB web app for managing academic schedules, classrooms, instructors, subjects, sections, and conflicts.
+PHP web app for managing academic schedules, classrooms, instructors, subjects, sections, and conflicts.
 
-## Deploy a test copy on Render
+## Deploy a test copy on Render with Supabase
 
-1. In Render, create a Blueprint from the `render-test-deploy` branch of this repository.
-2. Render reads `render.yaml`, builds the Docker image, and deploys the app.
-3. Open the generated `onrender.com` URL. Sign in with username `admin`; the generated password is in the service's Environment settings under `DEMO_ADMIN_PASSWORD`.
+1. Create a Supabase project on the Free plan.
+2. In the Supabase Dashboard, open **Connect** and choose **Session pooler**. Render's outbound network is IPv4-only, so use the session-pooler host, port, database, and username shown there.
+3. Download the database root certificate from **Database Settings → SSL Configuration**.
+4. In Render, set `PGHOST`, `PGPORT`, `PGDATABASE`, `PGUSER`, and `PGPASSWORD` to the Session pooler connection values.
+5. Add the downloaded certificate in Render under **Environment → Secret Files** with the filename `supabase-root.crt`. The service uses `PGSSLROOTCERT=/etc/secrets/supabase-root.crt` and `PGSSLMODE=verify-full`.
+6. Set `DEMO_ADMIN_PASSWORD` to the test admin password, then deploy the `supabase-postgres` branch.
 
-The test deployment starts with the SQL schema and baseline academic records. It replaces the snapshot's administrator with a demo account and clears its activity log before serving requests. On every startup, the demo admin password is synchronized from `DEMO_ADMIN_PASSWORD`, so changing that Render environment value resets the admin login without deleting schedules or other records. Do not deploy real student or staff data to this public test service.
+On first startup with an empty Supabase database, the app imports `database/supabase.sql`, clears the sample activity log, and initializes the demo administrator. On each startup it synchronizes the admin password from `DEMO_ADMIN_PASSWORD`. Existing data in the old Render database is not copied automatically; export and migrate it separately if you need to keep it.
 
-This Blueprint uses Render's Free web service tier and an in-container MariaDB database so the existing MySQL application can run without a schema rewrite. The test database uses the service's ephemeral filesystem: edits are usable during testing but can be lost when the service restarts, spins down, or redeploys. Render Free services also spin down after inactivity. Use a persistent database and storage plan before relying on the app for ongoing records.
+The Supabase Free plan includes a 500 MB database and may pause projects after one week of inactivity. Review the current plan limits before using the app for ongoing records. Do not deploy real student or staff data to this public test service.
 
 ## Run in XAMPP
 
 1. Import `database/smart_class_scheduling.sql` into a MariaDB database named `smart_class_scheduling`.
-2. Keep the default local values in `config/database.php`, or set the `DB_*` environment variables.
+2. Keep `DB_DRIVER=mysql` and the local `DB_*` values in `.env.example`, or set the environment variables directly.
 3. Start Apache and MySQL, then open the project through localhost.
 
-## Docker environment
+## Docker
 
-Set `DB_PASSWORD` and `DEMO_ADMIN_PASSWORD` to private values before starting the container. The initial container startup imports the SQL dump, clears imported activity history, and creates the demo administrator. Never commit a filled-in `.env` file.
+The Render image contains no database server. Set Supabase `PG*` values, mount the Supabase root certificate, and set `DEMO_ADMIN_PASSWORD` before starting the container. Never commit a filled-in `.env` file.
