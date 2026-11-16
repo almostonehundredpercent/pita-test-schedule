@@ -88,6 +88,8 @@
 
             --light-blue: #f4f8ff;
 
+            --site-header-height: 83px;
+
         }
 
 
@@ -309,6 +311,14 @@
 
             position: relative;
 
+            display: flex;
+
+            align-items: center;
+
+            min-height: calc(100vh - var(--site-header-height));
+
+            min-height: calc(100svh - var(--site-header-height));
+
             padding: 36px 0;
 
             background-color: #00005B;
@@ -327,9 +337,22 @@
            HERO INNER
         ====================================================== */
 
+        .hero > .container {
+
+            width: 100%;
+
+        }
+
+
         .hero-inner {
 
             position: relative;
+
+            width: 100%;
+
+            min-height: calc(100vh - var(--site-header-height) - 77px);
+
+            min-height: calc(100svh - var(--site-header-height) - 77px);
 
             display: grid;
 
@@ -1231,6 +1254,8 @@
 
         @media (max-width: 991px) {
 
+
+
             .hero-inner {
 
                 grid-template-columns: minmax(0, 1fr);
@@ -1259,6 +1284,12 @@
 
 
         @media (max-width: 767px) {
+
+            :root {
+
+                --site-header-height: 71px;
+
+            }
 
 
             .header-inner {
@@ -1312,6 +1343,7 @@
                 padding: 36px 0;
 
             }
+
 
 
             .hero-inner {
