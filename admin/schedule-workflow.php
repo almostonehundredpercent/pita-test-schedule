@@ -217,13 +217,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             $assignments = $_POST['instructor'] ?? [];
             $occupied = [];
-            $insert = $pdo->prepare("
+            $insertSql = "
                 INSERT INTO schedules
                     (academic_year_id, semester_id, section_id, subject_id, instructor_id, room_id, time_slot_id, status, created_by)
                 VALUES
                     (?, ?, ?, ?, ?, ?, ?, 'DRAFT', ?)
-                RETURNING id
-            ");
+            ";
+            $isPostgres = $pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'pgsql';
+            if ($isPostgres) {
+                $insertSql .= ' RETURNING id';
+            }
+            $insert = $pdo->prepare($insertSql);
             $inserted = 0;
             foreach ($courses as $course) {
                 $sectionId = (int)$course['section_id'];
@@ -299,7 +303,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                                 (int)$slot['id'],
                                 $userId
                             ]);
-                            $newId = (int)$insert->fetchColumn();
+                            $newId = $isPostgres ? (int)$insert->fetchColumn() : (int)$pdo->lastInsertId();
                             $candidate['id'] = $newId;
                             $candidate['status'] = 'DRAFT';
                             $occupied[] = $candidate;
@@ -543,7 +547,7 @@ $instructors = $pdo->query("
 $scheduleStmt = $pdo->prepare("
     SELECT s.id, s.status, s.section_id, s.subject_id, s.instructor_id, s.room_id,
            sec.section_code, sub.subject_code, sub.subject_name,
-           CONCAT(i.first_name, ' ', COALESCE(i.middle_name || ' ', ''), i.last_name) AS instructor_name,
+           CONCAT(i.first_name, ' ', CONCAT(COALESCE(i.middle_name, ''), ' '), i.last_name) AS instructor_name,
            r.room_code, ts.day_of_week, ts.start_time, ts.end_time
     FROM schedules s
     INNER JOIN sections sec ON sec.id = s.section_id
