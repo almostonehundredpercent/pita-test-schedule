@@ -132,12 +132,15 @@
 
             background: #ffffff;
 
-            border-bottom:
-                1px solid var(--border);
+            border-bottom: 1px solid #dbe4f2;
 
-            position: relative;
+            position: sticky;
+
+            top: 0;
 
             z-index: 100;
+
+            box-shadow: 0 5px 18px rgba(0, 24, 74, 0.07);
 
         }
 
@@ -236,6 +239,14 @@
 
         .main-navigation a {
 
+            min-height: 44px;
+
+            display: inline-flex;
+
+            align-items: center;
+
+            padding: 0 2px;
+
             color: #475467;
 
             font-size: 14px;
@@ -252,6 +263,18 @@
         .main-navigation a:hover {
 
             color: #00005B;
+
+        }
+
+
+        .main-navigation a:focus-visible,
+        .institution:focus-visible {
+
+            border-radius: 6px;
+
+            outline: 3px solid #0750c0;
+
+            outline-offset: 3px;
 
         }
 
@@ -274,7 +297,9 @@
 
             border: 1px solid #0750c0;
 
-            border-radius: 5px;
+            border-radius: 10px;
+
+            min-height: 44px;
 
             background: #0750c0;
 
@@ -288,6 +313,8 @@
 
             transition: 0.2s ease;
 
+            box-shadow: 0 5px 14px rgba(7, 80, 192, 0.2);
+
         }
 
 
@@ -298,6 +325,20 @@
             border-color: #00005B;
 
             color: #ffffff !important;
+
+            box-shadow: 0 8px 18px rgba(7, 80, 192, 0.28);
+
+            transform: translateY(-1px);
+
+        }
+
+
+        .login-badge:active,
+        .primary-button:active,
+        .secondary-button:active,
+        .student-register-button:active {
+
+            transform: translateY(0);
 
         }
 
@@ -321,14 +362,37 @@
 
             padding: 36px 0;
 
-            background-color: #f7f6f2;
+            background: linear-gradient(118deg, #00005B 0%, #08277e 50%, #0750c0 100%);
 
-            color: var(--text-dark);
+            background-size: 180% 180%;
+
+            background-position: 100% 50%;
+
+            animation: hero-gradient-arrive 850ms cubic-bezier(0.16, 1, 0.3, 1) both;
+
+            color: #ffffff;
 
             border-bottom:
                 5px solid #EFF100;
 
             overflow: hidden;
+
+        }
+
+
+        @keyframes hero-gradient-arrive {
+
+            from {
+
+                background-position: 100% 50%;
+
+            }
+
+            to {
+
+                background-position: 0% 50%;
+
+            }
 
         }
 
@@ -390,7 +454,7 @@
 
             margin: 0 0 22px;
 
-            color: #00005B;
+            color: #EFF100;
 
             font-size:
                 clamp(38px, 4.1vw, 56px);
@@ -412,7 +476,7 @@
 
             margin: 0 0 30px;
 
-            color: var(--text-muted);
+            color: rgba(255, 255, 255, 0.94);
 
             font-size: 17px;
 
@@ -453,14 +517,15 @@
             padding:
                 12px 22px;
 
-            border:
-                1px solid #0750c0;
+            border: 1px solid rgba(255, 255, 255, 0.88);
 
-            border-radius: 5px;
+            border-radius: 12px;
 
-            background: #0750c0;
+            min-height: 52px;
 
-            color: #ffffff;
+            background: #ffffff;
+
+            color: #00005B;
 
             font-size: 14px;
 
@@ -468,18 +533,24 @@
 
             text-decoration: none;
 
-            transition: 0.2s ease;
+            transition: transform 180ms ease, box-shadow 180ms ease, background-color 180ms ease;
+
+            box-shadow: 0 9px 22px rgba(0, 8, 48, 0.24);
 
         }
 
 
         .primary-button:hover {
 
-            background: #00005B;
+            background: #f4f7ff;
 
-            border-color: #00005B;
+            border-color: #f4f7ff;
 
-            color: #ffffff;
+            color: #00005B;
+
+            box-shadow: 0 13px 26px rgba(0, 8, 48, 0.3);
+
+            transform: translateY(-2px);
 
         }
 
@@ -494,36 +565,42 @@
 
             gap: 7px;
 
-            padding: 12px 8px;
+            padding: 12px 18px;
 
-            border: 1px solid transparent;
+            border: 1px solid rgba(255, 255, 255, 0.68);
 
-            border-radius: 5px;
+            border-radius: 12px;
 
-            background: transparent;
+            min-height: 52px;
 
-            color: #00005B;
+            background: rgba(255, 255, 255, 0.08);
+
+            color: #ffffff;
 
             font-size: 14px;
 
             font-weight: 600;
 
-            text-decoration: underline;
+            text-decoration: none;
 
-            text-underline-offset: 4px;
+            transition: transform 180ms ease, box-shadow 180ms ease, background-color 180ms ease;
 
-            transition: 0.2s ease;
+            box-shadow: 0 7px 18px rgba(0, 8, 48, 0.15);
 
         }
 
 
         .secondary-button:hover {
 
-            border-color: transparent;
+            border-color: #ffffff;
 
-            background: transparent;
+            background: rgba(255, 255, 255, 0.16);
 
-            color: #0750c0;
+            color: #ffffff;
+
+            box-shadow: 0 11px 22px rgba(0, 8, 48, 0.24);
+
+            transform: translateY(-2px);
 
         }
 
@@ -531,7 +608,7 @@
         .primary-button:focus-visible,
         .secondary-button:focus-visible {
 
-            outline: 3px solid #0750c0;
+            outline: 3px solid #EFF100;
 
             outline-offset: 3px;
 
@@ -1141,7 +1218,9 @@
 
             border: 1px solid #ffffff;
 
-            border-radius: 5px;
+            border-radius: 12px;
+
+            min-height: 48px;
 
             background: #ffffff;
 
@@ -1155,6 +1234,8 @@
 
             transition: 0.2s ease;
 
+            box-shadow: 0 7px 18px rgba(0, 8, 48, 0.16);
+
         }
 
 
@@ -1166,6 +1247,10 @@
 
             color: #ffffff;
 
+            box-shadow: 0 11px 22px rgba(0, 8, 48, 0.24);
+
+            transform: translateY(-2px);
+
         }
 
 
@@ -1175,20 +1260,18 @@
 
         .site-footer {
 
-            padding:
-                22px 0;
+            padding: 30px 0;
 
-            background: #ffffff;
+            background: linear-gradient(118deg, #00005B 0%, #08277e 55%, #073f9f 100%);
 
-            border-top:
-                1px solid var(--border);
+            border-top: 5px solid #EFF100;
 
         }
 
 
         .footer-inner {
 
-            min-height: 60px;
+            min-height: 68px;
 
             display: flex;
 
@@ -1225,7 +1308,7 @@
 
         .footer-title {
 
-            color: #00005B;
+            color: #ffffff;
 
             font-size: 13px;
 
@@ -1238,7 +1321,7 @@
 
         .footer-text {
 
-            color: #475467;
+            color: rgba(255, 255, 255, 0.82);
 
             font-size: 12px;
 
@@ -1417,42 +1500,12 @@
 
             .login-badge {
 
-                display: inline-flex !important;
-
-                align-items: center;
-
-                justify-content: center;
-
-                gap: 6px;
-
-                padding: 7px 14px;
-
-                border: 1px solid #0750c0;
-
-                border-radius: 5px;
-
-                background: #0750c0;
-
-                color: #ffffff !important;
+                padding: 6px 12px;
 
                 font-size: 12px !important;
 
-                font-weight: 600 !important;
 
-                text-decoration: none;
-
-                transition: 0.2s ease;
-
-            }
-
-
-            .login-badge:hover {
-
-                background: #00005B;
-
-                border-color: #00005B;
-
-                color: #ffffff !important;
+                min-height: 44px;
 
             }
 
@@ -1575,7 +1628,35 @@
 
         @media (max-width: 480px) {
 
+            :root {
+
+                --site-header-height: 121px;
+
+            }
+
+
+            .site-header {
+
+                position: relative;
+
+            }
+
+
+            .header-inner {
+
+                min-height: 0;
+
+                flex-wrap: wrap;
+
+                gap: 8px;
+
+                padding: 10px 0;
+
+            }
+
             .institution {
+
+                width: 100%;
 
                 min-width: 0;
 
@@ -1593,9 +1674,9 @@
 
             .institution-name strong {
 
-                max-width: 108px;
+                max-width: none;
 
-                font-size: 12px;
+                font-size: 13px;
 
                 line-height: 1.15;
 
@@ -1604,32 +1685,42 @@
 
             .institution-name span {
 
-                display: none;
+                display: block;
 
             }
 
 
             .main-navigation {
 
-                flex-shrink: 0;
+                width: 100%;
 
-                gap: 4px;
+                justify-content: flex-end;
+
+                gap: 8px;
+
+                padding-top: 4px;
+
+                border-top: 1px solid var(--border);
 
             }
 
 
             .main-navigation a {
 
-                font-size: 10.5px;
+                min-height: 44px;
+
+                padding: 0 8px;
+
+                font-size: 12px;
 
             }
 
 
             .login-badge {
 
-                padding: 6px 8px;
+                padding: 6px 12px;
 
-                font-size: 10.5px !important;
+                font-size: 12px !important;
 
             }
 
@@ -1646,6 +1737,35 @@
             .hero-buttons > a {
 
                 min-height: 44px;
+
+            }
+
+        }
+
+
+        @media (prefers-reduced-motion: reduce) {
+
+            html {
+
+                scroll-behavior: auto;
+
+            }
+
+
+            .hero {
+
+                animation: none;
+
+                background-position: 0% 50%;
+
+            }
+
+
+            *,
+            *::before,
+            *::after {
+
+                transition-duration: 0.01ms !important;
 
             }
 
@@ -2464,5 +2584,4 @@
 </body>
 
 </html>
-
 
