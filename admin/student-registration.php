@@ -325,12 +325,7 @@ try {
         "SELECT id, semester_name
          FROM semesters
          WHERE status = 'ACTIVE'
-         ORDER BY FIELD(
-             semester_name,
-             '1ST SEMESTER',
-             '2ND SEMESTER',
-             'SUMMER'
-         )"
+         ORDER BY CASE semester_name WHEN '1ST SEMESTER' THEN 1 WHEN '2ND SEMESTER' THEN 2 WHEN 'SUMMER' THEN 3 ELSE 4 END"
     )->fetchAll(PDO::FETCH_ASSOC);
 
     $programs = $pdo->query(
