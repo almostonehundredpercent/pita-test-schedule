@@ -522,41 +522,19 @@ unset($_SESSION['login_error']);
         }
 
         .login-section::before,
-        .login-section::after {
-            content: "";
+        .login-particle-canvas {
             position: absolute;
-            inset: -14%;
-            z-index: -1;
-            pointer-events: none;
-            will-change: transform;
-        }
-
-        .login-section::before {
-            opacity: .78;
-            background:
-                radial-gradient(ellipse at 26% 32%, rgba(91, 164, 255, .65), transparent 34%),
-                radial-gradient(ellipse at 74% 64%, rgba(12, 98, 224, .6), transparent 38%),
-                radial-gradient(ellipse at 84% 18%, rgba(151, 218, 255, .4), transparent 25%);
-            animation: login-gradient-drift 10s ease-in-out infinite alternate;
-        }
-
-        .login-section::after {
             inset: 0;
-            opacity: .32;
-            background-image: radial-gradient(rgba(255,255,255,.8) .8px, transparent .8px);
-            background-size: 34px 34px;
-            mask-image: linear-gradient(110deg, transparent 4%, #000 42%, #000 82%, transparent 100%);
-            animation: login-dots-drift 18s linear infinite;
+            z-index: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            opacity: .46;
         }
 
         @keyframes login-gradient-drift {
             from { transform: translate3d(-3%, 2%, 0) scale(1.02); }
             to { transform: translate3d(3%, -2%, 0) scale(1.1); }
-        }
-
-        @keyframes login-dots-drift {
-            from { transform: translate3d(0, 0, 0); }
-            to { transform: translate3d(34px, -34px, 0); }
         }
 
         .login-pointer-glow {
@@ -824,6 +802,7 @@ unset($_SESSION['login_error']);
         class="login-section d-flex align-items-center justify-content-center"
     >
 
+        <canvas class="login-particle-canvas" aria-hidden="true"></canvas>
         <span class="login-pointer-glow" aria-hidden="true"></span>
 
         <div class="container">
@@ -1151,29 +1130,112 @@ document.addEventListener("DOMContentLoaded", function () {
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const finePointer = window.matchMedia("(pointer: fine)").matches;
 
-    if (loginSection && pointerGlow && finePointer && !reducedMotion) {
-        let pointerFrame = 0;
-        let pointerX = 0;
-        let pointerY = 0;
+    const particleCanvas = loginSection?.querySelector(".login-particle-canvas");
+    const particleContext = particleCanvas?.getContext("2d");
+    let pointerX = 0;
+    let pointerY = 0;
+    let pointerActive = false;
 
-        loginSection.addEventListener("pointermove", function (event) {
-            const bounds = loginSection.getBoundingClientRect();
-            pointerX = event.clientX - bounds.left;
-            pointerY = event.clientY - bounds.top;
+    if (loginSection && pointerGlow && !reducedMotion) {
+        if (finePointer) {
+            let pointerFrame = 0;
 
-            if (!pointerFrame) {
-                pointerFrame = window.requestAnimationFrame(function () {
-                    pointerGlow.style.left = pointerX + "px";
-                    pointerGlow.style.top = pointerY + "px";
-                    loginSection.classList.add("has-pointer");
-                    pointerFrame = 0;
-                });
+            loginSection.addEventListener("pointermove", function (event) {
+                const bounds = loginSection.getBoundingClientRect();
+                pointerX = event.clientX - bounds.left;
+                pointerY = event.clientY - bounds.top;
+
+                if (!pointerFrame) {
+                    pointerFrame = window.requestAnimationFrame(function () {
+                        pointerGlow.style.left = pointerX + "px";
+                        pointerGlow.style.top = pointerY + "px";
+                        loginSection.classList.add("has-pointer");
+                        pointerFrame = 0;
+                    });
+                }
+                pointerActive = true;
+            }, { passive: true });
+
+            loginSection.addEventListener("pointerleave", function () {
+                pointerActive = false;
+                loginSection.classList.remove("has-pointer");
+            }, { passive: true });
+        }
+
+        if (particleCanvas && particleContext) {
+            const spacing = 34;
+            let particles = [];
+            let canvasWidth = 0;
+            let canvasHeight = 0;
+            let pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+            const startedAt = performance.now();
+
+            function resizeParticleCanvas() {
+                const bounds = loginSection.getBoundingClientRect();
+                canvasWidth = bounds.width;
+                canvasHeight = bounds.height;
+                pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+
+                particleCanvas.width = Math.round(canvasWidth * pixelRatio);
+                particleCanvas.height = Math.round(canvasHeight * pixelRatio);
+                particleContext.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+
+                particles = [];
+                for (let y = -spacing; y < canvasHeight + spacing; y += spacing) {
+                    for (let x = -spacing; x < canvasWidth + spacing; x += spacing) {
+                        particles.push({ x, y, drawX: x, drawY: y });
+                    }
+                }
             }
-        }, { passive: true });
 
-        loginSection.addEventListener("pointerleave", function () {
-            loginSection.classList.remove("has-pointer");
-        }, { passive: true });
+            function animateParticles(now) {
+                particleContext.clearRect(0, 0, canvasWidth, canvasHeight);
+                const drift = ((now - startedAt) * 0.0011) % spacing;
+                const driftY = (spacing - drift) % spacing;
+
+                for (const particle of particles) {
+                    let baseX = particle.x + drift;
+                    let baseY = particle.y + driftY;
+
+                    if (baseX > canvasWidth + spacing) baseX -= canvasWidth + spacing * 2;
+                    if (baseY > canvasHeight + spacing) baseY -= canvasHeight + spacing * 2;
+
+                    let targetX = baseX;
+                    let targetY = baseY;
+
+                    if (pointerActive) {
+                        const dx = baseX - pointerX;
+                        const dy = baseY - pointerY;
+                        const distance = Math.sqrt(dx * dx + dy * dy);
+                        const influence = Math.pow(Math.max(0, 1 - distance / 300), 2);
+                        const compression = 1 - influence * 0.42;
+
+                        targetX = pointerX + dx * compression;
+                        targetY = pointerY + dy * compression;
+                    }
+
+                    particle.drawX += (targetX - particle.drawX) * 0.12;
+                    particle.drawY += (targetY - particle.drawY) * 0.12;
+
+                    const dx = pointerActive ? particle.drawX - pointerX : 0;
+                    const dy = pointerActive ? particle.drawY - pointerY : 0;
+                    const distance = Math.sqrt(dx * dx + dy * dy);
+                    const focus = pointerActive ? Math.max(0, 1 - distance / 300) : 0;
+                    const alpha = 0.42 + focus * 0.28;
+
+                    particleContext.beginPath();
+                    particleContext.arc(particle.drawX, particle.drawY, 1.05 + focus * 0.22, 0, Math.PI * 2);
+                    particleContext.fillStyle = "rgba(255, 255, 255, " + alpha + ")";
+                    particleContext.fill();
+                }
+
+                window.requestAnimationFrame(animateParticles);
+            }
+
+            resizeParticleCanvas();
+            window.addEventListener("resize", resizeParticleCanvas, { passive: true });
+            window.requestAnimationFrame(animateParticles);
+        }
     }
 
     /*
