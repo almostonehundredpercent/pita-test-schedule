@@ -289,6 +289,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 
 
+    $fullName = trim(implode(' ', array_filter([$firstName, $middleName, $lastName], static fn($part) => trim((string)$part) !== '')));
+    if ((function_exists('mb_strlen') ? mb_strlen($fullName, 'UTF-8') : strlen($fullName)) > 150) {
+        $setFieldError('last_name', 'Your complete name must be 150 characters or fewer.');
+    }
+
     /*
     |--------------------------------------------------------------------------
     | Create Account
@@ -307,7 +312,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
              */
 
             $passwordHash = password_hash($password, PASSWORD_DEFAULT);
-            $fullName = trim(implode(' ', array_filter([$firstName, $middleName, $lastName], static fn($part) => trim((string)$part) !== '')));
             $driver = strtolower((string)$pdo->getAttribute(PDO::ATTR_DRIVER_NAME));
 
             $insertUserSql = "
@@ -430,7 +434,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $setFieldError('username', 'This username is already taken.');
             } else {
                 error_log('Student registration save failed: ' . $e->getMessage());
-                $errors[] = 'We could not create the account. Your other details were kept; check the highlighted fields or try again shortly.';
+                $errors[] = 'We could not create the account just now. Your other details were kept; please try again in a moment.';
             }
         }
     }
