@@ -483,16 +483,6 @@ unset($_SESSION['login_error']);
             box-shadow: inset 0 -2px var(--pita-blue);
         }
 
-        .login-nav a.active::after {
-            content: "";
-            width: 6px;
-            height: 6px;
-            margin-left: 2px;
-            border-radius: 50%;
-            background: var(--pita-yellow);
-            box-shadow: 0 0 0 2px rgba(7, 80, 192, .16);
-        }
-
         .login-nav a.login-nav-cta {
             min-height: 46px;
             padding: 0 15px;
@@ -507,10 +497,6 @@ unset($_SESSION['login_error']);
             color: #fff;
             background: var(--pita-deep-blue);
             border-color: var(--pita-deep-blue);
-        }
-
-        .login-nav a.login-nav-cta.active::after {
-            background: var(--pita-yellow);
         }
 
         .login-header a:focus-visible,
