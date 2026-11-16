@@ -1712,8 +1712,8 @@ document.addEventListener('DOMContentLoaded', function () {
         }
 
         options.forEach((option, index) => {
-            const label = option.textContent.trim().replace(/\\s+/g, ' ');
-            const parts = type === 'program' ? label.split(/\\s+-\\s+/, 2) : [label.match(/^\\d+(?:st|nd|rd|th)?/i)?.[0] || 'Year', label];
+            const label = option.textContent.trim().replace(/\s+/g, ' ');
+            const parts = type === 'program' ? label.split(/\s+-\s+/, 2) : [label.match(/^\d+(?:st|nd|rd|th)?/i)?.[0] || 'Year', label];
             const button = document.createElement('button');
             button.type = 'button';
             button.className = 'section-picker-option';
