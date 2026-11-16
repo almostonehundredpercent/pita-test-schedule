@@ -1,17 +1,15 @@
 RewriteEngine On
-RewriteBase /pita-schedule/
 
-# -------------------------------------------------
-# Redirect direct .php requests to extensionless URL
-# -------------------------------------------------
+# Keep database dumps, environment files, and logs out of the public web root.
+<FilesMatch "\\.(sql|env|ini|log)$">
+    Require all denied
+</FilesMatch>
 
-RewriteCond %{THE_REQUEST} \s/+pita-schedule/(.+?)\.php[\s?] [NC]
-RewriteRule ^(.+)\.php$ /pita-schedule/$1 [R=301,L]
+# Canonicalize PHP URLs without assuming an XAMPP subdirectory.
+RewriteCond %{THE_REQUEST} \\s/+[^\\s?]*\\.php[\\s?] [NC]
+RewriteRule ^(.+)\\.php$ $1 [R=301,L]
 
-# -------------------------------------------------
-# Internally load .php files
-# -------------------------------------------------
-
+# Internally load extensionless routes.
 RewriteCond %{REQUEST_FILENAME} !-d
 RewriteCond %{REQUEST_FILENAME}.php -f
 RewriteRule ^(.+?)/?$ $1.php [L]
