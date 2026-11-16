@@ -2391,6 +2391,116 @@
 
         }
 
+    
+        /* Interactive timetable controls and editable schedule slots */
+        .schedule-preview-actions {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 7px;
+            flex-wrap: wrap;
+        }
+
+        .schedule-action {
+            min-height: 34px;
+            font: inherit;
+            cursor: pointer;
+            transition: background-color .18s ease, border-color .18s ease, box-shadow .18s ease, transform .18s ease;
+        }
+
+        .schedule-action:hover {
+            background: #eaf2ff;
+            border-color: #a9c7f8;
+            box-shadow: 0 4px 10px rgba(7, 80, 192, .12);
+            transform: translateY(-1px);
+        }
+
+        .schedule-action:focus-visible,
+        .schedule-slot:focus-visible {
+            outline: 3px solid #4f8ff7;
+            outline-offset: 2px;
+            position: relative;
+            z-index: 3;
+        }
+
+        .schedule-slot {
+            width: 100%;
+            min-height: 31px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0;
+            border: 0;
+            border-radius: 4px;
+            background: transparent;
+            color: var(--pita-dark-blue);
+            cursor: pointer;
+        }
+
+        .schedule-slot:hover {
+            background: rgba(7, 80, 192, .08);
+        }
+
+        .schedule-slot .schedule-block {
+            width: 100%;
+            pointer-events: none;
+            transition: opacity .16s ease, filter .16s ease;
+        }
+
+        .schedule-slot:active {
+            transform: scale(.97);
+        }
+
+        .schedule-preview.is-animation-paused .schedule-block {
+            animation-play-state: paused !important;
+        }
+
+        .schedule-slot .schedule-block.slot-enter {
+            animation-name: schedule-slot-enter, schedule-slot-shift;
+            animation-duration: .24s, 32s;
+            animation-timing-function: ease-out, cubic-bezier(0.16, 1, 0.3, 1);
+            animation-delay: 0s, var(--slot-delay, 0s);
+            animation-iteration-count: 1, infinite;
+        }
+
+        @keyframes schedule-slot-enter {
+            from { opacity: 0; transform: translateY(5px) scale(.86); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        .schedule-preview-status {
+            min-height: 18px;
+            margin: -8px 20px 8px;
+            color: var(--text-muted);
+            font-size: 11px;
+        }
+
+        @media (max-width: 575px) {
+            .schedule-preview-header {
+                align-items: flex-start;
+                flex-direction: column;
+            }
+
+            .schedule-preview-actions {
+                width: 100%;
+                justify-content: flex-start;
+            }
+
+            .schedule-preview-status {
+                margin: -6px 16px 8px;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .schedule-action,
+            .schedule-slot,
+            .schedule-slot .schedule-block {
+                transition-duration: .01ms !important;
+                animation-duration: .01ms !important;
+                animation-iteration-count: 1 !important;
+            }
+        }
+
     </style>
 
 </head>
@@ -2539,17 +2649,18 @@
 
                         <h2 class="schedule-preview-title">Weekly timetable</h2>
 
-                        <p class="schedule-preview-note">Illustrative layout only</p>
+                        <p class="schedule-preview-note">Sample timetable · select a slot to edit</p>
 
                     </div>
 
-                    <span class="schedule-preview-badge">
-
-                        <i class="bi bi-calendar3" aria-hidden="true"></i>
-
-                        Sample
-
-                    </span>
+                    <div class="schedule-preview-actions">
+                        <button type="button" class="schedule-preview-badge schedule-action" id="scheduleNextSample" aria-label="Load the next sample timetable">
+                            Next sample
+                        </button>
+                        <button type="button" class="schedule-preview-badge schedule-action" id="scheduleMotionToggle" aria-pressed="false" aria-label="Pause timetable animation">
+                            Pause motion
+                        </button>
+                    </div>
 
                 </div>
 
@@ -2647,6 +2758,8 @@
                         </tbody>
 
                     </table>
+
+                    <p class="schedule-preview-status visually-hidden" id="schedulePreviewStatus" aria-live="polite" aria-atomic="true"></p>
 
                 </div>
 
@@ -3365,6 +3478,110 @@
 
 </script>
 
+
+
+<script>
+    (() => {
+        const preview = document.querySelector(".schedule-preview");
+        const table = preview?.querySelector(".schedule-table");
+        const nextSampleButton = document.getElementById("scheduleNextSample");
+        const motionButton = document.getElementById("scheduleMotionToggle");
+        const status = document.getElementById("schedulePreviewStatus");
+        if (!preview || !table || !nextSampleButton || !motionButton || !status) return;
+
+        const rows = Array.from(table.tBodies[0].rows);
+        const dayNames = Array.from(table.tHead.rows[0].cells).slice(1).map(cell => cell.textContent.trim());
+        const slots = [];
+
+        const announce = message => { status.textContent = message; };
+
+        const updateLabel = slot => {
+            const kind = slot.dataset.kind;
+            const state = kind === "empty" ? "Empty" : kind === "lab" ? "Lab" : "Class";
+            slot.setAttribute("aria-label", `${slot.dataset.day}, ${slot.dataset.time}: ${state}. Activate to change this slot.`);
+            slot.title = `${slot.dataset.day}, ${slot.dataset.time} · ${state}`;
+        };
+
+        const setSlot = (slot, kind, animated = true) => {
+            slot.dataset.kind = kind;
+            slot.replaceChildren();
+            if (kind !== "empty") {
+                const block = document.createElement("span");
+                block.className = `schedule-block ${kind === "lab" ? "is-lab" : "is-class"}`;
+                block.dataset.sequence = slot.dataset.sequence;
+                block.dataset.move = slot.dataset.move;
+                block.style.setProperty("--slot-delay", `${(Number(slot.dataset.sequence) - 1) * 4}s`);
+                block.setAttribute("aria-hidden", "true");
+                block.textContent = kind === "lab" ? "Lab" : "Class";
+                if (animated) block.classList.add("slot-enter");
+                slot.append(block);
+            }
+            updateLabel(slot);
+        };
+
+        rows.forEach((row, rowIndex) => {
+            const time = row.cells[0].textContent.trim();
+            Array.from(row.cells).slice(1).forEach((cell, columnIndex) => {
+                const initialBlock = cell.querySelector(".schedule-block");
+                const initialKind = initialBlock?.classList.contains("is-lab") ? "lab" : initialBlock ? "class" : "empty";
+                const slot = document.createElement("button");
+                slot.type = "button";
+                slot.className = "schedule-slot";
+                slot.dataset.day = dayNames[columnIndex] || `Day ${columnIndex + 1}`;
+                slot.dataset.time = time;
+                slot.dataset.kind = initialKind;
+                slot.dataset.sequence = initialBlock?.dataset.sequence || String((rowIndex * 5 + columnIndex) % 8 + 1);
+                slot.dataset.move = initialBlock?.dataset.move || (["down", "right", "up"][(rowIndex + columnIndex) % 3]);
+                if (initialBlock) {
+                    initialBlock.setAttribute("aria-hidden", "true");
+                    slot.append(initialBlock);
+                }
+                cell.replaceChildren(slot);
+                updateLabel(slot);
+                const slotIndex = slots.length;
+                slot.addEventListener("click", () => {
+                    const nextKind = slot.dataset.kind === "empty" ? "class" : slot.dataset.kind === "class" ? "lab" : "empty";
+                    setSlot(slot, nextKind);
+                    const state = nextKind === "empty" ? "cleared" : nextKind === "lab" ? "set to lab" : "set to class";
+                    announce(`${slot.dataset.day} ${slot.dataset.time} ${state}.`);
+                });
+                slot.dataset.index = String(slotIndex);
+                slots.push(slot);
+            });
+        });
+
+        const samples = [
+            [[0,0,"class"],[0,3,"lab"],[1,1,"class"],[1,4,"class"],[2,2,"lab"],[2,3,"class"],[3,0,"lab"],[3,2,"class"]],
+            [[0,1,"class"],[0,4,"lab"],[1,0,"lab"],[1,3,"class"],[2,1,"lab"],[2,4,"class"],[3,2,"lab"],[3,4,"class"]],
+            [[0,2,"lab"],[0,4,"class"],[1,0,"class"],[1,2,"lab"],[2,0,"lab"],[2,3,"class"],[3,1,"class"],[3,3,"lab"]]
+        ];
+        let sampleIndex = 0;
+
+        const applySample = () => {
+            slots.forEach(slot => setSlot(slot, "empty", false));
+            samples[sampleIndex].forEach(([rowIndex, columnIndex, kind], sequence) => {
+                const slot = slots[rowIndex * dayNames.length + columnIndex];
+                if (!slot) return;
+                slot.dataset.sequence = String(sequence + 1);
+                setSlot(slot, kind);
+            });
+            announce(`Sample timetable ${sampleIndex + 1} of ${samples.length} loaded. Select any slot to edit it.`);
+        };
+
+        nextSampleButton.addEventListener("click", () => {
+            sampleIndex = (sampleIndex + 1) % samples.length;
+            applySample();
+        });
+
+        motionButton.addEventListener("click", () => {
+            const paused = preview.classList.toggle("is-animation-paused");
+            motionButton.setAttribute("aria-pressed", String(paused));
+            motionButton.setAttribute("aria-label", paused ? "Resume timetable animation" : "Pause timetable animation");
+            motionButton.textContent = paused ? "Resume motion" : "Pause motion";
+            announce(paused ? "Timetable animation paused." : "Timetable animation resumed.");
+        });
+    })();
+</script>
 
 </body>
 
