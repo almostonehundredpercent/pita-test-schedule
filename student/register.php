@@ -619,6 +619,199 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             color: #71809a;
         }
 
+        .section-picker {
+            position: relative;
+        }
+
+        .section-picker-trigger {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            width: 100%;
+            min-height: 45px;
+            padding: 9px 13px;
+            border: 1px solid #dfe5ec;
+            border-radius: 10px;
+            background: #f8faff;
+            color: #071b55;
+            font: inherit;
+            font-size: 14px;
+            font-weight: 600;
+            text-align: left;
+            cursor: pointer;
+            transition: border-color 160ms ease, box-shadow 160ms ease, background-color 160ms ease;
+        }
+
+        .section-picker-trigger:hover:not(:disabled),
+        .section-picker-trigger[aria-expanded="true"] {
+            border-color: #7da9f7;
+            background: #fff;
+        }
+
+        .section-picker-trigger:focus-visible {
+            outline: 3px solid rgba(13, 94, 214, 0.16);
+            outline-offset: 1px;
+            border-color: #0d5ed7;
+            box-shadow: 0 0 0 0.18rem rgba(13, 94, 214, 0.12);
+        }
+
+        .section-picker-trigger:disabled {
+            color: #71809a;
+            background: #f0f3f8;
+            cursor: not-allowed;
+        }
+
+        .section-picker-trigger[aria-invalid="true"] {
+            border-color: #dc3545;
+            box-shadow: 0 0 0 0.16rem rgba(220, 53, 69, 0.12);
+        }
+
+        .section-picker-chevron {
+            color: #0d5ed7;
+            font-size: 12px;
+            transition: transform 160ms ease;
+        }
+
+        .section-picker-trigger[aria-expanded="true"] .section-picker-chevron {
+            transform: rotate(180deg);
+        }
+
+        .section-picker-menu {
+            position: absolute;
+            z-index: 40;
+            top: calc(100% + 7px);
+            right: 0;
+            left: 0;
+            padding: 8px;
+            border: 1px solid #dbe5f4;
+            border-radius: 13px;
+            background: #fff;
+            box-shadow: 0 16px 34px rgba(0, 24, 85, 0.18);
+            animation: picker-menu-in 140ms ease-out both;
+        }
+
+        .section-picker-menu[hidden] {
+            display: none;
+        }
+
+        @keyframes picker-menu-in {
+            from { opacity: 0; transform: translateY(-4px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .section-picker-menu-heading {
+            padding: 5px 9px 8px;
+            color: #71809a;
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+        }
+
+        .section-picker-option {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            width: 100%;
+            padding: 8px 9px;
+            border: 1px solid transparent;
+            border-radius: 9px;
+            background: #fff;
+            color: #071b55;
+            text-align: left;
+            cursor: pointer;
+            transition: background-color 130ms ease, border-color 130ms ease, transform 130ms ease;
+        }
+
+        .section-picker-option + .section-picker-option {
+            margin-top: 3px;
+        }
+
+        .section-picker-option:hover,
+        .section-picker-option:focus-visible {
+            border-color: #d8e6ff;
+            outline: none;
+            background: #f1f6ff;
+        }
+
+        .section-picker-option[aria-selected="true"] {
+            border-color: #c9dcff;
+            background: #edf4ff;
+        }
+
+        .section-picker-letter {
+            display: grid;
+            flex: 0 0 32px;
+            width: 32px;
+            height: 32px;
+            place-items: center;
+            border: 1px solid #d7e5ff;
+            border-radius: 9px;
+            background: #f3f7ff;
+            color: #0d5ed7;
+            font-size: 13px;
+            font-weight: 800;
+        }
+
+        .section-picker-option-copy {
+            display: grid;
+            gap: 1px;
+        }
+
+        .section-picker-option-copy strong {
+            font-size: 13px;
+            font-weight: 700;
+        }
+
+        .section-picker-option-copy small {
+            color: #71809a;
+            font-size: 10px;
+        }
+
+        .section-picker-check {
+            margin-left: auto;
+            color: #0d5ed7;
+            opacity: 0;
+        }
+
+        .section-picker-option[aria-selected="true"] .section-picker-check {
+            opacity: 1;
+        }
+
+        .section-picker-native {
+            position: absolute !important;
+            width: 1px !important;
+            height: 1px !important;
+            padding: 0 !important;
+            margin: -1px !important;
+            overflow: hidden !important;
+            clip: rect(0, 0, 0, 0) !important;
+            white-space: nowrap !important;
+            border: 0 !important;
+        }
+
+        .section-picker-message {
+            min-height: 0;
+            margin-top: 0;
+            color: #71809a;
+            font-size: 11px;
+            line-height: 1.35;
+        }
+
+        .section-picker-message:not(:empty) {
+            margin-top: 5px;
+        }
+
+        .section-picker-message.is-error {
+            color: #b42332;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .section-picker-menu { animation: none; }
+            .section-picker-trigger, .section-picker-chevron, .section-picker-option { transition: none; }
+        }
+
         .required {
             color: #dc3545;
         }
@@ -747,7 +940,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
 
             .register-body .form-control,
-            .register-body .form-select {
+            .register-body .form-select,
+            .section-picker-trigger {
                 min-height: 38px;
                 padding-top: 0.35rem;
                 padding-bottom: 0.35rem;
@@ -1197,6 +1391,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                             <label
                                 for="section_id"
                                 class="form-label"
+                                id="section_label"
                             >
 
                                 Section / Block
@@ -1204,19 +1399,49 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                             </label>
 
-                            <select
-                                class="form-select"
-                                id="section_id"
-                                name="section_id"
-                                required
-                                disabled
+                            <div
+                                class="section-picker"
+                                id="section_picker"
+                                data-selected-section="<?= (int) ($sectionId ?? 0) ?>"
                             >
+                                <button
+                                    type="button"
+                                    class="section-picker-trigger"
+                                    id="section_picker_trigger"
+                                    aria-labelledby="section_label section_picker_value"
+                                    aria-haspopup="listbox"
+                                    aria-expanded="false"
+                                    aria-controls="section_picker_menu"
+                                    aria-required="true"
+                                    disabled
+                                >
+                                    <span id="section_picker_value">Select program and year level first</span>
+                                    <i class="bi bi-chevron-down section-picker-chevron" aria-hidden="true"></i>
+                                </button>
 
-                                <option value="">
-                                    Select Program and Year Level First
-                                </option>
+                                <div
+                                    class="section-picker-menu"
+                                    id="section_picker_menu"
+                                    hidden
+                                >
+                                    <div class="section-picker-menu-heading" id="section_picker_menu_heading">Choose a block</div>
+                                    <div
+                                        id="section_picker_options"
+                                        role="listbox"
+                                        aria-labelledby="section_picker_menu_heading"
+                                    ></div>
+                                </div>
 
-                            </select>
+                                <select
+                                    class="section-picker-native"
+                                    id="section_id"
+                                    name="section_id"
+                                    tabindex="-1"
+                                    aria-hidden="true"
+                                    disabled
+                                ></select>
+                                <div class="section-picker-message" id="section_picker_message" aria-live="polite"></div>
+                            </div>
 
                         </div>
 
@@ -1409,165 +1634,195 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <script>
 
 document.addEventListener('DOMContentLoaded', function () {
-
     const programSelect = document.getElementById('program_id');
     const yearLevelSelect = document.getElementById('year_level_id');
     const sectionSelect = document.getElementById('section_id');
+    const picker = document.getElementById('section_picker');
+    const pickerTrigger = document.getElementById('section_picker_trigger');
+    const pickerValue = document.getElementById('section_picker_value');
+    const pickerMenu = document.getElementById('section_picker_menu');
+    const pickerOptions = document.getElementById('section_picker_options');
+    const pickerMessage = document.getElementById('section_picker_message');
+    const registrationForm = document.querySelector('form[method="POST"]');
 
-    /*
-    |--------------------------------------------------------------------------
-    | Load Sections
-    |--------------------------------------------------------------------------
-    */
+    if (programSelect && yearLevelSelect && sectionSelect && picker) {
+        const initialSectionId = picker.dataset.selectedSection || '';
+        let activeRequest = 0;
 
-    function loadSections() {
-
-        sectionSelect.disabled = true;
-
-        const programId = programSelect.value;
-        const yearLevelId = yearLevelSelect.value;
-
-        sectionSelect.innerHTML = '';
-
-        if (!programId || !yearLevelId) {
-
-            const option = document.createElement('option');
-
-            option.value = '';
-            option.textContent = 'Select Program and Year Level First';
-
-            sectionSelect.appendChild(option);
-
-            return;
+        function closePicker(returnFocus = false) {
+            pickerMenu.hidden = true;
+            pickerTrigger.setAttribute('aria-expanded', 'false');
+            if (returnFocus) pickerTrigger.focus();
         }
 
-        const loadingOption = document.createElement('option');
+        function openPicker(focusFirst = false) {
+            if (pickerTrigger.disabled) return;
+            pickerMenu.hidden = false;
+            pickerTrigger.setAttribute('aria-expanded', 'true');
+            if (focusFirst) pickerOptions.querySelector('.section-picker-option')?.focus();
+        }
 
-        loadingOption.value = '';
-        loadingOption.textContent = 'Loading sections...';
+        function setMessage(message, isError = false) {
+            pickerMessage.textContent = message;
+            pickerMessage.classList.toggle('is-error', isError);
+        }
 
-        sectionSelect.appendChild(loadingOption);
+        function chooseSection(id, label) {
+            sectionSelect.value = id;
+            pickerValue.textContent = label;
+            pickerTrigger.setAttribute('aria-invalid', 'false');
+            setMessage('');
+            pickerOptions.querySelectorAll('[role="option"]').forEach(option => {
+                option.setAttribute('aria-selected', option.dataset.value === id ? 'true' : 'false');
+            });
+            closePicker(true);
+        }
 
+        function renderSections(sections) {
+            pickerOptions.replaceChildren();
+            sectionSelect.replaceChildren(new Option('', ''));
 
-        fetch(
-            'get-sections.php?program_id=' +
-            encodeURIComponent(programId) +
-            '&year_level_id=' +
-            encodeURIComponent(yearLevelId)
-        )
-
-        .then(response => response.json())
-
-        .then(data => {
-
-            sectionSelect.innerHTML = '';
-
-            if (!data.success || data.sections.length === 0) {
-
-                const option = document.createElement('option');
-
-                option.value = '';
-                option.textContent = 'No sections available';
-
-                sectionSelect.appendChild(option);
-
+            if (!sections.length) {
+                pickerTrigger.disabled = true;
+                sectionSelect.disabled = true;
+                pickerValue.textContent = 'No blocks available';
+                setMessage('No blocks are available for this program and year.');
                 return;
             }
 
+            sections.forEach((section, index) => {
+                const letter = String(section.section_name || '').trim().toUpperCase();
+                const label = 'Block ' + letter;
+                const option = new Option(label, String(section.id));
+                sectionSelect.add(option);
 
-            const defaultOption = document.createElement('option');
-
-            defaultOption.value = '';
-            defaultOption.textContent = 'Select Section / Block';
-
-            sectionSelect.appendChild(defaultOption);
-
-            sectionSelect.disabled = false;
-
-            data.sections.forEach(section => {
-
-                const option = document.createElement('option');
-
-                option.value = section.id;
-
-                option.textContent =
-                    section.section_code +
-                    ' - ' +
-                    section.section_name;
-
-                sectionSelect.appendChild(option);
-
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.className = 'section-picker-option';
+                button.id = 'section-picker-option-' + index;
+                button.dataset.value = String(section.id);
+                button.setAttribute('role', 'option');
+                button.setAttribute('aria-selected', 'false');
+                button.innerHTML = '<span class="section-picker-letter" aria-hidden="true"></span>' +
+                    '<span class="section-picker-option-copy"><strong></strong><small>Class block</small></span>' +
+                    '<i class="bi bi-check2 section-picker-check" aria-hidden="true"></i>';
+                button.querySelector('.section-picker-letter').textContent = letter;
+                button.querySelector('.section-picker-option-copy strong').textContent = label;
+                button.addEventListener('click', () => chooseSection(String(section.id), label));
+                pickerOptions.appendChild(button);
             });
 
-        })
+            sectionSelect.disabled = false;
+            pickerTrigger.disabled = false;
+            pickerValue.textContent = 'Select Section / Block';
+            setMessage('');
 
-        .catch(error => {
+            const savedOption = Array.from(sectionSelect.options).find(option => option.value === initialSectionId);
+            if (savedOption) chooseSection(savedOption.value, savedOption.textContent);
+        }
 
-            console.error(error);
+        async function loadSections() {
+            const requestId = ++activeRequest;
+            const programId = programSelect.value;
+            const yearLevelId = yearLevelSelect.value;
+            sectionSelect.disabled = true;
+            sectionSelect.replaceChildren(new Option('', ''));
+            pickerOptions.replaceChildren();
+            pickerTrigger.disabled = true;
+            pickerTrigger.setAttribute('aria-invalid', 'false');
+            closePicker();
 
-            sectionSelect.innerHTML = '';
+            if (!programId || !yearLevelId) {
+                pickerValue.textContent = 'Select program and year level first';
+                setMessage('');
+                return;
+            }
 
-            const option = document.createElement('option');
+            pickerValue.textContent = 'Loading blocks…';
+            setMessage('Loading available blocks');
 
-            option.value = '';
-            option.textContent = 'Unable to load sections';
+            try {
+                const response = await fetch(
+                    'get-sections.php?program_id=' + encodeURIComponent(programId) +
+                    '&year_level_id=' + encodeURIComponent(yearLevelId),
+                    { headers: { 'Accept': 'application/json' } }
+                );
+                if (!response.ok) throw new Error('Section lookup returned ' + response.status);
+                const data = await response.json();
+                if (requestId !== activeRequest) return;
+                if (!data.success) throw new Error(data.message || 'Unable to load blocks');
+                renderSections(Array.isArray(data.sections) ? data.sections : []);
+            } catch (error) {
+                if (requestId !== activeRequest) return;
+                console.error(error);
+                pickerValue.textContent = 'Blocks unavailable';
+                setMessage('Could not load blocks. Please try again.', true);
+            }
+        }
 
-            sectionSelect.appendChild(option);
-
+        pickerTrigger.addEventListener('click', () => {
+            pickerMenu.hidden ? openPicker(true) : closePicker();
         });
 
+        pickerTrigger.addEventListener('keydown', event => {
+            if (['ArrowDown', 'Enter', ' '].includes(event.key)) {
+                event.preventDefault();
+                openPicker(true);
+            }
+        });
+
+        pickerOptions.addEventListener('keydown', event => {
+            const options = Array.from(pickerOptions.querySelectorAll('.section-picker-option'));
+            const currentIndex = options.indexOf(document.activeElement);
+            let nextIndex = currentIndex;
+            if (event.key === 'ArrowDown') nextIndex = (currentIndex + 1) % options.length;
+            else if (event.key === 'ArrowUp') nextIndex = (currentIndex - 1 + options.length) % options.length;
+            else if (event.key === 'Home') nextIndex = 0;
+            else if (event.key === 'End') nextIndex = options.length - 1;
+            else if (event.key === 'Escape') {
+                event.preventDefault();
+                closePicker(true);
+                return;
+            } else return;
+            event.preventDefault();
+            options[nextIndex]?.focus();
+        });
+
+        document.addEventListener('click', event => {
+            if (!picker.contains(event.target)) closePicker();
+        });
+
+        programSelect.addEventListener('change', loadSections);
+        yearLevelSelect.addEventListener('change', loadSections);
+
+        if (programSelect.value && yearLevelSelect.value) loadSections();
+
+        if (registrationForm) {
+            registrationForm.addEventListener('submit', event => {
+                if (!sectionSelect.value) {
+                    event.preventDefault();
+                    pickerTrigger.setAttribute('aria-invalid', 'true');
+                    setMessage('Choose a block to continue.', true);
+                    openPicker();
+                    pickerTrigger.focus();
+                }
+            });
+        }
     }
-
-
-    programSelect.addEventListener(
-        'change',
-        loadSections
-    );
-
-    yearLevelSelect.addEventListener(
-        'change',
-        loadSections
-    );
-
-
-    /*
-    |--------------------------------------------------------------------------
-    | Password Match
-    |--------------------------------------------------------------------------
-    */
 
     const password = document.getElementById('password');
     const confirmPassword = document.getElementById('confirm_password');
-
-    function checkPasswordMatch() {
-
-        if (
-            confirmPassword.value !== '' &&
-            password.value !== confirmPassword.value
-        ) {
-
+    if (password && confirmPassword) {
+        function checkPasswordMatch() {
             confirmPassword.setCustomValidity(
-                'Passwords do not match.'
+                confirmPassword.value !== '' && password.value !== confirmPassword.value
+                    ? 'Passwords do not match.'
+                    : ''
             );
-
-        } else {
-
-            confirmPassword.setCustomValidity('');
-
         }
-
+        password.addEventListener('input', checkPasswordMatch);
+        confirmPassword.addEventListener('input', checkPasswordMatch);
     }
-
-    password.addEventListener(
-        'input',
-        checkPasswordMatch
-    );
-
-    confirmPassword.addEventListener(
-        'input',
-        checkPasswordMatch
-    );
-
 });
 
 </script>
