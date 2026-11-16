@@ -156,7 +156,7 @@ function synchronizeProgramSectionCounts(PDO $pdo): void
 
         "UPDATE programs p
 
-         SET p.section_count = (
+         SET section_count = (
 
              SELECT COUNT(*)
 
