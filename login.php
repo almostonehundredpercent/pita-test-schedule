@@ -521,7 +521,21 @@ unset($_SESSION['login_error']);
             border-bottom: 5px solid var(--pita-yellow);
         }
 
-        .login-section::before,
+        .login-section::before {
+            content: "";
+            position: absolute;
+            inset: -14%;
+            z-index: -1;
+            pointer-events: none;
+            will-change: transform;
+            opacity: .78;
+            background:
+                radial-gradient(ellipse at 26% 32%, rgba(91, 164, 255, .65), transparent 34%),
+                radial-gradient(ellipse at 74% 64%, rgba(12, 98, 224, .6), transparent 38%),
+                radial-gradient(ellipse at 84% 18%, rgba(151, 218, 255, .4), transparent 25%);
+            animation: login-gradient-drift 10s ease-in-out infinite alternate;
+        }
+
         .login-particle-canvas {
             position: absolute;
             inset: 0;
