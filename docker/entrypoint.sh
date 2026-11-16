@@ -58,4 +58,15 @@ WHERE id = 1;
 SQL
 fi
 
+# Keep the demo admin password in sync with Render's environment setting on
+# every startup. This lets the owner reset a forgotten test password without
+# deleting the rest of the test database.
+demo_hash="$(DEMO_ADMIN_PASSWORD="$DEMO_ADMIN_PASSWORD" php -r 'echo password_hash(getenv("DEMO_ADMIN_PASSWORD"), PASSWORD_DEFAULT);')"
+mariadb -u root "$DB_NAME" <<SQL
+UPDATE users
+SET password_hash = '$demo_hash',
+    status = 'ACTIVE'
+WHERE id = 1;
+SQL
+
 exec apache2-foreground
