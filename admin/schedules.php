@@ -323,9 +323,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             try {
 
-                $tableStmt = $pdo->query("
-                    SHOW TABLES LIKE 'section_subjects'
-                ");
+                $tableStmt = databaseTableProbe($pdo, 'section_subjects');
 
                 if ($tableStmt->fetchColumn()) {
                     $mappingType = 'section';
@@ -339,9 +337,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                 try {
 
-                    $tableStmt = $pdo->query("
-                        SHOW TABLES LIKE 'program_subjects'
-                    ");
+                    $tableStmt = databaseTableProbe($pdo, 'program_subjects');
 
                     if ($tableStmt->fetchColumn()) {
                         $mappingType = 'program';
@@ -887,9 +883,7 @@ $subjectMappingType = 'none';
 
 try {
 
-    $tableStmt = $pdo->query("
-        SHOW TABLES LIKE 'section_subjects'
-    ");
+    $tableStmt = databaseTableProbe($pdo, 'section_subjects');
 
     if ($tableStmt->fetchColumn()) {
         $subjectMappingType = 'section';
@@ -909,9 +903,7 @@ if ($subjectMappingType === 'none') {
 
     try {
 
-        $tableStmt = $pdo->query("
-            SHOW TABLES LIKE 'program_subjects'
-        ");
+        $tableStmt = databaseTableProbe($pdo, 'program_subjects');
 
         if ($tableStmt->fetchColumn()) {
             $subjectMappingType = 'program';
