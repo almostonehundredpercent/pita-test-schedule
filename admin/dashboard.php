@@ -155,12 +155,12 @@ try {
     ====================================================== -->
 
     <link
-        href="../assets/img/pita.ico"
+        href="../img/pita.ico"
         rel="icon"
     >
 
     <link
-        href="../assets/img/pita.png"
+        href="../img/pita.png"
         rel="apple-touch-icon"
     >
 
