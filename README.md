@@ -2,15 +2,17 @@
 
 PHP and MariaDB web app for managing academic schedules, classrooms, instructors, subjects, sections, and conflicts.
 
-## Deploy a test copy on Render
+## Deploy a test copy on Render with Aiven MySQL
 
-1. In Render, create a Blueprint from the `render-test-deploy` branch of this repository.
-2. Render reads `render.yaml`, builds the Docker image, and deploys the app.
-3. Open the generated `onrender.com` URL. Sign in with username `admin`; the generated password is in the service's Environment settings under `DEMO_ADMIN_PASSWORD`.
+1. Create an Aiven for MySQL service and wait until it is available.
+2. In Aiven, copy the service hostname, port, database name, username, and password. Download the service CA certificate from its Overview page.
+3. In Render, set `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, and `DB_PASSWORD` to the Aiven connection values. The starter database can be `defaultdb`.
+4. Add the downloaded certificate in Render under **Environment → Secret Files** with the filename `aiven-ca.pem`. Set `DB_SSL_CA_FILE=/etc/secrets/aiven-ca.pem`.
+5. Set `DEMO_ADMIN_PASSWORD` to the test admin password and deploy the `aiven-external-db` branch.
 
-The test deployment starts with the SQL schema and baseline academic records. It replaces the snapshot's administrator with a demo account and clears its activity log before serving requests. On every startup, the demo admin password is synchronized from `DEMO_ADMIN_PASSWORD`, so changing that Render environment value resets the admin login without deleting schedules or other records. Do not deploy real student or staff data to this public test service.
+The app connects to Aiven over TLS and verifies the server certificate. On the first connection to an empty database, it imports the project SQL schema and baseline records, clears the imported activity log, and initializes the demo administrator. On each startup, the administrator password is synchronized from `DEMO_ADMIN_PASSWORD`. Existing records in another database are not copied automatically; export and import them separately if you need them.
 
-This Blueprint uses Render's Free web service tier and an in-container MariaDB database so the existing MySQL application can run without a schema rewrite. The test database uses the service's ephemeral filesystem: edits are usable during testing but can be lost when the service restarts, spins down, or redeploys. Render Free services also spin down after inactivity. Use a persistent database and storage plan before relying on the app for ongoing records.
+Aiven's free MySQL service has limited storage and compute and can be powered off after extended inactivity. Do not deploy real student or staff data to this public test service.
 
 ## Run in XAMPP
 
@@ -20,4 +22,4 @@ This Blueprint uses Render's Free web service tier and an in-container MariaDB d
 
 ## Docker environment
 
-Set `DB_PASSWORD` and `DEMO_ADMIN_PASSWORD` to private values before starting the container. The initial container startup imports the SQL dump, clears imported activity history, and creates the demo administrator. Never commit a filled-in `.env` file.
+Set the Aiven `DB_*` values, mount the Aiven CA certificate at the configured `DB_SSL_CA_FILE` path, and set `DEMO_ADMIN_PASSWORD` to a private value before starting the container. Never commit a filled-in `.env` file.
