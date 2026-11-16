@@ -1,0 +1,21 @@
+services:
+  - type: web
+    name: pita-scheduling-test
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: DB_HOST
+        value: 127.0.0.1
+      - key: DB_NAME
+        value: smart_class_scheduling
+      - key: DB_USER
+        value: pita_app
+      - key: DB_PASSWORD
+        generateValue: true
+      - key: DEMO_ADMIN_PASSWORD
+        generateValue: true

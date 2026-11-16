@@ -1,0 +1,9 @@
+/.git
+/.github
+/.vscode
+/.idea
+/.env
+/.env.*
+/node_modules
+/vendor
+.DS_Store
