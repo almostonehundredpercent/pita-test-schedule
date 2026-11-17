@@ -645,8 +645,8 @@ $csrf = e($_SESSION['csrf_token']);
 .schedule-workflow .cohort-year-group{min-width:0;padding:11px;border:1px solid #cbd9f0;border-top:4px solid var(--year-accent);border-radius:9px;background:#fff}
 .schedule-workflow .cohort-year-title{margin:0 0 9px;color:#09266c;font-size:14px;font-weight:800;text-transform:capitalize}
 .schedule-workflow .cohort-blocks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
-.schedule-workflow .cohort-key{display:flex;align-items:center;gap:7px;min-width:0;color:#10265b;font-size:12px;font-weight:700}
-.schedule-workflow .cohort-swatch{width:11px;height:11px;flex:0 0 11px;border:1px solid rgba(0,0,0,.13);border-radius:3px;background:var(--cohort-color)}
+.schedule-workflow .cohort-key{display:flex;align-items:center;gap:8px;min-width:0;min-height:36px;padding:6px 9px;border:1px solid var(--cohort-color);border-left-width:5px;border-radius:8px;background:var(--cohort-bg);color:var(--cohort-ink);font-size:13px;font-weight:750}
+.schedule-workflow .cohort-swatch{width:15px;height:15px;flex:0 0 15px;border:2px solid #fff;border-radius:4px;background:var(--cohort-color);box-shadow:0 0 0 1px var(--cohort-color)}
 .schedule-workflow .week-calendar-wrap{overflow:visible;padding:0;border:0;border-radius:0;background:transparent}
 .schedule-workflow .week-calendar{display:grid;grid-template-columns:minmax(0,1fr);gap:18px;min-width:0}
 .schedule-workflow .week-day{min-width:0;overflow:hidden;border:1px solid #cbd9f0;border-radius:13px;background:#f5f8ff;box-shadow:0 4px 14px rgba(6,35,112,.07)}
@@ -799,7 +799,7 @@ body.toggle-sidebar .schedule-workflow .week-day-nav{left:0}
           <section class="cohort-year-group" role="group" aria-label="<?= e($yearName) ?> blocks" style="--year-accent:<?= e($yearAccent) ?>">
             <h3 class="cohort-year-title"><?= e($yearName) ?></h3>
             <div class="cohort-blocks">
-              <?php foreach ($yearCohorts as $block => $cohort): ?><span class="cohort-key"><i class="cohort-swatch" style="--cohort-color:<?= e($cohort['color']) ?>" aria-hidden="true"></i><?= $block === 'Other' ? 'Other' : 'Block ' . e($block) ?></span><?php endforeach; ?>
+              <?php foreach ($yearCohorts as $block => $cohort): ?><span class="cohort-key" style="--cohort-color:<?= e($cohort['color']) ?>;--cohort-bg:<?= e($cohort['bg']) ?>;--cohort-ink:<?= e($cohort['ink']) ?>"><i class="cohort-swatch" aria-hidden="true"></i><?= $block === 'Other' ? 'Other' : 'Block ' . e($block) ?></span><?php endforeach; ?>
             </div>
           </section>
         <?php endforeach; ?>
