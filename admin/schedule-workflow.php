@@ -14,6 +14,37 @@ function e(mixed $value): string
     return htmlspecialchars((string)$value, ENT_QUOTES, 'UTF-8');
 }
 
+function scheduleCohort(string $sectionCode): array
+{
+    static $palette = [
+        '1A' => ['label' => '1st year · Block A', 'color' => '#1d4ed8', 'bg' => '#eff6ff', 'ink' => '#173b8f'],
+        '1B' => ['label' => '1st year · Block B', 'color' => '#0284c7', 'bg' => '#effaff', 'ink' => '#075985'],
+        '1C' => ['label' => '1st year · Block C', 'color' => '#4f46e5', 'bg' => '#f2f1ff', 'ink' => '#3730a3'],
+        '1D' => ['label' => '1st year · Block D', 'color' => '#0e7490', 'bg' => '#ecfeff', 'ink' => '#155e75'],
+        '2A' => ['label' => '2nd year · Block A', 'color' => '#15803d', 'bg' => '#f0fdf4', 'ink' => '#166534'],
+        '2B' => ['label' => '2nd year · Block B', 'color' => '#0f766e', 'bg' => '#f0fdfa', 'ink' => '#115e59'],
+        '2C' => ['label' => '2nd year · Block C', 'color' => '#65a30d', 'bg' => '#f7fee7', 'ink' => '#3f6212'],
+        '2D' => ['label' => '2nd year · Block D', 'color' => '#047857', 'bg' => '#ecfdf5', 'ink' => '#065f46'],
+        '3A' => ['label' => '3rd year · Block A', 'color' => '#c2410c', 'bg' => '#fff7ed', 'ink' => '#9a3412'],
+        '3B' => ['label' => '3rd year · Block B', 'color' => '#b45309', 'bg' => '#fffbeb', 'ink' => '#92400e'],
+        '3C' => ['label' => '3rd year · Block C', 'color' => '#be123c', 'bg' => '#fff1f2', 'ink' => '#9f1239'],
+        '3D' => ['label' => '3rd year · Block D', 'color' => '#a16207', 'bg' => '#fefce8', 'ink' => '#854d0e'],
+        '4A' => ['label' => '4th year · Block A', 'color' => '#7e22ce', 'bg' => '#faf5ff', 'ink' => '#6b21a8'],
+        '4B' => ['label' => '4th year · Block B', 'color' => '#6d28d9', 'bg' => '#f5f3ff', 'ink' => '#5b21b6'],
+        '4C' => ['label' => '4th year · Block C', 'color' => '#a21caf', 'bg' => '#fdf4ff', 'ink' => '#86198f'],
+        '4D' => ['label' => '4th year · Block D', 'color' => '#9333ea', 'bg' => '#faf5ff', 'ink' => '#7e22ce'],
+    ];
+
+    if (preg_match('/(?:^|[-\s])([1-4])[-\s]?([A-Z])$/', strtoupper(trim($sectionCode)), $matches)) {
+        $key = $matches[1] . $matches[2];
+        if (isset($palette[$key])) {
+            return $palette[$key];
+        }
+    }
+
+    return ['label' => 'Other section', 'color' => '#64748b', 'bg' => '#f8fafc', 'ink' => '#334155'];
+}
+
 function flash(string $message, string $type = 'success'): never
 {
     $_SESSION['schedule_workflow_flash'] = ['message' => $message, 'type' => $type];
@@ -502,6 +533,26 @@ $scheduleStmt = $pdo->prepare("
 ");
 $scheduleStmt->execute([$selectedYearId, $selectedSemesterId]);
 $schedules = $scheduleStmt->fetchAll(PDO::FETCH_ASSOC);
+$weekDayOrder = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY'];
+$weekDays = array_fill_keys($weekDayOrder, []);
+$calendarCohorts = [];
+foreach ($schedules as $schedule) {
+    $day = strtoupper((string)$schedule['day_of_week']);
+    if (!isset($weekDays[$day])) {
+        continue;
+    }
+    $cohort = scheduleCohort((string)$schedule['section_code']);
+    $schedule['cohort'] = $cohort;
+    $weekDays[$day][] = $schedule;
+    $calendarCohorts[$cohort['label']] = $cohort;
+}
+foreach ($weekDays as &$daySchedules) {
+    usort($daySchedules, static function (array $left, array $right): int {
+        return strcmp((string)$left['start_time'], (string)$right['start_time'])
+            ?: strcmp((string)$left['section_code'], (string)$right['section_code']);
+    });
+}
+unset($daySchedules);
 
 $pendingRequests = $pdo->query("
     SELECT cr.id, cr.reason, cr.proposed_room_id, cr.proposed_time_slot_id, cr.created_at,
@@ -555,8 +606,9 @@ $csrf = e($_SESSION['csrf_token']);
 .schedule-workflow{max-width:1440px;padding-bottom:48px;color:#10265b}.schedule-workflow h1,.schedule-workflow h2,.schedule-workflow h3{color:#071c63}.schedule-workflow h1{font-size:30px;font-weight:750;margin:0 0 5px}.schedule-workflow h2{font-size:20px;font-weight:700;margin:0 0 8px}.schedule-workflow p{color:#536582;line-height:1.5;margin:0 0 14px}.schedule-workflow a{color:#0757c9;text-underline-offset:3px}.schedule-workflow a:hover{text-decoration-thickness:2px}
 .schedule-workflow .page-heading{margin:0 0 18px}.schedule-workflow .page-heading p{margin:0}.schedule-workflow .schedule-hero{background:linear-gradient(120deg,#061b68,#075dcc);color:#fff;border-radius:16px;padding:clamp(22px,4vw,38px);margin:0 0 20px;box-shadow:0 10px 28px rgba(6,34,106,.16)}.schedule-workflow .schedule-hero h2{font-size:clamp(24px,3vw,34px);color:#fff;margin-bottom:8px}.schedule-workflow .schedule-hero p{max-width:60ch;color:#e2edff;font-size:16px;margin-bottom:22px}.schedule-workflow .period-form{display:flex;align-items:end;gap:12px;flex-wrap:wrap;margin-bottom:20px}.schedule-workflow .field{min-width:190px;flex:1 1 220px}.schedule-workflow label{display:block;color:inherit;font-size:13px;font-weight:650;margin:0 0 6px}.schedule-workflow select,.schedule-workflow input,.schedule-workflow textarea{font:inherit;width:100%;border:1px solid #cbd8ed;border-radius:9px;padding:11px 12px;background:#fff;color:#17243a}.schedule-workflow select:focus,.schedule-workflow input:focus,.schedule-workflow textarea:focus{outline:3px solid rgba(255,230,0,.6);outline-offset:2px}.schedule-workflow .button{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:9px;padding:11px 16px;background:#0757d5;color:#fff;font-weight:700;cursor:pointer;text-decoration:none;min-height:44px}.schedule-workflow .button:hover{background:#0648b2;text-decoration:none}.schedule-workflow .button:focus-visible{outline:3px solid #ffeb00;outline-offset:3px}.schedule-workflow .button:disabled{opacity:.55;cursor:not-allowed}.schedule-workflow .button.secondary{background:#edf3ff;color:#123577;border:1px solid #cbdafa}.schedule-workflow .button.secondary:hover{background:#dfeaff}.schedule-workflow .button.danger{background:#a62232;color:#fff}.schedule-workflow .button.generate{background:#ffea00;color:#071c63;font-size:17px;padding:14px 22px;min-height:54px;box-shadow:0 4px 0 rgba(0,0,0,.1)}.schedule-workflow .button.generate:hover{background:#f6dc00}.schedule-workflow .hero-actions{display:flex;align-items:center;gap:14px;flex-wrap:wrap}.schedule-workflow .hero-actions .muted{color:#e1eaff;margin:0}.schedule-workflow .inline-check{display:flex;align-items:center;gap:9px;color:#e9f0ff;font-weight:500;margin:14px 0 6px}.schedule-workflow .inline-check input{width:17px;height:17px;accent-color:#ffea00}.schedule-workflow .hero-help{font-size:13px;color:#d6e4ff!important;margin:0!important}.schedule-workflow .period-submit{min-width:125px}.schedule-workflow .period-submit .button{background:#fff;color:#092466}.schedule-workflow .notice{border-radius:9px;padding:12px 14px;margin:14px 0}.schedule-workflow .notice.success{background:#e5f7ee;color:#135b39}.schedule-workflow .notice.error{background:#fde9e8;color:#8a1c22}.schedule-workflow .notice.error a{font-weight:700}.schedule-workflow .status-line{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:0 2px 18px;color:#536582;font-size:14px}.schedule-workflow .status-line strong{color:#10265b}.schedule-workflow .status-dot{width:8px;height:8px;border-radius:50%;background:#0757d5;display:inline-block;margin-left:8px}.schedule-workflow .support-section,.schedule-workflow .review-section,.schedule-workflow .requests-section{background:#fff;border:1px solid #dce5f2;border-radius:14px;padding:22px;margin:18px 0;box-shadow:0 5px 18px rgba(15,45,100,.045)}.schedule-workflow .support-section{display:grid;grid-template-columns:minmax(210px,.8fr) minmax(0,2fr);gap:18px;align-items:start}.schedule-workflow .support-section p{margin:0}.schedule-workflow .setup-links{display:flex;flex-wrap:wrap;gap:9px}.schedule-workflow .setup-links a{display:inline-flex;align-items:center;min-height:40px;padding:8px 12px;border:1px solid #d4e0f2;border-radius:9px;color:#123577;background:#f7f9fd;font-weight:600}.schedule-workflow .setup-links a:hover{background:#edf3ff;text-decoration:none}.schedule-workflow .review-heading{display:flex;justify-content:space-between;gap:16px;align-items:flex-start;flex-wrap:wrap;margin-bottom:14px}.schedule-workflow .review-heading p{margin:0}.schedule-workflow .actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.schedule-workflow .table-wrap{overflow:auto;border:1px solid #e3eaf4;border-radius:10px}.schedule-workflow table{border-collapse:collapse;width:100%;min-width:760px}.schedule-workflow th,.schedule-workflow td{text-align:left;padding:11px 10px;border-bottom:1px solid #edf0f5;vertical-align:top;font-size:13px}.schedule-workflow th{color:#52627a;background:#f6f8fc;font-weight:700}.schedule-workflow tbody tr:last-child td{border-bottom:0}.schedule-workflow .badge{display:inline-block;padding:4px 8px;border-radius:999px;background:#e9efff;color:#193d9a;font-size:12px;font-weight:700}.schedule-workflow .badge.DRAFT{background:#fff1d6;color:#8a5200}.schedule-workflow .badge.APPROVED{background:#e3f7ee;color:#176342}.schedule-workflow .badge.PUBLISHED{background:#dce8ff;color:#173b9b}.schedule-workflow .muted{color:#6c7a90;font-size:13px}.schedule-workflow details{margin-top:16px;border-top:1px solid #e4eaf3;padding-top:14px}.schedule-workflow summary{cursor:pointer;color:#123577;font-weight:700}.schedule-workflow .request{background:#fafcff;border:1px solid #e6ebf2;border-radius:10px;padding:14px;margin:12px 0}.schedule-workflow .request p{margin:8px 0}.schedule-workflow .request input{max-width:320px}.schedule-workflow .empty-schedule{padding:26px;text-align:center;color:#536582}
 .schedule-workflow .schedule-hero{padding:clamp(24px,4vw,44px)}.schedule-workflow .schedule-hero-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,410px);align-items:center;gap:clamp(28px,6vw,84px)}.schedule-workflow .schedule-hero-copy{max-width:620px}.schedule-workflow .schedule-hero-copy p{margin-bottom:18px}.schedule-workflow .current-period{display:inline-flex;gap:8px;align-items:center;padding:9px 13px;border:1px solid rgba(255,255,255,.38);border-radius:9px;color:#fff;font-size:15px}.schedule-workflow .current-period strong{color:#fff}.schedule-workflow .period-change{margin-top:18px;border:0!important;padding:0!important}.schedule-workflow .schedule-hero .period-change summary{display:inline-flex;align-items:center;gap:7px;color:#fff;text-decoration:underline;text-underline-offset:3px;font-size:14px}.schedule-workflow .schedule-hero .period-form{margin:12px 0 0}.schedule-workflow .schedule-hero .period-submit .button{background:#fff;color:#092466}.schedule-workflow .schedule-hero .period-form label{color:#fff}.schedule-workflow .generate-panel{padding:22px;border-radius:14px;background:rgba(0,10,60,.28);border:1px solid rgba(255,255,255,.2)}.schedule-workflow .generate-panel .button.generate{width:100%;min-height:76px;font-size:22px}.schedule-workflow .generate-panel .hero-help{margin:12px 0 0!important}.schedule-workflow .generate-panel .inline-check{align-items:flex-start;margin-top:14px}.schedule-workflow .generate-panel .inline-check input{flex:0 0 17px;margin-top:2px}.schedule-workflow .generate-note{font-size:13px!important;color:#e1eaff!important;margin:12px 0 0!important}.schedule-workflow .support-section h2{font-size:18px}
+.schedule-workflow .calendar-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:14px}.schedule-workflow .calendar-heading h2{margin-bottom:5px}.schedule-workflow .calendar-heading p{margin:0}.schedule-workflow .cohort-legend{display:flex;gap:8px 14px;flex-wrap:wrap;margin:0 0 14px}.schedule-workflow .cohort-key{display:inline-flex;align-items:center;gap:7px;color:#40526d;font-size:12px}.schedule-workflow .cohort-swatch{width:4px;height:17px;border-radius:3px;background:var(--cohort-color)}.schedule-workflow .week-calendar-wrap{overflow-x:auto;border:1px solid #dce5f2;border-radius:11px;background:#fff}.schedule-workflow .week-calendar{display:grid;grid-template-columns:repeat(6,minmax(180px,1fr));min-width:1080px}.schedule-workflow .week-day{min-width:0}.schedule-workflow .week-day+.week-day{border-left:1px solid #e4eaf3}.schedule-workflow .week-day-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:13px 12px;background:#f5f8fd;border-bottom:1px solid #e4eaf3}.schedule-workflow .week-day-heading h3{margin:0;color:#10265b;font-size:14px;font-weight:700}.schedule-workflow .week-day-count{color:#64748b;font-size:11px;white-space:nowrap}.schedule-workflow .week-day-list{display:grid;align-content:start;gap:9px;min-height:210px;padding:10px}.schedule-workflow .week-class{min-width:0;padding:10px 10px 10px 11px;border:1px solid #e1e8f2;border-left:4px solid var(--cohort-color);border-radius:8px;background:var(--cohort-bg);color:#172b4d}.schedule-workflow .week-class-time{margin-bottom:6px;color:#243c61;font-size:12px;font-weight:750;font-variant-numeric:tabular-nums}.schedule-workflow .week-class-section{display:inline-flex;max-width:100%;margin-bottom:6px;padding:3px 7px;border-radius:5px;background:rgba(255,255,255,.82);color:var(--cohort-ink);font-size:11px;font-weight:750;overflow-wrap:anywhere}.schedule-workflow .week-class-subject{color:#10265b;font-size:12px;font-weight:700;line-height:1.35;overflow-wrap:anywhere}.schedule-workflow .week-class-meta{display:grid;gap:3px;margin-top:7px;color:#536582;font-size:11px;line-height:1.3;overflow-wrap:anywhere}.schedule-workflow .week-day-empty{align-self:center;margin:0;padding:18px 8px;color:#8794a8;font-size:12px;text-align:center}.schedule-workflow .schedule-list{margin-top:14px!important;padding:0!important;border:0!important}.schedule-workflow .schedule-list summary{display:inline-flex;align-items:center;gap:7px;padding:9px 0;font-size:13px}.schedule-workflow .schedule-list[open] summary{margin-bottom:10px}
 @media(max-width:740px){.schedule-workflow .support-section{grid-template-columns:1fr}.schedule-workflow .schedule-hero{padding:22px 18px}.schedule-workflow .period-form{align-items:stretch}.schedule-workflow .period-submit{width:100%}.schedule-workflow .period-submit .button,.schedule-workflow .hero-actions>.button{width:100%}.schedule-workflow .review-section,.schedule-workflow .support-section,.schedule-workflow .requests-section{padding:16px}}
-@media(max-width:850px){.schedule-workflow .schedule-hero-layout{grid-template-columns:1fr}.schedule-workflow .generate-panel{max-width:600px}.schedule-workflow .generate-panel .button.generate{min-height:64px}}
+@media(max-width:850px){.schedule-workflow .schedule-hero-layout{grid-template-columns:1fr}.schedule-workflow .generate-panel{max-width:600px}.schedule-workflow .generate-panel .button.generate{min-height:64px}.schedule-workflow .week-calendar{grid-template-columns:repeat(6,minmax(190px,1fr))}}
 </style>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -636,7 +688,7 @@ $csrf = e($_SESSION['csrf_token']);
   </section>
 
   <section class="review-section" aria-labelledby="review-title">
-    <div class="review-heading"><div><h2 id="review-title">Check and share the schedule</h2><p>Look over the classes below. Fix any clashes before you approve and publish.</p></div>
+    <div class="review-heading"><div><h2 id="review-title">Check and share the schedule</h2><p>See the whole week below. Fix any clashes before you approve and publish.</p></div>
       <div class="actions">
       <form method="post">
         <input type="hidden" name="csrf_token" value="<?= $csrf ?>"><input type="hidden" name="action" value="approve">
@@ -653,12 +705,41 @@ $csrf = e($_SESSION['csrf_token']);
       </div>
     </div>
     <?php if ($openConflicts > 0): ?><div class="notice error"><?= $openConflicts ?> clashes need fixing before you can approve or publish. <a href="conflicts.php">See the clashes</a>.</div><?php endif; ?>
-    <div class="table-wrap"><table><thead><tr><th>Class</th><th>Subject</th><th>Teacher</th><th>Room</th><th>Day and time</th><th>Status</th></tr></thead><tbody>
-    <?php if (!$schedules): ?><tr><td colspan="6" class="empty-schedule">No schedule yet. Choose a semester above and press <strong>Generate the schedule</strong>.</td></tr><?php endif; ?>
-    <?php foreach ($schedules as $schedule): ?>
-      <tr><td><?= e($schedule['section_code']) ?></td><td><?= e($schedule['subject_code']) ?> · <?= e($schedule['subject_name']) ?></td><td><?= e($schedule['instructor_name']) ?></td><td><?= e($schedule['room_code']) ?></td><td><?= e(ucfirst(strtolower((string)$schedule['day_of_week']))) ?> <?= e(substr((string)$schedule['start_time'], 0, 5)) ?>–<?= e(substr((string)$schedule['end_time'], 0, 5)) ?></td><td><span class="badge <?= e(strtoupper((string)$schedule['status'])) ?>"><?= e($schedule['status']) ?></span></td></tr>
-    <?php endforeach; ?>
-    </tbody></table></div>
+    <?php if ($schedules): ?>
+      <div class="cohort-legend" aria-label="Year and block colors">
+        <?php foreach ($calendarCohorts as $cohort): ?><span class="cohort-key"><i class="cohort-swatch" style="--cohort-color:<?= e($cohort['color']) ?>" aria-hidden="true"></i><?= e($cohort['label']) ?></span><?php endforeach; ?>
+      </div>
+      <div class="week-calendar-wrap" role="region" aria-label="Weekly class schedule. Scroll sideways to see all six days." tabindex="0">
+        <div class="week-calendar">
+          <?php foreach ($weekDays as $day => $daySchedules): ?>
+            <section class="week-day" aria-labelledby="day-<?= e(strtolower($day)) ?>">
+              <header class="week-day-heading"><h3 id="day-<?= e(strtolower($day)) ?>"><?= e(ucfirst(strtolower($day))) ?></h3><span class="week-day-count"><?= count($daySchedules) ?> <?= count($daySchedules) === 1 ? 'class' : 'classes' ?></span></header>
+              <div class="week-day-list">
+                <?php if (!$daySchedules): ?><p class="week-day-empty">No classes</p><?php endif; ?>
+                <?php foreach ($daySchedules as $schedule): $cohort = $schedule['cohort']; ?>
+                  <article class="week-class" style="--cohort-color:<?= e($cohort['color']) ?>;--cohort-bg:<?= e($cohort['bg']) ?>;--cohort-ink:<?= e($cohort['ink']) ?>">
+                    <div class="week-class-time"><?= e(substr((string)$schedule['start_time'], 0, 5)) ?>–<?= e(substr((string)$schedule['end_time'], 0, 5)) ?></div>
+                    <span class="week-class-section"><?= e($schedule['section_code']) ?> · <?= e($cohort['label']) ?></span>
+                    <div class="week-class-subject"><?= e($schedule['subject_code']) ?> · <?= e($schedule['subject_name']) ?></div>
+                    <div class="week-class-meta"><span><?= e($schedule['instructor_name']) ?></span><span><?= e($schedule['room_code']) ?> · <?= e($schedule['status']) ?></span></div>
+                  </article>
+                <?php endforeach; ?>
+              </div>
+            </section>
+          <?php endforeach; ?>
+        </div>
+      </div>
+      <details class="schedule-list">
+        <summary>See the full schedule as a list</summary>
+        <div class="table-wrap"><table><thead><tr><th>Class</th><th>Subject</th><th>Teacher</th><th>Room</th><th>Day and time</th><th>Status</th></tr></thead><tbody>
+        <?php foreach ($schedules as $schedule): ?>
+          <tr><td><?= e($schedule['section_code']) ?></td><td><?= e($schedule['subject_code']) ?> · <?= e($schedule['subject_name']) ?></td><td><?= e($schedule['instructor_name']) ?></td><td><?= e($schedule['room_code']) ?></td><td><?= e(ucfirst(strtolower((string)$schedule['day_of_week']))) ?> <?= e(substr((string)$schedule['start_time'], 0, 5)) ?>–<?= e(substr((string)$schedule['end_time'], 0, 5)) ?></td><td><span class="badge <?= e(strtoupper((string)$schedule['status'])) ?>"><?= e($schedule['status']) ?></span></td></tr>
+        <?php endforeach; ?>
+        </tbody></table></div>
+      </details>
+    <?php else: ?>
+      <div class="empty-schedule">No schedule yet. Press <strong>Generate schedule</strong> above to make the week.</div>
+    <?php endif; ?>
   </section>
 
   <section class="requests-section">
