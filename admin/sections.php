@@ -1058,12 +1058,11 @@ foreach ($sections as $section) {
         ===================================================== */
 
         .section-pagination-wrapper {
-            display: flex;
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
             align-items: center;
-            justify-content: space-between;
             gap: 15px;
             margin-top: 20px;
-            flex-wrap: wrap;
         }
 
         .section-pagination-info {
@@ -1074,6 +1073,8 @@ foreach ($sections as $section) {
 
         .section-pagination {
             display: flex;
+            grid-column: 2;
+            justify-self: center;
             align-items: center;
             gap: 5px;
             flex-wrap: wrap;
@@ -1451,9 +1452,13 @@ foreach ($sections as $section) {
             }
 
             .section-pagination-wrapper {
-                flex-direction: column;
-                align-items: flex-start;
+                grid-template-columns: minmax(0, 1fr);
+                justify-items: center;
+                gap: 10px;
             }
+
+            .section-pagination-info,
+            .section-pagination { grid-column: 1; }
 
         }
 
