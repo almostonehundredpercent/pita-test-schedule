@@ -556,16 +556,20 @@ foreach ($schedules as $schedule) {
     }
     $cohort = scheduleCohort((string)$schedule['section_code']);
     $schedule['cohort'] = $cohort;
-    $weekDays[$day][] = $schedule;
+    $weekDays[$day][(string)$schedule['room_code']][] = $schedule;
     $calendarCohorts[$cohort['label']] = $cohort;
 }
-foreach ($weekDays as &$daySchedules) {
-    usort($daySchedules, static function (array $left, array $right): int {
-        return strcmp((string)$left['start_time'], (string)$right['start_time'])
-            ?: strcmp((string)$left['section_code'], (string)$right['section_code']);
-    });
+foreach ($weekDays as &$dayRooms) {
+    uksort($dayRooms, 'strnatcasecmp');
+    foreach ($dayRooms as &$roomSchedules) {
+        usort($roomSchedules, static function (array $left, array $right): int {
+            return strcmp((string)$left['start_time'], (string)$right['start_time'])
+                ?: strcmp((string)$left['section_code'], (string)$right['section_code']);
+        });
+    }
+    unset($roomSchedules);
 }
-unset($daySchedules);
+unset($dayRooms);
 
 $pendingRequests = $pdo->query("
     SELECT cr.id, cr.reason, cr.proposed_room_id, cr.proposed_time_slot_id, cr.created_at,
@@ -624,27 +628,34 @@ $csrf = e($_SESSION['csrf_token']);
 @media(max-width:850px){.schedule-workflow .schedule-hero-layout{grid-template-columns:1fr}.schedule-workflow .generate-panel{max-width:600px}.schedule-workflow .generate-panel .button.generate{min-height:64px}.schedule-workflow .week-calendar{grid-template-columns:repeat(6,minmax(190px,1fr))}}
 </style>
 <style>
-/* A calmer, high-contrast week view: the cohort color is a slim top rule and a label tint. */
+/* Homepage blue and yellow organize the week; cohort colors stay on each class. */
 .schedule-workflow .review-section{padding:26px;background:#fff}
-.schedule-workflow .cohort-legend{gap:10px 16px;margin:0 0 18px;padding:14px 16px;border:1px solid #d8e0ec;border-radius:10px;background:#f7f9fc}
-.schedule-workflow .cohort-key{gap:8px;color:#243653;font-size:13px;font-weight:600}
+.schedule-workflow .cohort-legend{gap:10px 16px;margin:0 0 18px;padding:14px 16px;border:1px solid #d6e2f5;border-radius:10px;background:#f3f7ff}
+.schedule-workflow .cohort-key{gap:8px;color:#10265b;font-size:13px;font-weight:600}
 .schedule-workflow .cohort-swatch{width:5px;height:20px}
-.schedule-workflow .week-calendar-wrap{padding:10px;border:1px solid #d6deea;border-radius:14px;background:#f1f4f8}
-.schedule-workflow .week-calendar{gap:10px;min-width:1170px}
-.schedule-workflow .week-day{overflow:hidden;border:1px solid #d5deea;border-radius:10px;background:#f8fafc}
-.schedule-workflow .week-day+.week-day{border-left:1px solid #d5deea}
-.schedule-workflow .week-day-heading{min-height:52px;padding:12px;background:#102b5c;border-bottom:0}
-.schedule-workflow .week-day-heading h3{color:#fff;font-size:15px}
-.schedule-workflow .week-day-count{padding:3px 7px;border-radius:999px;background:#274674;color:#f3f7ff;font-size:12px}
-.schedule-workflow .week-day-list{gap:10px;min-height:220px;padding:11px}
-.schedule-workflow .week-class{position:relative;padding:14px 12px 12px;border:1px solid #d7dfeb;border-radius:9px;background:#fff;color:#142642;box-shadow:0 2px 6px rgba(16,43,92,.06)}
-.schedule-workflow .week-class::before{position:absolute;top:0;left:10px;right:10px;height:3px;border-radius:0 0 3px 3px;background:var(--cohort-color);content:""}
-.schedule-workflow .week-class-time{margin-bottom:8px;color:#102b5c;font-size:14px;font-weight:800;letter-spacing:.01em}
-.schedule-workflow .week-class-section{margin-bottom:8px;padding:4px 8px;border:1px solid color-mix(in srgb,var(--cohort-color) 24%,#fff);border-radius:6px;background:var(--cohort-bg);color:var(--cohort-ink);font-size:12px;font-weight:750}
-.schedule-workflow .week-class-subject{color:#10244a;font-size:14px;line-height:1.4}
-.schedule-workflow .week-class-meta{gap:4px;margin-top:9px;color:#40516c;font-size:12px;line-height:1.4}
-.schedule-workflow .week-day-empty{color:#53647e;font-size:13px}
-@media(max-width:740px){.schedule-workflow .review-section{padding:16px}.schedule-workflow .cohort-legend{padding:12px;gap:9px 12px}.schedule-workflow .week-calendar-wrap{padding:7px}}
+.schedule-workflow .week-calendar-wrap{overflow:visible;padding:0;border:0;border-radius:0;background:transparent}
+.schedule-workflow .week-calendar{display:grid;grid-template-columns:minmax(0,1fr);gap:18px;min-width:0}
+.schedule-workflow .week-day{min-width:0;overflow:hidden;border:1px solid #cbd9f0;border-radius:13px;background:#f5f8ff;box-shadow:0 4px 14px rgba(6,35,112,.07)}
+.schedule-workflow .week-day+.week-day{border-left:1px solid #cbd9f0}
+.schedule-workflow .week-day-heading{min-height:58px;padding:14px 18px;background:linear-gradient(110deg,#082780,#0764cf);border-bottom:4px solid #ffea00}
+.schedule-workflow .week-day-heading h3{margin:0;color:#fff;font-size:18px;font-weight:750}
+.schedule-workflow .week-day-count{padding:4px 10px;border-radius:999px;background:#fff;color:#073481;font-size:13px;font-weight:700}
+.schedule-workflow .week-room-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:start;gap:12px;padding:14px}
+.schedule-workflow .week-room{min-width:0;overflow:hidden;border:1px solid #d3def0;border-radius:10px;background:#fff}
+.schedule-workflow .week-room-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;background:#edf3ff;border-bottom:1px solid #d7e3f7}
+.schedule-workflow .week-room-name{display:flex;align-items:center;gap:8px;color:#08276c;font-size:15px;font-weight:750}
+.schedule-workflow .week-room-name .bi{color:#0757d5}
+.schedule-workflow .week-room-count{color:#40577d;font-size:12px;white-space:nowrap}
+.schedule-workflow .week-room-schedules{display:grid;gap:9px;padding:10px}
+.schedule-workflow .week-class{position:relative;min-width:0;padding:13px 12px 11px;border:1px solid #d7dfeb;border-radius:9px;background:#fff;color:#142642}
+.schedule-workflow .week-class::before{position:absolute;top:0;left:9px;right:9px;height:3px;border-radius:0 0 3px 3px;background:var(--cohort-color);content:""}
+.schedule-workflow .week-class-time{margin:0 0 8px;color:#102b5c;font-size:14px;font-weight:800;font-variant-numeric:tabular-nums}
+.schedule-workflow .week-class-section{display:inline-flex;max-width:100%;margin-bottom:8px;padding:4px 8px;border-radius:6px;background:var(--cohort-bg);color:var(--cohort-ink);font-size:12px;font-weight:750;overflow-wrap:anywhere}
+.schedule-workflow .week-class-subject{color:#10244a;font-size:14px;font-weight:700;line-height:1.4;overflow-wrap:anywhere}
+.schedule-workflow .week-class-meta{display:grid;gap:4px;margin-top:8px;color:#40516c;font-size:12px;line-height:1.4;overflow-wrap:anywhere}
+.schedule-workflow .week-day-empty{margin:0;padding:22px 16px;color:#344b70;font-size:14px}
+@media(max-width:1050px){.schedule-workflow .week-room-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:740px){.schedule-workflow .review-section{padding:16px}.schedule-workflow .cohort-legend{padding:12px;gap:9px 12px}.schedule-workflow .week-room-grid{grid-template-columns:minmax(0,1fr);padding:10px}.schedule-workflow .week-day-heading{padding:12px 14px}.schedule-workflow .week-day-heading h3{font-size:16px}}
 </style>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -745,22 +756,29 @@ $csrf = e($_SESSION['csrf_token']);
       <div class="cohort-legend" aria-label="Year and block colors">
         <?php foreach ($calendarCohorts as $cohort): ?><span class="cohort-key"><i class="cohort-swatch" style="--cohort-color:<?= e($cohort['color']) ?>" aria-hidden="true"></i><?= e($cohort['label']) ?></span><?php endforeach; ?>
       </div>
-      <div class="week-calendar-wrap" role="region" aria-label="Weekly class schedule. Scroll sideways to see all six days." tabindex="0">
+      <div class="week-calendar-wrap" role="region" aria-label="Weekly class schedule, grouped by weekday and room.">
         <div class="week-calendar">
-          <?php foreach ($weekDays as $day => $daySchedules): ?>
+          <?php foreach ($weekDays as $day => $dayRooms): $dayCount = array_sum(array_map('count', $dayRooms)); ?>
             <section class="week-day" aria-labelledby="day-<?= e(strtolower($day)) ?>">
-              <header class="week-day-heading"><h3 id="day-<?= e(strtolower($day)) ?>"><?= e(ucfirst(strtolower($day))) ?></h3><span class="week-day-count"><?= count($daySchedules) ?> <?= count($daySchedules) === 1 ? 'class' : 'classes' ?></span></header>
-              <div class="week-day-list">
-                <?php if (!$daySchedules): ?><p class="week-day-empty">No classes</p><?php endif; ?>
-                <?php foreach ($daySchedules as $schedule): $cohort = $schedule['cohort']; ?>
-                  <article class="week-class" style="--cohort-color:<?= e($cohort['color']) ?>;--cohort-bg:<?= e($cohort['bg']) ?>;--cohort-ink:<?= e($cohort['ink']) ?>">
-                    <div class="week-class-time"><?= e(scheduleTimeLabel($schedule['start_time'])) ?>–<?= e(scheduleTimeLabel($schedule['end_time'])) ?></div>
-                    <span class="week-class-section"><?= e($schedule['section_code']) ?> · <?= e($cohort['label']) ?></span>
-                    <div class="week-class-subject"><?= e($schedule['subject_code']) ?> · <?= e($schedule['subject_name']) ?></div>
-                    <div class="week-class-meta"><span><?= e($schedule['instructor_name']) ?></span><span><?= e($schedule['room_code']) ?> · <?= e($schedule['status']) ?></span></div>
-                  </article>
+              <header class="week-day-heading"><h3 id="day-<?= e(strtolower($day)) ?>"><?= e(ucfirst(strtolower($day))) ?></h3><span class="week-day-count"><?= $dayCount ?> <?= $dayCount === 1 ? 'class' : 'classes' ?> · <?= count($dayRooms) ?> <?= count($dayRooms) === 1 ? 'room' : 'rooms' ?></span></header>
+              <?php if (!$dayRooms): ?><p class="week-day-empty">No classes scheduled for this day.</p>
+              <?php else: ?><div class="week-room-grid">
+                <?php foreach ($dayRooms as $roomCode => $roomSchedules): ?>
+                  <section class="week-room" aria-label="Room <?= e($roomCode) ?>">
+                    <header class="week-room-heading"><span class="week-room-name"><i class="bi bi-door-open" aria-hidden="true"></i><?= e($roomCode) ?></span><span class="week-room-count"><?= count($roomSchedules) ?> <?= count($roomSchedules) === 1 ? 'class' : 'classes' ?></span></header>
+                    <div class="week-room-schedules">
+                      <?php foreach ($roomSchedules as $schedule): $cohort = $schedule['cohort']; ?>
+                        <article class="week-class" style="--cohort-color:<?= e($cohort['color']) ?>;--cohort-bg:<?= e($cohort['bg']) ?>;--cohort-ink:<?= e($cohort['ink']) ?>">
+                          <div class="week-class-time"><?= e(scheduleTimeLabel($schedule['start_time'])) ?>–<?= e(scheduleTimeLabel($schedule['end_time'])) ?></div>
+                          <span class="week-class-section"><?= e($schedule['section_code']) ?> · <?= e($cohort['label']) ?></span>
+                          <div class="week-class-subject"><?= e($schedule['subject_code']) ?> · <?= e($schedule['subject_name']) ?></div>
+                          <div class="week-class-meta"><span><?= e($schedule['instructor_name']) ?></span><span><?= e($schedule['status']) ?></span></div>
+                        </article>
+                      <?php endforeach; ?>
+                    </div>
+                  </section>
                 <?php endforeach; ?>
-              </div>
+              </div><?php endif; ?>
             </section>
           <?php endforeach; ?>
         </div>
