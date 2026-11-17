@@ -644,14 +644,14 @@ include __DIR__ . '/includes/sidebar.php';
                     <a href="dashboard.php">Home</a><span aria-hidden="true">/</span><span aria-current="page">Dashboard</span>
                 </nav>
                 <h1>Dashboard</h1>
-                <p>Plan, check, and publish the institute’s class schedules.</p>
+                <p>Your place to make and share the school schedule.</p>
             </div>
         </div>
 
         <section class="dashboard-hero" aria-labelledby="dashboard-welcome">
             <div class="dashboard-hero-copy">
                 <h2 id="dashboard-welcome">Welcome back, <?= dashboardEscape($firstName) ?></h2>
-                <p>Build a timetable proposal from current academic data, resolve conflicts, then review it before publication.</p>
+                <p>Choose a semester and let the system find a time, teacher, and room for every class.</p>
                 <div class="period-chip">
                     <i class="bi bi-calendar2-week" aria-hidden="true"></i>
                     <span>Active academic period</span>
@@ -663,8 +663,8 @@ include __DIR__ . '/includes/sidebar.php';
                 </div>
             </div>
             <div class="dashboard-hero-actions" aria-label="Priority actions">
-                <a class="primary-action" href="schedule-workflow.php"><i class="bi bi-magic" aria-hidden="true"></i> Generate a proposal</a>
-                <a class="secondary-action" href="conflicts.php"><i class="bi bi-shield-check" aria-hidden="true"></i> Review conflicts <span class="attention-count"><?= dashboardValue($dashboardCounts['conflicts']) ?></span></a>
+                <a class="primary-action" href="schedule-workflow.php"><i class="bi bi-magic" aria-hidden="true"></i> Make the schedule</a>
+                <a class="secondary-action" href="conflicts.php"><i class="bi bi-shield-check" aria-hidden="true"></i> Fix clashes <span class="attention-count"><?= dashboardValue($dashboardCounts['conflicts']) ?></span></a>
             </div>
         </section>
 
@@ -696,29 +696,29 @@ include __DIR__ . '/includes/sidebar.php';
         <section class="dashboard-section" aria-labelledby="workflow-heading">
             <div class="section-heading">
                 <div>
-                    <h2 id="workflow-heading">Scheduling workflow</h2>
-                    <p>Follow the review path from academic setup through publication.</p>
+                    <h2 id="workflow-heading">How to make a schedule</h2>
+                    <p>Do these steps in order. The system handles the hard part.</p>
                 </div>
             </div>
             <div class="workflow-track">
                 <a class="workflow-step" href="academic-years.php">
                     <span class="workflow-number">1</span>
-                    <span><span class="workflow-title">Prepare academic data</span><span class="workflow-copy">Set the active period and maintain the records used for scheduling.</span></span>
+                    <span><span class="workflow-title">Check classes, teachers, and rooms</span><span class="workflow-copy">Add classes and mark when people and rooms are free.</span></span>
                     <i class="bi bi-arrow-up-right workflow-arrow" aria-hidden="true"></i>
                 </a>
                 <a class="workflow-step" href="schedule-workflow.php">
                     <span class="workflow-number">2</span>
-                    <span><span class="workflow-title">Generate a proposal</span><span class="workflow-copy">Create a draft timetable from available subjects, staff, rooms, and times.</span></span>
+                    <span><span class="workflow-title">Make the schedule</span><span class="workflow-copy">We find times that fit students, teachers, and rooms.</span></span>
                     <i class="bi bi-arrow-up-right workflow-arrow" aria-hidden="true"></i>
                 </a>
                 <a class="workflow-step" href="conflicts.php">
                     <span class="workflow-number">3</span>
-                    <span><span class="workflow-title">Check and revise</span><span class="workflow-copy">Review instructor, room, and section overlaps before approval.</span></span>
+                    <span><span class="workflow-title">Fix clashes</span><span class="workflow-copy">If two classes overlap, we’ll show you what needs fixing.</span></span>
                     <i class="bi bi-arrow-up-right workflow-arrow" aria-hidden="true"></i>
                 </a>
                 <a class="workflow-step" href="schedule-workflow.php">
                     <span class="workflow-number">4</span>
-                    <span><span class="workflow-title">Review and publish</span><span class="workflow-copy">Approve the reviewed schedule, then publish it for instructors and students.</span></span>
+                    <span><span class="workflow-title">Approve and publish</span><span class="workflow-copy">Check the final schedule, then share it with students and teachers.</span></span>
                     <i class="bi bi-arrow-up-right workflow-arrow" aria-hidden="true"></i>
                 </a>
             </div>
