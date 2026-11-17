@@ -549,8 +549,31 @@ $scheduleStmt = $pdo->prepare("
 ");
 $scheduleStmt->execute([$selectedYearId, $selectedSemesterId]);
 $schedules = $scheduleStmt->fetchAll(PDO::FETCH_ASSOC);
+$calendarRooms = $pdo->query("
+    SELECT room_code, room_name, building, floor, room_type, capacity, status
+    FROM rooms
+    ORDER BY room_code
+")->fetchAll(PDO::FETCH_ASSOC);
+$calendarRoomByCode = [];
+foreach ($calendarRooms as $calendarRoom) {
+    $calendarRoomByCode[(string)$calendarRoom['room_code']] = $calendarRoom;
+}
 $weekDayOrder = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY'];
 $weekDays = array_fill_keys($weekDayOrder, []);
+foreach ($weekDays as &$dayRooms) {
+    foreach ($calendarRooms as $calendarRoom) {
+        $dayRooms[(string)$calendarRoom['room_code']] = [];
+    }
+}
+unset($dayRooms);
+$calendarStartHour = 7;
+$calendarEndHour = 17;
+if ($schedules) {
+    $calendarStartHour = intdiv(min(array_map(static fn(array $item): int => scheduleTimeMinutes($item['start_time']), $schedules)), 60);
+    $lastMinute = max(array_map(static fn(array $item): int => scheduleTimeMinutes($item['end_time']), $schedules));
+    $calendarEndHour = max($calendarStartHour + 1, (int)ceil($lastMinute / 60));
+}
+$calendarSlotCount = max(2, ($calendarEndHour - $calendarStartHour) * 2);
 $calendarCohorts = [];
 foreach ($schedules as $schedule) {
     $day = strtoupper((string)$schedule['day_of_week']);
@@ -676,16 +699,30 @@ $csrf = e($_SESSION['csrf_token']);
 .schedule-workflow .week-class-subject{color:#10244a;font-size:14px;font-weight:700;line-height:1.4;overflow-wrap:anywhere}
 .schedule-workflow .week-class-meta{display:grid;gap:4px;margin-top:8px;color:#40516c;font-size:12px;line-height:1.4;overflow-wrap:anywhere}
 .schedule-workflow .week-day-empty{margin:0;padding:22px 16px;color:#344b70;font-size:14px}
-.schedule-workflow .week-day-timeline-scroll{overflow-x:auto;background:#fff}
+.schedule-workflow .room-filter-toolbar{display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap;margin:0 0 12px;padding:12px 14px;border:1px solid #cbd9f0;border-radius:10px;background:#f5f8ff}
+.schedule-workflow .room-filter-field{display:grid;gap:5px;color:#17315e;font-size:12px;font-weight:700}
+.schedule-workflow .room-filter-field input,.schedule-workflow .room-filter-field select{min-width:190px;height:40px;padding:7px 10px;border:1px solid #b9c9e3;border-radius:8px;background:#fff;color:#10265b;font:inherit}
+.schedule-workflow .room-filter-field input:focus,.schedule-workflow .room-filter-field select:focus{border-color:#0757d5;outline:3px solid rgba(7,87,213,.16)}
+.schedule-workflow .room-filter-occupied{display:flex;align-items:center;gap:8px;min-height:40px;color:#17315e;font-size:13px;font-weight:650}
+.schedule-workflow .room-filter-occupied input{width:17px;height:17px;accent-color:#0757d5}
+.schedule-workflow .room-filter-status{margin:0 0 2px auto;color:#29466f;font-size:13px;font-weight:700}
+.schedule-workflow .room-filter-empty{margin:0 0 10px;padding:10px 12px;border:1px solid #bfd3f4;border-radius:8px;background:#eef4ff;color:#173b72;font-size:13px;font-weight:650}
+.schedule-workflow .week-day-timeline-scroll{overflow-x:auto;background:#fff;overscroll-behavior-inline:contain;scrollbar-color:#8ca8d5 #eef4ff}
 .schedule-workflow .week-day-timeline{display:grid;align-items:stretch;width:100%;background:#fff}
-.schedule-workflow .week-time-heading,.schedule-workflow .week-room-heading{position:sticky;top:0;z-index:3;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;background:#edf3ff;border-bottom:1px solid #d7e3f7;color:#08276c;font-size:14px;font-weight:750}
-.schedule-workflow .week-time-heading{left:0;z-index:4;justify-content:flex-start;color:#40577d}
-.schedule-workflow .week-room-name{display:flex;align-items:center;gap:8px;color:#08276c;font-size:15px;font-weight:750}
+.schedule-workflow .week-time-heading,.schedule-workflow .week-hour-label{position:sticky;top:0;z-index:4;display:flex;align-items:center;padding:10px 12px;border-bottom:1px solid #d7e3f7;background:#edf3ff;color:#08276c;font-size:13px;font-weight:750;font-variant-numeric:tabular-nums}
+.schedule-workflow .week-time-heading{left:0;z-index:6;justify-content:flex-start}
+.schedule-workflow .week-hour-label{justify-content:flex-start;border-left:1px solid #d7e3f7}
+.schedule-workflow .week-room-heading{position:sticky;left:0;z-index:3;display:grid;align-content:center;gap:5px;min-width:0;padding:9px 12px;border-bottom:1px solid #d7e3f7;border-right:1px solid #d7e3f7;background:#f5f8ff;color:#08276c}
+.schedule-workflow .week-room-heading[hidden],.schedule-workflow .week-room-track[hidden],.schedule-workflow .week-class[hidden]{display:none!important}
+.schedule-workflow .week-room-name{display:flex;align-items:center;gap:7px;color:#08276c;font-size:14px;font-weight:800}
 .schedule-workflow .week-room-name .bi{color:#0757d5}
-.schedule-workflow .week-room-count{color:#40577d;font-size:12px;white-space:nowrap}
-.schedule-workflow .week-hour-label{position:sticky;left:0;z-index:2;display:flex;justify-content:flex-end;align-items:flex-start;padding:7px 10px 0 0;border-right:1px solid #d7e1ef;background:#f7f9fd;color:#29466f;font-size:12px;font-weight:750;font-variant-numeric:tabular-nums}
-.schedule-workflow .week-room-track{z-index:0;grid-row:2/span var(--slot-count);background-color:#fbfdff;background-image:linear-gradient(to bottom,transparent calc(100% - 1px),#e7edf6 calc(100% - 1px));background-size:100% 68px;border-left:1px solid #e7edf6}
-.schedule-workflow .week-class{z-index:1;align-self:stretch;min-width:0;overflow:hidden;margin:4px;padding:10px 10px 8px;border:1px solid var(--cohort-color);border-radius:9px;background:var(--cohort-bg);color:#142642;box-shadow:0 2px 6px rgba(6,35,112,.09);position:relative}
+.schedule-workflow .week-room-details{display:flex;align-items:center;gap:6px;flex-wrap:wrap;color:#40577d;font-size:11px;line-height:1.25}
+.schedule-workflow .week-room-type,.schedule-workflow .week-room-capacity,.schedule-workflow .week-room-count{display:inline-flex;align-items:center;min-height:20px;padding:2px 6px;border:1px solid #d5e0f1;border-radius:5px;background:#fff;color:#29466f;font-size:10px;font-weight:650}
+.schedule-workflow .week-room-track{position:relative;z-index:0;display:grid;grid-template-columns:repeat(var(--slot-count),minmax(0,1fr));min-width:0;background:#fff;border-bottom:1px solid #d7e1ef}
+.schedule-workflow .week-time-cell{min-width:0;border-left:1px solid #e4eaf3;background:transparent}
+.schedule-workflow .week-time-cell:nth-child(2n){border-left-color:#c9d7ec}
+.schedule-workflow .week-room-empty{position:absolute;inset:0;display:flex;align-items:center;padding-left:12px;color:#8794a8;font-size:12px;pointer-events:none}
+.schedule-workflow .week-class{z-index:1;align-self:stretch;min-width:0;overflow:hidden;margin:5px;padding:8px;border:1px solid var(--cohort-color);border-radius:8px;background:var(--cohort-bg);color:#142642;box-shadow:0 2px 6px rgba(6,35,112,.09);position:relative}
 .schedule-workflow .week-class{transition:opacity .2s ease,transform .2s ease,box-shadow .2s ease,filter .2s ease}
 .schedule-workflow .week-class.is-dimmed{opacity:.24;filter:saturate(.45);transform:scale(.985)}
 .schedule-workflow .week-class.is-highlighted{z-index:4;box-shadow:0 0 0 3px var(--cohort-color),0 10px 24px rgba(6,35,112,.2);transform:scale(1.018)}
@@ -820,45 +857,59 @@ body.toggle-sidebar .schedule-workflow .week-day-nav{left:0}
           </section>
         <?php endforeach; ?>
       </div>
-      <div class="week-calendar-wrap" role="region" aria-label="Weekly class schedule, grouped by weekday and room.">
+      <div class="room-filter-toolbar" role="group" aria-label="Filter the room schedule">
+        <label class="room-filter-field" for="room-search">Find a room<input id="room-search" type="search" placeholder="Room number or name" autocomplete="off"></label>
+        <label class="room-filter-field" for="room-type-filter">Room type<select id="room-type-filter"><option value="all">All room types</option><option value="classroom">Classrooms</option><option value="lab">Computer labs</option><option value="other">Other rooms</option></select></label>
+        <label class="room-filter-occupied"><input id="occupied-rooms-only" type="checkbox"> Only rooms with classes</label>
+        <p class="room-filter-status" id="room-filter-status" aria-live="polite">Showing <?= count($calendarRooms) ?> of <?= count($calendarRooms) ?> rooms</p>
+      </div>
+      <p class="room-filter-empty" id="room-filter-empty" hidden>No rooms match these filters. Change the search or room type.</p>
+      <div class="week-calendar-wrap" role="region" aria-label="Weekly class schedule, with room rows aligned to a shared time axis.">
         <div class="week-calendar">
           <?php $firstVisibleDay = true; foreach ($weekDays as $day => $dayRooms):
             $dayCount = array_sum(array_map('count', $dayRooms));
-            $daySchedules = array_merge([], ...array_values($dayRooms));
-            $firstHour = 0;
-            $lastHour = 0;
-            $slotCount = 0;
-            if ($daySchedules) {
-                $firstMinute = min(array_map(static fn(array $item): int => scheduleTimeMinutes($item['start_time']), $daySchedules));
-                $lastMinute = max(array_map(static fn(array $item): int => scheduleTimeMinutes($item['end_time']), $daySchedules));
-                $firstHour = intdiv($firstMinute, 60);
-                $lastHour = (int)ceil($lastMinute / 60);
-                $slotCount = max(1, ($lastHour - $firstHour) * 2);
-            }
+            $dayOccupiedRoomCount = count(array_filter($dayRooms, static fn(array $roomSchedules): bool => count($roomSchedules) > 0));
             $roomIndexes = array_flip(array_keys($dayRooms));
           ?>
             <section class="week-day" id="day-panel-<?= e(strtolower($day)) ?>" role="tabpanel" tabindex="0" aria-labelledby="day-<?= e(strtolower($day)) ?>" data-week-panel="<?= e(strtolower($day)) ?>" <?= $firstVisibleDay ? '' : 'hidden' ?>>
-              <header class="week-day-heading"><h3 id="day-<?= e(strtolower($day)) ?>"><?= e(ucfirst(strtolower($day))) ?></h3><span class="week-day-count"><?= $dayCount ?> <?= $dayCount === 1 ? 'class' : 'classes' ?> · <?= count($dayRooms) ?> <?= count($dayRooms) === 1 ? 'room' : 'rooms' ?></span></header>
+              <header class="week-day-heading"><h3 id="day-<?= e(strtolower($day)) ?>"><?= e(ucfirst(strtolower($day))) ?></h3><span class="week-day-count"><?= $dayCount ?> <?= $dayCount === 1 ? 'class' : 'classes' ?> · <?= $dayOccupiedRoomCount ?> of <?= count($dayRooms) ?> rooms used</span></header>
               <?php if (!$dayRooms): ?><p class="week-day-empty">No classes scheduled for this day.</p>
               <?php else: ?>
                 <div class="week-day-timeline-scroll" role="region" aria-label="<?= e(ucfirst(strtolower($day))) ?> classes by time and room">
-                  <div class="week-day-timeline" style="--slot-count:<?= $slotCount ?>;grid-template-columns:76px repeat(<?= count($dayRooms) ?>,minmax(190px,1fr));grid-template-rows:52px repeat(<?= $slotCount ?>,68px);min-width:<?= 76 + (count($dayRooms) * 190) ?>px">
-                    <div class="week-time-heading" style="grid-column:1;grid-row:1">Time</div>
-                    <?php foreach ($dayRooms as $roomIndex => $roomSchedules): ?>
-                      <div class="week-room-heading" style="grid-column:<?= $roomIndexes[$roomIndex] + 2 ?>;grid-row:1"><span class="week-room-name"><i class="bi bi-door-open" aria-hidden="true"></i><?= e($roomIndex) ?></span><span class="week-room-count"><?= count($roomSchedules) ?> <?= count($roomSchedules) === 1 ? 'class' : 'classes' ?></span></div>
-                      <div class="week-room-track" aria-hidden="true" style="grid-column:<?= $roomIndexes[$roomIndex] + 2 ?>"></div>
-                    <?php endforeach; ?>
-                    <?php for ($hour = $firstHour; $hour < $lastHour; $hour++): ?>
-                      <div class="week-hour-label" style="grid-column:1;grid-row:<?= 2 + (($hour - $firstHour) * 2) ?>"><?= e(scheduleTimeLabel(sprintf('%02d:00:00', $hour))) ?></div>
+                  <div class="week-day-timeline" style="--slot-count:<?= $calendarSlotCount ?>;grid-template-columns:220px repeat(<?= $calendarSlotCount ?>,minmax(62px,1fr));grid-template-rows:52px repeat(<?= count($dayRooms) ?>,minmax(112px,auto));min-width:<?= 220 + ($calendarSlotCount * 62) ?>px">
+                    <div class="week-time-heading" style="grid-column:1;grid-row:1">Room / time</div>
+                    <?php for ($hour = $calendarStartHour; $hour < $calendarEndHour; $hour++): $hourOffset = ($hour - $calendarStartHour) * 2; ?>
+                      <div class="week-hour-label" style="grid-column:<?= 2 + $hourOffset ?>/span 2;grid-row:1"><?= e(scheduleTimeLabel(sprintf('%02d:00:00', $hour))) ?></div>
                     <?php endfor; ?>
+                    <?php foreach ($dayRooms as $roomCode => $roomSchedules):
+                      $room = $calendarRoomByCode[$roomCode] ?? [];
+                      $roomTypeValue = strtoupper((string)($room['room_type'] ?? 'OTHER'));
+                      $roomKind = str_contains($roomTypeValue, 'LAB') ? 'lab' : (str_contains($roomTypeValue, 'CLASS') ? 'classroom' : 'other');
+                      $roomTypeLabel = $roomKind === 'lab' ? 'Computer lab' : ($roomKind === 'classroom' ? 'Classroom' : ucwords(strtolower($roomTypeValue)));
+                      $roomCapacity = (int)($room['capacity'] ?? 0);
+                      $roomRow = $roomIndexes[$roomCode] + 2;
+                      $roomSearchText = trim($roomCode . ' ' . (string)($room['room_name'] ?? '') . ' ' . (string)($room['building'] ?? '') . ' ' . (string)($room['floor'] ?? ''));
+                      $roomStatus = strtoupper((string)($room['status'] ?? 'AVAILABLE'));
+                      $roomStatusLabel = $roomStatus === 'AVAILABLE' ? '' : ucwords(strtolower(str_replace('_', ' ', $roomStatus)));
+                    ?>
+                      <div class="week-room-heading" data-room-code="<?= e($roomCode) ?>" data-room-kind="<?= e($roomKind) ?>" data-room-search="<?= e($roomSearchText) ?>" data-room-occupied="<?= $roomSchedules ? '1' : '0' ?>" style="grid-column:1;grid-row:<?= $roomRow ?>">
+                        <span class="week-room-name"><i class="bi bi-door-open" aria-hidden="true"></i><?= e($roomCode) ?></span>
+                        <span class="week-room-details"><span class="week-room-type"><?= e($roomTypeLabel) ?></span><span class="week-room-capacity"><?= $roomCapacity > 0 ? e($roomCapacity . ' seats') : 'Capacity not set' ?></span><?php if ($roomStatusLabel !== ''): ?><span class="week-room-count"><?= e($roomStatusLabel) ?></span><?php endif; ?><span class="week-room-count"><?= count($roomSchedules) ?> <?= count($roomSchedules) === 1 ? 'class' : 'classes' ?></span></span>
+                      </div>
+                      <div class="week-room-track" data-room-code="<?= e($roomCode) ?>" aria-hidden="true" style="--slot-count:<?= $calendarSlotCount ?>;grid-column:2/span <?= $calendarSlotCount ?>;grid-row:<?= $roomRow ?>">
+                        <?php for ($slot = 0; $slot < $calendarSlotCount; $slot++): ?><span class="week-time-cell"></span><?php endfor; ?>
+                        <?php if (!$roomSchedules): ?><span class="week-room-empty">No classes today</span><?php endif; ?>
+                      </div>
+                    <?php endforeach; ?>
                     <?php foreach ($dayRooms as $roomCode => $roomSchedules): foreach ($roomSchedules as $schedule):
                       $cohort = $schedule['cohort'];
                       $startMinute = scheduleTimeMinutes($schedule['start_time']);
                       $endMinute = scheduleTimeMinutes($schedule['end_time']);
-                      $startRow = 2 + (int)floor(($startMinute - ($firstHour * 60)) / 30);
-                      $durationRows = max(1, (int)ceil(($endMinute - $startMinute) / 30));
+                      $startSlot = max(0, (int)floor(($startMinute - ($calendarStartHour * 60)) / 30));
+                      $durationSlots = max(1, (int)ceil(($endMinute - $startMinute) / 30));
+                      $roomRow = $roomIndexes[$roomCode] + 2;
                     ?>
-                      <article class="week-class" data-cohort="<?= e($cohort['key']) ?>" style="grid-column:<?= $roomIndexes[$roomCode] + 2 ?>;grid-row:<?= $startRow ?>/span <?= $durationRows ?>;--cohort-color:<?= e($cohort['color']) ?>;--cohort-bg:<?= e($cohort['bg']) ?>;--cohort-ink:<?= e($cohort['ink']) ?>">
+                      <article class="week-class" data-room-code="<?= e($roomCode) ?>" data-cohort="<?= e($cohort['key']) ?>" style="grid-column:<?= 2 + $startSlot ?>/span <?= $durationSlots ?>;grid-row:<?= $roomRow ?>;--cohort-color:<?= e($cohort['color']) ?>;--cohort-bg:<?= e($cohort['bg']) ?>;--cohort-ink:<?= e($cohort['ink']) ?>">
                         <div class="week-class-time"><?= e(scheduleTimeLabel($schedule['start_time'])) ?>–<?= e(scheduleTimeLabel($schedule['end_time'])) ?></div>
                         <span class="week-class-section" title="<?= e($cohort['label']) ?>" aria-label="<?= e($schedule['section_code'] . ' · ' . $cohort['label']) ?>"><?= e($schedule['section_code']) ?></span>
                         <div class="week-class-subject"><?= e($schedule['subject_code']) ?> · <?= e($schedule['subject_name']) ?></div>
@@ -934,6 +985,11 @@ const weekdayPanels = Array.from(document.querySelectorAll('[data-week-panel]'))
 const cohortLegend = document.querySelector('#cohort-legend');
 const cohortFilters = Array.from(document.querySelectorAll('[data-cohort-filter]'));
 const cohortFilterStatus = document.querySelector('#cohort-filter-status');
+const roomSearchInput = document.querySelector('#room-search');
+const roomTypeFilter = document.querySelector('#room-type-filter');
+const occupiedRoomsOnly = document.querySelector('#occupied-rooms-only');
+const roomFilterStatus = document.querySelector('#room-filter-status');
+const roomFilterEmpty = document.querySelector('#room-filter-empty');
 let activeCohort = null;
 
 function applyCohortHighlight(animate = false) {
@@ -975,6 +1031,39 @@ cohortFilters.forEach(filter => {
   });
 });
 
+function applyRoomFilters() {
+  const visiblePanel = document.querySelector('[data-week-panel]:not([hidden])');
+  const timeline = visiblePanel?.querySelector('.week-day-timeline');
+  const roomHeadings = visiblePanel ? Array.from(visiblePanel.querySelectorAll('.week-room-heading[data-room-code]')) : [];
+  if (!visiblePanel || !timeline || roomHeadings.length === 0) return;
+
+  const search = (roomSearchInput?.value || '').trim().toLocaleLowerCase();
+  const selectedType = roomTypeFilter?.value || 'all';
+  const occupiedOnly = Boolean(occupiedRoomsOnly?.checked);
+  const visibleRooms = new Set();
+
+  roomHeadings.forEach(room => {
+    const matchesSearch = (room.dataset.roomSearch || '').toLocaleLowerCase().includes(search);
+    const matchesType = selectedType === 'all' || room.dataset.roomKind === selectedType;
+    const matchesOccupancy = !occupiedOnly || room.dataset.roomOccupied === '1';
+    if (matchesSearch && matchesType && matchesOccupancy) visibleRooms.add(room.dataset.roomCode);
+  });
+
+  visiblePanel.querySelectorAll('[data-room-code]').forEach(element => {
+    element.hidden = !visibleRooms.has(element.dataset.roomCode);
+  });
+  timeline.style.gridTemplateRows = `52px ${roomHeadings.map(room => visibleRooms.has(room.dataset.roomCode) ? 'minmax(112px,auto)' : '0px').join(' ')}`;
+
+  if (roomFilterStatus) {
+    roomFilterStatus.textContent = `Showing ${visibleRooms.size} of ${roomHeadings.length} ${roomHeadings.length === 1 ? 'room' : 'rooms'}`;
+  }
+  if (roomFilterEmpty) roomFilterEmpty.hidden = visibleRooms.size > 0;
+}
+
+roomSearchInput?.addEventListener('input', applyRoomFilters);
+roomTypeFilter?.addEventListener('change', applyRoomFilters);
+occupiedRoomsOnly?.addEventListener('change', applyRoomFilters);
+
 function activateWeekday(day, focusTab = false) {
   weekdayTabs.forEach(tab => {
     const selected = tab.dataset.weekTab === day;
@@ -985,6 +1074,7 @@ function activateWeekday(day, focusTab = false) {
   weekdayPanels.forEach(panel => {
     panel.hidden = panel.dataset.weekPanel !== day;
   });
+  applyRoomFilters();
   applyCohortHighlight();
 }
 weekdayTabs.forEach((tab, index) => {
@@ -1000,6 +1090,7 @@ weekdayTabs.forEach((tab, index) => {
     activateWeekday(weekdayTabs[nextIndex].dataset.weekTab, true);
   });
 });
+applyRoomFilters();
 </script>
 </body>
 </html>
