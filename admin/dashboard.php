@@ -304,6 +304,11 @@ try {
             transition: background-color .16s ease, color .16s ease;
         }
         .admin-dashboard .sidebar-nav .nav-link i { color: #abc7f9; }
+        .admin-dashboard .sidebar-nav .nav-link.collapsed {
+            background: rgba(255, 255, 255, .07);
+            color: #e5edff;
+        }
+        .admin-dashboard .sidebar-nav .nav-link.collapsed i { color: #b8cefa; }
         .admin-dashboard .sidebar-nav .nav-link:hover,
         .admin-dashboard .sidebar-nav .nav-link:not(.collapsed) {
             background: rgba(255, 255, 255, .12);
@@ -323,14 +328,26 @@ try {
         .admin-dashboard.toggle-sidebar .header { left: 0; width: 100%; }
         .admin-dashboard.toggle-sidebar .sidebar { left: -270px; }
 
+        #main.admin-main {
+            width: calc(100% - 270px);
+            margin-left: 270px;
+            box-sizing: border-box;
+        }
         .admin-dashboard .admin-main {
             min-height: calc(100vh - 82px);
             margin-left: 270px;
             padding: 108px 30px 34px;
         }
-        .admin-dashboard.toggle-sidebar .admin-main { margin-left: 0; }
-        .admin-dashboard.toggle-sidebar .footer { margin-left: 0; }
-        .admin-dashboard .admin-content { width: min(100%, 1600px); margin: 0 auto; }
+        body.admin-dashboard.toggle-sidebar #main.admin-main { width: 100%; margin-left: 0; }
+        #footer.footer { margin-left: 270px; }
+        body.admin-dashboard.toggle-sidebar #footer.footer { margin-left: 0; }
+        .admin-dashboard .admin-content {
+            width: 100%;
+            max-width: 1600px;
+            min-width: 0;
+            margin: 0 auto;
+            container-type: inline-size;
+        }
         .dashboard-heading {
             display: flex;
             align-items: end;
@@ -484,8 +501,8 @@ try {
             .admin-dashboard .sidebar { left: -270px; }
             .toggle-sidebar .admin-dashboard .sidebar,
             .admin-dashboard.toggle-sidebar .sidebar { left: 0; }
-            .admin-dashboard .admin-main { margin-left: 0; }
-            .admin-dashboard .footer { margin-left: 0; }
+            #main.admin-main { width: 100%; margin-left: 0; }
+            #footer.footer { margin-left: 0; }
         }
         @media (max-width: 900px) {
             .dashboard-bottom-grid { grid-template-columns: 1fr; }
@@ -519,6 +536,23 @@ try {
             .panel-heading { align-items: flex-start; padding: 16px 15px 13px; }
             .activity-table-wrap { padding-right: 10px; padding-left: 10px; }
             .admin-dashboard .footer { padding: 15px; }
+        }
+        @container (max-width: 1150px) {
+            .metric-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+            .dashboard-hero { grid-template-columns: 1fr; }
+            .dashboard-hero-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .workflow-track { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .workflow-step:nth-child(3) { border-left: 0; border-top: 1px solid var(--dashboard-line); }
+            .workflow-step:nth-child(4) { border-top: 1px solid var(--dashboard-line); }
+        }
+        @container (max-width: 650px) {
+            .metric-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+            .dashboard-hero { gap: 17px; padding: 22px 20px 25px; }
+            .dashboard-hero-actions a { min-height: 44px; padding: 9px 10px; font-size: 12px; }
+            .workflow-track { grid-template-columns: 1fr; }
+            .workflow-step { min-height: 84px; padding: 15px; }
+            .workflow-step + .workflow-step { border-top: 1px solid var(--dashboard-line); border-left: 0; }
+            .workflow-arrow { top: 21px; }
         }
         @media (prefers-reduced-motion: reduce) {
             .admin-dashboard *,
