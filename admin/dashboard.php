@@ -261,6 +261,7 @@ try {
         .admin-dashboard .header > .d-flex:first-child { flex: 1; }
         .admin-dashboard .header .logo { gap: 12px; }
         .admin-dashboard .header .logo img { width: 48px; height: 48px; object-fit: contain; }
+        .admin-dashboard .header .logo { min-width: 0; }
         .admin-dashboard .header .logo span { display: grid; gap: 4px; line-height: 1.15; }
         .admin-dashboard .header .logo span strong { color: var(--pita-deep); font-size: 15px; font-weight: 700; }
         .admin-dashboard .header .logo span small { color: var(--dashboard-muted); font-size: 12px; font-weight: 500; }
@@ -277,13 +278,18 @@ try {
         }
         .admin-dashboard .toggle-sidebar-btn:hover { background: #eaf2ff; }
         .admin-dashboard .header-context {
+            display: none;
             align-items: center;
             gap: 9px;
             color: var(--dashboard-muted);
             font-size: 13px;
             font-weight: 600;
+            white-space: nowrap;
         }
         .admin-dashboard .header-context i { color: var(--pita-blue); font-size: 17px; }
+        @media (min-width: 1200px) {
+            .admin-dashboard .header-context { display: inline-flex; }
+        }
 
         .admin-dashboard .sidebar {
             top: 82px;
@@ -591,7 +597,7 @@ try {
         >
 
             <img
-                src="../assets/img/pita.png"
+                src="../img/pita.png"
                 alt="Polytechnic Institute of Tabaco Logo"
             >
 
@@ -607,7 +613,7 @@ try {
 
     </div>
 
-    <div class="header-context d-none d-md-inline-flex">
+    <div class="header-context">
         <i class="bi bi-grid-1x2" aria-hidden="true"></i>
         Administration workspace
     </div>
