@@ -1,0 +1,352 @@
+<?php
+declare(strict_types=1);
+
+/**
+ * Bounded PHP constraint search for recurring weekly class meetings.
+ * Inputs are normalized by schedule_optimizer_data.php; no database calls are
+ * made from the search loop.
+ */
+
+function scheduleTimeMinutes(string $time): int
+{
+    [$hours, $minutes] = array_pad(array_map('intval', explode(':', $time)), 2, 0);
+    return ($hours * 60) + $minutes;
+}
+
+function scheduleIntervalsOverlap(array $left, array $right): bool
+{
+    return strtoupper((string)$left['day_of_week']) === strtoupper((string)$right['day_of_week'])
+        && scheduleTimeMinutes((string)$left['start_time']) < scheduleTimeMinutes((string)$right['end_time'])
+        && scheduleTimeMinutes((string)$left['end_time']) > scheduleTimeMinutes((string)$right['start_time']);
+}
+
+function scheduleWindowContains(array $window, array $candidate): bool
+{
+    return scheduleTimeMinutes((string)$candidate['start_time']) >= scheduleTimeMinutes((string)$window['start_time'])
+        && scheduleTimeMinutes((string)$candidate['end_time']) <= scheduleTimeMinutes((string)$window['end_time']);
+}
+
+function scheduleAvailabilityAllows(array $records, array $candidate): bool
+{
+    if (!$records) {
+        return true;
+    }
+
+    $day = strtoupper((string)$candidate['day_of_week']);
+    $dayRecords = array_values(array_filter(
+        $records,
+        static fn(array $record): bool => strtoupper((string)($record['day_of_week'] ?? '')) === $day
+    ));
+    if (!$dayRecords) {
+        return true;
+    }
+
+    $available = array_values(array_filter(
+        $dayRecords,
+        static fn(array $record): bool => strtoupper((string)($record['availability'] ?? 'AVAILABLE')) === 'AVAILABLE'
+    ));
+    foreach ($dayRecords as $record) {
+        if (strtoupper((string)($record['availability'] ?? 'AVAILABLE')) === 'UNAVAILABLE'
+            && scheduleIntervalsOverlap($candidate, $record)) {
+            return false;
+        }
+    }
+
+    if (!$available) {
+        return true;
+    }
+
+    foreach ($available as $window) {
+        if (scheduleWindowContains($window, $candidate)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+function scheduleCandidateFits(array $candidate, array $state): bool
+{
+    $roomCapacity = (int)($candidate['room_capacity'] ?? 0);
+    $requiredCapacity = (int)($candidate['required_capacity'] ?? 0);
+    if ($roomCapacity < $requiredCapacity) {
+        return false;
+    }
+
+    $requiredType = strtoupper((string)($candidate['required_room_type'] ?? 'CLASSROOM'));
+    $roomType = strtoupper((string)($candidate['room_type'] ?? 'CLASSROOM'));
+    $needsLab = str_contains($requiredType, 'LAB');
+    if ($needsLab !== str_contains($roomType, 'LAB')) {
+        return false;
+    }
+
+    $start = scheduleTimeMinutes((string)$candidate['start_time']);
+    $end = scheduleTimeMinutes((string)$candidate['end_time']);
+    if ($end <= $start || (isset($candidate['duration_minutes']) && $end - $start !== (int)$candidate['duration_minutes'])) {
+        return false;
+    }
+
+    $sectionGroup = $state['section_day_groups'][(int)$candidate['section_id']] ?? ($candidate['allowed_days'] ?? null);
+    if (is_string($sectionGroup)) {
+        $group = strtoupper($sectionGroup);
+        $allowed = str_contains($group, 'TTH') ? ['TUESDAY', 'THURSDAY', 'SATURDAY'] : ['MONDAY', 'WEDNESDAY', 'FRIDAY'];
+        if (!in_array(strtoupper((string)$candidate['day_of_week']), $allowed, true)) {
+            return false;
+        }
+    } elseif (is_array($sectionGroup) && $sectionGroup
+        && !in_array(strtoupper((string)$candidate['day_of_week']), array_map('strtoupper', $sectionGroup), true)) {
+        return false;
+    }
+
+    $instructorRecords = $state['instructor_availability'][(int)$candidate['instructor_id']] ?? [];
+    if (!scheduleAvailabilityAllows($instructorRecords, $candidate)) {
+        return false;
+    }
+    $roomRecords = $state['room_availability'][(int)$candidate['room_id']] ?? [];
+    if (!scheduleAvailabilityAllows($roomRecords, $candidate)) {
+        return false;
+    }
+
+    $candidateStudents = array_fill_keys(array_map('intval', $candidate['student_ids'] ?? []), true);
+    foreach ($state['placements'] ?? [] as $placed) {
+        if (!scheduleIntervalsOverlap($candidate, $placed)) {
+            continue;
+        }
+        if ((int)$candidate['instructor_id'] === (int)$placed['instructor_id']
+            || (int)$candidate['room_id'] === (int)$placed['room_id']
+            || (int)$candidate['section_id'] === (int)$placed['section_id']) {
+            return false;
+        }
+        foreach ($placed['student_ids'] ?? [] as $studentId) {
+            if (isset($candidateStudents[(int)$studentId])) {
+                return false;
+            }
+        }
+    }
+
+    return true;
+}
+
+function scheduleSectionDays(array $demand): ?array
+{
+    if (!empty($demand['allowed_days']) && is_array($demand['allowed_days'])) {
+        return array_map('strtoupper', $demand['allowed_days']);
+    }
+    $code = strtoupper((string)($demand['section_code'] ?? ''));
+    if (preg_match('/-\d+([A-D])$/', $code, $matches) !== 1) {
+        return null;
+    }
+    return in_array($matches[1], ['A', 'C'], true)
+        ? ['MONDAY', 'WEDNESDAY', 'FRIDAY']
+        : ['TUESDAY', 'THURSDAY', 'SATURDAY'];
+}
+
+function scheduleDemandCandidates(array $demand, array $input): array
+{
+    $instructors = $input['instructors'] ?? [];
+    $rooms = $input['rooms'] ?? [];
+    $sessionType = strtoupper((string)($demand['session_type'] ?? 'CLASS'));
+    $instructorIds = array_map('intval', $demand['instructor_ids'] ?? array_keys($instructors));
+    $roomIds = array_map('intval', $demand['room_ids'] ?? array_keys($rooms));
+    $days = scheduleSectionDays($demand);
+    $candidates = [];
+
+    foreach ($input['slots'] ?? [] as $slot) {
+        $slotDay = strtoupper((string)$slot['day_of_week']);
+        if ($days !== null && !in_array($slotDay, $days, true)) {
+            continue;
+        }
+        if (scheduleTimeMinutes((string)$slot['end_time']) - scheduleTimeMinutes((string)$slot['start_time']) !== (int)$demand['duration_minutes']) {
+            continue;
+        }
+        foreach ($instructorIds as $instructorId) {
+            if (!isset($instructors[$instructorId]) && !isset($instructors[(string)$instructorId])) {
+                continue;
+            }
+            foreach ($roomIds as $roomId) {
+                $room = $rooms[$roomId] ?? $rooms[(string)$roomId] ?? null;
+                if (!$room) {
+                    continue;
+                }
+                $candidate = [
+                    'demand_id' => (string)$demand['demand_id'],
+                    'section_id' => (int)$demand['section_id'],
+                    'section_code' => (string)($demand['section_code'] ?? ''),
+                    'subject_id' => (int)($demand['subject_id'] ?? 0),
+                    'subject_code' => (string)($demand['subject_code'] ?? ''),
+                    'session_type' => $sessionType,
+                    'duration_minutes' => (int)$demand['duration_minutes'],
+                    'required_capacity' => (int)($demand['required_capacity'] ?? 0),
+                    'required_room_type' => (string)($demand['required_room_type'] ?? ($sessionType === 'LAB' ? 'LABORATORY' : 'CLASSROOM')),
+                    'student_ids' => array_values(array_unique(array_map('intval', $demand['student_ids'] ?? []))),
+                    'cohort_key' => (string)($demand['cohort_key'] ?? ('section:' . (int)$demand['section_id'])),
+                    'instructor_id' => $instructorId,
+                    'instructor_department_match' => !empty(($instructors[$instructorId] ?? $instructors[(string)$instructorId])['department_match']),
+                    'instructor_availability' => ($instructors[$instructorId] ?? $instructors[(string)$instructorId])['availability'] ?? [],
+                    'room_id' => $roomId,
+                    'room_type' => (string)($room['type'] ?? $room['room_type'] ?? 'CLASSROOM'),
+                    'room_capacity' => (int)($room['capacity'] ?? 0),
+                    'room_availability' => $room['availability'] ?? [],
+                    'time_slot_id' => (int)$slot['id'],
+                    'day_of_week' => $slotDay,
+                    'start_time' => (string)$slot['start_time'],
+                    'end_time' => (string)$slot['end_time'],
+                ];
+                if (scheduleCandidateFits($candidate, [
+                    'placements' => $input['existing'] ?? [],
+                    'section_day_groups' => $input['section_day_groups'] ?? [],
+                    'instructor_availability' => [(int)$instructorId => $candidate['instructor_availability']],
+                    'room_availability' => [(int)$roomId => $candidate['room_availability']],
+                ])) {
+                    $candidates[] = $candidate;
+                }
+            }
+        }
+    }
+
+    return $candidates;
+}
+
+function schedulePlacementCost(array $candidate, array $placements): int
+{
+    $attendees = $candidate['student_ids'] ?: ['cohort:' . $candidate['cohort_key']];
+    $cost = 0;
+    foreach ($attendees as $attendee) {
+        $sameDay = [];
+        foreach ($placements as $placed) {
+            $placedAttendees = $placed['student_ids'] ?: ['cohort:' . $placed['cohort_key']];
+            if (in_array($attendee, $placedAttendees, true)
+                && strtoupper((string)$placed['day_of_week']) === strtoupper((string)$candidate['day_of_week'])) {
+                $sameDay[] = $placed;
+            }
+        }
+        if (!$sameDay) {
+            $cost += 10000;
+        } else {
+            $intervals = array_merge($sameDay, [$candidate]);
+            usort($intervals, static fn(array $a, array $b): int => scheduleTimeMinutes((string)$a['start_time']) <=> scheduleTimeMinutes((string)$b['start_time']));
+            $occupied = 0;
+            $spanStart = scheduleTimeMinutes((string)$intervals[0]['start_time']);
+            $spanEnd = scheduleTimeMinutes((string)$intervals[0]['end_time']);
+            foreach ($intervals as $interval) {
+                $start = scheduleTimeMinutes((string)$interval['start_time']);
+                $end = scheduleTimeMinutes((string)$interval['end_time']);
+                $occupied += max(0, $end - $start);
+                $spanStart = min($spanStart, $start);
+                $spanEnd = max($spanEnd, $end);
+            }
+            $cost += max(0, $spanEnd - $spanStart - $occupied) * 25;
+            if ($occupied > 480) {
+                $cost += ($occupied - 480) * 100;
+            }
+        }
+    }
+    $cost += max(0, $candidate['room_capacity'] - $candidate['required_capacity']) * 2;
+    $cost += $candidate['instructor_department_match'] ? 0 : 250;
+    $cost += count(array_filter($placements, static fn(array $p): bool => (int)$p['instructor_id'] === (int)$candidate['instructor_id'])) * 5;
+    return $cost;
+}
+
+/** @return array{complete:bool,placements:array,unplaced:array,score:int,summary:array} */
+function optimizeSchedule(array $input, int $budgetMs = 2500): array
+{
+    $startedAt = microtime(true);
+    $demands = array_values($input['demands'] ?? []);
+    $existing = array_values($input['existing'] ?? []);
+    $baseState = [
+        'placements' => $existing,
+        'section_day_groups' => $input['section_day_groups'] ?? [],
+        'instructor_availability' => [],
+        'room_availability' => [],
+    ];
+    foreach ($input['instructors'] ?? [] as $id => $instructor) {
+        $baseState['instructor_availability'][(int)$id] = $instructor['availability'] ?? [];
+    }
+    foreach ($input['rooms'] ?? [] as $id => $room) {
+        $baseState['room_availability'][(int)$id] = $room['availability'] ?? [];
+    }
+
+    $domains = [];
+    $unplaced = [];
+    foreach ($demands as $demand) {
+        $candidates = scheduleDemandCandidates($demand, $input);
+        if (!$candidates) {
+            $unplaced[] = [
+                'demand_id' => (string)($demand['demand_id'] ?? ''),
+                'section_code' => (string)($demand['section_code'] ?? ''),
+                'subject_code' => (string)($demand['subject_code'] ?? ''),
+                'session_type' => (string)($demand['session_type'] ?? 'CLASS'),
+                'reason' => 'No candidate fits the required day group, duration, availability, room type, and capacity.',
+            ];
+        }
+        $domains[] = ['demand' => $demand, 'candidates' => $candidates];
+    }
+    if ($unplaced) {
+        return ['complete' => false, 'placements' => [], 'unplaced' => $unplaced, 'score' => PHP_INT_MAX, 'summary' => ['search_nodes' => 0, 'search_ms' => (int)((microtime(true) - $startedAt) * 1000)]];
+    }
+
+    usort($domains, static fn(array $a, array $b): int => count($a['candidates']) <=> count($b['candidates']));
+    $budgetMs = max(50, min(10000, $budgetMs));
+    $nodeLimit = 12000;
+    $nodes = 0;
+    $best = null;
+    $bestScore = PHP_INT_MAX;
+    $placements = $existing;
+
+    $search = function (int $index, int $score) use (&$search, &$nodes, &$best, &$bestScore, &$placements, $domains, $baseState, $startedAt, $budgetMs, $nodeLimit): bool {
+        if ($nodes >= $nodeLimit || ((microtime(true) - $startedAt) * 1000) >= $budgetMs || $score >= $bestScore) {
+            return false;
+        }
+        if ($index >= count($domains)) {
+            $best = array_slice($placements, count($baseState['placements']));
+            $bestScore = $score;
+            return true;
+        }
+        $nodes++;
+        $domain = $domains[$index];
+        $state = $baseState;
+        $state['placements'] = $placements;
+        $available = array_values(array_filter($domain['candidates'], static fn(array $candidate): bool => scheduleCandidateFits($candidate, $state)));
+        usort($available, static fn(array $a, array $b): int => schedulePlacementCost($a, $placements) <=> schedulePlacementCost($b, $placements));
+        if (count($available) > 24) {
+            $available = array_slice($available, 0, 24);
+        }
+        foreach ($available as $candidate) {
+            $placements[] = $candidate;
+            $search($index + 1, $score + schedulePlacementCost($candidate, array_slice($placements, 0, -1)));
+            array_pop($placements);
+            if ($best !== null && ($nodes >= $nodeLimit || ((microtime(true) - $startedAt) * 1000) >= $budgetMs)) {
+                return true;
+            }
+        }
+        return false;
+    };
+
+    $search(0, 0);
+    $elapsed = (int)((microtime(true) - $startedAt) * 1000);
+    if ($best === null) {
+        return [
+            'complete' => false,
+            'placements' => [],
+            'unplaced' => [[
+                'demand_id' => '',
+                'section_code' => '',
+                'subject_code' => '',
+                'session_type' => '',
+                'reason' => $nodes >= $nodeLimit || $elapsed >= $budgetMs
+                    ? 'The search budget was exhausted before a complete conflict-free timetable was found. Reduce constraints or add available instructors, rooms, and time slots, then retry.'
+                    : 'The available instructor, room, time, student, and section constraints prevent a complete timetable.',
+            ]],
+            'score' => PHP_INT_MAX,
+            'summary' => ['search_nodes' => $nodes, 'search_ms' => $elapsed],
+        ];
+    }
+
+    return [
+        'complete' => true,
+        'placements' => $best,
+        'unplaced' => [],
+        'score' => $bestScore,
+        'summary' => ['search_nodes' => $nodes, 'search_ms' => $elapsed],
+    ];
+}
+
