@@ -260,7 +260,7 @@ try {
 
         .admin-dashboard .header > .d-flex:first-child { flex: 1; }
         .admin-dashboard .header .logo { gap: 14px; }
-        .admin-dashboard .header .logo img { width: 60px; height: 60px; object-fit: contain; }
+        .admin-dashboard .header .logo img { width: 60px; height: 60px; max-height: 60px; object-fit: contain; }
         .admin-dashboard .header .logo { min-width: 0; }
         .admin-dashboard .header .logo span { display: grid; gap: 4px; line-height: 1.15; }
         .admin-dashboard .header .logo span strong { color: var(--pita-deep); font-size: 15px; font-weight: 700; }
@@ -518,7 +518,7 @@ try {
         }
         @media (max-width: 640px) {
             .admin-dashboard .header { height: 72px; padding: 0 14px; }
-            .admin-dashboard .header .logo img { width: 48px; height: 48px; }
+            .admin-dashboard .header .logo img { width: 48px; height: 48px; max-height: 48px; }
             .admin-dashboard .header .logo span { display: none; }
             .admin-dashboard .toggle-sidebar-btn { margin: 0 16px 0 18px; }
             .admin-dashboard .header-context { display: none; }
