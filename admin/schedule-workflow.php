@@ -629,6 +629,8 @@ $csrf = e($_SESSION['csrf_token']);
 </style>
 <style>
 /* Homepage blue and yellow organize the week; cohort colors stay on each class. */
+.schedule-workflow{max-width:none;padding-bottom:112px}
+.schedule-workflow + #footer.footer{padding-bottom:96px}
 .schedule-workflow .review-section{padding:26px;background:#fff}
 .schedule-workflow .cohort-legend{gap:10px 16px;margin:0 0 18px;padding:14px 16px;border:1px solid #d6e2f5;border-radius:10px;background:#f3f7ff}
 .schedule-workflow .cohort-key{gap:8px;color:#10265b;font-size:13px;font-weight:600}
@@ -669,6 +671,15 @@ $csrf = e($_SESSION['csrf_token']);
 .schedule-workflow .week-class-section{display:inline-flex;max-width:100%;margin-bottom:4px;padding:2px 6px;border-radius:6px;background:var(--cohort-bg);color:var(--cohort-ink);font-size:11px;font-weight:750;overflow-wrap:anywhere}
 .schedule-workflow .week-class-subject{color:#10244a;font-size:12px;font-weight:700;line-height:1.22;overflow-wrap:anywhere}
 .schedule-workflow .week-class-meta{display:flex;flex-wrap:wrap;gap:2px 7px;margin-top:4px;color:#40516c;font-size:10px;line-height:1.2;overflow-wrap:anywhere}
+.schedule-workflow .week-day-nav{position:fixed;right:0;bottom:0;left:270px;z-index:995;display:flex;justify-content:center;gap:8px;overflow-x:auto;padding:11px 18px calc(11px + env(safe-area-inset-bottom));border-top:1px solid #cbd9f0;background:rgba(255,255,255,.97);box-shadow:0 -8px 24px rgba(6,35,112,.12);scrollbar-width:thin}
+.schedule-workflow .week-day-nav button{display:inline-flex;flex:0 0 auto;align-items:center;justify-content:center;gap:8px;min-width:112px;min-height:44px;padding:8px 13px;border:1px solid #cbdafa;border-radius:10px;background:#f5f8ff;color:#123577;font:inherit;font-size:14px;font-weight:700;cursor:pointer;white-space:nowrap}
+.schedule-workflow .week-day-nav button:hover{background:#e7efff}
+.schedule-workflow .week-day-nav button[aria-selected="true"]{border-color:#074db7;border-bottom:4px solid #ffea00;background:linear-gradient(110deg,#082780,#0764cf);color:#fff}
+.schedule-workflow .week-day-nav .day-tab-count{padding:2px 7px;border-radius:999px;background:rgba(255,255,255,.8);color:#073481;font-size:11px}
+.schedule-workflow .week-day-nav button[aria-selected="true"] .day-tab-count{background:#fff;color:#073481}
+body.toggle-sidebar .schedule-workflow .week-day-nav{left:0}
+@media(max-width:1199px){.schedule-workflow .week-day-nav{left:0;justify-content:flex-start}}
+@media(max-width:640px){.schedule-workflow .week-day-nav{gap:6px;padding:9px 10px calc(9px + env(safe-area-inset-bottom))}.schedule-workflow .week-day-nav button{min-width:94px;min-height:42px;padding:7px 10px;font-size:13px}}
 @media(max-width:740px){.schedule-workflow .review-section{padding:16px}.schedule-workflow .cohort-legend{padding:12px;gap:9px 12px}.schedule-workflow .week-day-heading{padding:12px 14px}.schedule-workflow .week-day-heading h3{font-size:16px}}
 @media(max-width:1050px){.schedule-workflow .week-room-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:740px){.schedule-workflow .review-section{padding:16px}.schedule-workflow .cohort-legend{padding:12px;gap:9px 12px}.schedule-workflow .week-room-grid{grid-template-columns:minmax(0,1fr);padding:10px}.schedule-workflow .week-day-heading{padding:12px 14px}.schedule-workflow .week-day-heading h3{font-size:16px}}
@@ -774,7 +785,7 @@ $csrf = e($_SESSION['csrf_token']);
       </div>
       <div class="week-calendar-wrap" role="region" aria-label="Weekly class schedule, grouped by weekday and room.">
         <div class="week-calendar">
-          <?php foreach ($weekDays as $day => $dayRooms):
+          <?php $firstVisibleDay = true; foreach ($weekDays as $day => $dayRooms):
             $dayCount = array_sum(array_map('count', $dayRooms));
             $daySchedules = array_merge([], ...array_values($dayRooms));
             $firstHour = 0;
@@ -789,7 +800,7 @@ $csrf = e($_SESSION['csrf_token']);
             }
             $roomIndexes = array_flip(array_keys($dayRooms));
           ?>
-            <section class="week-day" aria-labelledby="day-<?= e(strtolower($day)) ?>">
+            <section class="week-day" id="day-panel-<?= e(strtolower($day)) ?>" role="tabpanel" tabindex="0" aria-labelledby="day-<?= e(strtolower($day)) ?>" data-week-panel="<?= e(strtolower($day)) ?>" <?= $firstVisibleDay ? '' : 'hidden' ?>>
               <header class="week-day-heading"><h3 id="day-<?= e(strtolower($day)) ?>"><?= e(ucfirst(strtolower($day))) ?></h3><span class="week-day-count"><?= $dayCount ?> <?= $dayCount === 1 ? 'class' : 'classes' ?> · <?= count($dayRooms) ?> <?= count($dayRooms) === 1 ? 'room' : 'rooms' ?></span></header>
               <?php if (!$dayRooms): ?><p class="week-day-empty">No classes scheduled for this day.</p>
               <?php else: ?>
@@ -821,9 +832,17 @@ $csrf = e($_SESSION['csrf_token']);
                 </div>
               <?php endif; ?>
             </section>
+            <?php $firstVisibleDay = false; ?>
           <?php endforeach; ?>
         </div>
       </div>
+      <nav class="week-day-nav" role="tablist" aria-label="Choose a weekday">
+        <?php foreach ($weekDays as $day => $dayRooms): $dayCount = array_sum(array_map('count', $dayRooms)); $dayKey = strtolower($day); ?>
+          <button type="button" role="tab" id="day-tab-<?= e($dayKey) ?>" aria-controls="day-panel-<?= e($dayKey) ?>" aria-selected="<?= $dayKey === 'monday' ? 'true' : 'false' ?>" tabindex="<?= $dayKey === 'monday' ? '0' : '-1' ?>" data-week-tab="<?= e($dayKey) ?>">
+            <?= e(ucfirst($dayKey)) ?><span class="day-tab-count"><?= $dayCount ?></span>
+          </button>
+        <?php endforeach; ?>
+      </nav>
       <details class="schedule-list">
         <summary>See the full schedule as a list</summary>
         <div class="table-wrap"><table><thead><tr><th>Class</th><th>Subject</th><th>Teacher</th><th>Room</th><th>Day and time</th><th>Status</th></tr></thead><tbody>
@@ -871,6 +890,33 @@ document.querySelector('.schedule-generate-form')?.addEventListener('submit', ev
   button.disabled = true;
   button.textContent = button.dataset.loadingLabel;
   event.currentTarget.querySelector('[aria-live="polite"]')?.replaceChildren('The system is finding a time, teacher, and room for each class.');
+});
+
+const weekdayTabs = Array.from(document.querySelectorAll('[data-week-tab]'));
+const weekdayPanels = Array.from(document.querySelectorAll('[data-week-panel]'));
+function activateWeekday(day, focusTab = false) {
+  weekdayTabs.forEach(tab => {
+    const selected = tab.dataset.weekTab === day;
+    tab.setAttribute('aria-selected', selected ? 'true' : 'false');
+    tab.tabIndex = selected ? 0 : -1;
+    if (selected && focusTab) tab.focus();
+  });
+  weekdayPanels.forEach(panel => {
+    panel.hidden = panel.dataset.weekPanel !== day;
+  });
+}
+weekdayTabs.forEach((tab, index) => {
+  tab.addEventListener('click', () => activateWeekday(tab.dataset.weekTab));
+  tab.addEventListener('keydown', event => {
+    let nextIndex = index;
+    if (event.key === 'ArrowRight') nextIndex = (index + 1) % weekdayTabs.length;
+    else if (event.key === 'ArrowLeft') nextIndex = (index - 1 + weekdayTabs.length) % weekdayTabs.length;
+    else if (event.key === 'Home') nextIndex = 0;
+    else if (event.key === 'End') nextIndex = weekdayTabs.length - 1;
+    else return;
+    event.preventDefault();
+    activateWeekday(weekdayTabs[nextIndex].dataset.weekTab, true);
+  });
 });
 </script>
 </body>
