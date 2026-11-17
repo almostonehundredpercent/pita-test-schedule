@@ -1,6 +1,7 @@
 <?php
+require_once __DIR__ . '/config/session.php';
 
-session_start();
+startApplicationSession();
 
 require_once __DIR__ . '/config/database.php';
 require_once __DIR__ . '/config/activity-log.php';

@@ -47,6 +47,7 @@ fi
 
 psql --no-psqlrc --set=ON_ERROR_STOP=on --file=/var/www/html/database/migrations/2026-11-17-scheduling-inputs.sql
 psql --no-psqlrc --set=ON_ERROR_STOP=on --file=/var/www/html/database/migrations/2026-11-17-admin-performance.sql
+psql --no-psqlrc --set=ON_ERROR_STOP=on --file=/var/www/html/database/migrations/2026-11-18-persistent-php-sessions.sql
 
 # Add BSEE to the catalog while preserving existing program records.
 psql --no-psqlrc --set=ON_ERROR_STOP=on <<'SQL'

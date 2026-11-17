@@ -1,6 +1,7 @@
 <?php
+require_once __DIR__ . '/config/session.php';
 
-session_start();
+startApplicationSession();
 
 
 if (isset($_COOKIE['remember_username'])) {

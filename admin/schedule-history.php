@@ -1,6 +1,7 @@
 <?php
+require_once __DIR__ . '/../config/session.php';
 
-session_start();
+startApplicationSession();
 require_once __DIR__ . '/includes/require-admin.php';
 
 if (!isset($_SESSION['user_id'])) {
