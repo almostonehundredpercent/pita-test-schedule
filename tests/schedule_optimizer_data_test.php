@@ -45,6 +45,17 @@ dataExpect(count($repeating) === 2 && $repeating[0]['duration_minutes'] === 90 &
 dataExpect($repeating[0]['session_type'] === 'LAB' && $repeating[0]['required_room_type'] === 'LABORATORY', 'A fourth-year course with lab hours must reserve a laboratory even when the subject room type is left as regular.');
 dataExpect($repeating[0]['recurrence_key'] === $repeating[1]['recurrence_key'] && $repeating[0]['allowed_days'] === ['TUESDAY', 'THURSDAY', 'SATURDAY'], 'Fourth-year lab courses should use a repeating T/Th/S pattern.');
 dataExpect($irregular[0]['allowed_days'] === ['MONDAY', 'WEDNESDAY', 'FRIDAY'], 'Fourth-year lecture-only courses should use the M/W/F pattern shown by the capstone.');
+$sampleLabPlan = optimizeSchedule([
+    'demands' => $repeating,
+    'instructors' => [7 => ['availability' => []]],
+    'rooms' => [4 => ['type' => 'LABORATORY', 'capacity' => 40, 'availability' => []]],
+    'slots' => [
+        ['id' => 1, 'day_of_week' => 'TUESDAY', 'start_time' => '17:30:00', 'end_time' => '19:00:00'],
+        ['id' => 2, 'day_of_week' => 'THURSDAY', 'start_time' => '17:30:00', 'end_time' => '19:00:00'],
+        ['id' => 3, 'day_of_week' => 'SATURDAY', 'start_time' => '17:30:00', 'end_time' => '19:00:00'],
+    ],
+]);
+dataExpect($sampleLabPlan['complete'] && array_values(array_unique(array_column($sampleLabPlan['placements'], 'day_of_week'))) === ['TUESDAY', 'THURSDAY'], 'The provided 90-minute lab-course example should resolve to Tuesday/Thursday when all sample windows are available.');
 dataExpect($built['preflight_errors'] === [], 'Feasible registrations should not produce preflight blockers.');
 
 $uncovered = buildScheduleOptimizationInput([
