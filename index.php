@@ -462,73 +462,6 @@
         }
 
 
-        .hero-light-sweep {
-
-            position: absolute;
-
-            inset: 0;
-
-            z-index: 0;
-
-            overflow: hidden;
-
-            pointer-events: none;
-
-        }
-
-
-        .hero-light-sweep::before {
-
-            content: "";
-
-            position: absolute;
-
-            top: -32%;
-
-            bottom: -32%;
-
-            left: -38%;
-
-            width: 38%;
-
-            background: linear-gradient(
-                90deg,
-                transparent 0%,
-                rgba(116, 202, 255, 0.025) 18%,
-                rgba(185, 225, 255, 0.16) 50%,
-                rgba(116, 202, 255, 0.035) 82%,
-                transparent 100%
-            );
-
-            opacity: 0;
-
-            transform: translate3d(0, 0, 0) skewX(-18deg);
-
-            animation: hero-light-sweep 18s cubic-bezier(0.45, 0, 0.55, 1) 1s infinite;
-
-        }
-
-
-        .hero::before,
-        .hero::after,
-        .hero-light-sweep::before,
-        .hero-particles span {
-
-            animation-play-state: paused;
-
-        }
-
-
-        .hero.is-motion-active::before,
-        .hero.is-motion-active::after,
-        .hero.is-motion-active .hero-light-sweep::before,
-        .hero.is-motion-active .hero-particles span {
-
-            animation-play-state: running;
-
-        }
-
-
         .hero-particles {
 
             position: absolute;
@@ -577,14 +510,6 @@
         .hero-particles span:nth-child(8) { left: 55%; top: 59%; --particle-x: 23px; --particle-y: -21px; --particle-duration: 6.3s; --particle-delay: -1.5s; }
         .hero-particles span:nth-child(9) { left: 7%; top: 66%; --particle-x: 14px; --particle-y: -23px; --particle-duration: 7.1s; --particle-delay: -3.5s; }
         .hero-particles span:nth-child(10) { left: 95%; top: 41%; --particle-x: -20px; --particle-y: -30px; --particle-duration: 8.2s; --particle-delay: -2.8s; }
-        .hero-particles span:nth-child(11) { left: 18%; top: 48%; --particle-x: 35px; --particle-y: 10px; --particle-duration: 11s; --particle-delay: -3s; }
-        .hero-particles span:nth-child(12) { left: 33%; top: 12%; --particle-x: -30px; --particle-y: 15px; --particle-duration: 9.4s; --particle-delay: -6s; }
-        .hero-particles span:nth-child(13) { left: 69%; top: 26%; --particle-x: -24px; --particle-y: 30px; --particle-duration: 10.5s; --particle-delay: -5s; }
-        .hero-particles span:nth-child(14) { left: 82%; top: 81%; --particle-x: 18px; --particle-y: -28px; --particle-duration: 12.2s; --particle-delay: -4s; }
-        .hero-particles span:nth-child(15) { left: 93%; top: 20%; --particle-x: -18px; --particle-y: 35px; --particle-duration: 8.8s; --particle-delay: -1s; }
-        .hero-particles span:nth-child(16) { left: 43%; top: 88%; --particle-x: 30px; --particle-y: -18px; --particle-duration: 11.8s; --particle-delay: -7s; }
-        .hero-particles span:nth-child(17) { left: 5%; top: 35%; --particle-x: 22px; --particle-y: 20px; --particle-duration: 13s; --particle-delay: -5s; }
-        .hero-particles span:nth-child(18) { left: 57%; top: 38%; --particle-x: -32px; --particle-y: -24px; --particle-duration: 9.8s; --particle-delay: -2s; }
 
 
         .hero-particles span:nth-child(2n) {
@@ -622,41 +547,6 @@
             to {
 
                 transform: translate3d(5%, -3%, 0) scale(1.08);
-
-            }
-
-        }
-
-
-        @keyframes hero-light-sweep {
-
-            0%, 8% {
-
-                opacity: 0;
-
-                transform: translate3d(0, 0, 0) skewX(-18deg);
-
-            }
-
-            16% {
-
-                opacity: 0.72;
-
-            }
-
-            44% {
-
-                opacity: 0.42;
-
-                transform: translate3d(460%, 0, 0) skewX(-18deg);
-
-            }
-
-            52%, 100% {
-
-                opacity: 0;
-
-                transform: translate3d(460%, 0, 0) skewX(-18deg);
 
             }
 
@@ -2443,15 +2333,6 @@
             }
 
 
-            .hero-light-sweep::before {
-
-                animation: none;
-
-                opacity: 0;
-
-            }
-
-
             .hero-particles span {
 
                 animation: none;
@@ -2709,11 +2590,7 @@
     <div class="hero-particles" aria-hidden="true">
         <span></span><span></span><span></span><span></span><span></span>
         <span></span><span></span><span></span><span></span><span></span>
-        <span></span><span></span><span></span><span></span><span></span>
-        <span></span><span></span><span></span>
     </div>
-
-    <div class="hero-light-sweep" aria-hidden="true"></div>
 
     <div class="container">
 
@@ -3474,38 +3351,6 @@
 <script>
 
     (() => {
-
-        const hero = document.querySelector(".hero");
-
-        if (hero) {
-
-            let heroInView = !("IntersectionObserver" in window);
-
-            const syncHeroMotion = () => {
-
-                hero.classList.toggle("is-motion-active", heroInView && !document.hidden);
-
-            };
-
-            if ("IntersectionObserver" in window) {
-
-                const heroObserver = new IntersectionObserver(([entry]) => {
-
-                    heroInView = entry.isIntersecting;
-
-                    syncHeroMotion();
-
-                }, { threshold: 0.01 });
-
-                heroObserver.observe(hero);
-
-            }
-
-            document.addEventListener("visibilitychange", syncHeroMotion);
-
-            syncHeroMotion();
-
-        }
 
         const schedulePreview = document.querySelector(".schedule-preview");
 
