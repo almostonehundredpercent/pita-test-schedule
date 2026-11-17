@@ -111,6 +111,11 @@ body {
 .sidebar-nav .nav-link:hover,
 .sidebar-nav .nav-link:not(.collapsed) { background: rgba(255, 255, 255, .15); color: #fff; }
 .sidebar-nav .nav-link:not(.collapsed) > i:first-child { color: var(--pita-yellow); }
+.sidebar-nav .nav-link.primary-schedule-link,
+.sidebar-nav .nav-link.primary-schedule-link.collapsed,
+.sidebar-nav .nav-link.primary-schedule-link:not(.collapsed) { background: var(--pita-yellow); color: var(--pita-deep); font-weight: 750; }
+.sidebar-nav .primary-schedule-link i { color: var(--pita-deep); }
+.sidebar-nav .primary-schedule-link:hover { background: #ffff78; color: var(--pita-deep); }
 .sidebar-nav .nav-content a { border-radius: 8px; color: #c3d4f5; }
 .sidebar-nav .nav-content a:hover,
 .sidebar-nav .nav-content a.active { background: rgba(255, 255, 255, .10); color: #fff; }

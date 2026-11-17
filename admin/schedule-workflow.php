@@ -17,7 +17,14 @@ function e(mixed $value): string
 function flash(string $message, string $type = 'success'): never
 {
     $_SESSION['schedule_workflow_flash'] = ['message' => $message, 'type' => $type];
-    header('Location: schedule-workflow.php');
+    $period = [];
+    foreach (['academic_year_id', 'semester_id'] as $key) {
+        $id = (int)($_POST[$key] ?? 0);
+        if ($id > 0) {
+            $period[$key] = $id;
+        }
+    }
+    header('Location: schedule-workflow.php' . ($period ? '?' . http_build_query($period) : ''));
     exit;
 }
 
@@ -453,6 +460,20 @@ foreach ($semesters as $semester) {
 }
 $selectedYearId = (int)($_GET['academic_year_id'] ?? $activeYearId);
 $selectedSemesterId = (int)($_GET['semester_id'] ?? $activeSemesterId);
+$selectedYearName = '';
+foreach ($years as $year) {
+    if ((int)$year['id'] === $selectedYearId) {
+        $selectedYearName = (string)$year['academic_year'];
+        break;
+    }
+}
+$selectedSemesterName = '';
+foreach ($semesters as $semester) {
+    if ((int)$semester['id'] === $selectedSemesterId) {
+        $selectedSemesterName = (string)$semester['semester_name'];
+        break;
+    }
+}
 
 $courses = $selectedSemesterId > 0 ? getCourses($pdo, $selectedSemesterId) : [];
 $instructors = $pdo->query("
@@ -533,7 +554,9 @@ $csrf = e($_SESSION['csrf_token']);
 <style>
 .schedule-workflow{max-width:1440px;padding-bottom:48px;color:#10265b}.schedule-workflow h1,.schedule-workflow h2,.schedule-workflow h3{color:#071c63}.schedule-workflow h1{font-size:30px;font-weight:750;margin:0 0 5px}.schedule-workflow h2{font-size:20px;font-weight:700;margin:0 0 8px}.schedule-workflow p{color:#536582;line-height:1.5;margin:0 0 14px}.schedule-workflow a{color:#0757c9;text-underline-offset:3px}.schedule-workflow a:hover{text-decoration-thickness:2px}
 .schedule-workflow .page-heading{margin:0 0 18px}.schedule-workflow .page-heading p{margin:0}.schedule-workflow .schedule-hero{background:linear-gradient(120deg,#061b68,#075dcc);color:#fff;border-radius:16px;padding:clamp(22px,4vw,38px);margin:0 0 20px;box-shadow:0 10px 28px rgba(6,34,106,.16)}.schedule-workflow .schedule-hero h2{font-size:clamp(24px,3vw,34px);color:#fff;margin-bottom:8px}.schedule-workflow .schedule-hero p{max-width:60ch;color:#e2edff;font-size:16px;margin-bottom:22px}.schedule-workflow .period-form{display:flex;align-items:end;gap:12px;flex-wrap:wrap;margin-bottom:20px}.schedule-workflow .field{min-width:190px;flex:1 1 220px}.schedule-workflow label{display:block;color:inherit;font-size:13px;font-weight:650;margin:0 0 6px}.schedule-workflow select,.schedule-workflow input,.schedule-workflow textarea{font:inherit;width:100%;border:1px solid #cbd8ed;border-radius:9px;padding:11px 12px;background:#fff;color:#17243a}.schedule-workflow select:focus,.schedule-workflow input:focus,.schedule-workflow textarea:focus{outline:3px solid rgba(255,230,0,.6);outline-offset:2px}.schedule-workflow .button{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:9px;padding:11px 16px;background:#0757d5;color:#fff;font-weight:700;cursor:pointer;text-decoration:none;min-height:44px}.schedule-workflow .button:hover{background:#0648b2;text-decoration:none}.schedule-workflow .button:focus-visible{outline:3px solid #ffeb00;outline-offset:3px}.schedule-workflow .button:disabled{opacity:.55;cursor:not-allowed}.schedule-workflow .button.secondary{background:#edf3ff;color:#123577;border:1px solid #cbdafa}.schedule-workflow .button.secondary:hover{background:#dfeaff}.schedule-workflow .button.danger{background:#a62232;color:#fff}.schedule-workflow .button.generate{background:#ffea00;color:#071c63;font-size:17px;padding:14px 22px;min-height:54px;box-shadow:0 4px 0 rgba(0,0,0,.1)}.schedule-workflow .button.generate:hover{background:#f6dc00}.schedule-workflow .hero-actions{display:flex;align-items:center;gap:14px;flex-wrap:wrap}.schedule-workflow .hero-actions .muted{color:#e1eaff;margin:0}.schedule-workflow .inline-check{display:flex;align-items:center;gap:9px;color:#e9f0ff;font-weight:500;margin:14px 0 6px}.schedule-workflow .inline-check input{width:17px;height:17px;accent-color:#ffea00}.schedule-workflow .hero-help{font-size:13px;color:#d6e4ff!important;margin:0!important}.schedule-workflow .period-submit{min-width:125px}.schedule-workflow .period-submit .button{background:#fff;color:#092466}.schedule-workflow .notice{border-radius:9px;padding:12px 14px;margin:14px 0}.schedule-workflow .notice.success{background:#e5f7ee;color:#135b39}.schedule-workflow .notice.error{background:#fde9e8;color:#8a1c22}.schedule-workflow .notice.error a{font-weight:700}.schedule-workflow .status-line{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:0 2px 18px;color:#536582;font-size:14px}.schedule-workflow .status-line strong{color:#10265b}.schedule-workflow .status-dot{width:8px;height:8px;border-radius:50%;background:#0757d5;display:inline-block;margin-left:8px}.schedule-workflow .support-section,.schedule-workflow .review-section,.schedule-workflow .requests-section{background:#fff;border:1px solid #dce5f2;border-radius:14px;padding:22px;margin:18px 0;box-shadow:0 5px 18px rgba(15,45,100,.045)}.schedule-workflow .support-section{display:grid;grid-template-columns:minmax(210px,.8fr) minmax(0,2fr);gap:18px;align-items:start}.schedule-workflow .support-section p{margin:0}.schedule-workflow .setup-links{display:flex;flex-wrap:wrap;gap:9px}.schedule-workflow .setup-links a{display:inline-flex;align-items:center;min-height:40px;padding:8px 12px;border:1px solid #d4e0f2;border-radius:9px;color:#123577;background:#f7f9fd;font-weight:600}.schedule-workflow .setup-links a:hover{background:#edf3ff;text-decoration:none}.schedule-workflow .review-heading{display:flex;justify-content:space-between;gap:16px;align-items:flex-start;flex-wrap:wrap;margin-bottom:14px}.schedule-workflow .review-heading p{margin:0}.schedule-workflow .actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.schedule-workflow .table-wrap{overflow:auto;border:1px solid #e3eaf4;border-radius:10px}.schedule-workflow table{border-collapse:collapse;width:100%;min-width:760px}.schedule-workflow th,.schedule-workflow td{text-align:left;padding:11px 10px;border-bottom:1px solid #edf0f5;vertical-align:top;font-size:13px}.schedule-workflow th{color:#52627a;background:#f6f8fc;font-weight:700}.schedule-workflow tbody tr:last-child td{border-bottom:0}.schedule-workflow .badge{display:inline-block;padding:4px 8px;border-radius:999px;background:#e9efff;color:#193d9a;font-size:12px;font-weight:700}.schedule-workflow .badge.DRAFT{background:#fff1d6;color:#8a5200}.schedule-workflow .badge.APPROVED{background:#e3f7ee;color:#176342}.schedule-workflow .badge.PUBLISHED{background:#dce8ff;color:#173b9b}.schedule-workflow .muted{color:#6c7a90;font-size:13px}.schedule-workflow details{margin-top:16px;border-top:1px solid #e4eaf3;padding-top:14px}.schedule-workflow summary{cursor:pointer;color:#123577;font-weight:700}.schedule-workflow .request{background:#fafcff;border:1px solid #e6ebf2;border-radius:10px;padding:14px;margin:12px 0}.schedule-workflow .request p{margin:8px 0}.schedule-workflow .request input{max-width:320px}.schedule-workflow .empty-schedule{padding:26px;text-align:center;color:#536582}
+.schedule-workflow .schedule-hero{padding:clamp(24px,4vw,44px)}.schedule-workflow .schedule-hero-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,410px);align-items:center;gap:clamp(28px,6vw,84px)}.schedule-workflow .schedule-hero-copy{max-width:620px}.schedule-workflow .schedule-hero-copy p{margin-bottom:18px}.schedule-workflow .current-period{display:inline-flex;gap:8px;align-items:center;padding:9px 13px;border:1px solid rgba(255,255,255,.38);border-radius:9px;color:#fff;font-size:15px}.schedule-workflow .current-period strong{color:#fff}.schedule-workflow .period-change{margin-top:18px;border:0!important;padding:0!important}.schedule-workflow .schedule-hero .period-change summary{display:inline-flex;align-items:center;gap:7px;color:#fff;text-decoration:underline;text-underline-offset:3px;font-size:14px}.schedule-workflow .schedule-hero .period-form{margin:12px 0 0}.schedule-workflow .schedule-hero .period-submit .button{background:#fff;color:#092466}.schedule-workflow .schedule-hero .period-form label{color:#fff}.schedule-workflow .generate-panel{padding:22px;border-radius:14px;background:rgba(0,10,60,.28);border:1px solid rgba(255,255,255,.2)}.schedule-workflow .generate-panel .button.generate{width:100%;min-height:76px;font-size:22px}.schedule-workflow .generate-panel .hero-help{margin:12px 0 0!important}.schedule-workflow .generate-panel .inline-check{align-items:flex-start;margin-top:14px}.schedule-workflow .generate-panel .inline-check input{flex:0 0 17px;margin-top:2px}.schedule-workflow .generate-note{font-size:13px!important;color:#e1eaff!important;margin:12px 0 0!important}.schedule-workflow .support-section h2{font-size:18px}
 @media(max-width:740px){.schedule-workflow .support-section{grid-template-columns:1fr}.schedule-workflow .schedule-hero{padding:22px 18px}.schedule-workflow .period-form{align-items:stretch}.schedule-workflow .period-submit{width:100%}.schedule-workflow .period-submit .button,.schedule-workflow .hero-actions>.button{width:100%}.schedule-workflow .review-section,.schedule-workflow .support-section,.schedule-workflow .requests-section{padding:16px}}
+@media(max-width:850px){.schedule-workflow .schedule-hero-layout{grid-template-columns:1fr}.schedule-workflow .generate-panel{max-width:600px}.schedule-workflow .generate-panel .button.generate{min-height:64px}}
 </style>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -547,49 +570,55 @@ $csrf = e($_SESSION['csrf_token']);
 <?php include __DIR__ . '/includes/admin-header.php'; ?>
 <main id="main" class="main schedule-workflow">
   <div class="page-heading">
-    <h1>Make the school schedule</h1>
-    <p>Choose a semester and let the system fit classes around people and rooms.</p>
+    <h1>Scheduling</h1>
+    <p>Make and publish the school’s timetable.</p>
   </div>
   <?php if ($flashData): ?>
     <div class="notice <?= e($flashData['type'] === 'error' ? 'error' : 'success') ?>" role="status"><?= e($flashData['message']) ?></div>
   <?php endif; ?>
 
   <section class="schedule-hero" aria-labelledby="schedule-title">
-    <h2 id="schedule-title">Build this semester’s schedule</h2>
-    <p>Pick the school year and semester, then press “Load this semester.” When the page reloads, press the yellow button to build its schedule.</p>
-    <form method="get" class="period-form">
-      <div class="field"><label for="academic_year_id">School year</label><select name="academic_year_id" id="academic_year_id" required>
-        <?php foreach ($years as $year): ?><option value="<?= (int)$year['id'] ?>" <?= (int)$year['id'] === $selectedYearId ? 'selected' : '' ?>><?= e($year['academic_year']) ?><?= strtoupper((string)$year['status']) === 'ACTIVE' ? ' · Active' : '' ?></option><?php endforeach; ?>
-      </select></div>
-      <div class="field"><label for="semester_id">Semester</label><select name="semester_id" id="semester_id" required>
-        <?php foreach ($semesters as $semester): ?><option value="<?= (int)$semester['id'] ?>" <?= (int)$semester['id'] === $selectedSemesterId ? 'selected' : '' ?>><?= e($semester['semester_name']) ?><?= strtoupper((string)$semester['status']) === 'ACTIVE' ? ' · Active' : '' ?></option><?php endforeach; ?>
-      </select></div>
-      <div class="period-submit"><button class="button" type="submit">Load this semester</button></div>
-    </form>
+    <div class="schedule-hero-layout">
+      <div class="schedule-hero-copy">
+        <h2 id="schedule-title">Make this semester’s schedule</h2>
+        <p>Press once. The system will find times that fit the students, teachers, and rooms.</p>
+        <div class="current-period"><span>Schedule for</span><strong><?= e($selectedYearName ?: 'No school year selected') ?><?= $selectedSemesterName !== '' ? ' · ' . e($selectedSemesterName) : '' ?></strong></div>
+        <details class="period-change">
+          <summary>Change school year or semester</summary>
+          <form method="get" class="period-form">
+            <div class="field"><label for="academic_year_id">School year</label><select name="academic_year_id" id="academic_year_id" required>
+              <?php foreach ($years as $year): ?><option value="<?= (int)$year['id'] ?>" <?= (int)$year['id'] === $selectedYearId ? 'selected' : '' ?>><?= e($year['academic_year']) ?><?= strtoupper((string)$year['status']) === 'ACTIVE' ? ' · Active' : '' ?></option><?php endforeach; ?>
+            </select></div>
+            <div class="field"><label for="semester_id">Semester</label><select name="semester_id" id="semester_id" required>
+              <?php foreach ($semesters as $semester): ?><option value="<?= (int)$semester['id'] ?>" <?= (int)$semester['id'] === $selectedSemesterId ? 'selected' : '' ?>><?= e($semester['semester_name']) ?><?= strtoupper((string)$semester['status']) === 'ACTIVE' ? ' · Active' : '' ?></option><?php endforeach; ?>
+            </select></div>
+            <div class="period-submit"><button class="button" type="submit">Show this semester</button></div>
+          </form>
+        </details>
+      </div>
     <?php if (!$courses): ?>
-      <div class="notice error">No classes are set up for this semester yet. Add sections and their subjects, then come back here.</div>
+      <div class="generate-panel"><div class="notice error">No classes are set up for this semester yet. Add sections and subjects first.</div><a class="button secondary" href="sections.php">Set up classes</a></div>
     <?php elseif (!$instructors): ?>
-      <div class="notice error">There are no active teachers yet. <a href="instructors.php">Add or activate teachers</a> before making the schedule.</div>
+      <div class="generate-panel"><div class="notice error">There are no active teachers yet.</div><a class="button secondary" href="instructors.php">Add teachers</a></div>
     <?php else: ?>
-    <form method="post" class="schedule-generate-form">
+    <form method="post" class="schedule-generate-form generate-panel">
       <input type="hidden" name="csrf_token" value="<?= $csrf ?>">
       <input type="hidden" name="action" value="generate">
       <input type="hidden" name="academic_year_id" value="<?= $selectedYearId ?>">
       <input type="hidden" name="semester_id" value="<?= $selectedSemesterId ?>">
-      <div class="hero-actions">
-        <button class="button generate" type="submit" data-loading-label="Building your schedule…">Generate the schedule</button>
-        <p class="muted" aria-live="polite"><?= count(array_unique(array_column($courses, 'section_id'))) ?> sections · <?= count($courses) ?> classes to place</p>
-      </div>
       <?php if ($counts['DRAFT'] > 0): ?>
-        <label class="inline-check"><input type="checkbox" name="replace_drafts" value="1"> Replace the current draft with a new one</label>
-        <p class="hero-help">This only replaces draft classes. Approved or published classes stay safe.</p>
+        <label class="inline-check"><input type="checkbox" name="replace_drafts" value="1"> Replace the saved draft (<?= $counts['DRAFT'] ?> class meetings)</label>
+        <p class="hero-help">Your current draft stays as it is unless you check this.</p>
       <?php endif; ?>
+      <button class="button generate" type="submit" data-loading-label="Building your schedule…">Generate schedule</button>
+      <p class="generate-note" aria-live="polite"><?= count($courses) ?> courses for <?= count(array_unique(array_column($courses, 'section_id'))) ?> sections. You can check the draft before publishing.</p>
     </form>
     <?php endif; ?>
+    </div>
   </section>
 
   <div class="status-line" aria-label="Schedule progress">
-    <span class="status-dot" aria-hidden="true"></span><strong><?= $counts['DRAFT'] ?> draft</strong>
+    <span class="status-dot" aria-hidden="true"></span><strong><?= $counts['DRAFT'] ?> draft meetings</strong>
     <span>→</span><strong><?= $counts['APPROVED'] ?> approved</strong>
     <span>→</span><strong><?= $counts['PUBLISHED'] ?> published</strong>
     <?php if ($openConflicts > 0): ?><span>·</span><strong><?= $openConflicts ?> clashes to fix</strong><?php endif; ?>

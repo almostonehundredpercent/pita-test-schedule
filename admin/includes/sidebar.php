@@ -30,6 +30,17 @@ $currentPage = basename($_SERVER['PHP_SELF']);
         </li>
 
 
+        <li class="nav-item">
+
+            <a href="schedule-workflow.php"
+               class="nav-link primary-schedule-link <?= $currentPage === 'schedule-workflow.php' ? 'active' : 'collapsed' ?>">
+                <i class="bi bi-calendar2-check" aria-hidden="true"></i>
+                <span>Make the schedule</span>
+            </a>
+
+        </li>
+
+
         <!-- =================================================
              ACADEMIC MANAGEMENT
         ================================================== -->
@@ -367,22 +378,6 @@ $currentPage = basename($_SERVER['PHP_SELF']);
                     </a>
 
                 </li>
-
-                <li>
-
-                    <a href="schedule-workflow.php"
-                    class="<?= $currentPage === 'schedule-workflow.php' ? 'active' : '' ?>">
-
-                        <i class="bi bi-circle"></i>
-
-                        <span>
-                            Generate and Publish
-                        </span>
-
-                    </a>
-
-                </li>
-
 
                 <li>
 
