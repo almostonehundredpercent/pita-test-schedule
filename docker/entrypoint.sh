@@ -45,6 +45,8 @@ if [ "$has_users" != "t" ]; then
     psql --no-psqlrc --set=ON_ERROR_STOP=on --command "TRUNCATE TABLE public.activity_logs RESTART IDENTITY"
 fi
 
+psql --no-psqlrc --set=ON_ERROR_STOP=on --file=/var/www/html/database/migrations/2026-11-17-scheduling-inputs.sql
+
 # Add BSEE to the catalog while preserving existing program records.
 psql --no-psqlrc --set=ON_ERROR_STOP=on <<'SQL'
 SELECT setval(

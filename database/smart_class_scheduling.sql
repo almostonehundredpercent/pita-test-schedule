@@ -299,6 +299,18 @@ INSERT INTO `rooms` (`id`, `room_code`, `room_name`, `building`, `floor`, `room_
 (4, 'LAB01', 'Computer Laboratory 1', 'Laboratory Building', '1st Floor', 'LABORATORY', 40, NULL, 'AVAILABLE', '2026-09-25 09:07:00'),
 (5, 'LAB02', 'Computer Laboratory 2', 'Laboratory Building', '1st Floor', 'LABORATORY', 40, NULL, 'AVAILABLE', '2026-09-25 09:07:00');
 
+CREATE TABLE `room_availability` (
+  `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT,
+  `room_id` bigint(20) UNSIGNED NOT NULL,
+  `day_of_week` varchar(100) NOT NULL,
+  `start_time` time NOT NULL,
+  `end_time` time NOT NULL,
+  `availability` varchar(100) NOT NULL DEFAULT 'AVAILABLE',
+  PRIMARY KEY (`id`),
+  KEY `idx_room_availability_room_day` (`room_id`, `day_of_week`),
+  CONSTRAINT `fk_room_availability_room` FOREIGN KEY (`room_id`) REFERENCES `rooms` (`id`) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 -- --------------------------------------------------------
 
 --
@@ -461,6 +473,7 @@ CREATE TABLE `student_registrations` (
   `program_id` bigint(20) UNSIGNED NOT NULL,
   `year_level_id` bigint(20) UNSIGNED NOT NULL,
   `section_id` bigint(20) UNSIGNED DEFAULT NULL,
+  `enrollment_type` varchar(20) NOT NULL DEFAULT 'REGULAR',
   `status` enum('PENDING','ACTIVE','DROPPED','COMPLETED') NOT NULL DEFAULT 'PENDING',
   `registered_at` timestamp NOT NULL DEFAULT current_timestamp()
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -481,6 +494,18 @@ CREATE TABLE `student_subject_enrollments` (
   `remarks` text DEFAULT NULL,
   `enrolled_at` timestamp NOT NULL DEFAULT current_timestamp(),
   `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE `schedule_enrollment_assignments` (
+  `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT,
+  `enrollment_id` bigint(20) UNSIGNED NOT NULL,
+  `schedule_id` bigint(20) UNSIGNED NOT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_schedule_enrollment_assignment` (`enrollment_id`, `schedule_id`),
+  KEY `idx_schedule_assignment_schedule` (`schedule_id`),
+  CONSTRAINT `fk_schedule_assignment_enrollment` FOREIGN KEY (`enrollment_id`) REFERENCES `student_subject_enrollments` (`id`) ON DELETE CASCADE ON UPDATE CASCADE,
+  CONSTRAINT `fk_schedule_assignment_schedule` FOREIGN KEY (`schedule_id`) REFERENCES `schedules` (`id`) ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
