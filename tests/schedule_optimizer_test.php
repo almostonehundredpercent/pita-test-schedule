@@ -40,22 +40,56 @@ function runScheduleOptimizerTests(): void
     expect(!scheduleCandidateFits([...$candidate, 'student_ids' => [101, 202]], [
         'placements' => [[...$candidate, 'section_id' => 3, 'room_id' => 5, 'instructor_id' => 9, 'student_ids' => [202]]],
     ]), 'A student cannot attend overlapping meetings in different sections.');
+    $repeat = [...$candidate, 'recurrence_key' => 'course:repeat', 'day_of_week' => 'TUESDAY', 'start_time' => '17:30:00', 'end_time' => '19:00:00'];
+    $placedRepeat = [...$repeat, 'time_slot_id' => 99];
+    expect(!scheduleCandidateFits([...$repeat, 'day_of_week' => 'TUESDAY'], ['placements' => [$placedRepeat]]), 'A recurring course cannot be assigned twice on the same day.');
+    expect(!scheduleCandidateFits([...$repeat, 'day_of_week' => 'THURSDAY', 'start_time' => '14:30:00'], ['placements' => [$placedRepeat]]), 'Weekly recurring meetings must retain the same time.');
+    expect(!scheduleCandidateFits([...$repeat, 'day_of_week' => 'THURSDAY', 'room_id' => 9], ['placements' => [$placedRepeat]]), 'Weekly recurring meetings must retain the same room and instructor.');
+    expect(scheduleCandidateFits([...$repeat, 'day_of_week' => 'THURSDAY'], ['placements' => [$placedRepeat]]), 'A matching recurring meeting on another day should fit.');
+
+    $recurringResult = optimizeSchedule([
+        'demands' => [
+            ['demand_id' => 'sample-1', 'recurrence_key' => 'sample-course', 'section_id' => 4, 'section_code' => 'BSIT-4B', 'allowed_days' => ['TUESDAY', 'THURSDAY'], 'duration_minutes' => 90, 'required_capacity' => 20, 'student_ids' => [404], 'instructor_ids' => [8], 'room_ids' => [4]],
+            ['demand_id' => 'sample-2', 'recurrence_key' => 'sample-course', 'section_id' => 4, 'section_code' => 'BSIT-4B', 'allowed_days' => ['TUESDAY', 'THURSDAY'], 'duration_minutes' => 90, 'required_capacity' => 20, 'student_ids' => [404], 'instructor_ids' => [8], 'room_ids' => [4]],
+        ],
+        'instructors' => [8 => ['availability' => []]],
+        'rooms' => [4 => ['type' => 'CLASSROOM', 'capacity' => 30, 'availability' => []]],
+        'slots' => [
+            ['id' => -1, 'day_of_week' => 'TUESDAY', 'start_time' => '17:30:00', 'end_time' => '19:00:00'],
+            ['id' => -2, 'day_of_week' => 'THURSDAY', 'start_time' => '17:30:00', 'end_time' => '19:00:00'],
+        ],
+    ]);
+    expect($recurringResult['complete'] === true, 'The sample 90-minute Tue/Thu course should schedule completely.');
+    expect(count(array_unique(array_column($recurringResult['placements'], 'day_of_week'))) === 2, 'The repeated course should meet on two different weekdays.');
+    expect(count(array_unique(array_column($recurringResult['placements'], 'start_time'))) === 1 && $recurringResult['placements'][0]['start_time'] === '17:30:00', 'Both weekly occurrences should share the sample start time.');
 
     $resourceInput = [
         'demands' => [],
         'instructors' => [],
         'rooms' => [],
-        'slots' => [['id' => 1, 'day_of_week' => 'MONDAY', 'start_time' => '09:00:00', 'end_time' => '10:00:00']],
+        'slots' => [],
     ];
     for ($id = 1; $id <= 12; $id++) {
         $resourceInput['instructors'][$id] = ['availability' => []];
         $resourceInput['rooms'][$id] = ['type' => 'CLASSROOM', 'capacity' => 25 + $id, 'availability' => []];
+    }
+    for ($index = 0; $index < 24; $index++) {
+        $startMinutes = (7 * 60) + (30 * $index);
+        $endMinutes = $startMinutes + 60;
+        $resourceInput['slots'][] = [
+            'id' => $index + 1,
+            'day_of_week' => 'MONDAY',
+            'start_time' => sprintf('%02d:%02d:00', intdiv($startMinutes, 60), $startMinutes % 60),
+            'end_time' => sprintf('%02d:%02d:00', intdiv($endMinutes, 60), $endMinutes % 60),
+        ];
     }
     $resourceCandidates = scheduleDemandCandidates([
         'demand_id' => 'resource-alternatives', 'section_id' => 1, 'section_code' => 'BSIT-1A',
         'duration_minutes' => 60, 'required_capacity' => 20, 'session_type' => 'CLASS',
     ], $resourceInput);
     expect(count(array_unique(array_column($resourceCandidates, 'room_id'))) === 12, 'Candidate pruning must retain every feasible room for global contention resolution.');
+    expect(count(array_unique(array_column($resourceCandidates, 'instructor_id'))) === 12, 'Candidate pruning should rotate instructor choices across time windows.');
+    expect(count($resourceCandidates) <= 96, 'Per-demand candidate generation must stay memory-bounded.');
 
     $result = optimizeSchedule([
         'seed' => 42,

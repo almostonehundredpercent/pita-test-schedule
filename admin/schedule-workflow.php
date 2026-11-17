@@ -596,7 +596,7 @@ label{display:block;font-size:13px;font-weight:650;margin:0 0 6px}select,input,t
       <div class="grid" aria-label="Automatic scheduling rules">
         <div class="metric"><b><?= count(array_unique(array_column($courses, 'section_id'))) ?></b><span>Active sections in this period</span></div>
         <div class="metric"><b><?= count($courses) ?></b><span>Curriculum course offerings</span></div>
-        <div class="metric"><b>60 / 120 min</b><span>Years 1–3 / Year 4 class blocks</span></div>
+        <div class="metric"><b>60 min / variable</b><span>Years 1–3 / Year 4 blocks</span></div>
       </div>
       <p class="muted">The system favors instructor department matches, smaller rooms that fit actual enrollment, fewer student attendance days, and compact daily schedules. Availability with no saved windows is treated as unrestricted.</p>
       <div class="actions"><a class="button secondary" href="instructors.php">Manage instructors</a><a class="button secondary" href="rooms.php">Manage rooms</a><a class="button secondary" href="room-availability.php">Set room availability</a><a class="button secondary" href="instructor-availability.php">Set instructor availability</a></div>

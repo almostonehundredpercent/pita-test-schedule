@@ -17,7 +17,8 @@ $built = buildScheduleOptimizationInput([
     ],
     'courses' => [
         ['section_id' => 1, 'program_id' => 1, 'subject_id' => 10, 'subject_code' => 'IT 110', 'subject_name' => 'Computing', 'lecture_hours' => 3, 'laboratory_hours' => 2, 'room_type' => 'REGULAR', 'department' => 'Information Technology'],
-        ['section_id' => 2, 'program_id' => 1, 'subject_id' => 20, 'subject_code' => 'IT 410', 'subject_name' => 'Systems', 'lecture_hours' => 1, 'laboratory_hours' => 0, 'room_type' => 'REGULAR', 'department' => 'Information Technology'],
+        ['section_id' => 2, 'program_id' => 1, 'subject_id' => 20, 'subject_code' => 'IT 410', 'subject_name' => 'Capstone', 'lecture_hours' => 3, 'laboratory_hours' => 0, 'room_type' => 'REGULAR', 'department' => 'Information Technology'],
+        ['section_id' => 2, 'program_id' => 1, 'subject_id' => 21, 'subject_code' => 'IT 420', 'subject_name' => 'Systems Administration', 'lecture_hours' => 2, 'laboratory_hours' => 1, 'room_type' => 'REGULAR', 'department' => 'Information Technology'],
     ],
     'registrations' => [
         ['registration_id' => 11, 'student_id' => 101, 'program_id' => 1, 'section_id' => 1, 'enrollment_type' => 'REGULAR', 'status' => 'ACTIVE'],
@@ -29,7 +30,7 @@ $built = buildScheduleOptimizationInput([
     ],
 ]);
 
-dataExpect(count($built['demands']) === 6, 'Lecture/lab hours should expand into weekly meetings.');
+dataExpect(count($built['demands']) === 8, 'Curriculum hours should expand into the expected weekly meeting patterns.');
 $classDemands = array_values(array_filter($built['demands'], static fn(array $d): bool => $d['section_id'] === 1 && $d['session_type'] === 'CLASS'));
 $labDemands = array_values(array_filter($built['demands'], static fn(array $d): bool => $d['section_id'] === 1 && $d['session_type'] === 'LAB'));
 dataExpect(count($classDemands) === 3 && count($labDemands) === 2, 'Lecture and laboratory frequency should be generated separately.');
@@ -37,8 +38,13 @@ dataExpect($classDemands[0]['duration_minutes'] === 60 && $labDemands[0]['durati
 $irregular = array_values(array_filter($built['demands'], static fn(array $d): bool => $d['subject_id'] === 20));
 dataExpect(count($irregular) === 1 && in_array(202, $irregular[0]['student_ids'], true), 'Irregular enrollment should attach to an eligible same-program offering.');
 dataExpect(in_array(100, $irregular[0]['enrollment_ids'], true), 'Irregular enrollment ID should follow every generated meeting.');
-dataExpect($irregular[0]['duration_minutes'] === 120, 'Fourth-year sessions should be two hours.');
+dataExpect($irregular[0]['duration_minutes'] === 180, 'A three-hour fourth-year capstone should use one three-hour block.');
 dataExpect($irregular[0]['required_capacity'] === 1, 'Room capacity should use actual enrolled headcount when known.');
+$repeating = array_values(array_filter($built['demands'], static fn(array $d): bool => $d['subject_id'] === 21));
+dataExpect(count($repeating) === 2 && $repeating[0]['duration_minutes'] === 90 && $repeating[1]['duration_minutes'] === 90, 'A three-hour fourth-year lecture/lab course should use two 90-minute meetings.');
+dataExpect($repeating[0]['session_type'] === 'LAB' && $repeating[0]['required_room_type'] === 'LABORATORY', 'A fourth-year course with lab hours must reserve a laboratory even when the subject room type is left as regular.');
+dataExpect($repeating[0]['recurrence_key'] === $repeating[1]['recurrence_key'] && $repeating[0]['allowed_days'] === ['TUESDAY', 'THURSDAY', 'SATURDAY'], 'Fourth-year lab courses should use a repeating T/Th/S pattern.');
+dataExpect($irregular[0]['allowed_days'] === ['MONDAY', 'WEDNESDAY', 'FRIDAY'], 'Fourth-year lecture-only courses should use the M/W/F pattern shown by the capstone.');
 dataExpect($built['preflight_errors'] === [], 'Feasible registrations should not produce preflight blockers.');
 
 $uncovered = buildScheduleOptimizationInput([
@@ -101,7 +107,18 @@ dataExpect(count($loaded['demands']) === 1 && $loaded['demands'][0]['duration_mi
 dataExpect($loaded['demands'][0]['student_ids'] === [101] && $loaded['demands'][0]['enrollment_ids'] === [99], 'The PDO loader should attach active students and course enrollment IDs.');
 dataExpect($loaded['demands'][0]['preferred_instructor_ids'] === [7], 'The PDO loader should prefer an instructor from the course department.');
 dataExpect(count($loaded['instructors'][7]['availability']) === 1 && count($loaded['rooms'][4]['availability']) === 1, 'Instructor and room availability windows should be loaded for the solver.');
-dataExpect((bool)array_filter($loaded['slots'], static fn(array $slot): bool => !empty($slot['synthetic']) && $slot['end_time'] === '11:00:00'), 'Adjacent available slots should provide a two-hour block for fourth-year meetings.');
+dataExpect((bool)array_filter($loaded['slots'], static fn(array $slot): bool => $slot['start_time'] === '09:30:00' && $slot['end_time'] === '10:30:00'), 'The loader should offer half-hour-offset starts inside continuous institution windows.');
 dataExpect($loaded['preflight_errors'] === [], 'A fully mapped fixture should pass loader preflight.');
+
+$variableSlots = buildScheduleTimeSlots([
+    ['id' => 1, 'day_of_week' => 'TUESDAY', 'start_time' => '16:00:00', 'end_time' => '17:00:00', 'status' => 'AVAILABLE'],
+    ['id' => 2, 'day_of_week' => 'TUESDAY', 'start_time' => '17:00:00', 'end_time' => '18:00:00', 'status' => 'AVAILABLE'],
+    ['id' => 3, 'day_of_week' => 'TUESDAY', 'start_time' => '18:00:00', 'end_time' => '19:00:00', 'status' => 'AVAILABLE'],
+    ['id' => 4, 'day_of_week' => 'MONDAY', 'start_time' => '09:00:00', 'end_time' => '10:00:00', 'status' => 'AVAILABLE'],
+    ['id' => 5, 'day_of_week' => 'MONDAY', 'start_time' => '10:00:00', 'end_time' => '11:00:00', 'status' => 'AVAILABLE'],
+    ['id' => 6, 'day_of_week' => 'MONDAY', 'start_time' => '11:00:00', 'end_time' => '12:00:00', 'status' => 'AVAILABLE'],
+], [['duration_minutes' => 90], ['duration_minutes' => 180]]);
+dataExpect((bool)array_filter($variableSlots, static fn(array $slot): bool => $slot['day_of_week'] === 'TUESDAY' && $slot['start_time'] === '17:30:00' && $slot['end_time'] === '19:00:00'), 'A 90-minute meeting should support the sample 5:30–7:00 PM block.');
+dataExpect((bool)array_filter($variableSlots, static fn(array $slot): bool => $slot['day_of_week'] === 'MONDAY' && $slot['start_time'] === '09:00:00' && $slot['end_time'] === '12:00:00'), 'A three-hour weekly course should support the sample Monday capstone block.');
 
 echo "schedule optimizer data tests passed\n";

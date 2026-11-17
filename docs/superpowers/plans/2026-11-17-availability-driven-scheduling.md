@@ -13,8 +13,9 @@
 ## Global Constraints
 
 - Generated schedules stay DRAFT until administrator approval.
-- A/C sections use Monday/Wednesday/Friday; B/D sections use Tuesday/Thursday/Saturday.
-- Years 1–3 use one-hour meetings; year 4 uses two-hour meetings.
+- Years 1–3 A/C sections use Monday/Wednesday/Friday; B/D sections use Tuesday/Thursday/Saturday. Fourth-year lab courses use T/Th/S, and lecture-only blocks use M/W/F.
+- Years 1–3 use one-hour meetings. Fourth-year blocks derive from combined subject hours; lab-bearing 3-hour courses use two matching 90-minute sessions, while a 3-hour capstone uses one 3-hour block.
+- Variable blocks can start every 30 minutes inside continuous available-time windows, including evening and Saturday availability.
 - Instructor, room, section, and irregular-student overlaps are hard constraints.
 - Room availability, room type, and capacity are hard constraints.
 - Search is bounded and must report unscheduled demands instead of claiming success.
@@ -102,7 +103,7 @@
 - Eligible instructors are active instructors, department-matched first, filtered by availability; eligible rooms use course room type and enrolled headcount, falling back to section capacity when no registration count exists.
 
 - [ ] Write failing data-loader tests for active curriculum demand, irregular enrolled courses, department preference, headcount capacity, and missing curriculum.
-- [ ] Assert `ceil(lecture_hours)` CLASS meetings plus `ceil(laboratory_hours)` LAB meetings, with 1h duration for years 1–3 and 2h for year 4; irregular registrations can select any active same-program, same-period eligible offering.
+- [ ] Assert `ceil(lecture_hours)` CLASS and `ceil(laboratory_hours)` LAB meetings with 1h duration for years 1–3; assert workload-based fourth-year recurrence and mixed weekdays; irregular registrations can select any active same-program, same-period eligible offering.
 - [ ] Run targeted test command; expected: FAIL because loader is absent.
 - [ ] Implement prepared queries and normalization without database queries inside the optimizer search loop.
 - [ ] Run targeted test command; expected: PASS and no N+1 availability lookups.

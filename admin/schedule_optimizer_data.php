@@ -142,25 +142,54 @@ function buildScheduleOptimizationInput(array $records): array
             if (!$students) {
                 $capacityFallbackCount++;
             }
-            foreach ([['CLASS', (int)ceil((float)$course['lecture_hours'])], ['LAB', (int)ceil((float)$course['laboratory_hours'])]] as [$sessionType, $count]) {
-                for ($i = 1; $i <= $count; $i++) {
-                    $demands[] = [
-                        'demand_id' => $sectionId . ':' . $subjectId . ':' . $sessionType . ':' . $i,
-                        'section_id' => $sectionId,
-                        'section_code' => (string)$section['section_code'],
-                        'subject_id' => $subjectId,
-                        'subject_code' => (string)$course['subject_code'],
-                        'subject_name' => (string)$course['subject_name'],
-                        'session_type' => $sessionType,
-                        'duration_minutes' => (int)$section['year_number'] === 4 ? 120 : 60,
-                        'required_capacity' => $capacity,
-                        'required_room_type' => $sessionType === 'LAB' ? 'LABORATORY' : (str_contains(strtoupper((string)$course['room_type']), 'LAB') ? 'LABORATORY' : 'CLASSROOM'),
-                        'student_ids' => $students,
-                        'enrollment_ids' => array_map('intval', array_keys($courseAttendees[$key]['enrollments'] ?? [])),
-                        'cohort_key' => 'section:' . $sectionId,
-                        'department' => (string)($course['department'] ?? ''),
-                    ];
+            $lectureHours = max(0.0, (float)$course['lecture_hours']);
+            $laboratoryHours = max(0.0, (float)$course['laboratory_hours']);
+            $courseHours = $lectureHours + $laboratoryHours;
+            $allowedDays = null;
+            if ((int)$section['year_number'] === 4) {
+                // Fourth-year records use workload-based blocks: lab courses
+                // repeat twice weekly, while capstone-style lecture courses
+                // take one longer weekly block (as in the provided sample).
+                $meetingCount = $laboratoryHours > 0 && $courseHours >= 2 ? 2 : 1;
+                $durationMinutes = $courseHours > 0 ? (int)round(($courseHours * 60) / $meetingCount) : 60;
+                $roomType = $laboratoryHours > 0 || str_contains(strtoupper((string)$course['room_type']), 'LAB')
+                    ? 'LABORATORY'
+                    : 'CLASSROOM';
+                $sessionType = $roomType === 'LABORATORY' ? 'LAB' : 'CLASS';
+                $allowedDays = $laboratoryHours > 0
+                    ? ['TUESDAY', 'THURSDAY', 'SATURDAY']
+                    : ['MONDAY', 'WEDNESDAY', 'FRIDAY'];
+                $meetingTypes = array_fill(0, $meetingCount, [$sessionType, $durationMinutes, $roomType]);
+            } else {
+                $meetingTypes = [];
+                foreach ([['CLASS', (int)ceil($lectureHours), str_contains(strtoupper((string)$course['room_type']), 'LAB') ? 'LABORATORY' : 'CLASSROOM'], ['LAB', (int)ceil($laboratoryHours), 'LABORATORY']] as [$sessionType, $count, $roomType]) {
+                    for ($i = 0; $i < $count; $i++) {
+                        $meetingTypes[] = [$sessionType, 60, $roomType];
+                    }
                 }
+                if (!$meetingTypes) {
+                    $meetingTypes[] = ['CLASS', 60, 'CLASSROOM'];
+                }
+            }
+            foreach ($meetingTypes as $index => [$sessionType, $durationMinutes, $roomType]) {
+                $demands[] = [
+                    'demand_id' => $sectionId . ':' . $subjectId . ':' . $sessionType . ':' . ($index + 1),
+                    'recurrence_key' => (int)$section['year_number'] === 4 && count($meetingTypes) > 1 ? $sectionId . ':' . $subjectId . ':weekly' : '',
+                    'section_id' => $sectionId,
+                    'section_code' => (string)$section['section_code'],
+                    'subject_id' => $subjectId,
+                    'subject_code' => (string)$course['subject_code'],
+                    'subject_name' => (string)$course['subject_name'],
+                    'session_type' => $sessionType,
+                    'duration_minutes' => $durationMinutes,
+                    'required_capacity' => $capacity,
+                    'required_room_type' => $roomType,
+                    'allowed_days' => $allowedDays,
+                    'student_ids' => $students,
+                    'enrollment_ids' => array_map('intval', array_keys($courseAttendees[$key]['enrollments'] ?? [])),
+                    'cohort_key' => 'section:' . $sectionId,
+                    'department' => (string)($course['department'] ?? ''),
+                ];
             }
         }
     }
@@ -180,6 +209,71 @@ function buildScheduleOptimizationInput(array $records): array
             'capacity_fallback_offerings' => $capacityFallbackCount,
         ],
     ];
+}
+
+/** Build half-hour start choices for each required meeting length inside the
+ * institution's continuous available-time windows. */
+function buildScheduleTimeSlots(array $baseSlots, array $demands): array
+{
+    $durationSet = [];
+    foreach ($demands as $demand) {
+        $durationSet[(int)$demand['duration_minutes']] = true;
+    }
+    $durationMinutes = array_map('intval', array_keys($durationSet));
+    if (!$durationMinutes) {
+        return [];
+    }
+
+    $byDay = [];
+    $exactSlots = [];
+    foreach ($baseSlots as $slot) {
+        $day = strtoupper((string)$slot['day_of_week']);
+        $start = scheduleTimeMinutes((string)$slot['start_time']);
+        $end = scheduleTimeMinutes((string)$slot['end_time']);
+        if ($end <= $start || strtoupper((string)($slot['status'] ?? 'AVAILABLE')) !== 'AVAILABLE') {
+            continue;
+        }
+        $byDay[$day][] = [$start, $end];
+        foreach ($durationMinutes as $duration) {
+            if ($end - $start === $duration) {
+                $exactSlots[$day . '|' . $start . '|' . $end] = (int)$slot['id'];
+            }
+        }
+    }
+
+    $result = [];
+    $syntheticId = -1;
+    foreach ($byDay as $day => $intervals) {
+        usort($intervals, static fn(array $a, array $b): int => $a[0] <=> $b[0]);
+        $windows = [];
+        foreach ($intervals as [$start, $end]) {
+            $lastIndex = count($windows) - 1;
+            if ($lastIndex >= 0 && $start <= $windows[$lastIndex][1]) {
+                $windows[$lastIndex][1] = max($windows[$lastIndex][1], $end);
+            } else {
+                $windows[] = [$start, $end];
+            }
+        }
+        foreach ($windows as [$windowStart, $windowEnd]) {
+            for ($start = $windowStart; $start < $windowEnd; $start += 30) {
+                foreach ($durationMinutes as $duration) {
+                    $end = $start + $duration;
+                    if ($end > $windowEnd) {
+                        continue;
+                    }
+                    $key = $day . '|' . $start . '|' . $end;
+                    $result[] = [
+                        'id' => $exactSlots[$key] ?? $syntheticId--,
+                        'day_of_week' => $day,
+                        'start_time' => sprintf('%02d:%02d:00', intdiv($start, 60), $start % 60),
+                        'end_time' => sprintf('%02d:%02d:00', intdiv($end, 60), $end % 60),
+                        'synthetic' => !isset($exactSlots[$key]),
+                    ];
+                }
+            }
+        }
+    }
+    return $result;
 }
 
 /** Load a whole academic period in a small fixed number of queries. */
@@ -246,30 +340,7 @@ function loadScheduleOptimizationInput(PDO $pdo, int $yearId, int $semesterId): 
             $rooms[(int)$row['room_id']]['availability'][] = $row;
         }
     }
-    $slots = $pdo->query("SELECT id, day_of_week, start_time, end_time FROM time_slots WHERE UPPER(status) = 'AVAILABLE' ORDER BY id")->fetchAll(PDO::FETCH_ASSOC);
-    // A fourth-year meeting is two hours. Compose those windows from adjacent
-    // available slots so the generator works with the existing one-hour grid.
-    $slotComposites = [];
-    $byDay = [];
-    foreach ($slots as $slot) {
-        $byDay[strtoupper((string)$slot['day_of_week'])][] = $slot;
-    }
-    foreach ($byDay as $day => $daySlots) {
-        usort($daySlots, static fn(array $a, array $b): int => strcmp((string)$a['start_time'], (string)$b['start_time']));
-        for ($index = 0; $index + 1 < count($daySlots); $index++) {
-            if ((string)$daySlots[$index]['end_time'] !== (string)$daySlots[$index + 1]['start_time']) {
-                continue;
-            }
-            $slotComposites[] = [
-                'id' => -1 * (count($slotComposites) + 1),
-                'day_of_week' => $day,
-                'start_time' => (string)$daySlots[$index]['start_time'],
-                'end_time' => (string)$daySlots[$index + 1]['end_time'],
-                'synthetic' => true,
-            ];
-        }
-    }
-    $slots = array_merge($slots, $slotComposites);
+    $baseSlots = $pdo->query("SELECT id, day_of_week, start_time, end_time, status FROM time_slots WHERE UPPER(status) = 'AVAILABLE' ORDER BY id")->fetchAll(PDO::FETCH_ASSOC);
 
     $built = buildScheduleOptimizationInput([
         'sections' => $sections,
@@ -279,8 +350,9 @@ function loadScheduleOptimizationInput(PDO $pdo, int $yearId, int $semesterId): 
         'active_student_ids' => array_map(static fn(array $r): int => (int)$r['student_id'], $registrations),
         'instructors' => $instructors,
         'rooms' => $rooms,
-        'slots' => $slots,
+        'slots' => [],
     ]);
+    $slots = buildScheduleTimeSlots($baseSlots, $built['demands']);
     foreach ($built['demands'] as &$demand) {
         $dept = mb_strtolower(trim((string)$demand['department']));
         if ($dept === '') {

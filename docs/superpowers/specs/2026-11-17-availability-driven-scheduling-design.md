@@ -9,8 +9,8 @@ Replace the spreadsheet-like, manually assigned schedule workflow with a draft g
 - Generate a complete draft across active curriculum sections without requiring an instructor choice for every course.
 - Persist whether each registration is regular or irregular. Regular registrations follow their section curriculum; irregular registrations use their individually selected subjects.
 - Enforce hard constraints: instructor availability, room availability/type/capacity, section overlap, instructor overlap, room overlap, and conflicts for an irregular student enrolled in multiple subjects.
-- Keep alternating section day groups: A/C use Monday/Wednesday/Friday and B/D use Tuesday/Thursday/Saturday.
-- Preserve the agreed meeting lengths: years 1–3 use one-hour meetings; year 4 uses two-hour meetings. Subject lecture/lab hours determine meeting frequency and room type.
+- Keep alternating section day groups for years 1–3: A/C use Monday/Wednesday/Friday and B/D use Tuesday/Thursday/Saturday. In year 4, lab-bearing courses use Tuesday/Thursday/Saturday repeats; lecture-only blocks use Monday/Wednesday/Friday, matching the sample.
+- Preserve one-hour meetings for years 1–3. For year 4, derive blocks from combined lecture/lab workload: when a course has lab hours and at least two weekly hours, schedule two same-time meetings on different days, each half the weekly workload; lecture-only courses use one weekly block. This matches the sample's three-hour courses (two 90-minute meetings) and three-hour capstone (one three-hour meeting).
 - Prefer fewer campus days for students and compact daily timetables with fewer idle gaps, while avoiding impractically long days.
 - Return actionable reasons when constraints make one or more courses impossible to place; never quietly treat an incomplete schedule as a successful whole-school result.
 - Leave generated meetings in DRAFT until an administrator reviews and approves them.
@@ -50,12 +50,13 @@ Persist room availability using the same weekly available/unavailable windows pa
 
 - Use a deterministic MRV backtracking search with a strict run budget; it returns the best complete schedule found and does not claim a global optimum.
 - Where actual enrolled headcount exists, use it for room capacity. Otherwise use section capacity and include the assumption in the generated summary.
-- Keep time-slot availability as the institution's master calendar; room availability and instructor availability further restrict it.
+- Keep time-slot availability as the institution's master calendar; the optimizer derives half-hour start options and variable meeting lengths inside continuous open windows, while room availability and instructor availability further restrict them.
 - Keep the old manual schedule editor as an exception path for administrators, but make the generator the primary workflow.
 
 ## Builder calls from design review
 
-- Convert each course's lecture hours and laboratory hours to `ceil(hours)` recurring weekly meetings of the corresponding type, preserving the current generator's frequency convention. Each meeting is one hour for years 1–3 and two hours for year 4; lab meetings require a lab room.
+- Convert years 1–3 lecture and laboratory hours to `ceil(hours)` one-hour weekly demands. For year 4, use combined weekly contact hours: if a course has laboratory hours and at least two total hours, create two same-time meetings on different days, each half of the total; otherwise create one meeting equal to the total. A laboratory room is required only when the subject's room type says LABORATORY.
+- Generate exact variable-length time ranges from 30-minute start increments inside the institution's continuous available windows, then persist any generated range as a reusable time slot. The default school window extends to 7 PM Monday–Saturday.
 - Match an irregular student's enrolled subject to active offerings in that student's registered program and academic period, across eligible year levels. Preassign the enrollment to the least-loaded eligible section, reserve seats against its enrolled headcount, and link it to every recurring meeting for that offering.
 - If no complete solution is found within the search budget, write no replacement schedule. Return unplaced courses with blocker categories; a transaction rollback preserves any prior drafts that were selected for replacement.
 - A room with no availability rows is unrestricted, matching instructor availability and allowing existing rooms to be used without first adding redundant open windows.
