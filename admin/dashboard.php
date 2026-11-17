@@ -169,15 +169,10 @@ try {
          GOOGLE FONTS
     ====================================================== -->
 
-    <link
-        href="https://fonts.gstatic.com"
-        rel="preconnect"
-    >
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 
-    <link
-        href="https://fonts.googleapis.com/css?family=Open+Sans:300,300i,400,400i,600,600i,700,700i|Nunito:300,300i,400,400i,500,500i,600,600i,700,700i|Poppins:300,300i,400,400i,500,500i,600,600i,700,700i"
-        rel="stylesheet"
-    >
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 
 
     <!-- =====================================================
@@ -236,683 +231,306 @@ try {
 
     <style>
 
-        /* =================================================
-           GLOBAL
-        ================================================= */
-
-        body {
-
-            background: #f6f9ff;
-
+        /* Dashboard refresh: align the admin workspace with the public homepage. */
+        :root {
+            --pita-deep: #00005B;
+            --pita-blue: #0750c0;
+            --pita-yellow: #EFF100;
+            --dashboard-ink: #142b4c;
+            --dashboard-muted: #53657f;
+            --dashboard-line: #dfe7f2;
+            --dashboard-canvas: #f2f6fc;
         }
 
-
-        .main {
-
-            padding-top: 90px;
-
+        body.admin-dashboard {
+            background: var(--dashboard-canvas);
+            color: var(--dashboard-ink);
+            font-family: "IBM Plex Sans", "Segoe UI", Arial, sans-serif;
         }
 
-
-        .pagetitle h1 {
-
-            font-weight: 700;
-
-            color: #012970;
-
-        }
-
-
-        /* =================================================
-           HEADER
-        ================================================= */
-
-        .header {
-
-            box-shadow:
-                0 2px 12px
-                rgba(1, 41, 112, 0.08);
-
-        }
-
-
-        .header .logo img {
-
-            max-height: 38px;
-
-            margin-right: 8px;
-
-        }
-
-
-        .header .logo span {
-
-            font-size: 18px;
-
-            font-weight: 700;
-
-            color: #012970;
-
-        }
-
-
-
-        .sidebar {
-
-            box-shadow:
-                0 0 20px
-                rgba(1, 41, 112, 0.05);
-
-        }
-
-
-        .sidebar-nav .nav-link {
-
-            margin: 5px 10px;
-
-            border-radius: 8px;
-
-            font-weight: 600;
-
-        }
-
-
-        .sidebar-nav .nav-link i {
-
-            font-size: 18px;
-
-        }
-
-
-        /* =================================================
-           WELCOME CARD
-        ================================================= */
-
-        .welcome-card {
-
-            border: 0;
-
-            border-radius: 14px;
-
-            overflow: hidden;
-
-            background:
-                linear-gradient(
-                    135deg,
-                    #012970 0%,
-                    #0d6efd 100%
-                );
-
-            color: #fff;
-
-            box-shadow:
-                0 6px 20px
-                rgba(1, 41, 112, 0.12);
-
-        }
-
-
-        .welcome-card .card-body {
-
-            padding: 30px;
-
-        }
-
-
-        .welcome-title {
-
-            font-size: 25px;
-
-            font-weight: 700;
-
-            margin-bottom: 8px;
-
-            color: #fff;
-
-        }
-
-
-        .welcome-subtitle {
-
-            margin: 0;
-
-            color:
-                rgba(255, 255, 255, 0.85);
-
-            font-size: 14px;
-
-        }
-
-
-        .welcome-icon {
-
-            width: 70px;
-
-            height: 70px;
-
-            border-radius: 50%;
-
-            background:
-                rgba(255, 255, 255, 0.15);
-
-            display: flex;
-
-            align-items: center;
-
-            justify-content: center;
-
-            font-size: 32px;
-
-            color: #fff;
-
-        }
-
-
-        /* =================================================
-           DASHBOARD STAT CARDS
-        ================================================= */
-
-        .dashboard-card {
-
-            border: 0;
-
-            border-radius: 14px;
-
-            box-shadow:
-                0 4px 18px
-                rgba(1, 41, 112, 0.06);
-
-            transition:
-                all 0.2s ease;
-
-            height: 100%;
-
-        }
-
-
-        .dashboard-card:hover {
-
-            transform:
-                translateY(-3px);
-
-            box-shadow:
-                0 8px 24px
-                rgba(1, 41, 112, 0.10);
-
-        }
-
-
-        .dashboard-card .card-body {
-
-            padding: 22px;
-
-        }
-
-
-        .dashboard-card .card-title {
-
-            padding: 0;
-
-            margin:
-                0 0 18px 0;
-
-            font-size: 14px;
-
-            font-weight: 600;
-
-            color: #6c757d;
-
-        }
-
-
-        .stat-icon {
-
-            width: 52px;
-
-            height: 52px;
-
-            border-radius: 12px;
-
-            display: flex;
-
-            align-items: center;
-
-            justify-content: center;
-
-            font-size: 23px;
-
-            flex-shrink: 0;
-
-        }
-
-
-        .stat-icon.blue {
-
-            background: #eaf2ff;
-
-            color: #0d6efd;
-
-        }
-
-
-        .stat-icon.yellow {
-
-            background: #fff7df;
-
-            color: #f6b900;
-
-        }
-
-
-        .stat-icon.green {
-
-            background: #e9f8f0;
-
-            color: #198754;
-
-        }
-
-
-        .stat-icon.purple {
-
-            background: #f3eaff;
-
-            color: #6f42c1;
-
-        }
-
-
-        .stat-number {
-
-            font-size: 27px;
-
-            font-weight: 700;
-
-            color: #012970;
-
-            margin: 0;
-
-            line-height: 1;
-
-        }
-
-
-        .stat-label {
-
-            font-size: 12px;
-
-            color: #899bbd;
-
-            margin-top: 6px;
-
-            display: block;
-
-        }
-
-
-        /* =================================================
-           SECTION CARDS
-        ================================================= */
-
-        .section-card {
-
-            border: 0;
-
-            border-radius: 14px;
-
-            box-shadow:
-                0 4px 18px
-                rgba(1, 41, 112, 0.06);
-
-            height: 100%;
-
-        }
-
-
-        .section-card .card-body {
-
-            padding: 24px;
-
-        }
-
-
-        .section-title {
-
-            font-size: 16px;
-
-            font-weight: 700;
-
-            color: #012970;
-
-            margin-bottom: 20px;
-
-        }
-
-
-        /* =================================================
-           QUICK ACTIONS
-        ================================================= */
-
-        .quick-action {
-
-            min-height: 58px;
-
-            border-radius: 10px;
-
-            font-weight: 600;
-
-            display: flex;
-
-            align-items: center;
-
-            justify-content: center;
-
-            gap: 8px;
-
-            transition:
-                all 0.2s ease;
-
-        }
-
-
-        .quick-action i {
-
-            font-size: 20px;
-
-        }
-
-
-        .quick-action:hover {
-
-            transform:
-                translateY(-2px);
-
-        }
-
-
-        /* =================================================
-           WORKFLOW
-        ================================================= */
-
-        .workflow-item {
-
-            height: 100%;
-
-            padding: 20px 12px;
-
-            border:
-                1px solid #e7edf5;
-
-            border-radius: 12px;
-
+        .admin-dashboard .header {
+            left: 270px;
+            width: calc(100% - 270px);
+            height: 82px;
+            padding: 0 28px;
             background: #fff;
-
-            transition:
-                all 0.2s ease;
-
+            border-bottom: 4px solid var(--pita-yellow);
+            box-shadow: 0 8px 22px rgba(0, 24, 74, .08);
         }
 
-
-        .workflow-item:hover {
-
-            border-color: #c9d9f5;
-
-            box-shadow:
-                0 4px 15px
-                rgba(1, 41, 112, 0.06);
-
-            transform:
-                translateY(-2px);
-
-        }
-
-
-        .workflow-icon {
-
-            width: 50px;
-
-            height: 50px;
-
-            border-radius: 50%;
-
-            display: flex;
-
-            align-items: center;
-
-            justify-content: center;
-
-            margin:
-                0 auto 12px;
-
+        .admin-dashboard .header > .d-flex:first-child { flex: 1; }
+        .admin-dashboard .header .logo { gap: 12px; }
+        .admin-dashboard .header .logo img { width: 48px; height: 48px; object-fit: contain; }
+        .admin-dashboard .header .logo span { display: grid; gap: 4px; line-height: 1.15; }
+        .admin-dashboard .header .logo span strong { color: var(--pita-deep); font-size: 15px; font-weight: 700; }
+        .admin-dashboard .header .logo span small { color: var(--dashboard-muted); font-size: 12px; font-weight: 500; }
+        .admin-dashboard .toggle-sidebar-btn {
+            width: 42px;
+            height: 42px;
+            margin-left: 26px;
+            border: 1px solid var(--dashboard-line);
+            border-radius: 10px;
+            background: #f7f9fd;
+            color: var(--pita-deep);
             font-size: 22px;
-
+            line-height: 1;
         }
-
-
-        .workflow-icon.blue {
-
-            background: #eaf2ff;
-
-            color: #0d6efd;
-
-        }
-
-
-        .workflow-icon.yellow {
-
-            background: #fff7df;
-
-            color: #f6b900;
-
-        }
-
-
-        .workflow-icon.info {
-
-            background: #e6f7fb;
-
-            color: #0dcaf0;
-
-        }
-
-
-        .workflow-icon.green {
-
-            background: #e9f8f0;
-
-            color: #198754;
-
-        }
-
-
-        .workflow-title {
-
-            font-size: 14px;
-
-            font-weight: 700;
-
-            color: #012970;
-
-            margin-bottom: 5px;
-
-        }
-
-
-        .workflow-description {
-
-            font-size: 12px;
-
-            color: #899bbd;
-
-        }
-
-
-        /* =================================================
-           ACCOUNT
-        ================================================= */
-
-        .account-profile {
-
-            display: flex;
-
+        .admin-dashboard .toggle-sidebar-btn:hover { background: #eaf2ff; }
+        .admin-dashboard .header-context {
             align-items: center;
-
-            gap: 15px;
-
+            gap: 9px;
+            color: var(--dashboard-muted);
+            font-size: 13px;
+            font-weight: 600;
         }
+        .admin-dashboard .header-context i { color: var(--pita-blue); font-size: 17px; }
 
-
-        .account-profile img {
-
-            width: 62px;
-
-            height: 62px;
-
-            object-fit: cover;
-
+        .admin-dashboard .sidebar {
+            top: 82px;
+            width: 270px;
+            padding: 18px 12px 22px;
+            background: var(--pita-deep);
+            border-top: 0;
+            box-shadow: 8px 0 26px rgba(0, 24, 74, .10);
         }
-
-
-        .account-name {
-
-            font-size: 15px;
-
-            font-weight: 700;
-
-            color: #012970;
-
-            margin-bottom: 3px;
-
+        .admin-dashboard .sidebar-nav .nav-link {
+            min-height: 46px;
+            margin: 4px 5px;
+            padding: 11px 13px;
+            border-radius: 10px;
+            color: #dce7fb;
+            font-size: 14px;
+            font-weight: 600;
+            transition: background-color .16s ease, color .16s ease;
         }
-
-
-        .account-role {
-
-            font-size: 12px;
-
-            color: #6c757d;
-
+        .admin-dashboard .sidebar-nav .nav-link i { color: #abc7f9; }
+        .admin-dashboard .sidebar-nav .nav-link:hover,
+        .admin-dashboard .sidebar-nav .nav-link:not(.collapsed) {
+            background: rgba(255, 255, 255, .12);
+            color: #fff;
         }
-
-
-        .account-username {
-
-            font-size: 12px;
-
-            color: #899bbd;
-
+        .admin-dashboard .sidebar-nav .nav-link:not(.collapsed) > i:first-child { color: var(--pita-yellow); }
+        .admin-dashboard .sidebar-nav .nav-content a { color: #c3d4f5; }
+        .admin-dashboard .sidebar-nav .nav-content a:hover,
+        .admin-dashboard .sidebar-nav .nav-content a.active {
+            color: #fff;
+            background: rgba(255, 255, 255, .10);
         }
+        .admin-dashboard .sidebar-nav .nav-content a.active i { color: var(--pita-yellow); }
+        .admin-dashboard .sidebar-nav .nav-link.text-danger,
+        .admin-dashboard .sidebar-nav .nav-link.text-danger i { color: #ffb7bf !important; }
+        .admin-dashboard .sidebar-nav hr { border-color: rgba(255, 255, 255, .24) !important; }
+        .admin-dashboard.toggle-sidebar .header { left: 0; width: 100%; }
+        .admin-dashboard.toggle-sidebar .sidebar { left: -270px; }
 
-
-        .account-actions {
-
-            margin-top: 22px;
-
+        .admin-dashboard .admin-main {
+            min-height: calc(100vh - 82px);
+            margin-left: 270px;
+            padding: 108px 30px 34px;
         }
+        .admin-dashboard.toggle-sidebar .admin-main { margin-left: 0; }
+        .admin-dashboard.toggle-sidebar .footer { margin-left: 0; }
+        .admin-dashboard .admin-content { width: min(100%, 1600px); margin: 0 auto; }
+        .dashboard-heading {
+            display: flex;
+            align-items: end;
+            justify-content: space-between;
+            gap: 18px;
+            margin-bottom: 20px;
+        }
+        .dashboard-heading h1 { margin: 0; color: var(--pita-deep); font-size: clamp(26px, 3vw, 34px); font-weight: 700; letter-spacing: -.025em; }
+        .dashboard-heading p { margin: 5px 0 0; color: var(--dashboard-muted); font-size: 14px; }
+        .dashboard-breadcrumb { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; color: #6a7e9a; font-size: 12px; }
+        .dashboard-breadcrumb a { color: var(--pita-blue); text-decoration: none; }
 
-
-        /* =================================================
-           PROFILE DROPDOWN
-        ================================================= */
-
-        .profile-name {
-
-            max-width: 180px;
-
+        .dashboard-hero {
+            position: relative;
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) auto;
+            align-items: center;
+            gap: 28px;
             overflow: hidden;
+            margin-bottom: 22px;
+            padding: 28px 32px 31px;
+            border-radius: 18px;
+            background: linear-gradient(118deg, var(--pita-deep) 0%, #063b9d 56%, var(--pita-blue) 100%);
+            color: #fff;
+            box-shadow: 0 12px 30px rgba(0, 31, 91, .16);
+        }
+        .dashboard-hero::after { position: absolute; right: 0; bottom: 0; left: 0; height: 4px; background: var(--pita-yellow); content: ""; }
+        .dashboard-hero-copy { position: relative; z-index: 1; max-width: 720px; }
+        .dashboard-hero h2 { margin: 0 0 7px; color: #fff; font-size: clamp(24px, 3vw, 34px); font-weight: 700; letter-spacing: -.025em; }
+        .dashboard-hero p { max-width: 66ch; margin: 0; color: rgba(255, 255, 255, .9); font-size: 14px; }
+        .period-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 9px;
+            margin-top: 18px;
+            padding: 8px 12px;
+            border: 1px solid rgba(255, 255, 255, .28);
+            border-radius: 9px;
+            background: rgba(0, 0, 55, .24);
+            color: #fff;
+            font-size: 13px;
+        }
+        .period-chip i { color: var(--pita-yellow); }
+        .period-chip a { color: #fff; font-weight: 700; text-underline-offset: 3px; }
+        .dashboard-hero-actions { position: relative; z-index: 1; display: grid; gap: 9px; min-width: 208px; }
+        .dashboard-hero-actions a {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 9px;
+            min-height: 46px;
+            padding: 10px 16px;
+            border: 1px solid rgba(255, 255, 255, .5);
+            border-radius: 10px;
+            color: #fff;
+            font-size: 14px;
+            font-weight: 700;
+            text-decoration: none;
+            transition: transform .16s ease, background-color .16s ease;
+        }
+        .dashboard-hero-actions a:hover { transform: translateY(-1px); }
+        .dashboard-hero-actions .primary-action { border-color: var(--pita-yellow); background: var(--pita-yellow); color: var(--pita-deep); }
+        .dashboard-hero-actions .primary-action:hover { background: #ffff76; }
+        .dashboard-hero-actions .secondary-action { background: rgba(255, 255, 255, .08); }
+        .dashboard-hero-actions .secondary-action:hover { background: rgba(255, 255, 255, .16); }
+        .attention-count { min-width: 23px; padding: 2px 7px; border-radius: 999px; background: #ffe2df; color: #a22922; font-size: 11px; text-align: center; }
 
-            text-overflow: ellipsis;
+        .metric-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 13px; margin-bottom: 25px; }
+        .metric-link { min-width: 0; color: inherit; text-decoration: none; }
+        .metric-card {
+            height: 100%;
+            min-height: 126px;
+            padding: 17px;
+            border: 1px solid #e2e9f3;
+            border-radius: 13px;
+            background: #fff;
+            box-shadow: 0 5px 15px rgba(18, 42, 77, .045);
+            transition: border-color .16s ease, box-shadow .16s ease, transform .16s ease;
+        }
+        .metric-link:hover .metric-card { transform: translateY(-2px); border-color: #b7ccef; box-shadow: 0 10px 22px rgba(18, 42, 77, .09); }
+        .metric-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+        .metric-label { color: var(--dashboard-muted); font-size: 12px; font-weight: 600; line-height: 1.35; }
+        .metric-icon { display: grid; width: 39px; height: 39px; flex: 0 0 39px; place-items: center; border-radius: 10px; background: #e7efff; color: var(--pita-blue); font-size: 18px; }
+        .metric-icon.green { background: #e7f7ef; color: #087342; }
+        .metric-icon.yellow { background: #fff8cf; color: #705900; }
+        .metric-icon.red { background: #ffebe9; color: #a22922; }
+        .metric-value { margin: 12px 0 0; color: var(--pita-deep); font-size: 27px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+        .metric-link[data-attention="true"] .metric-value { color: #a22922; }
 
-            white-space: nowrap;
+        .dashboard-section { margin-top: 24px; }
+        .section-heading { display: flex; align-items: end; justify-content: space-between; gap: 15px; margin-bottom: 13px; }
+        .section-heading h2 { margin: 0; color: var(--pita-deep); font-size: 18px; font-weight: 700; }
+        .section-heading p { margin: 4px 0 0; color: var(--dashboard-muted); font-size: 13px; }
+        .workflow-track { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); overflow: hidden; border: 1px solid var(--dashboard-line); border-radius: 14px; background: #fff; box-shadow: 0 5px 16px rgba(18, 42, 77, .04); }
+        .workflow-step { position: relative; display: grid; grid-template-columns: 38px minmax(0, 1fr); align-items: start; gap: 12px; min-height: 112px; padding: 20px 18px; color: inherit; text-decoration: none; transition: background-color .16s ease; }
+        .workflow-step + .workflow-step { border-left: 1px solid var(--dashboard-line); }
+        .workflow-step:hover { background: #f6f9ff; }
+        .workflow-number { display: grid; width: 36px; height: 36px; place-items: center; border-radius: 50%; background: #eaf2ff; color: var(--pita-blue); font-size: 14px; font-weight: 700; }
+        .workflow-step:nth-child(3) .workflow-number { background: #fff8cf; color: #705900; }
+        .workflow-step:nth-child(4) .workflow-number { background: #e7f7ef; color: #087342; }
+        .workflow-title { margin: 1px 0 5px; color: var(--pita-deep); font-size: 14px; font-weight: 700; }
+        .workflow-copy { margin: 0; color: var(--dashboard-muted); font-size: 12px; line-height: 1.45; }
+        .workflow-arrow { position: absolute; top: 25px; right: 14px; color: #8497b1; }
 
+        .dashboard-bottom-grid { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(270px, .8fr); gap: 17px; align-items: start; }
+        .dashboard-panel { min-width: 0; border: 1px solid var(--dashboard-line); border-radius: 14px; background: #fff; box-shadow: 0 5px 16px rgba(18, 42, 77, .04); }
+        .panel-heading { display: flex; align-items: center; justify-content: space-between; gap: 15px; padding: 19px 21px 15px; border-bottom: 1px solid #e9eef6; }
+        .panel-heading h2 { margin: 0; color: var(--pita-deep); font-size: 16px; font-weight: 700; }
+        .panel-heading p { margin: 4px 0 0; color: var(--dashboard-muted); font-size: 12px; }
+        .text-link { display: inline-flex; align-items: center; gap: 6px; color: var(--pita-blue); font-size: 13px; font-weight: 700; text-decoration: none; white-space: nowrap; }
+        .text-link:hover { color: var(--pita-deep); text-decoration: underline; text-underline-offset: 3px; }
+        .activity-table-wrap { overflow-x: auto; padding: 0 19px 14px; }
+        .activity-table { width: 100%; min-width: 680px; margin: 0; border-collapse: collapse; }
+        .activity-table th { padding: 12px 10px; color: #64758d; font-size: 11px; font-weight: 700; text-align: left; text-transform: uppercase; letter-spacing: .045em; white-space: nowrap; }
+        .activity-table td { padding: 13px 10px; border-top: 1px solid #edf1f7; color: #344963; font-size: 12px; vertical-align: middle; }
+        .activity-table tbody tr:hover { background: #f8faff; }
+        .subject-code { display: block; color: var(--pita-deep); font-size: 13px; font-weight: 700; }
+        .subject-name { display: block; max-width: 210px; overflow: hidden; margin-top: 2px; color: var(--dashboard-muted); text-overflow: ellipsis; white-space: nowrap; }
+        .schedule-status { display: inline-flex; padding: 5px 9px; border-radius: 999px; background: #eaf2ff; color: #0750c0; font-size: 10px; font-weight: 700; white-space: nowrap; }
+        .schedule-status[data-status="PUBLISHED"] { background: #e7f7ef; color: #087342; }
+        .schedule-status[data-status="DRAFT"] { background: #fff8cf; color: #705900; }
+        .schedule-status[data-status="APPROVED"] { background: #eaf2ff; color: #0750c0; }
+        .schedule-empty { padding: 31px 22px 35px; text-align: center; }
+        .schedule-empty i { color: var(--pita-blue); font-size: 29px; }
+        .schedule-empty h3 { margin: 9px 0 5px; color: var(--pita-deep); font-size: 15px; font-weight: 700; }
+        .schedule-empty p { max-width: 430px; margin: 0 auto 15px; color: var(--dashboard-muted); font-size: 13px; }
+        .empty-link { display: inline-flex; align-items: center; gap: 7px; padding: 9px 13px; border-radius: 9px; background: var(--pita-blue); color: #fff; font-size: 13px; font-weight: 700; text-decoration: none; }
+        .empty-link:hover { background: var(--pita-deep); color: #fff; }
+        .quick-link-list { margin: 0; padding: 4px 19px 10px; list-style: none; }
+        .quick-link-list li + li { border-top: 1px solid #edf1f7; }
+        .quick-link { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; align-items: center; gap: 11px; padding: 13px 0; color: inherit; text-decoration: none; }
+        .quick-link:hover .quick-link-title { color: var(--pita-blue); }
+        .quick-link-icon { display: grid; width: 36px; height: 36px; place-items: center; border-radius: 9px; background: #eaf2ff; color: var(--pita-blue); font-size: 16px; }
+        .quick-link-title { display: block; color: var(--pita-deep); font-size: 13px; font-weight: 700; }
+        .quick-link-note { display: block; margin-top: 2px; color: var(--dashboard-muted); font-size: 11px; }
+        .quick-link-arrow { color: #8497b1; }
+        .registration-count { min-width: 22px; padding: 2px 6px; border-radius: 999px; background: #fff0ee; color: #a22922; font-size: 11px; font-weight: 700; text-align: center; }
+        .admin-dashboard .footer { margin-left: 270px; padding: 18px 30px; color: #66778f; font-size: 12px; }
+
+        .admin-dashboard a:focus-visible,
+        .admin-dashboard button:focus-visible {
+            outline: 3px solid #3a8cff;
+            outline-offset: 3px;
         }
 
-
-        /* =================================================
-           FOOTER
-        ================================================= */
-
-        .footer {
-
-            margin-top: 30px;
-
+        @media (max-width: 1399px) {
+            .metric-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
         }
-
-
-        /* =================================================
-           RESPONSIVE
-        ================================================= */
-
-        @media (max-width: 767px) {
-
-            .main {
-
-                padding-top: 80px;
-
-            }
-
-
-            .welcome-card .card-body {
-
-                padding: 22px;
-
-            }
-
-
-            .welcome-title {
-
-                font-size: 21px;
-
-            }
-
-
-            .welcome-icon {
-
-                width: 55px;
-
-                height: 55px;
-
-                font-size: 25px;
-
-            }
-
-
-            .quick-action {
-
-                min-height: 52px;
-
-            }
-
-
-            .workflow-item {
-
-                margin-bottom: 10px;
-
-            }
-
+        @media (max-width: 1199px) {
+            .admin-dashboard .header { left: 0; width: 100%; }
+            .admin-dashboard .sidebar { left: -270px; }
+            .toggle-sidebar .admin-dashboard .sidebar,
+            .admin-dashboard.toggle-sidebar .sidebar { left: 0; }
+            .admin-dashboard .admin-main { margin-left: 0; }
+            .admin-dashboard .footer { margin-left: 0; }
         }
-
-        .dashboard-stat-link { color: inherit; text-decoration: none; }
-        .dashboard-card .stat-topline { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-        .dashboard-card .card-title { margin-bottom: 12px; }
-        .dashboard-card .stat-label { color: #66758b; font-size: 13px; }
-        .dashboard-card .stat-link { display: inline-flex; align-items: center; gap: 5px; margin-top: 14px; color: #0750c0; font-size: 12px; font-weight: 600; text-decoration: none; }
-        .dashboard-card .stat-link:hover { text-decoration: underline; }
-        .period-summary { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px 18px; border: 1px solid #dce7f7; border-radius: 12px; background: #fff; }
-        .period-label { color: #73839a; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; }
-        .period-value { margin: 3px 0 0; color: #012970; font-size: 17px; font-weight: 700; }
-        .schedule-table td, .schedule-table th { vertical-align: middle; }
-        .schedule-status { display: inline-flex; padding: 5px 9px; border-radius: 999px; background: #eaf2ff; color: #0750c0; font-size: 11px; font-weight: 700; }
-        .schedule-status[data-status="PUBLISHED"] { background: #e9f8f0; color: #198754; }
-        .schedule-status[data-status="DRAFT"] { background: #fff7df; color: #9a6a00; }
-        .schedule-empty { padding: 28px 18px; color: #66758b; text-align: center; }
-        @media (max-width: 767px) { .period-summary { align-items: flex-start; flex-direction: column; } }
+        @media (max-width: 900px) {
+            .dashboard-bottom-grid { grid-template-columns: 1fr; }
+            .workflow-track { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .workflow-step:nth-child(3) { border-left: 0; border-top: 1px solid var(--dashboard-line); }
+            .workflow-step:nth-child(4) { border-top: 1px solid var(--dashboard-line); }
+        }
+        @media (max-width: 640px) {
+            .admin-dashboard .header { height: 72px; padding: 0 14px; }
+            .admin-dashboard .header .logo img { width: 40px; height: 40px; }
+            .admin-dashboard .header .logo span { display: none; }
+            .admin-dashboard .toggle-sidebar-btn { margin-left: 10px; }
+            .admin-dashboard .header-context { display: none; }
+            .admin-dashboard .sidebar { top: 72px; }
+            .admin-dashboard .admin-main { padding: 92px 14px 25px; }
+            .dashboard-heading { align-items: start; flex-direction: column; margin-bottom: 15px; }
+            .dashboard-hero { grid-template-columns: 1fr; gap: 17px; padding: 22px 20px 25px; }
+            .dashboard-hero-actions { grid-template-columns: 1fr 1fr; min-width: 0; }
+            .dashboard-hero-actions a { min-height: 44px; padding: 9px 10px; font-size: 12px; }
+            .period-chip { align-items: flex-start; flex-wrap: wrap; font-size: 12px; }
+            .metric-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+            .metric-card { min-height: 112px; padding: 13px; }
+            .metric-label { max-width: 90px; }
+            .metric-icon { width: 34px; height: 34px; flex-basis: 34px; font-size: 15px; }
+            .metric-value { margin-top: 10px; font-size: 24px; }
+            .workflow-track { grid-template-columns: 1fr; }
+            .workflow-step { min-height: 84px; padding: 15px; }
+            .workflow-step + .workflow-step { border-top: 1px solid var(--dashboard-line); border-left: 0; }
+            .workflow-arrow { top: 21px; }
+            .dashboard-bottom-grid { gap: 13px; }
+            .panel-heading { align-items: flex-start; padding: 16px 15px 13px; }
+            .activity-table-wrap { padding-right: 10px; padding-left: 10px; }
+            .admin-dashboard .footer { padding: 15px; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .admin-dashboard *,
+            .admin-dashboard *::before,
+            .admin-dashboard *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+        }
     </style>
 
 </head>
 
 
-<body>
+<body class="admin-dashboard">
 
 
 <!-- =====================================================
@@ -943,19 +561,21 @@ try {
                 alt="Polytechnic Institute of Tabaco Logo"
             >
 
-            <span class="d-none d-lg-block">
-
-                PITA - Smart Scheduler
-
+            <span class="admin-brand-text">
+                <strong>Polytechnic Institute of Tabaco</strong>
+                <small>Smart Class Scheduling</small>
             </span>
 
         </a>
 
 
-        <i
-            class="bi bi-list toggle-sidebar-btn"
-        ></i>
+        <button type="button" class="bi bi-list toggle-sidebar-btn" aria-label="Toggle navigation"></button>
 
+    </div>
+
+    <div class="header-context d-none d-md-inline-flex">
+        <i class="bi bi-grid-1x2" aria-hidden="true"></i>
+        Administration workspace
     </div>
 
 
@@ -976,229 +596,158 @@ include __DIR__ . '/includes/sidebar.php';
      MAIN
 ====================================================== -->
 
-<main
-    id="main"
-    class="main"
->
-
-
-    <!-- =================================================
-         PAGE TITLE
-    ================================================== -->
-
-    <div class="pagetitle">
-
-        <h1>
-
-            Dashboard
-
-        </h1>
-
-
-        <nav>
-
-            <ol class="breadcrumb">
-
-                <li class="breadcrumb-item">
-
-                    <a href="dashboard.php">
-
-                        Home
-
-                    </a>
-
-                </li>
-
-
-                <li class="breadcrumb-item active">
-
-                    Dashboard
-
-                </li>
-
-            </ol>
-
-        </nav>
-
-    </div>
-
-
-
-    <!-- =================================================
-         DASHBOARD
-    ================================================== -->
-
-    <section class="section dashboard">
-
-
-        <!-- =================================================
-             WELCOME
-        ================================================== -->
-
-        <div class="row">
-
-            <div class="col-12">
-
-                <div class="card welcome-card">
-
-                    <div class="card-body">
-
-                        <div
-                            class="d-flex align-items-center justify-content-between"
-                        >
-
-                            <div>
-
-                                <h2 class="welcome-title">
-
-                                    Welcome,
-
-                                    <?= htmlspecialchars($firstName) ?>!
-
-                                </h2>
-
-
-                                <p class="welcome-subtitle">
-
-                                    Polytechnic Institute
-                                    of Tabaco Smart Class Scheduling System.
-
-                                </p>
-
-                            </div>
-
-
-
-                            <div
-                                class="welcome-icon d-none d-sm-flex"
-                            >
-
-                                <i class="bi bi-calendar2-week"></i>
-
-                            </div>
-
-                        </div>
-
-                    </div>
-
-                </div>
-
+<main id="main" class="main admin-main">
+    <div class="admin-content">
+        <div class="dashboard-heading">
+            <div>
+                <nav class="dashboard-breadcrumb" aria-label="Breadcrumb">
+                    <a href="dashboard.php">Home</a><span aria-hidden="true">/</span><span aria-current="page">Dashboard</span>
+                </nav>
+                <h1>Dashboard</h1>
+                <p>Plan, check, and publish the institute’s class schedules.</p>
             </div>
-
         </div>
 
+        <section class="dashboard-hero" aria-labelledby="dashboard-welcome">
+            <div class="dashboard-hero-copy">
+                <h2 id="dashboard-welcome">Welcome back, <?= dashboardEscape($firstName) ?></h2>
+                <p>Build a timetable proposal from current academic data, resolve conflicts, then review it before publication.</p>
+                <div class="period-chip">
+                    <i class="bi bi-calendar2-week" aria-hidden="true"></i>
+                    <span>Active academic period</span>
+                    <?php if ($activeYear && $activeSemester): ?>
+                        <strong><?= dashboardEscape($activeYear) ?> · <?= dashboardEscape($activeSemester) ?></strong>
+                    <?php else: ?>
+                        <a href="<?= !$activeYear ? 'academic-years.php' : 'semesters.php' ?>"><?= !$activeYear ? 'Set academic year' : 'Set semester' ?></a>
+                    <?php endif; ?>
+                </div>
+            </div>
+            <div class="dashboard-hero-actions" aria-label="Priority actions">
+                <a class="primary-action" href="schedule-workflow.php"><i class="bi bi-magic" aria-hidden="true"></i> Generate a proposal</a>
+                <a class="secondary-action" href="conflicts.php"><i class="bi bi-shield-check" aria-hidden="true"></i> Review conflicts <span class="attention-count"><?= dashboardValue($dashboardCounts['conflicts']) ?></span></a>
+            </div>
+        </section>
 
-       
-
-
-        <div class="row g-3 mt-1">
+        <section class="metric-grid" aria-label="Academic and scheduling summary">
             <?php
             $statCards = [
-                ['programs', 'Active Programs', 'bi-mortarboard', 'blue', 'programs.php'],
-                ['students', 'Active Students', 'bi-people', 'green', 'students.php'],
-                ['instructors', 'Active Instructors', 'bi-person-workspace', 'purple', 'instructors.php'],
-                ['rooms', 'Available Rooms', 'bi-building', 'blue', 'rooms.php'],
-                ['published', 'Published Classes', 'bi-calendar-check', 'green', 'schedules.php'],
-                ['conflicts', 'Open Conflicts', 'bi-exclamation-triangle', 'yellow', 'conflicts.php']
+                ['programs', 'Active programs', 'bi-mortarboard', 'blue', 'programs.php'],
+                ['students', 'Active students', 'bi-people', 'green', 'students.php'],
+                ['instructors', 'Active instructors', 'bi-person-workspace', 'blue', 'instructors.php'],
+                ['rooms', 'Available rooms', 'bi-building', 'yellow', 'rooms.php'],
+                ['published', 'Published classes', 'bi-calendar-check', 'green', 'schedules.php'],
+                ['conflicts', 'Open conflicts', 'bi-exclamation-triangle', 'red', 'conflicts.php']
             ];
             foreach ($statCards as [$key, $label, $icon, $color, $href]):
+                $hasAttention = $key === 'conflicts' && $dashboardCounts[$key] !== null && $dashboardCounts[$key] > 0;
             ?>
-            <div class="col-6 col-xl-2 col-md-4">
-                <a class="dashboard-stat-link" href="<?= dashboardEscape($href) ?>">
-                    <div class="card dashboard-card"><div class="card-body">
-                        <div class="stat-topline">
-                            <div><h5 class="card-title"><?= dashboardEscape($label) ?></h5>
-                                <p class="stat-number"><?= dashboardValue($dashboardCounts[$key]) ?></p></div>
-                            <div class="stat-icon <?= dashboardEscape($color) ?>"><i class="bi <?= dashboardEscape($icon) ?>"></i></div>
+                <a class="metric-link" href="<?= dashboardEscape($href) ?>"<?= $hasAttention ? ' data-attention="true"' : '' ?>>
+                    <div class="metric-card">
+                        <div class="metric-top">
+                            <span class="metric-label"><?= dashboardEscape($label) ?></span>
+                            <span class="metric-icon <?= dashboardEscape($color) ?>"><i class="bi <?= dashboardEscape($icon) ?>" aria-hidden="true"></i></span>
                         </div>
-                        <span class="stat-link">Open section <i class="bi bi-arrow-right"></i></span>
-                    </div></div>
+                        <p class="metric-value"><?= dashboardValue($dashboardCounts[$key]) ?></p>
+                    </div>
+                </a>
+            <?php endforeach; ?>
+        </section>
+
+        <section class="dashboard-section" aria-labelledby="workflow-heading">
+            <div class="section-heading">
+                <div>
+                    <h2 id="workflow-heading">Scheduling workflow</h2>
+                    <p>Follow the review path from academic setup through publication.</p>
+                </div>
+            </div>
+            <div class="workflow-track">
+                <a class="workflow-step" href="academic-years.php">
+                    <span class="workflow-number">1</span>
+                    <span><span class="workflow-title">Prepare academic data</span><span class="workflow-copy">Set the active period and maintain the records used for scheduling.</span></span>
+                    <i class="bi bi-arrow-up-right workflow-arrow" aria-hidden="true"></i>
+                </a>
+                <a class="workflow-step" href="schedule-workflow.php">
+                    <span class="workflow-number">2</span>
+                    <span><span class="workflow-title">Generate a proposal</span><span class="workflow-copy">Create a draft timetable from available subjects, staff, rooms, and times.</span></span>
+                    <i class="bi bi-arrow-up-right workflow-arrow" aria-hidden="true"></i>
+                </a>
+                <a class="workflow-step" href="conflicts.php">
+                    <span class="workflow-number">3</span>
+                    <span><span class="workflow-title">Check and revise</span><span class="workflow-copy">Review instructor, room, and section overlaps before approval.</span></span>
+                    <i class="bi bi-arrow-up-right workflow-arrow" aria-hidden="true"></i>
+                </a>
+                <a class="workflow-step" href="schedule-workflow.php">
+                    <span class="workflow-number">4</span>
+                    <span><span class="workflow-title">Review and publish</span><span class="workflow-copy">Approve the reviewed schedule, then publish it for instructors and students.</span></span>
+                    <i class="bi bi-arrow-up-right workflow-arrow" aria-hidden="true"></i>
                 </a>
             </div>
-            <?php endforeach; ?>
-        </div>
+        </section>
 
-        <div class="row g-3 mt-1">
-            <div class="col-lg-7">
-                <div class="card section-card"><div class="card-body">
-                    <h3 class="section-title mb-2">Quick actions</h3>
-                    <p class="text-muted small mb-3">Jump into common scheduling tasks.</p>
-                    <div class="row g-2">
-                        <div class="col-sm-6 col-xl-4"><a class="btn btn-primary quick-action w-100" href="schedule-workflow.php"><i class="bi bi-magic"></i> Generate schedule</a></div>
-                        <div class="col-sm-6 col-xl-4"><a class="btn btn-outline-primary quick-action w-100" href="schedules.php"><i class="bi bi-calendar3"></i> Manage schedules</a></div>
-                        <div class="col-sm-6 col-xl-4"><a class="btn btn-outline-primary quick-action w-100" href="conflicts.php"><i class="bi bi-shield-exclamation"></i> Review conflicts</a></div>
-                        <div class="col-sm-6 col-xl-4"><a class="btn btn-outline-primary quick-action w-100" href="programs.php"><i class="bi bi-mortarboard"></i> Manage programs</a></div>
-                        <div class="col-sm-6 col-xl-4"><a class="btn btn-outline-primary quick-action w-100" href="sections.php"><i class="bi bi-people"></i> Manage sections</a></div>
-                        <div class="col-sm-6 col-xl-4"><a class="btn btn-outline-primary quick-action w-100" href="student-registration.php"><i class="bi bi-person-plus"></i> Registrations <span class="badge bg-danger"><?= dashboardValue($dashboardCounts['registrations']) ?></span></a></div>
+        <div class="dashboard-bottom-grid dashboard-section">
+            <section class="dashboard-panel" aria-labelledby="activity-heading">
+                <div class="panel-heading">
+                    <div>
+                        <h2 id="activity-heading">Recent schedule activity</h2>
+                        <p>Latest class meetings created or updated.</p>
                     </div>
-                </div></div>
-            </div>
-
-            <div class="col-lg-5">
-                <div class="card section-card h-100"><div class="card-body">
-                    <h3 class="section-title mb-3">Current academic period</h3>
-                    <div class="period-summary mb-3">
-                        <div><span class="period-label">Academic year</span><p class="period-value"><?= dashboardEscape($activeYear ?: 'Not set') ?></p></div>
-                        <i class="bi bi-calendar2-week fs-3 text-primary"></i>
-                    </div>
-                    <div class="period-summary">
-                        <div><span class="period-label">Semester</span><p class="period-value"><?= dashboardEscape($activeSemester ?: 'Not set') ?></p></div>
-                        <i class="bi bi-clock-history fs-3 text-primary"></i>
-                    </div>
-                    <?php if (!$activeYear || !$activeSemester): ?>
-                        <a class="btn btn-sm btn-outline-primary mt-3" href="academic-years.php">Set academic period</a>
-                    <?php endif; ?>
-                    <div class="d-flex justify-content-between align-items-center border-top mt-3 pt-3">
-                        <span class="text-muted small">Pending student registrations</span>
-                        <a class="fw-bold text-decoration-none" href="student-registration.php"><?= dashboardValue($dashboardCounts['registrations']) ?></a>
-                    </div>
-                </div></div>
-            </div>
-        </div>
-
-        <div class="row mt-1">
-            <div class="col-12">
-                <div class="card section-card"><div class="card-body">
-                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-                        <div><h3 class="section-title mb-1">Recent schedule activity</h3>
-                            <p class="text-muted small mb-0">Latest class meetings created or updated.</p></div>
-                        <a class="btn btn-sm btn-outline-primary" href="schedules.php">View all schedules</a>
-                    </div>
-                    <?php if ($recentSchedules): ?>
-                    <div class="table-responsive">
-                        <table class="table table-hover schedule-table mb-0">
-                            <thead><tr><th>Class</th><th>Section</th><th>Instructor</th><th>Room</th><th>Day / time</th><th>Status</th></tr></thead>
+                    <a class="text-link" href="schedules.php">All schedules <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+                </div>
+                <?php if ($recentSchedules): ?>
+                    <div class="activity-table-wrap" tabindex="0" role="region" aria-label="Recent schedule records">
+                        <table class="activity-table">
+                            <thead>
+                                <tr><th scope="col">Class</th><th scope="col">Section</th><th scope="col">Instructor</th><th scope="col">Room</th><th scope="col">Day and time</th><th scope="col">Status</th></tr>
+                            </thead>
                             <tbody>
-                            <?php foreach ($recentSchedules as $schedule):
-                                $instructorName = trim((string)($schedule['first_name'] ?? '') . ' ' . (string)($schedule['last_name'] ?? ''));
-                                $timeLabel = trim((string)($schedule['day_of_week'] ?? '') . ' ' . (string)($schedule['start_time'] ?? '') . '–' . (string)($schedule['end_time'] ?? ''));
-                                $statusLabel = strtoupper((string)($schedule['status'] ?? 'DRAFT'));
-                            ?>
-                                <tr>
-                                    <td><strong><?= dashboardEscape($schedule['subject_code'] ?? 'Subject') ?></strong><small class="d-block text-muted"><?= dashboardEscape($schedule['subject_name'] ?? '') ?></small></td>
-                                    <td><?= dashboardEscape($schedule['section_code'] ?? '—') ?></td>
-                                    <td><?= dashboardEscape($instructorName ?: 'Unassigned') ?></td>
-                                    <td><?= dashboardEscape($schedule['room_code'] ?? '—') ?></td>
-                                    <td><?= dashboardEscape($timeLabel ?: '—') ?></td>
-                                    <td><span class="schedule-status" data-status="<?= dashboardEscape($statusLabel) ?>"><?= dashboardEscape($statusLabel) ?></span></td>
-                                </tr>
-                            <?php endforeach; ?>
+                                <?php foreach ($recentSchedules as $schedule):
+                                    $instructorName = trim((string)($schedule['first_name'] ?? '') . ' ' . (string)($schedule['last_name'] ?? ''));
+                                    $dayLabel = ucfirst(strtolower((string)($schedule['day_of_week'] ?? '')));
+                                    $startTime = substr((string)($schedule['start_time'] ?? ''), 0, 5);
+                                    $endTime = substr((string)($schedule['end_time'] ?? ''), 0, 5);
+                                    $timeLabel = trim($dayLabel . ' ' . $startTime . ($endTime !== '' ? '–' . $endTime : ''));
+                                    $statusLabel = strtoupper((string)($schedule['status'] ?? 'DRAFT'));
+                                ?>
+                                    <tr>
+                                        <td><span class="subject-code"><?= dashboardEscape($schedule['subject_code'] ?? 'Subject') ?></span><span class="subject-name" title="<?= dashboardEscape($schedule['subject_name'] ?? '') ?>"><?= dashboardEscape($schedule['subject_name'] ?? '') ?></span></td>
+                                        <td><?= dashboardEscape($schedule['section_code'] ?? '—') ?></td>
+                                        <td><?= dashboardEscape($instructorName ?: 'Unassigned') ?></td>
+                                        <td><?= dashboardEscape($schedule['room_code'] ?? '—') ?></td>
+                                        <td><?= dashboardEscape($timeLabel ?: '—') ?></td>
+                                        <td><span class="schedule-status" data-status="<?= dashboardEscape($statusLabel) ?>"><?= dashboardEscape($statusLabel) ?></span></td>
+                                    </tr>
+                                <?php endforeach; ?>
                             </tbody>
                         </table>
                     </div>
-                    <?php else: ?>
+                <?php else: ?>
                     <div class="schedule-empty">
-                        <i class="bi bi-calendar-plus fs-2 d-block mb-2 text-primary"></i>
-                        <strong>No schedule records yet</strong>
-                        <p class="mb-3 mt-1">Set up instructors, sections, rooms, and time slots, then generate your timetable.</p>
-                        <a class="btn btn-primary btn-sm" href="schedule-workflow.php">Start scheduling</a>
+                        <i class="bi bi-calendar2-plus" aria-hidden="true"></i>
+                        <h3>No schedule records yet</h3>
+                        <p>Prepare the academic data, then generate a draft timetable for review.</p>
+                        <a class="empty-link" href="schedule-workflow.php">Open scheduling workflow <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
                     </div>
-                    <?php endif; ?>
-                </div></div>
-            </div>
-        </div>
-    </section>
+                <?php endif; ?>
+            </section>
 
+            <aside class="dashboard-panel" aria-labelledby="shortcuts-heading">
+                <div class="panel-heading">
+                    <div>
+                        <h2 id="shortcuts-heading">Manage academic data</h2>
+                        <p>Keep scheduling records ready to use.</p>
+                    </div>
+                </div>
+                <ul class="quick-link-list">
+                    <li><a class="quick-link" href="academic-years.php"><span class="quick-link-icon"><i class="bi bi-calendar2-week" aria-hidden="true"></i></span><span><span class="quick-link-title">Academic years</span><span class="quick-link-note">Manage year records</span></span><i class="bi bi-chevron-right quick-link-arrow" aria-hidden="true"></i></a></li>
+                    <li><a class="quick-link" href="semesters.php"><span class="quick-link-icon"><i class="bi bi-clock-history" aria-hidden="true"></i></span><span><span class="quick-link-title">Semesters</span><span class="quick-link-note">Set the active term</span></span><i class="bi bi-chevron-right quick-link-arrow" aria-hidden="true"></i></a></li>
+                    <li><a class="quick-link" href="programs.php"><span class="quick-link-icon"><i class="bi bi-mortarboard" aria-hidden="true"></i></span><span><span class="quick-link-title">Programs and sections</span><span class="quick-link-note">Curriculum and class groups</span></span><i class="bi bi-chevron-right quick-link-arrow" aria-hidden="true"></i></a></li>
+                    <li><a class="quick-link" href="instructors.php"><span class="quick-link-icon"><i class="bi bi-person-workspace" aria-hidden="true"></i></span><span><span class="quick-link-title">Instructors</span><span class="quick-link-note">Assignments and availability</span></span><i class="bi bi-chevron-right quick-link-arrow" aria-hidden="true"></i></a></li>
+                    <li><a class="quick-link" href="rooms.php"><span class="quick-link-icon"><i class="bi bi-building" aria-hidden="true"></i></span><span><span class="quick-link-title">Rooms and facilities</span><span class="quick-link-note">Classrooms and laboratories</span></span><i class="bi bi-chevron-right quick-link-arrow" aria-hidden="true"></i></a></li>
+                    <li><a class="quick-link" href="student-registration.php"><span class="quick-link-icon"><i class="bi bi-person-plus" aria-hidden="true"></i></span><span><span class="quick-link-title">Student registrations</span><span class="quick-link-note">Requests awaiting review</span></span><span class="registration-count"><?= dashboardValue($dashboardCounts['registrations']) ?></span></a></li>
+                </ul>
+            </aside>
+        </div>
+    </div>
 </main>
 
 
