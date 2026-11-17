@@ -27,14 +27,6 @@ function scheduleTimeLabel(mixed $value): string
     return (string)$value;
 }
 
-function scheduleTimeMinutes(mixed $value): int
-{
-    $time = substr(trim((string)$value), 0, 8);
-    $parsed = DateTimeImmutable::createFromFormat('!H:i:s', $time)
-        ?: DateTimeImmutable::createFromFormat('!H:i', $time);
-    return $parsed === false ? 0 : ((int)$parsed->format('G') * 60) + (int)$parsed->format('i');
-}
-
 function scheduleCohort(string $sectionCode): array
 {
     static $palette = [
