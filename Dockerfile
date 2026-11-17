@@ -10,13 +10,14 @@ RUN apt-get update \
         libicu-dev \
         libzip-dev \
     && docker-php-ext-configure gd --with-freetype --with-jpeg \
-    && docker-php-ext-install -j"$(nproc)" pdo_pgsql pdo_mysql gd intl zip \
+    && docker-php-ext-install -j"$(nproc)" opcache pdo_pgsql pdo_mysql gd intl zip \
     && a2enmod rewrite headers expires deflate \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /var/www/html
 COPY --chown=www-data:www-data . /var/www/html/
 COPY docker/entrypoint.sh /usr/local/bin/pita-entrypoint
+COPY docker/php-opcache.ini /usr/local/etc/php/conf.d/99-opcache.ini
 RUN chmod 0755 /usr/local/bin/pita-entrypoint \
     && mkdir -p assets/vendor \
     && ln -s ../img assets/img \
