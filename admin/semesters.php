@@ -122,9 +122,9 @@ $firstName = preg_split('/\s+/', trim($fullname))[0] ?? $fullname;
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Semesters | PITA Smart Scheduler</title>
-    <link href="../assets/vendor/bootstrap/css/bootstrap.min.css" rel="stylesheet">
-    <link href="../assets/vendor/bootstrap-icons/bootstrap-icons.css" rel="stylesheet">
-    <link href="../assets/css/style.css" rel="stylesheet">
+    <link href="../bootstrap/css/bootstrap.min.css" rel="stylesheet">
+    <link href="../bootstrap-icons/bootstrap-icons.css" rel="stylesheet">
+    <link href="../css/style.css" rel="stylesheet">
     <style>
         .semester-card { border:1px solid #e5eaf2; border-radius:14px; box-shadow:0 8px 24px rgba(1,41,112,.05); }
         .semester-card .card-body { padding:22px; }
@@ -133,12 +133,16 @@ $firstName = preg_split('/\s+/', trim($fullname))[0] ?? $fullname;
         .semester-status.active { background:#e8f7ef; color:#167244; }
         .semester-status.inactive { background:#eef2f8; color:#58677e; }
     </style>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="../assets/css/admin-theme.css" rel="stylesheet">
 </head>
 <body>
 <header id="header" class="header fixed-top d-flex align-items-center">
     <div class="d-flex align-items-center justify-content-between">
         <a href="dashboard.php" class="logo d-flex align-items-center">
-            <img src="../assets/img/pita.png" alt="PITA">
+            <img src="../img/pita.png" alt="PITA">
             <span class="d-none d-lg-block">PITA - Smart Scheduler</span>
         </a>
         <i class="bi bi-list toggle-sidebar-btn" aria-label="Toggle navigation"></i>
@@ -197,7 +201,7 @@ $firstName = preg_split('/\s+/', trim($fullname))[0] ?? $fullname;
 </main>
 <footer id="footer" class="footer"><div class="copyright"><strong>Smart Class Scheduling and Conflict Detection System</strong></div><div class="credits">Polytechnic Institute of Tabaco</div></footer>
 <a href="#" class="back-to-top d-flex align-items-center justify-content-center" aria-label="Back to top"><i class="bi bi-arrow-up-short" aria-hidden="true"></i></a>
-<script src="../assets/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
-<script src="../assets/js/main.js"></script>
+<script src="../bootstrap/js/bootstrap.bundle.min.js"></script>
+<script src="../js/main.js"></script>
 </body>
 </html>

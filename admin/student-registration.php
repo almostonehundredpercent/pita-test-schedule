@@ -395,8 +395,8 @@ function h(mixed $value): string
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Student Registration | PITA Smart Scheduling</title>
 
-    <link rel="stylesheet" href="../assets/vendor/bootstrap/css/bootstrap.min.css">
-    <link rel="stylesheet" href="../assets/vendor/bootstrap-icons/bootstrap-icons.css">
+    <link rel="stylesheet" href="../bootstrap/css/bootstrap.min.css">
+    <link rel="stylesheet" href="../bootstrap-icons/bootstrap-icons.css">
 
     <style>
         body {
@@ -478,10 +478,16 @@ function h(mixed $value): string
             }
         }
     </style>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="../assets/css/admin-theme.css" rel="stylesheet">
 </head>
 <body>
 
-<main class="main">
+<?php include __DIR__ . '/includes/admin-header.php'; ?>
+
+<main id="main" class="main">
     <div class="pagetitle mb-4">
         <h1><i class="bi bi-clipboard-check me-2"></i>Student Registration</h1>
         <nav>
@@ -710,7 +716,13 @@ function h(mixed $value): string
 
 </main>
 
-<script src="../assets/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
+<footer id="footer" class="footer">
+    <div class="copyright"><strong>Smart Class Scheduling and Conflict Detection System</strong></div>
+    <div class="credits">Polytechnic Institute of Tabaco</div>
+</footer>
+
+<script src="../bootstrap/js/bootstrap.bundle.min.js"></script>
+<script src="../js/main.js"></script>
 
 <script>
 (function () {

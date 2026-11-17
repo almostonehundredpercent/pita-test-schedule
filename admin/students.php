@@ -559,8 +559,8 @@ try {
         content="Student Management for Polytechnic Institute of Tabaco Smart Class Scheduling System"
     >
 
-    <link href="../assets/img/pita.ico" rel="icon">
-    <link href="../assets/img/pita.png" rel="apple-touch-icon">
+    <link href="../img/pita.ico" rel="icon">
+    <link href="../img/pita.png" rel="apple-touch-icon">
 
     <link href="https://fonts.gstatic.com" rel="preconnect">
 
@@ -569,11 +569,11 @@ try {
         rel="stylesheet"
     >
 
-    <link href="../assets/vendor/bootstrap/css/bootstrap.min.css" rel="stylesheet">
-    <link href="../assets/vendor/bootstrap-icons/bootstrap-icons.css" rel="stylesheet">
+    <link href="../bootstrap/css/bootstrap.min.css" rel="stylesheet">
+    <link href="../bootstrap-icons/bootstrap-icons.css" rel="stylesheet">
     <link href="../assets/vendor/boxicons/css/boxicons.min.css" rel="stylesheet">
     <link href="../assets/vendor/remixicon/remixicon.css" rel="stylesheet">
-    <link href="../assets/css/style.css" rel="stylesheet">
+    <link href="../css/style.css" rel="stylesheet">
 
     <style>
         body { background: #f6f9ff; }
@@ -924,13 +924,17 @@ try {
             .toast-message { left: 15px; right: 15px; bottom: 15px; min-width: auto; }
         }
     </style>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="../assets/css/admin-theme.css" rel="stylesheet">
 </head>
 
 <body>
 <header id="header" class="header fixed-top d-flex align-items-center">
     <div class="d-flex align-items-center justify-content-between">
         <a href="dashboard.php" class="logo d-flex align-items-center">
-            <img src="../assets/img/pita.png" alt="Polytechnic Institute of Tabaco Logo">
+            <img src="../img/pita.png" alt="Polytechnic Institute of Tabaco Logo">
             <span class="d-none d-lg-block">PITA - Smart Scheduler</span>
         </a>
         <i class="bi bi-list toggle-sidebar-btn"></i>
@@ -1470,8 +1474,8 @@ try {
     <i class="bi bi-arrow-up-short"></i>
 </a>
 
-<script src="../assets/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
-<script src="../assets/js/main.js"></script>
+<script src="../bootstrap/js/bootstrap.bundle.min.js"></script>
+<script src="../js/main.js"></script>
 
 <script>
 'use strict';

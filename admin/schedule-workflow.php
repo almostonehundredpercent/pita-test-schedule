@@ -620,19 +620,17 @@ main{max-width:1220px;margin:26px auto;padding:0 18px 48px}.heading{display:flex
 label{display:block;font-size:13px;font-weight:650;margin:0 0 6px}select,input,textarea{font:inherit;width:100%;border:1px solid #cbd5e1;border-radius:8px;padding:10px;background:#fff;color:#17243a}textarea{min-height:80px;resize:vertical}.fields{display:grid;grid-template-columns:1fr 1fr;gap:12px}.button{border:0;border-radius:8px;padding:10px 15px;background:#102887;color:#fff;font-weight:650;cursor:pointer}.button:hover{background:#0a1d68}.button.secondary{background:#e8eef8;color:#13264a}.button.danger{background:#b52c39}.actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.notice{border-radius:9px;padding:12px 14px;margin:14px 0}.notice.success{background:#e5f7ee;color:#135b39}.notice.error{background:#fde9e8;color:#8a1c22}.warning{color:#a44b00}.table-wrap{overflow:auto}table{border-collapse:collapse;width:100%;min-width:760px}th,td{text-align:left;padding:10px 9px;border-bottom:1px solid #edf0f5;vertical-align:top;font-size:13px}th{color:#52627a;background:#f8faff;font-weight:700}.badge{display:inline-block;padding:4px 8px;border-radius:999px;background:#e9efff;color:#193d9a;font-size:12px;font-weight:700}.badge.DRAFT{background:#fff1d6;color:#8a5200}.badge.APPROVED{background:#e3f7ee;color:#176342}.badge.PUBLISHED{background:#dce8ff;color:#173b9b}.muted{color:#6c7a90;font-size:13px}.inline-check{display:flex;gap:8px;align-items:center;font-weight:500}.inline-check input{width:auto}.course-select{min-width:170px}.section-block{margin:16px 0}.request{background:#fafcff;border:1px solid #e6ebf2;border-radius:10px;padding:14px;margin:12px 0}
 @media(max-width:740px){.grid,.fields{grid-template-columns:1fr}.nav{gap:9px}header{align-items:flex-start}.card{padding:15px}}
 </style>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="../bootstrap/css/bootstrap.min.css" rel="stylesheet">
+    <link href="../bootstrap-icons/bootstrap-icons.css" rel="stylesheet">
+    <link href="../css/style.css" rel="stylesheet">
+    <link href="../assets/css/admin-theme.css" rel="stylesheet">
 </head>
 <body>
-<header>
-  <div class="brand">PITA · Smart Scheduler</div>
-  <nav class="nav" aria-label="Main navigation">
-    <a href="dashboard.php">Dashboard</a>
-    <a href="schedules.php">Class schedules</a>
-    <a href="conflicts.php">Conflict detection</a>
-    <a href="schedule-history.php">History</a>
-    <a href="../logout.php">Log out</a>
-  </nav>
-</header>
-<main>
+<?php include __DIR__ . '/includes/admin-header.php'; ?>
+<main id="main" class="main">
   <div class="heading">
     <div><h1>Schedule workflow</h1><p>Generate a draft, resolve conflicts, review it, then approve and publish it for student and instructor access.</p></div>
   </div>
@@ -748,5 +746,10 @@ label{display:block;font-size:13px;font-weight:650;margin:0 0 6px}select,input,t
     <?php endforeach; ?>
   </section>
 </main>
+<footer id="footer" class="footer">
+  <div class="copyright"><strong>Smart Class Scheduling and Conflict Detection System</strong></div>
+  <div class="credits">Polytechnic Institute of Tabaco</div>
+</footer>
+<script src="../js/main.js"></script>
 </body>
 </html>

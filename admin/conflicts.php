@@ -572,12 +572,12 @@ try {
 <title>Schedule Conflicts - PITA Smart Scheduler</title>
 
 <link
-    href="../assets/img/pita.ico"
+    href="../img/pita.ico"
     rel="icon"
 >
 
 <link
-    href="../assets/img/pita.png"
+    href="../img/pita.png"
     rel="apple-touch-icon"
 >
 
@@ -592,12 +592,12 @@ try {
 >
 
 <link
-    href="../assets/vendor/bootstrap/css/bootstrap.min.css"
+    href="../bootstrap/css/bootstrap.min.css"
     rel="stylesheet"
 >
 
 <link
-    href="../assets/vendor/bootstrap-icons/bootstrap-icons.css"
+    href="../bootstrap-icons/bootstrap-icons.css"
     rel="stylesheet"
 >
 
@@ -612,7 +612,7 @@ try {
 >
 
 <link
-    href="../assets/css/style.css"
+    href="../css/style.css"
     rel="stylesheet"
 >
 
@@ -1025,6 +1025,10 @@ body {
 
 </style>
 
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="../assets/css/admin-theme.css" rel="stylesheet">
 </head>
 
 <body>
@@ -1042,7 +1046,7 @@ body {
 >
 
 <img
-    src="../assets/img/pita.png"
+    src="../img/pita.png"
     alt="PITA Logo"
 >
 
@@ -2082,11 +2086,11 @@ Delete
 
 </a>
 
-<script src="../assets/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
+<script src="../bootstrap/js/bootstrap.bundle.min.js"></script>
 
 <script src="../assets/vendor/simple-datatables/simple-datatables.js"></script>
 
-<script src="../assets/js/main.js"></script>
+<script src="../js/main.js"></script>
 
 <script>
 
