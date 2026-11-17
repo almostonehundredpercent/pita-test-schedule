@@ -30,22 +30,22 @@ function scheduleTimeLabel(mixed $value): string
 function scheduleCohort(string $sectionCode): array
 {
     static $palette = [
-        '1A' => ['label' => '1st year · Block A', 'color' => '#1d4ed8', 'bg' => '#eff6ff', 'ink' => '#173b8f'],
-        '1B' => ['label' => '1st year · Block B', 'color' => '#0284c7', 'bg' => '#effaff', 'ink' => '#075985'],
-        '1C' => ['label' => '1st year · Block C', 'color' => '#4f46e5', 'bg' => '#f2f1ff', 'ink' => '#3730a3'],
-        '1D' => ['label' => '1st year · Block D', 'color' => '#0e7490', 'bg' => '#ecfeff', 'ink' => '#155e75'],
-        '2A' => ['label' => '2nd year · Block A', 'color' => '#15803d', 'bg' => '#f0fdf4', 'ink' => '#166534'],
-        '2B' => ['label' => '2nd year · Block B', 'color' => '#0f766e', 'bg' => '#f0fdfa', 'ink' => '#115e59'],
-        '2C' => ['label' => '2nd year · Block C', 'color' => '#65a30d', 'bg' => '#f7fee7', 'ink' => '#3f6212'],
-        '2D' => ['label' => '2nd year · Block D', 'color' => '#047857', 'bg' => '#ecfdf5', 'ink' => '#065f46'],
-        '3A' => ['label' => '3rd year · Block A', 'color' => '#c2410c', 'bg' => '#fff7ed', 'ink' => '#9a3412'],
-        '3B' => ['label' => '3rd year · Block B', 'color' => '#b45309', 'bg' => '#fffbeb', 'ink' => '#92400e'],
-        '3C' => ['label' => '3rd year · Block C', 'color' => '#be123c', 'bg' => '#fff1f2', 'ink' => '#9f1239'],
-        '3D' => ['label' => '3rd year · Block D', 'color' => '#a16207', 'bg' => '#fefce8', 'ink' => '#854d0e'],
-        '4A' => ['label' => '4th year · Block A', 'color' => '#7e22ce', 'bg' => '#faf5ff', 'ink' => '#6b21a8'],
-        '4B' => ['label' => '4th year · Block B', 'color' => '#6d28d9', 'bg' => '#f5f3ff', 'ink' => '#5b21b6'],
-        '4C' => ['label' => '4th year · Block C', 'color' => '#a21caf', 'bg' => '#fdf4ff', 'ink' => '#86198f'],
-        '4D' => ['label' => '4th year · Block D', 'color' => '#9333ea', 'bg' => '#faf5ff', 'ink' => '#7e22ce'],
+        '1A' => ['label' => '1st year · Block A', 'color' => '#1d4ed8', 'bg' => '#dbeafe', 'ink' => '#173b8f'],
+        '1B' => ['label' => '1st year · Block B', 'color' => '#0369a1', 'bg' => '#cffafe', 'ink' => '#075985'],
+        '1C' => ['label' => '1st year · Block C', 'color' => '#4338ca', 'bg' => '#e0e7ff', 'ink' => '#3730a3'],
+        '1D' => ['label' => '1st year · Block D', 'color' => '#0f766e', 'bg' => '#ccfbf1', 'ink' => '#134e4a'],
+        '2A' => ['label' => '2nd year · Block A', 'color' => '#15803d', 'bg' => '#dcfce7', 'ink' => '#14532d'],
+        '2B' => ['label' => '2nd year · Block B', 'color' => '#047857', 'bg' => '#d1fae5', 'ink' => '#064e3b'],
+        '2C' => ['label' => '2nd year · Block C', 'color' => '#4d7c0f', 'bg' => '#ecfccb', 'ink' => '#365314'],
+        '2D' => ['label' => '2nd year · Block D', 'color' => '#166534', 'bg' => '#bbf7d0', 'ink' => '#14532d'],
+        '3A' => ['label' => '3rd year · Block A', 'color' => '#c2410c', 'bg' => '#ffedd5', 'ink' => '#7c2d12'],
+        '3B' => ['label' => '3rd year · Block B', 'color' => '#92400e', 'bg' => '#fef3c7', 'ink' => '#78350f'],
+        '3C' => ['label' => '3rd year · Block C', 'color' => '#be123c', 'bg' => '#ffe4e6', 'ink' => '#881337'],
+        '3D' => ['label' => '3rd year · Block D', 'color' => '#7c2d12', 'bg' => '#fed7aa', 'ink' => '#7c2d12'],
+        '4A' => ['label' => '4th year · Block A', 'color' => '#6d28d9', 'bg' => '#ede9fe', 'ink' => '#4c1d95'],
+        '4B' => ['label' => '4th year · Block B', 'color' => '#7e22ce', 'bg' => '#f3e8ff', 'ink' => '#581c87'],
+        '4C' => ['label' => '4th year · Block C', 'color' => '#a21caf', 'bg' => '#fae8ff', 'ink' => '#701a75'],
+        '4D' => ['label' => '4th year · Block D', 'color' => '#5b21b6', 'bg' => '#ddd6fe', 'ink' => '#3b0764'],
     ];
 
     if (preg_match('/(?:^|[-\s])([1-4])[-\s]?([A-Z])$/', strtoupper(trim($sectionCode)), $matches)) {
@@ -571,6 +571,15 @@ foreach ($weekDays as &$dayRooms) {
 }
 unset($dayRooms);
 
+$calendarCohortsByYear = ['1st year' => [], '2nd year' => [], '3rd year' => [], '4th year' => [], 'Other sections' => []];
+foreach ($calendarCohorts as $cohort) {
+    if (preg_match('/^(1st|2nd|3rd|4th) year · Block ([A-D])$/', $cohort['label'], $matches)) {
+        $calendarCohortsByYear[$matches[1] . ' year'][$matches[2]] = $cohort;
+    } else {
+        $calendarCohortsByYear['Other sections']['Other'] = $cohort;
+    }
+}
+
 $pendingRequests = $pdo->query("
     SELECT cr.id, cr.reason, cr.proposed_room_id, cr.proposed_time_slot_id, cr.created_at,
            s.id AS schedule_id, s.status AS schedule_status, sec.section_code,
@@ -632,9 +641,12 @@ $csrf = e($_SESSION['csrf_token']);
 .schedule-workflow{max-width:none;padding-bottom:112px}
 .schedule-workflow + #footer.footer{padding-bottom:96px}
 .schedule-workflow .review-section{padding:26px;background:#fff}
-.schedule-workflow .cohort-legend{gap:10px 16px;margin:0 0 18px;padding:14px 16px;border:1px solid #d6e2f5;border-radius:10px;background:#f3f7ff}
-.schedule-workflow .cohort-key{gap:8px;color:#10265b;font-size:13px;font-weight:600}
-.schedule-workflow .cohort-swatch{width:5px;height:20px}
+.schedule-workflow .cohort-legend{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:0 0 18px;padding:14px;border:1px solid #cbd9f0;border-radius:12px;background:#eef4ff}
+.schedule-workflow .cohort-year-group{min-width:0;padding:11px;border:1px solid #cbd9f0;border-top:4px solid var(--year-accent);border-radius:9px;background:#fff}
+.schedule-workflow .cohort-year-title{margin:0 0 9px;color:#09266c;font-size:14px;font-weight:800;text-transform:capitalize}
+.schedule-workflow .cohort-blocks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.schedule-workflow .cohort-key{display:flex;align-items:center;gap:7px;min-width:0;color:#10265b;font-size:12px;font-weight:700}
+.schedule-workflow .cohort-swatch{width:11px;height:11px;flex:0 0 11px;border:1px solid rgba(0,0,0,.13);border-radius:3px;background:var(--cohort-color)}
 .schedule-workflow .week-calendar-wrap{overflow:visible;padding:0;border:0;border-radius:0;background:transparent}
 .schedule-workflow .week-calendar{display:grid;grid-template-columns:minmax(0,1fr);gap:18px;min-width:0}
 .schedule-workflow .week-day{min-width:0;overflow:hidden;border:1px solid #cbd9f0;border-radius:13px;background:#f5f8ff;box-shadow:0 4px 14px rgba(6,35,112,.07)}
@@ -665,10 +677,10 @@ $csrf = e($_SESSION['csrf_token']);
 .schedule-workflow .week-room-count{color:#40577d;font-size:12px;white-space:nowrap}
 .schedule-workflow .week-hour-label{position:sticky;left:0;z-index:2;display:flex;justify-content:flex-end;align-items:flex-start;padding:7px 10px 0 0;border-right:1px solid #d7e1ef;background:#f7f9fd;color:#29466f;font-size:12px;font-weight:750;font-variant-numeric:tabular-nums}
 .schedule-workflow .week-room-track{z-index:0;grid-row:2/span var(--slot-count);background-color:#fbfdff;background-image:linear-gradient(to bottom,transparent calc(100% - 1px),#e7edf6 calc(100% - 1px));background-size:100% 68px;border-left:1px solid #e7edf6}
-.schedule-workflow .week-class{z-index:1;align-self:stretch;min-width:0;overflow:hidden;margin:4px;padding:10px 10px 8px;border:1px solid #d7dfeb;border-radius:9px;background:#fff;color:#142642;box-shadow:0 2px 6px rgba(6,35,112,.07);position:relative}
+.schedule-workflow .week-class{z-index:1;align-self:stretch;min-width:0;overflow:hidden;margin:4px;padding:10px 10px 8px;border:1px solid var(--cohort-color);border-left:5px solid var(--cohort-color);border-radius:9px;background:var(--cohort-bg);color:#142642;box-shadow:0 2px 6px rgba(6,35,112,.09);position:relative}
 .schedule-workflow .week-class::before{position:absolute;top:0;left:9px;right:9px;height:3px;border-radius:0 0 3px 3px;background:var(--cohort-color);content:""}
 .schedule-workflow .week-class-time{margin:0 0 4px;color:#102b5c;font-size:13px;font-weight:800;font-variant-numeric:tabular-nums}
-.schedule-workflow .week-class-section{display:inline-flex;max-width:100%;margin-bottom:4px;padding:2px 6px;border-radius:6px;background:var(--cohort-bg);color:var(--cohort-ink);font-size:11px;font-weight:750;overflow-wrap:anywhere}
+.schedule-workflow .week-class-section{display:inline-flex;max-width:100%;margin-bottom:4px;padding:3px 7px;border:1px solid var(--cohort-color);border-radius:6px;background:var(--cohort-color);color:#fff;font-size:11px;font-weight:800;overflow-wrap:anywhere}
 .schedule-workflow .week-class-subject{color:#10244a;font-size:12px;font-weight:700;line-height:1.22;overflow-wrap:anywhere}
 .schedule-workflow .week-class-meta{display:flex;flex-wrap:wrap;gap:2px 7px;margin-top:4px;color:#40516c;font-size:10px;line-height:1.2;overflow-wrap:anywhere}
 .schedule-workflow .week-day-nav{position:fixed;right:0;bottom:0;left:270px;z-index:995;display:flex;justify-content:center;gap:8px;overflow-x:auto;padding:11px 18px calc(11px + env(safe-area-inset-bottom));border-top:1px solid #cbd9f0;background:rgba(255,255,255,.97);box-shadow:0 -8px 24px rgba(6,35,112,.12);scrollbar-width:thin}
@@ -679,6 +691,8 @@ $csrf = e($_SESSION['csrf_token']);
 .schedule-workflow .week-day-nav button[aria-selected="true"] .day-tab-count{background:#fff;color:#073481}
 body.toggle-sidebar .schedule-workflow .week-day-nav{left:0}
 @media(max-width:1199px){.schedule-workflow .week-day-nav{left:0;justify-content:flex-start}}
+@media(max-width:1100px){.schedule-workflow .cohort-legend{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.schedule-workflow .cohort-legend{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:640px){.schedule-workflow .week-day-nav{gap:6px;padding:9px 10px calc(9px + env(safe-area-inset-bottom))}.schedule-workflow .week-day-nav button{min-width:94px;min-height:42px;padding:7px 10px;font-size:13px}}
 @media(max-width:740px){.schedule-workflow .review-section{padding:16px}.schedule-workflow .cohort-legend{padding:12px;gap:9px 12px}.schedule-workflow .week-day-heading{padding:12px 14px}.schedule-workflow .week-day-heading h3{font-size:16px}}
 @media(max-width:1050px){.schedule-workflow .week-room-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -781,7 +795,14 @@ body.toggle-sidebar .schedule-workflow .week-day-nav{left:0}
     <?php if ($openConflicts > 0): ?><div class="notice error"><?= $openConflicts ?> clashes need fixing before you can approve or publish. <a href="conflicts.php">See the clashes</a>.</div><?php endif; ?>
     <?php if ($schedules): ?>
       <div class="cohort-legend" aria-label="Year and block colors">
-        <?php foreach ($calendarCohorts as $cohort): ?><span class="cohort-key"><i class="cohort-swatch" style="--cohort-color:<?= e($cohort['color']) ?>" aria-hidden="true"></i><?= e($cohort['label']) ?></span><?php endforeach; ?>
+        <?php foreach ($calendarCohortsByYear as $yearName => $yearCohorts): if (!$yearCohorts) continue; $yearAccent = reset($yearCohorts)['color']; ?>
+          <section class="cohort-year-group" role="group" aria-label="<?= e($yearName) ?> blocks" style="--year-accent:<?= e($yearAccent) ?>">
+            <h3 class="cohort-year-title"><?= e($yearName) ?></h3>
+            <div class="cohort-blocks">
+              <?php foreach ($yearCohorts as $block => $cohort): ?><span class="cohort-key"><i class="cohort-swatch" style="--cohort-color:<?= e($cohort['color']) ?>" aria-hidden="true"></i><?= $block === 'Other' ? 'Other' : 'Block ' . e($block) ?></span><?php endforeach; ?>
+            </div>
+          </section>
+        <?php endforeach; ?>
       </div>
       <div class="week-calendar-wrap" role="region" aria-label="Weekly class schedule, grouped by weekday and room.">
         <div class="week-calendar">
