@@ -395,7 +395,7 @@ function optimizeSchedule(array $input, int $budgetMs = 2500): array
                 'session_type' => '',
                 'reason' => $nodes >= $nodeLimit || $elapsed >= $budgetMs
                     ? 'The search budget was exhausted before a complete conflict-free timetable was found. Reduce constraints or add available instructors, rooms, and time slots, then retry.'
-                    : 'The available instructor, room, time, student, and section constraints prevent a complete timetable.',
+                    : 'The bounded candidate search did not find a complete timetable. Review instructor, room, student, section, and availability constraints; a feasible assignment may require more search alternatives.',
             ]],
             'score' => PHP_INT_MAX,
             'summary' => ['search_nodes' => $nodes, 'search_ms' => $elapsed],
