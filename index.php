@@ -2426,6 +2426,27 @@
             transition: opacity .16s ease, filter .16s ease;
         }
 
+        .schedule-slot[draggable="true"] {
+            cursor: grab;
+        }
+
+        .schedule-slot.is-dragging {
+            opacity: .45;
+            cursor: grabbing;
+        }
+
+        .schedule-slot.is-drop-target {
+            outline: 2px dashed #0750c0;
+            outline-offset: -2px;
+            background: #eaf2ff;
+        }
+
+        .schedule-slot.is-move-selected {
+            outline: 2px solid #0750c0;
+            outline-offset: -2px;
+            background: #eaf2ff;
+        }
+
         .schedule-slot:active {
             transform: scale(.97);
         }
@@ -2628,7 +2649,7 @@
 
                         <h2 class="schedule-preview-title">Weekly timetable</h2>
 
-                        <p class="schedule-preview-note">Sample timetable · select a slot to edit</p>
+                        <p class="schedule-preview-note">Drag a block, or tap it then a slot, to move · select slots to edit</p>
 
                     </div>
 
@@ -3465,13 +3486,43 @@
         const rows = Array.from(table.tBodies[0].rows);
         const dayNames = Array.from(table.tHead.rows[0].cells).slice(1).map(cell => cell.textContent.trim());
         const slots = [];
+        let draggedSlot = null;
+        let selectedSlot = null;
+        let ignoreNextClick = false;
+        let touchMovePending = false;
 
         const announce = message => { if (status) status.textContent = message; };
+
+        const describeSlot = slot => `${slot.dataset.day} ${slot.dataset.time}`;
+
+        const clearMoveSelection = () => {
+            if (!selectedSlot) return;
+            selectedSlot.classList.remove("is-move-selected");
+            selectedSlot.setAttribute("aria-pressed", "false");
+            selectedSlot = null;
+        };
+
+        const moveSlot = (source, target) => {
+            if (!source || !target || source === target || source.dataset.kind === "empty") return false;
+
+            const sourceKind = source.dataset.kind;
+            const targetKind = target.dataset.kind;
+            setSlot(source, targetKind, false);
+            setSlot(target, sourceKind);
+            const action = targetKind === "empty" ? "moved" : "swapped";
+            announce(`${sourceKind === "lab" ? "Lab" : "Class"} ${action} from ${describeSlot(source)} to ${describeSlot(target)}.`);
+            clearMoveSelection();
+            return true;
+        };
+
+        const updateDraggable = slot => {
+            slot.draggable = slot.dataset.kind !== "empty";
+        };
 
         const updateLabel = slot => {
             const kind = slot.dataset.kind;
             const state = kind === "empty" ? "Empty" : kind === "lab" ? "Lab" : "Class";
-            slot.setAttribute("aria-label", `${slot.dataset.day}, ${slot.dataset.time}: ${state}. Activate to change this slot.`);
+            slot.setAttribute("aria-label", `${slot.dataset.day}, ${slot.dataset.time}: ${state}. Activate to change this slot. Drag to move, or hold Alt and use an arrow key.`);
             slot.title = `${slot.dataset.day}, ${slot.dataset.time} · ${state}`;
         };
 
@@ -3489,7 +3540,15 @@
                 if (animated) block.classList.add("slot-enter");
                 slot.append(block);
             }
+            updateDraggable(slot);
             updateLabel(slot);
+        };
+
+        const cycleSlot = slot => {
+            const nextKind = slot.dataset.kind === "empty" ? "class" : slot.dataset.kind === "class" ? "lab" : "empty";
+            setSlot(slot, nextKind);
+            const state = nextKind === "empty" ? "cleared" : nextKind === "lab" ? "set to lab" : "set to class";
+            announce(`${slot.dataset.day} ${slot.dataset.time} ${state}.`);
         };
 
         rows.forEach((row, rowIndex) => {
@@ -3509,14 +3568,95 @@
                     initialBlock.setAttribute("aria-hidden", "true");
                     slot.append(initialBlock);
                 }
+                updateDraggable(slot);
                 cell.replaceChildren(slot);
                 updateLabel(slot);
                 const slotIndex = slots.length;
                 slot.addEventListener("click", () => {
-                    const nextKind = slot.dataset.kind === "empty" ? "class" : slot.dataset.kind === "class" ? "lab" : "empty";
-                    setSlot(slot, nextKind);
-                    const state = nextKind === "empty" ? "cleared" : nextKind === "lab" ? "set to lab" : "set to class";
-                    announce(`${slot.dataset.day} ${slot.dataset.time} ${state}.`);
+                    if (ignoreNextClick) {
+                        ignoreNextClick = false;
+                        return;
+                    }
+
+                    if (touchMovePending) {
+                        touchMovePending = false;
+                        if (selectedSlot) {
+                            if (slot === selectedSlot) {
+                                clearMoveSelection();
+                                cycleSlot(slot);
+                            } else if (!moveSlot(selectedSlot, slot)) {
+                                clearMoveSelection();
+                            }
+                            return;
+                        }
+                        if (slot.dataset.kind !== "empty") {
+                            selectedSlot = slot;
+                            slot.classList.add("is-move-selected");
+                            slot.setAttribute("aria-pressed", "true");
+                            announce(`${slot.dataset.kind === "lab" ? "Lab" : "Class"} selected at ${describeSlot(slot)}. Tap another slot to move it.`);
+                            return;
+                        }
+                    }
+
+                    if (selectedSlot) {
+                        if (slot !== selectedSlot) moveSlot(selectedSlot, slot);
+                        return;
+                    }
+
+                    cycleSlot(slot);
+                });
+                slot.addEventListener("pointerdown", event => {
+                    if (event.pointerType === "touch") touchMovePending = true;
+                });
+                slot.addEventListener("pointercancel", () => { touchMovePending = false; });
+                slot.addEventListener("dragstart", event => {
+                    if (slot.dataset.kind === "empty") {
+                        event.preventDefault();
+                        return;
+                    }
+                    touchMovePending = false;
+                    draggedSlot = slot;
+                    clearMoveSelection();
+                    slot.classList.add("is-dragging");
+                    event.dataTransfer.effectAllowed = "move";
+                    event.dataTransfer.setData("text/plain", slot.dataset.index);
+                });
+                slot.addEventListener("dragover", event => {
+                    if (!draggedSlot || draggedSlot === slot) return;
+                    event.preventDefault();
+                    event.dataTransfer.dropEffect = "move";
+                    slot.classList.add("is-drop-target");
+                });
+                slot.addEventListener("dragleave", event => {
+                    if (!slot.contains(event.relatedTarget)) slot.classList.remove("is-drop-target");
+                });
+                slot.addEventListener("drop", event => {
+                    if (!draggedSlot) return;
+                    event.preventDefault();
+                    moveSlot(draggedSlot, slot);
+                    ignoreNextClick = true;
+                    window.setTimeout(() => { ignoreNextClick = false; }, 500);
+                });
+                slot.addEventListener("dragend", () => {
+                    slot.classList.remove("is-dragging");
+                    slots.forEach(item => item.classList.remove("is-drop-target"));
+                    touchMovePending = false;
+                    draggedSlot = null;
+                });
+                slot.addEventListener("keydown", event => {
+                    const directions = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -dayNames.length, ArrowDown: dayNames.length };
+                    if (!event.altKey || !(event.key in directions) || slot.dataset.kind === "empty") return;
+                    event.preventDefault();
+                    const index = Number(slot.dataset.index);
+                    const columnCount = dayNames.length;
+                    const rowIndex = Math.floor(index / columnCount);
+                    const columnIndex = index % columnCount;
+                    if ((event.key === "ArrowLeft" && columnIndex === 0)
+                        || (event.key === "ArrowRight" && columnIndex === columnCount - 1)
+                        || (event.key === "ArrowUp" && rowIndex === 0)
+                        || (event.key === "ArrowDown" && rowIndex === rows.length - 1)) return;
+                    const target = slots[index + directions[event.key]];
+                    if (target && moveSlot(slot, target)) target.focus();
                 });
                 slot.dataset.index = String(slotIndex);
                 slots.push(slot);
