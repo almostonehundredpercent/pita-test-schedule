@@ -59,15 +59,23 @@ $currentPeriod = $pdo->query("
         (SELECT id FROM semesters WHERE status = 'ACTIVE' ORDER BY id LIMIT 1) AS semester_id
 ")->fetch(PDO::FETCH_ASSOC) ?: [];
 
-$params = [$sectionId];
-$periodFilter = '';
+$registration = null;
 if (!empty($currentPeriod['year_id']) && !empty($currentPeriod['semester_id'])) {
-    $periodFilter = ' AND s.academic_year_id = ? AND s.semester_id = ?';
-    $params[] = (int)$currentPeriod['year_id'];
-    $params[] = (int)$currentPeriod['semester_id'];
+    $registrationStmt = $pdo->prepare("SELECT id, section_id, enrollment_type FROM student_registrations
+        WHERE student_id = ? AND academic_year_id = ? AND semester_id = ? AND UPPER(status) IN ('APPROVED', 'ENROLLED', 'ACTIVE')
+        ORDER BY registered_at DESC LIMIT 1");
+    $registrationStmt->execute([(int)$student['id'], (int)$currentPeriod['year_id'], (int)$currentPeriod['semester_id']]);
+    $registration = $registrationStmt->fetch(PDO::FETCH_ASSOC) ?: null;
+    if ($registration && $registration['section_id'] !== null) {
+        $sectionId = (int)$registration['section_id'];
+        $sectionCodeStmt = $pdo->prepare('SELECT section_code FROM sections WHERE id = ?');
+        $sectionCodeStmt->execute([$sectionId]);
+        $student['section_code'] = $sectionCodeStmt->fetchColumn() ?: null;
+    }
 }
 
-$scheduleStmt = $pdo->prepare("
+$enrollmentType = strtoupper((string)($registration['enrollment_type'] ?? 'REGULAR'));
+$scheduleSql = "
     SELECT s.id, ay.academic_year, sem.semester_name,
            sub.subject_code, sub.subject_name,
            CONCAT(i.first_name, ' ', CONCAT(COALESCE(i.middle_name, ''), ' '), i.last_name) AS instructor_name,
@@ -79,13 +87,24 @@ $scheduleStmt = $pdo->prepare("
     INNER JOIN instructors i ON i.id = s.instructor_id
     INNER JOIN rooms r ON r.id = s.room_id
     INNER JOIN time_slots ts ON ts.id = s.time_slot_id
-    WHERE s.section_id = ? AND s.status = 'PUBLISHED' $periodFilter
+    WHERE s.status = 'PUBLISHED' AND s.academic_year_id = ? AND s.semester_id = ?
     ORDER BY CASE UPPER(ts.day_of_week)
         WHEN 'MONDAY' THEN 1 WHEN 'TUESDAY' THEN 2 WHEN 'WEDNESDAY' THEN 3
         WHEN 'THURSDAY' THEN 4 WHEN 'FRIDAY' THEN 5 WHEN 'SATURDAY' THEN 6 ELSE 7 END,
         ts.start_time, sub.subject_code
-");
-$scheduleStmt->execute($params);
+";
+$scheduleParams = [(int)($currentPeriod['year_id'] ?? 0), (int)($currentPeriod['semester_id'] ?? 0)];
+if ($enrollmentType === 'IRREGULAR' && $registration) {
+    $scheduleSql = str_replace('    WHERE s.status', "    INNER JOIN schedule_enrollment_assignments sea ON sea.schedule_id = s.id
+    INNER JOIN student_subject_enrollments sse ON sse.id = sea.enrollment_id
+    WHERE sse.registration_id = ? AND s.status", $scheduleSql);
+    array_unshift($scheduleParams, (int)$registration['id']);
+} else {
+    $scheduleSql = str_replace('    WHERE s.status', '    WHERE s.section_id = ? AND s.status', $scheduleSql);
+    array_unshift($scheduleParams, $sectionId);
+}
+$scheduleStmt = $pdo->prepare($scheduleSql);
+$scheduleStmt->execute($scheduleParams);
 $schedules = $scheduleStmt->fetchAll(PDO::FETCH_ASSOC);
 
 $fullName = trim($student['first_name'] . ' ' . ($student['middle_name'] ?? '') . ' ' . $student['last_name']);
@@ -108,14 +127,14 @@ if ($schedules) {
 <header><div class="brand">PITA · Student portal</div><nav><a href="dashboard.php">My schedule</a> &nbsp; · &nbsp; <a href="../logout.php">Log out</a></nav></header>
 <main>
   <h1>Hello, <?= e($fullName) ?></h1>
-  <p class="muted"><?= e(($student['program_code'] ?: 'Student') . ($student['year_name'] ? ' · ' . $student['year_name'] : '')) ?> · Your account can view published classes assigned to your section.</p>
+  <p class="muted"><?= e(($student['program_code'] ?: 'Student') . ($student['year_name'] ? ' · ' . $student['year_name'] : '')) ?> · <?= $enrollmentType === 'IRREGULAR' ? 'Your schedule follows your enrolled subjects.' : 'Your schedule follows your section curriculum.' ?></p>
   <section class="card">
     <h2>My class schedule</h2>
-    <p class="pill"><?= e($student['section_code'] ?: 'Section not assigned') ?><?= $periodLabel !== '' ? ' · ' . e($periodLabel) : '' ?></p>
-    <?php if ($sectionId <= 0): ?>
+    <p class="pill"><?= $enrollmentType === 'IRREGULAR' ? 'Irregular enrollment' : e($student['section_code'] ?: 'Section not assigned') ?><?= $periodLabel !== '' ? ' · ' . e($periodLabel) : '' ?></p>
+    <?php if ($enrollmentType !== 'IRREGULAR' && $sectionId <= 0): ?>
       <div class="empty">No section is linked to your account yet. Contact the scheduling administrator to assign your section.</div>
     <?php elseif (!$schedules): ?>
-      <div class="empty">There is no published schedule for your section in the active academic period yet.</div>
+      <div class="empty">There is no published schedule for <?= $enrollmentType === 'IRREGULAR' ? 'your enrolled subjects' : 'your section' ?> in the active academic period yet.</div>
     <?php else: ?>
       <div class="overflow"><table class="table"><thead><tr><th>Day and time</th><th>Subject</th><th>Instructor</th><th>Room</th></tr></thead><tbody>
       <?php foreach ($schedules as $schedule): ?>

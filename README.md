@@ -5,11 +5,12 @@ PHP web app for managing academic schedules, classrooms, instructors, subjects, 
 
 ## Scheduling workflow
 
-1. Use the admin pages to maintain the active academic year and semester, sections, program subject mappings, instructors, rooms, instructor availability, and available time slots.
-2. Open **Generate and Publish** from the Scheduling menu. Choose a period, assign an active instructor to every course in each active section, and generate a draft. The generator uses subject lecture and laboratory hours, room type and capacity, instructor availability, and time slots.
-3. Review draft classes and the conflict report. Resolve instructor, room, section, or availability conflicts, then approve the period.
-4. Publish approved classes. Only published schedules appear in instructor and student portals.
-5. Instructors can submit a schedule change request from their portal. An administrator reviews requests; accepted room/time changes are checked for availability, capacity, and conflicts.
+1. Maintain the active academic year and semester, section curriculum mappings, instructor records and availability, room capacity and availability, and the institution's available time slots. Every active section needs an active curriculum mapping before a whole-school draft can be generated.
+2. Register each student as regular or irregular. Regular students are scheduled with their section curriculum; irregular students are scheduled into same-program offerings for their enrolled subjects. The generator assigns instructors automatically, preferring department matches, and assigns the smallest compatible room that fits actual enrollment (or section capacity when no roster exists).
+3. Open **Generate and Publish** from the Scheduling menu and generate a draft. The bounded optimizer avoids instructor, room, section, and student overlaps; follows section day groups (A/C on M/W/F, B/D on T/Th/S); uses one-hour meetings in years 1–3 and two-hour meetings in year 4; and tries to reduce student attendance days and long gaps. When a complete schedule cannot be found, it reports the blocking constraints and preserves the previous draft.
+4. Review the whole-school draft and conflict report, then approve the period.
+5. Publish approved classes. Only published schedules appear in instructor and student portals.
+6. Instructors can submit a schedule change request from their portal. An administrator reviews requests; accepted room/time changes are checked for availability, capacity, and conflicts.
 
 Creating or editing a class in the manual schedule editor returns it to draft. Drafts can be regenerated only when selected explicitly. Approved or published periods are protected from regeneration.
 

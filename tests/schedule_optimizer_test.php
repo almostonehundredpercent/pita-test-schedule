@@ -41,6 +41,22 @@ function runScheduleOptimizerTests(): void
         'placements' => [[...$candidate, 'section_id' => 3, 'room_id' => 5, 'instructor_id' => 9, 'student_ids' => [202]]],
     ]), 'A student cannot attend overlapping meetings in different sections.');
 
+    $resourceInput = [
+        'demands' => [],
+        'instructors' => [],
+        'rooms' => [],
+        'slots' => [['id' => 1, 'day_of_week' => 'MONDAY', 'start_time' => '09:00:00', 'end_time' => '10:00:00']],
+    ];
+    for ($id = 1; $id <= 12; $id++) {
+        $resourceInput['instructors'][$id] = ['availability' => []];
+        $resourceInput['rooms'][$id] = ['type' => 'CLASSROOM', 'capacity' => 25 + $id, 'availability' => []];
+    }
+    $resourceCandidates = scheduleDemandCandidates([
+        'demand_id' => 'resource-alternatives', 'section_id' => 1, 'section_code' => 'BSIT-1A',
+        'duration_minutes' => 60, 'required_capacity' => 20, 'session_type' => 'CLASS',
+    ], $resourceInput);
+    expect(count(array_unique(array_column($resourceCandidates, 'room_id'))) === 12, 'Candidate pruning must retain every feasible room for global contention resolution.');
+
     $result = optimizeSchedule([
         'seed' => 42,
         'demands' => [[

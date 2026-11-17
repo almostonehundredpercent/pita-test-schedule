@@ -5,6 +5,7 @@ session_start();
 require_once __DIR__ . '/includes/require-admin.php';
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/schedule_conflict_helper.php';
+require_once __DIR__ . '/schedule_optimizer.php';
 
 
 
@@ -137,48 +138,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 throw new RuntimeException('Choose an academic year and semester first.');
             }
 
-            $courses = getCourses($pdo, $semesterId);
-            if (!$courses) {
-                throw new RuntimeException('No active curriculum subjects are mapped to active sections for this semester. Add the program subjects first.');
-            }
-
-            $instructors = $pdo->query("
-                SELECT id, first_name, middle_name, last_name
-                FROM instructors
-                WHERE status = 'ACTIVE'
-                ORDER BY last_name, first_name
-            ")->fetchAll(PDO::FETCH_ASSOC);
-            $instructorIds = array_map(static fn($r) => (int)$r['id'], $instructors);
-            if (!$instructorIds) {
-                throw new RuntimeException('Add at least one active instructor before generating a timetable.');
-            }
-
-            $slots = $pdo->query("
-                SELECT id, day_of_week, start_time, end_time
-                FROM time_slots
-                WHERE status = 'AVAILABLE'
-                ORDER BY CASE UPPER(day_of_week)
-                    WHEN 'MONDAY' THEN 1 WHEN 'TUESDAY' THEN 2 WHEN 'WEDNESDAY' THEN 3
-                    WHEN 'THURSDAY' THEN 4 WHEN 'FRIDAY' THEN 5 WHEN 'SATURDAY' THEN 6
-                    WHEN 'SUNDAY' THEN 7 ELSE 8 END, start_time, id
-            ")->fetchAll(PDO::FETCH_ASSOC);
-            $rooms = $pdo->query("
-                SELECT id, room_code, room_type, capacity, status
-                FROM rooms
-                WHERE status = 'AVAILABLE'
-                ORDER BY room_code
-            ")->fetchAll(PDO::FETCH_ASSOC);
-            if (!$slots || !$rooms) {
-                throw new RuntimeException('Add available time slots and rooms before generating a timetable.');
-            }
-
+            require_once __DIR__ . '/schedule_optimizer_data.php';
             $pdo->beginTransaction();
-            $periodStmt = $pdo->prepare("
-                SELECT id, status
-                FROM schedules
-                WHERE academic_year_id = ? AND semester_id = ?
-                FOR UPDATE
-            ");
+            $periodStmt = $pdo->prepare("SELECT id, status FROM schedules WHERE academic_year_id = ? AND semester_id = ? FOR UPDATE");
             $periodStmt->execute([$yearId, $semesterId]);
             $existingRows = $periodStmt->fetchAll(PDO::FETCH_ASSOC);
             $hasNonDraft = false;
@@ -194,136 +156,97 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 throw new RuntimeException('This academic period already has approved or published classes. Create a different period to generate a fresh timetable.');
             }
             if ($hasDraft && empty($_POST['replace_drafts'])) {
-                throw new RuntimeException('Draft classes already exist for this period. Check “Replace existing drafts” to regenerate them.');
+                throw new RuntimeException('Draft classes already exist for this period. Check “Replace existing draft meetings” to regenerate them.');
             }
+
+            $input = loadScheduleOptimizationInput($pdo, $yearId, $semesterId);
+            if ($input['preflight_errors']) {
+                throw new RuntimeException('Resolve enrollment data first: ' . implode(' ', array_slice($input['preflight_errors'], 0, 4)));
+            }
+            if (!$input['demands']) {
+                throw new RuntimeException('No active curriculum subjects are mapped to active sections for this semester. Add the program subjects first.');
+            }
+            if (!$input['instructors'] || !$input['rooms'] || !$input['slots']) {
+                throw new RuntimeException('Add active instructors, available rooms, and available time slots before generating a timetable.');
+            }
+
+            $result = optimizeSchedule($input, 10000);
+            if (!$result['complete']) {
+                $reasons = [];
+                foreach (array_slice($result['unplaced'], 0, 4) as $item) {
+                    $label = trim((string)($item['section_code'] ?? '') . ' ' . (string)($item['subject_code'] ?? '') . ' ' . (string)($item['session_type'] ?? ''));
+                    $reasons[] = ($label !== '' ? $label . ': ' : '') . (string)$item['reason'];
+                }
+                throw new RuntimeException('No complete conflict-free timetable was found. ' . implode(' ', $reasons));
+            }
+
+            // Keep existing drafts until a full solution exists; replacement and
+            // insertion happen together so failures roll back to the prior draft.
             if ($hasDraft) {
-                $delete = $pdo->prepare("
-                    DELETE FROM schedules
-                    WHERE academic_year_id = ? AND semester_id = ? AND status = 'DRAFT'
-                ");
+                $resetEnrollments = $pdo->prepare("UPDATE student_subject_enrollments SET schedule_id = NULL WHERE registration_id IN (SELECT id FROM student_registrations WHERE academic_year_id = ? AND semester_id = ?)");
+                $resetEnrollments->execute([$yearId, $semesterId]);
+                $delete = $pdo->prepare("DELETE FROM schedules WHERE academic_year_id = ? AND semester_id = ? AND status = 'DRAFT'");
                 $delete->execute([$yearId, $semesterId]);
             }
 
-            $instructorById = [];
-            foreach ($instructors as $instructor) {
-                $instructorById[(int)$instructor['id']] = trim(
-                    (string)$instructor['first_name'] . ' ' .
-                    (string)($instructor['middle_name'] ?? '') . ' ' .
-                    (string)$instructor['last_name']
-                );
-            }
-
-            $assignments = $_POST['instructor'] ?? [];
-            $occupied = [];
-            $insertSql = "
-                INSERT INTO schedules
-                    (academic_year_id, semester_id, section_id, subject_id, instructor_id, room_id, time_slot_id, status, created_by)
-                VALUES
-                    (?, ?, ?, ?, ?, ?, ?, 'DRAFT', ?)
-            ";
+            $insertSql = "INSERT INTO schedules (academic_year_id, semester_id, section_id, subject_id, instructor_id, room_id, time_slot_id, status, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, 'DRAFT', ?)";
             $isPostgres = $pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'pgsql';
             if ($isPostgres) {
                 $insertSql .= ' RETURNING id';
             }
             $insert = $pdo->prepare($insertSql);
+            $slotIds = [];
+            $enrollmentFirstSchedule = [];
             $inserted = 0;
-            foreach ($courses as $course) {
-                $sectionId = (int)$course['section_id'];
-                $subjectId = (int)$course['subject_id'];
-                $instructorId = (int)($assignments[$sectionId][$subjectId] ?? 0);
-                if (!in_array($instructorId, $instructorIds, true)) {
-                    throw new RuntimeException('Assign an active instructor to ' . $course['subject_code'] . ' for ' . $course['section_code'] . '.');
-                }
-
-                $lectureCount = max(0, (int)ceil((float)$course['lecture_hours']));
-                $labCount = max(0, (int)ceil((float)$course['laboratory_hours']));
-                $sessionTypes = array_merge(array_fill(0, $lectureCount, 'CLASS'), array_fill(0, $labCount, 'LAB'));
-                if (!$sessionTypes) {
-                    $sessionTypes = ['CLASS'];
-                }
-
-                foreach ($sessionTypes as $sessionNumber => $sessionType) {
-                    $placed = false;
-                    foreach ($slots as $slot) {
-                        $slotDay = strtoupper((string)$slot['day_of_week']);
-                        $slotStart = (string)$slot['start_time'];
-                        $slotEnd = (string)$slot['end_time'];
-                        $requiredRoomType = $sessionType === 'LAB'
-                            ? 'LABORATORY'
-                            : strtoupper((string)$course['room_type']);
-                        $roomCandidates = array_values(array_filter($rooms, static function ($room) use ($requiredRoomType, $course, $sessionType): bool {
-                            if ((int)$room['capacity'] < (int)$course['section_capacity']) {
-                                return false;
+            foreach ($result['placements'] as $placement) {
+                $timeSlotId = (int)$placement['time_slot_id'];
+                if ($timeSlotId < 0) {
+                    $slotKey = strtoupper((string)$placement['day_of_week']) . '|' . (string)$placement['start_time'] . '|' . (string)$placement['end_time'];
+                    if (!isset($slotIds[$slotKey])) {
+                        $findSlot = $pdo->prepare('SELECT id FROM time_slots WHERE UPPER(day_of_week) = ? AND start_time = ? AND end_time = ? ORDER BY id LIMIT 1');
+                        $findSlot->execute([strtoupper((string)$placement['day_of_week']), $placement['start_time'], $placement['end_time']]);
+                        $foundId = $findSlot->fetchColumn();
+                        if ($foundId) {
+                            $slotIds[$slotKey] = (int)$foundId;
+                        } else {
+                            $addSlotSql = 'INSERT INTO time_slots (day_of_week, start_time, end_time, status) VALUES (?, ?, ?, \'AVAILABLE\')';
+                            if ($isPostgres) {
+                                $addSlotSql .= ' RETURNING id';
                             }
-                            $roomType = strtoupper((string)$room['room_type']);
-                            $isLabRoom = str_contains($roomType, 'LAB');
-                            if ($sessionType === 'LAB') {
-                                return $isLabRoom;
-                            }
-                            if (str_contains($requiredRoomType, 'LAB')) {
-                                return $isLabRoom;
-                            }
-                            return !$isLabRoom;
-                        }));
-
-                        foreach ($roomCandidates as $room) {
-                            $candidate = [
-                                'section_id' => $sectionId,
-                                'subject_id' => $subjectId,
-                                'instructor_id' => $instructorId,
-                                'room_id' => (int)$room['id'],
-                                'time_slot_id' => (int)$slot['id'],
-                                'day_of_week' => $slotDay,
-                                'start_time' => $slotStart,
-                                'end_time' => $slotEnd
-                            ];
-                            if (getInstructorAvailabilityConflicts($pdo, $candidate)) {
-                                continue;
-                            }
-                            $conflict = false;
-                            foreach ($occupied as $current) {
-                                if (conflictFor($candidate, $current)) {
-                                    $conflict = true;
-                                    break;
-                                }
-                            }
-                            if ($conflict) {
-                                continue;
-                            }
-
-                            $insert->execute([
-                                $yearId,
-                                $semesterId,
-                                $sectionId,
-                                $subjectId,
-                                $instructorId,
-                                (int)$room['id'],
-                                (int)$slot['id'],
-                                $userId
-                            ]);
-                            $newId = $isPostgres ? (int)$insert->fetchColumn() : (int)$pdo->lastInsertId();
-                            $candidate['id'] = $newId;
-                            $candidate['status'] = 'DRAFT';
-                            $occupied[] = $candidate;
-                            recordWorkflowHistory($pdo, $newId, 'GENERATED', $userId, null, $candidate);
-                            $inserted++;
-                            $placed = true;
-                            break 2;
+                            $addSlot = $pdo->prepare($addSlotSql);
+                            $addSlot->execute([strtoupper((string)$placement['day_of_week']), $placement['start_time'], $placement['end_time']]);
+                            $slotIds[$slotKey] = $isPostgres ? (int)$addSlot->fetchColumn() : (int)$pdo->lastInsertId();
                         }
                     }
-                    if (!$placed) {
-                        throw new RuntimeException(
-                            'Unable to place ' . $course['subject_code'] . ' (' . $sessionType . ' session ' .
-                            ($sessionNumber + 1) . ') for ' . $course['section_code'] .
-                            '. Check instructor availability, room capacity/type, and open time slots.'
-                        );
-                    }
+                    $timeSlotId = $slotIds[$slotKey];
+                }
+
+                $insert->execute([$yearId, $semesterId, (int)$placement['section_id'], (int)$placement['subject_id'], (int)$placement['instructor_id'], (int)$placement['room_id'], $timeSlotId, $userId]);
+                $scheduleId = $isPostgres ? (int)$insert->fetchColumn() : (int)$pdo->lastInsertId();
+                $placement['id'] = $scheduleId;
+                $placement['time_slot_id'] = $timeSlotId;
+                $placement['status'] = 'DRAFT';
+                recordWorkflowHistory($pdo, $scheduleId, 'GENERATED', $userId, null, $placement);
+                foreach ($placement['enrollment_ids'] ?? [] as $enrollmentId) {
+                    $link = $pdo->prepare('INSERT INTO schedule_enrollment_assignments (enrollment_id, schedule_id) VALUES (?, ?)');
+                    $link->execute([(int)$enrollmentId, $scheduleId]);
+                    $enrollmentFirstSchedule[(int)$enrollmentId] ??= $scheduleId;
+                }
+                $inserted++;
+            }
+            if ($enrollmentFirstSchedule) {
+                $setEnrollmentSchedule = $pdo->prepare('UPDATE student_subject_enrollments SET schedule_id = ? WHERE id = ?');
+                foreach ($enrollmentFirstSchedule as $enrollmentId => $scheduleId) {
+                    $setEnrollmentSchedule->execute([$scheduleId, $enrollmentId]);
                 }
             }
 
             syncScheduleConflicts($pdo);
             $pdo->commit();
-            flash($inserted . ' draft class meeting(s) generated. Review the conflicts, approve the schedule, then publish it.');
+            $fallbackNote = (int)$input['summary']['capacity_fallback_offerings'] > 0
+                ? ' Section capacity was used for ' . (int)$input['summary']['capacity_fallback_offerings'] . ' offering(s) without an active roster.'
+                : '';
+            flash($inserted . ' draft class meeting(s) generated for all ' . $input['summary']['section_count'] . ' active sections, covering ' . $input['summary']['attendee_count'] . ' enrolled students in ' . (int)$result['summary']['search_ms'] . ' ms.' . $fallbackNote . ' Review the draft before approval.');
         }
 
         if ($action === 'approve' || $action === 'publish') {
@@ -659,7 +582,7 @@ label{display:block;font-size:13px;font-weight:650;margin:0 0 6px}select,input,t
 
   <section class="card">
     <h2>2. Generate a proposed timetable</h2>
-    <p>The generator uses each section’s curriculum, the subject’s lecture/laboratory hours, active instructors, available rooms, and available time slots. Assign an instructor to every course before generating.</p>
+    <p>Build a whole-school draft from the active curriculum, enrolled students, instructor and room availability, and room capacity. The optimizer groups regular students with their section, places irregular students into compatible course offerings, and avoids overlapping rooms, instructors, sections, and student schedules.</p>
     <?php if (!$courses): ?>
       <div class="notice error">No matching curriculum subjects were found for this period. Check active sections and program subject mappings.</div>
     <?php elseif (!$instructors): ?>
@@ -670,29 +593,13 @@ label{display:block;font-size:13px;font-weight:650;margin:0 0 6px}select,input,t
       <input type="hidden" name="action" value="generate">
       <input type="hidden" name="academic_year_id" value="<?= $selectedYearId ?>">
       <input type="hidden" name="semester_id" value="<?= $selectedSemesterId ?>">
-      <?php $previousSection = ''; foreach ($courses as $course): ?>
-        <?php if ($previousSection !== (string)$course['section_code']): $previousSection = (string)$course['section_code']; ?>
-          <div class="section-block"><h3><?= e($course['section_code']) ?></h3>
-          <div class="table-wrap"><table><thead><tr><th>Subject</th><th>Lecture hours</th><th>Lab hours</th><th>Instructor assignment</th></tr></thead><tbody>
-        <?php endif; ?>
-          <tr>
-            <td><?= e($course['subject_code']) ?> · <?= e($course['subject_name']) ?></td>
-            <td><?= e($course['lecture_hours']) ?></td>
-            <td><?= e($course['laboratory_hours']) ?></td>
-            <td><select class="course-select" name="instructor[<?= (int)$course['section_id'] ?>][<?= (int)$course['subject_id'] ?>]" required>
-              <option value="">Choose instructor</option>
-              <?php foreach ($instructors as $instructor): ?>
-                <option value="<?= (int)$instructor['id'] ?>"><?= e(trim($instructor['first_name'] . ' ' . ($instructor['middle_name'] ?? '') . ' ' . $instructor['last_name'])) ?></option>
-              <?php endforeach; ?>
-            </select></td>
-          </tr>
-        <?php
-          $nextCourse = $courses[array_search($course, $courses, true) + 1] ?? null;
-          if (!$nextCourse || (string)$nextCourse['section_code'] !== $previousSection):
-        ?>
-          </tbody></table></div></div>
-        <?php endif; ?>
-      <?php endforeach; ?>
+      <div class="grid" aria-label="Automatic scheduling rules">
+        <div class="metric"><b><?= count(array_unique(array_column($courses, 'section_id'))) ?></b><span>Active sections in this period</span></div>
+        <div class="metric"><b><?= count($courses) ?></b><span>Curriculum course offerings</span></div>
+        <div class="metric"><b>60 / 120 min</b><span>Years 1–3 / Year 4 class blocks</span></div>
+      </div>
+      <p class="muted">The system favors instructor department matches, smaller rooms that fit actual enrollment, fewer student attendance days, and compact daily schedules. Availability with no saved windows is treated as unrestricted.</p>
+      <div class="actions"><a class="button secondary" href="instructors.php">Manage instructors</a><a class="button secondary" href="rooms.php">Manage rooms</a><a class="button secondary" href="room-availability.php">Set room availability</a><a class="button secondary" href="instructor-availability.php">Set instructor availability</a></div>
       <label class="inline-check"><input type="checkbox" name="replace_drafts" value="1"> Replace existing draft meetings for this period</label>
       <p class="muted">Approved or published periods cannot be replaced. The generated timetable remains a draft until approved.</p>
       <button class="button" type="submit">Generate draft timetable</button>

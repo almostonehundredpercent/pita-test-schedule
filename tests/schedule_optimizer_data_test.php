@@ -1,0 +1,107 @@
+<?php
+declare(strict_types=1);
+
+require_once __DIR__ . '/../admin/schedule_optimizer_data.php';
+
+function dataExpect(bool $condition, string $message): void
+{
+    if (!$condition) {
+        throw new RuntimeException($message);
+    }
+}
+
+$built = buildScheduleOptimizationInput([
+    'sections' => [
+        ['section_id' => 1, 'program_id' => 1, 'section_code' => 'BSIT-1A', 'capacity' => 40, 'year_number' => 1],
+        ['section_id' => 2, 'program_id' => 1, 'section_code' => 'BSIT-4B', 'capacity' => 30, 'year_number' => 4],
+    ],
+    'courses' => [
+        ['section_id' => 1, 'program_id' => 1, 'subject_id' => 10, 'subject_code' => 'IT 110', 'subject_name' => 'Computing', 'lecture_hours' => 3, 'laboratory_hours' => 2, 'room_type' => 'REGULAR', 'department' => 'Information Technology'],
+        ['section_id' => 2, 'program_id' => 1, 'subject_id' => 20, 'subject_code' => 'IT 410', 'subject_name' => 'Systems', 'lecture_hours' => 1, 'laboratory_hours' => 0, 'room_type' => 'REGULAR', 'department' => 'Information Technology'],
+    ],
+    'registrations' => [
+        ['registration_id' => 11, 'student_id' => 101, 'program_id' => 1, 'section_id' => 1, 'enrollment_type' => 'REGULAR', 'status' => 'ACTIVE'],
+        ['registration_id' => 12, 'student_id' => 202, 'program_id' => 1, 'section_id' => null, 'enrollment_type' => 'IRREGULAR', 'status' => 'ACTIVE'],
+    ],
+    'student_enrollments' => [
+        ['enrollment_id' => 99, 'registration_id' => 11, 'student_id' => 101, 'program_id' => 1, 'section_id' => 1, 'subject_id' => 10, 'enrollment_type' => 'REGULAR', 'status' => 'ENROLLED'],
+        ['enrollment_id' => 100, 'registration_id' => 12, 'student_id' => 202, 'program_id' => 1, 'section_id' => null, 'subject_id' => 20, 'enrollment_type' => 'IRREGULAR', 'status' => 'ENROLLED'],
+    ],
+]);
+
+dataExpect(count($built['demands']) === 6, 'Lecture/lab hours should expand into weekly meetings.');
+$classDemands = array_values(array_filter($built['demands'], static fn(array $d): bool => $d['section_id'] === 1 && $d['session_type'] === 'CLASS'));
+$labDemands = array_values(array_filter($built['demands'], static fn(array $d): bool => $d['section_id'] === 1 && $d['session_type'] === 'LAB'));
+dataExpect(count($classDemands) === 3 && count($labDemands) === 2, 'Lecture and laboratory frequency should be generated separately.');
+dataExpect($classDemands[0]['duration_minutes'] === 60 && $labDemands[0]['duration_minutes'] === 60, 'First-year sessions should be one hour.');
+$irregular = array_values(array_filter($built['demands'], static fn(array $d): bool => $d['subject_id'] === 20));
+dataExpect(count($irregular) === 1 && in_array(202, $irregular[0]['student_ids'], true), 'Irregular enrollment should attach to an eligible same-program offering.');
+dataExpect(in_array(100, $irregular[0]['enrollment_ids'], true), 'Irregular enrollment ID should follow every generated meeting.');
+dataExpect($irregular[0]['duration_minutes'] === 120, 'Fourth-year sessions should be two hours.');
+dataExpect($irregular[0]['required_capacity'] === 1, 'Room capacity should use actual enrolled headcount when known.');
+dataExpect($built['preflight_errors'] === [], 'Feasible registrations should not produce preflight blockers.');
+
+$uncovered = buildScheduleOptimizationInput([
+    'sections' => [['section_id' => 9, 'program_id' => 3, 'section_code' => 'BSHM-1A', 'capacity' => 35, 'year_number' => 1]],
+    'courses' => [],
+]);
+dataExpect(count($uncovered['preflight_errors']) === 1 && str_contains($uncovered['preflight_errors'][0], 'BSHM-1A'), 'The generator must identify an active section with no mapped curriculum instead of silently skipping it.');
+
+$candidateInput = [
+    'demands' => [[
+        'demand_id' => 'linked', 'section_id' => 1, 'section_code' => 'BSIT-1A', 'subject_id' => 10,
+        'duration_minutes' => 60, 'required_capacity' => 1, 'student_ids' => [101], 'enrollment_ids' => [99],
+        'instructor_ids' => [7], 'room_ids' => [4],
+    ]],
+    'instructors' => [7 => ['availability' => []]],
+    'rooms' => [4 => ['type' => 'CLASSROOM', 'capacity' => 10, 'availability' => []]],
+    'slots' => [['id' => 1, 'day_of_week' => 'MONDAY', 'start_time' => '09:00:00', 'end_time' => '10:00:00']],
+];
+$candidateResult = optimizeSchedule($candidateInput);
+dataExpect($candidateResult['complete'] && $candidateResult['placements'][0]['enrollment_ids'] === [99], 'The optimizer must retain enrollment IDs for every persisted meeting link.');
+
+$pdo = new PDO('sqlite::memory:');
+$ddl = [
+    'CREATE TABLE semesters (id INTEGER, semester_name TEXT)',
+    'CREATE TABLE sections (id INTEGER, program_id INTEGER, year_level_id INTEGER, section_code TEXT, capacity INTEGER, status TEXT)',
+    'CREATE TABLE year_levels (id INTEGER, year_number INTEGER)',
+    'CREATE TABLE programs (id INTEGER, department TEXT)',
+    'CREATE TABLE program_subjects (program_id INTEGER, subject_id INTEGER, year_level_id INTEGER, semester_number TEXT)',
+    'CREATE TABLE subjects (id INTEGER, subject_code TEXT, subject_name TEXT, lecture_hours REAL, laboratory_hours REAL, room_type TEXT, status TEXT)',
+    'CREATE TABLE student_registrations (id INTEGER, student_id INTEGER, academic_year_id INTEGER, semester_id INTEGER, program_id INTEGER, year_level_id INTEGER, section_id INTEGER, enrollment_type TEXT, status TEXT)',
+    'CREATE TABLE students (id INTEGER, status TEXT)',
+    'CREATE TABLE student_subject_enrollments (id INTEGER, registration_id INTEGER, subject_id INTEGER, enrollment_status TEXT)',
+    'CREATE TABLE instructors (id INTEGER, department TEXT, status TEXT)',
+    'CREATE TABLE instructor_availability (instructor_id INTEGER, day_of_week TEXT, start_time TEXT, end_time TEXT, availability TEXT)',
+    'CREATE TABLE rooms (id INTEGER, room_type TEXT, capacity INTEGER, status TEXT)',
+    'CREATE TABLE room_availability (room_id INTEGER, day_of_week TEXT, start_time TEXT, end_time TEXT, availability TEXT)',
+    'CREATE TABLE time_slots (id INTEGER, day_of_week TEXT, start_time TEXT, end_time TEXT, status TEXT)',
+];
+foreach ($ddl as $statement) {
+    $pdo->exec($statement);
+}
+$pdo->exec("INSERT INTO semesters VALUES (1, '1ST SEMESTER')");
+$pdo->exec("INSERT INTO sections VALUES (1, 1, 1, 'BSIT-1A', 40, 'ACTIVE')");
+$pdo->exec('INSERT INTO year_levels VALUES (1, 1)');
+$pdo->exec("INSERT INTO programs VALUES (1, 'Information Technology')");
+$pdo->exec("INSERT INTO program_subjects VALUES (1, 10, 1, '1ST')");
+$pdo->exec("INSERT INTO subjects VALUES (10, 'IT 110', 'Computing', 1, 0, 'REGULAR', 'ACTIVE')");
+$pdo->exec("INSERT INTO students VALUES (101, 'ACTIVE')");
+$pdo->exec("INSERT INTO student_registrations VALUES (11, 101, 1, 1, 1, 1, 1, 'REGULAR', 'ACTIVE')");
+$pdo->exec("INSERT INTO student_subject_enrollments VALUES (99, 11, 10, 'ENROLLED')");
+$pdo->exec("INSERT INTO instructors VALUES (7, 'Information Technology', 'ACTIVE')");
+$pdo->exec("INSERT INTO instructor_availability VALUES (7, 'MONDAY', '08:00:00', '12:00:00', 'AVAILABLE')");
+$pdo->exec("INSERT INTO rooms VALUES (4, 'CLASSROOM', 40, 'AVAILABLE')");
+$pdo->exec("INSERT INTO room_availability VALUES (4, 'MONDAY', '08:00:00', '12:00:00', 'AVAILABLE')");
+$pdo->exec("INSERT INTO time_slots VALUES (1, 'MONDAY', '09:00:00', '10:00:00', 'AVAILABLE')");
+$pdo->exec("INSERT INTO time_slots VALUES (2, 'TUESDAY', '09:00:00', '10:00:00', 'AVAILABLE')");
+$pdo->exec("INSERT INTO time_slots VALUES (3, 'TUESDAY', '10:00:00', '11:00:00', 'AVAILABLE')");
+$loaded = loadScheduleOptimizationInput($pdo, 1, 1);
+dataExpect(count($loaded['demands']) === 1 && $loaded['demands'][0]['duration_minutes'] === 60, 'The PDO loader should expand the selected period curriculum into normalized demands.');
+dataExpect($loaded['demands'][0]['student_ids'] === [101] && $loaded['demands'][0]['enrollment_ids'] === [99], 'The PDO loader should attach active students and course enrollment IDs.');
+dataExpect($loaded['demands'][0]['preferred_instructor_ids'] === [7], 'The PDO loader should prefer an instructor from the course department.');
+dataExpect(count($loaded['instructors'][7]['availability']) === 1 && count($loaded['rooms'][4]['availability']) === 1, 'Instructor and room availability windows should be loaded for the solver.');
+dataExpect((bool)array_filter($loaded['slots'], static fn(array $slot): bool => !empty($slot['synthetic']) && $slot['end_time'] === '11:00:00'), 'Adjacent available slots should provide a two-hour block for fourth-year meetings.');
+dataExpect($loaded['preflight_errors'] === [], 'A fully mapped fixture should pass loader preflight.');
+
+echo "schedule optimizer data tests passed\n";
