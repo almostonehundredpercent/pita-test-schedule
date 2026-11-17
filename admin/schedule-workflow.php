@@ -32,32 +32,33 @@ function scheduleTimeLabel(mixed $value): string
 function scheduleCohort(string $sectionCode): array
 {
     static $palette = [
-        '1A' => ['label' => '1st year · Block A', 'color' => '#1d4ed8', 'bg' => '#dbeafe', 'ink' => '#173b8f'],
-        '1B' => ['label' => '1st year · Block B', 'color' => '#0369a1', 'bg' => '#cffafe', 'ink' => '#075985'],
-        '1C' => ['label' => '1st year · Block C', 'color' => '#4338ca', 'bg' => '#e0e7ff', 'ink' => '#3730a3'],
-        '1D' => ['label' => '1st year · Block D', 'color' => '#0f766e', 'bg' => '#ccfbf1', 'ink' => '#134e4a'],
-        '2A' => ['label' => '2nd year · Block A', 'color' => '#15803d', 'bg' => '#dcfce7', 'ink' => '#14532d'],
-        '2B' => ['label' => '2nd year · Block B', 'color' => '#047857', 'bg' => '#d1fae5', 'ink' => '#064e3b'],
-        '2C' => ['label' => '2nd year · Block C', 'color' => '#4d7c0f', 'bg' => '#ecfccb', 'ink' => '#365314'],
-        '2D' => ['label' => '2nd year · Block D', 'color' => '#166534', 'bg' => '#bbf7d0', 'ink' => '#14532d'],
-        '3A' => ['label' => '3rd year · Block A', 'color' => '#c2410c', 'bg' => '#ffedd5', 'ink' => '#7c2d12'],
-        '3B' => ['label' => '3rd year · Block B', 'color' => '#92400e', 'bg' => '#fef3c7', 'ink' => '#78350f'],
-        '3C' => ['label' => '3rd year · Block C', 'color' => '#be123c', 'bg' => '#ffe4e6', 'ink' => '#881337'],
-        '3D' => ['label' => '3rd year · Block D', 'color' => '#7c2d12', 'bg' => '#fed7aa', 'ink' => '#7c2d12'],
-        '4A' => ['label' => '4th year · Block A', 'color' => '#6d28d9', 'bg' => '#ede9fe', 'ink' => '#4c1d95'],
-        '4B' => ['label' => '4th year · Block B', 'color' => '#7e22ce', 'bg' => '#f3e8ff', 'ink' => '#581c87'],
-        '4C' => ['label' => '4th year · Block C', 'color' => '#a21caf', 'bg' => '#fae8ff', 'ink' => '#701a75'],
-        '4D' => ['label' => '4th year · Block D', 'color' => '#5b21b6', 'bg' => '#ddd6fe', 'ink' => '#3b0764'],
+        '1A' => ['label' => '1st year · Block A', 'color' => '#1755d1', 'bg' => '#e6eeff', 'ink' => '#103a9e'],
+        '1B' => ['label' => '1st year · Block B', 'color' => '#007ea8', 'bg' => '#e1f6fc', 'ink' => '#005779'],
+        '1C' => ['label' => '1st year · Block C', 'color' => '#5b4ae8', 'bg' => '#efebff', 'ink' => '#3d2cb8'],
+        '1D' => ['label' => '1st year · Block D', 'color' => '#008779', 'bg' => '#e0f7f3', 'ink' => '#006557'],
+        '2A' => ['label' => '2nd year · Block A', 'color' => '#167d3c', 'bg' => '#e5f7ea', 'ink' => '#0e5c2b'],
+        '2B' => ['label' => '2nd year · Block B', 'color' => '#00a85a', 'bg' => '#e2f8ec', 'ink' => '#00733d'],
+        '2C' => ['label' => '2nd year · Block C', 'color' => '#8a8b00', 'bg' => '#f6f7d9', 'ink' => '#5e6100'],
+        '2D' => ['label' => '2nd year · Block D', 'color' => '#a65300', 'bg' => '#fff0d8', 'ink' => '#814000'],
+        '3A' => ['label' => '3rd year · Block A', 'color' => '#d84315', 'bg' => '#ffebe4', 'ink' => '#a82f0c'],
+        '3B' => ['label' => '3rd year · Block B', 'color' => '#f06a00', 'bg' => '#fff0db', 'ink' => '#a84b00'],
+        '3C' => ['label' => '3rd year · Block C', 'color' => '#d21f4b', 'bg' => '#ffe8ef', 'ink' => '#a20e34'],
+        '3D' => ['label' => '3rd year · Block D', 'color' => '#a33a00', 'bg' => '#fbe9df', 'ink' => '#762800'],
+        '4A' => ['label' => '4th year · Block A', 'color' => '#732fe5', 'bg' => '#f0e8ff', 'ink' => '#4d1eaa'],
+        '4B' => ['label' => '4th year · Block B', 'color' => '#9c27b0', 'bg' => '#f8e8fb', 'ink' => '#761784'],
+        '4C' => ['label' => '4th year · Block C', 'color' => '#d000a5', 'bg' => '#fce6f6', 'ink' => '#950078'],
+        '4D' => ['label' => '4th year · Block D', 'color' => '#303f9f', 'bg' => '#e8ebff', 'ink' => '#202b73'],
     ];
 
     if (preg_match('/(?:^|[-\s])([1-4])[-\s]?([A-Z])$/', strtoupper(trim($sectionCode)), $matches)) {
         $key = $matches[1] . $matches[2];
         if (isset($palette[$key])) {
+            $palette[$key]['key'] = $key;
             return $palette[$key];
         }
     }
 
-    return ['label' => 'Other section', 'color' => '#64748b', 'bg' => '#f8fafc', 'ink' => '#334155'];
+    return ['key' => 'other', 'label' => 'Other section', 'color' => '#64748b', 'bg' => '#f8fafc', 'ink' => '#334155'];
 }
 
 function flash(string $message, string $type = 'success'): never
@@ -644,10 +645,15 @@ $csrf = e($_SESSION['csrf_token']);
 .schedule-workflow + #footer.footer{padding-bottom:96px}
 .schedule-workflow .review-section{padding:26px;background:#fff}
 .schedule-workflow .cohort-legend{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:0 0 18px;padding:14px;border:1px solid #cbd9f0;border-radius:12px;background:#eef4ff}
-.schedule-workflow .cohort-year-group{min-width:0;padding:11px;border:1px solid #cbd9f0;border-top:4px solid var(--year-accent);border-radius:9px;background:#fff}
+.schedule-workflow .cohort-year-group{min-width:0;padding:11px;border:1px solid #cbd9f0;border-radius:9px;background:linear-gradient(var(--year-accent),var(--year-accent)) top/100% 4px no-repeat,#fff}
 .schedule-workflow .cohort-year-title{margin:0 0 9px;color:#09266c;font-size:14px;font-weight:800;text-transform:capitalize}
 .schedule-workflow .cohort-blocks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
-.schedule-workflow .cohort-key{display:flex;align-items:center;gap:8px;min-width:0;min-height:36px;padding:6px 9px;border:1px solid var(--cohort-color);border-left-width:5px;border-radius:8px;background:var(--cohort-bg);color:var(--cohort-ink);font-size:13px;font-weight:750}
+.schedule-workflow .cohort-legend-hint{grid-column:1/-1;margin:0 0 1px;color:#29466f;font-size:13px}
+.schedule-workflow .cohort-key{display:flex;align-items:center;gap:8px;min-width:0;min-height:36px;padding:6px 9px;border:1px solid var(--cohort-color);border-radius:8px;background:var(--cohort-bg);color:var(--cohort-ink);font:inherit;font-size:13px;font-weight:750;text-align:left;cursor:pointer;transition:background-color .18s ease,border-color .18s ease,box-shadow .18s ease,opacity .18s ease,transform .18s ease}
+.schedule-workflow .cohort-key:hover{transform:translateY(-1px);box-shadow:0 3px 8px rgba(6,35,112,.12)}
+.schedule-workflow .cohort-key:focus-visible{outline:3px solid #0764cf;outline-offset:2px}
+.schedule-workflow .cohort-key[aria-pressed="true"]{border-color:var(--cohort-color);background:var(--cohort-bg);color:var(--cohort-ink);box-shadow:inset 0 0 0 1px var(--cohort-color),0 0 0 2px color-mix(in srgb,var(--cohort-color) 24%,transparent)}
+.schedule-workflow .cohort-legend.is-filtering .cohort-key:not([aria-pressed="true"]){opacity:.58}
 .schedule-workflow .cohort-swatch{width:15px;height:15px;flex:0 0 15px;border:2px solid #fff;border-radius:4px;background:var(--cohort-color);box-shadow:0 0 0 1px var(--cohort-color)}
 .schedule-workflow .week-calendar-wrap{overflow:visible;padding:0;border:0;border-radius:0;background:transparent}
 .schedule-workflow .week-calendar{display:grid;grid-template-columns:minmax(0,1fr);gap:18px;min-width:0}
@@ -679,7 +685,13 @@ $csrf = e($_SESSION['csrf_token']);
 .schedule-workflow .week-room-count{color:#40577d;font-size:12px;white-space:nowrap}
 .schedule-workflow .week-hour-label{position:sticky;left:0;z-index:2;display:flex;justify-content:flex-end;align-items:flex-start;padding:7px 10px 0 0;border-right:1px solid #d7e1ef;background:#f7f9fd;color:#29466f;font-size:12px;font-weight:750;font-variant-numeric:tabular-nums}
 .schedule-workflow .week-room-track{z-index:0;grid-row:2/span var(--slot-count);background-color:#fbfdff;background-image:linear-gradient(to bottom,transparent calc(100% - 1px),#e7edf6 calc(100% - 1px));background-size:100% 68px;border-left:1px solid #e7edf6}
-.schedule-workflow .week-class{z-index:1;align-self:stretch;min-width:0;overflow:hidden;margin:4px;padding:10px 10px 8px;border:1px solid var(--cohort-color);border-left:5px solid var(--cohort-color);border-radius:9px;background:var(--cohort-bg);color:#142642;box-shadow:0 2px 6px rgba(6,35,112,.09);position:relative}
+.schedule-workflow .week-class{z-index:1;align-self:stretch;min-width:0;overflow:hidden;margin:4px;padding:10px 10px 8px;border:1px solid var(--cohort-color);border-radius:9px;background:var(--cohort-bg);color:#142642;box-shadow:0 2px 6px rgba(6,35,112,.09);position:relative}
+.schedule-workflow .week-class{transition:opacity .2s ease,transform .2s ease,box-shadow .2s ease,filter .2s ease}
+.schedule-workflow .week-class.is-dimmed{opacity:.24;filter:saturate(.45);transform:scale(.985)}
+.schedule-workflow .week-class.is-highlighted{z-index:4;box-shadow:0 0 0 3px var(--cohort-color),0 10px 24px rgba(6,35,112,.2);transform:scale(1.018)}
+.schedule-workflow .week-class.is-animating{animation:cohort-focus .62s cubic-bezier(.16,1,.3,1) both}
+@keyframes cohort-focus{0%{transform:scale(.96);box-shadow:0 0 0 0 color-mix(in srgb,var(--cohort-color) 12%,transparent)}55%{transform:scale(1.035);box-shadow:0 0 0 5px color-mix(in srgb,var(--cohort-color) 30%,transparent),0 12px 26px rgba(6,35,112,.18)}100%{transform:scale(1.018);box-shadow:0 0 0 3px var(--cohort-color),0 10px 24px rgba(6,35,112,.2)}}
+.schedule-workflow .cohort-filter-status{min-height:20px;margin:0 0 2px;color:#29466f;font-size:13px;font-weight:600}
 .schedule-workflow .week-class::before{position:absolute;top:0;left:9px;right:9px;height:3px;border-radius:0 0 3px 3px;background:var(--cohort-color);content:""}
 .schedule-workflow .week-class-time{margin:0 0 4px;color:#102b5c;font-size:13px;font-weight:800;font-variant-numeric:tabular-nums}
 .schedule-workflow .week-class-section{display:inline-flex;max-width:100%;margin-bottom:4px;padding:3px 7px;border:1px solid var(--cohort-color);border-radius:6px;background:var(--cohort-color);color:#fff;font-size:11px;font-weight:800;overflow-wrap:anywhere}
@@ -695,6 +707,7 @@ body.toggle-sidebar .schedule-workflow .week-day-nav{left:0}
 @media(max-width:1199px){.schedule-workflow .week-day-nav{left:0;justify-content:flex-start}}
 @media(max-width:1100px){.schedule-workflow .cohort-legend{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){.schedule-workflow .cohort-legend{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){.schedule-workflow .cohort-key,.schedule-workflow .week-class{transition:none}.schedule-workflow .cohort-key:hover,.schedule-workflow .week-class.is-dimmed,.schedule-workflow .week-class.is-highlighted{transform:none}.schedule-workflow .week-class.is-animating{animation:none}}
 @media(max-width:640px){.schedule-workflow .week-day-nav{gap:6px;padding:9px 10px calc(9px + env(safe-area-inset-bottom))}.schedule-workflow .week-day-nav button{min-width:94px;min-height:42px;padding:7px 10px;font-size:13px}}
 @media(max-width:740px){.schedule-workflow .review-section{padding:16px}.schedule-workflow .cohort-legend{padding:12px;gap:9px 12px}.schedule-workflow .week-day-heading{padding:12px 14px}.schedule-workflow .week-day-heading h3{font-size:16px}}
 @media(max-width:1050px){.schedule-workflow .week-room-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -796,12 +809,13 @@ body.toggle-sidebar .schedule-workflow .week-day-nav{left:0}
     </div>
     <?php if ($openConflicts > 0): ?><div class="notice error"><?= $openConflicts ?> clashes need fixing before you can approve or publish. <a href="conflicts.php">See the clashes</a>.</div><?php endif; ?>
     <?php if ($schedules): ?>
-      <div class="cohort-legend" aria-label="Year and block colors">
+      <div class="cohort-legend" aria-label="Year and block colors" id="cohort-legend">
+        <p class="cohort-legend-hint cohort-filter-status" id="cohort-filter-status" aria-live="polite">Choose a block to highlight its classes. Choose it again to show all classes.</p>
         <?php foreach ($calendarCohortsByYear as $yearName => $yearCohorts): if (!$yearCohorts) continue; $yearAccent = reset($yearCohorts)['color']; ?>
           <section class="cohort-year-group" role="group" aria-label="<?= e($yearName) ?> blocks" style="--year-accent:<?= e($yearAccent) ?>">
             <h3 class="cohort-year-title"><?= e($yearName) ?></h3>
             <div class="cohort-blocks">
-              <?php foreach ($yearCohorts as $block => $cohort): ?><span class="cohort-key" style="--cohort-color:<?= e($cohort['color']) ?>;--cohort-bg:<?= e($cohort['bg']) ?>;--cohort-ink:<?= e($cohort['ink']) ?>"><i class="cohort-swatch" aria-hidden="true"></i><?= $block === 'Other' ? 'Other' : 'Block ' . e($block) ?></span><?php endforeach; ?>
+              <?php foreach ($yearCohorts as $block => $cohort): ?><button type="button" class="cohort-key" aria-pressed="false" aria-label="Highlight <?= e($cohort['label']) ?> classes" data-cohort-filter="<?= e($cohort['key']) ?>" style="--cohort-color:<?= e($cohort['color']) ?>;--cohort-bg:<?= e($cohort['bg']) ?>;--cohort-ink:<?= e($cohort['ink']) ?>"><i class="cohort-swatch" aria-hidden="true"></i><?= $block === 'Other' ? 'Other' : 'Block ' . e($block) ?></button><?php endforeach; ?>
             </div>
           </section>
         <?php endforeach; ?>
@@ -844,7 +858,7 @@ body.toggle-sidebar .schedule-workflow .week-day-nav{left:0}
                       $startRow = 2 + (int)floor(($startMinute - ($firstHour * 60)) / 30);
                       $durationRows = max(1, (int)ceil(($endMinute - $startMinute) / 30));
                     ?>
-                      <article class="week-class" style="grid-column:<?= $roomIndexes[$roomCode] + 2 ?>;grid-row:<?= $startRow ?>/span <?= $durationRows ?>;--cohort-color:<?= e($cohort['color']) ?>;--cohort-bg:<?= e($cohort['bg']) ?>;--cohort-ink:<?= e($cohort['ink']) ?>">
+                      <article class="week-class" data-cohort="<?= e($cohort['key']) ?>" style="grid-column:<?= $roomIndexes[$roomCode] + 2 ?>;grid-row:<?= $startRow ?>/span <?= $durationRows ?>;--cohort-color:<?= e($cohort['color']) ?>;--cohort-bg:<?= e($cohort['bg']) ?>;--cohort-ink:<?= e($cohort['ink']) ?>">
                         <div class="week-class-time"><?= e(scheduleTimeLabel($schedule['start_time'])) ?>–<?= e(scheduleTimeLabel($schedule['end_time'])) ?></div>
                         <span class="week-class-section" title="<?= e($cohort['label']) ?>" aria-label="<?= e($schedule['section_code'] . ' · ' . $cohort['label']) ?>"><?= e($schedule['section_code']) ?></span>
                         <div class="week-class-subject"><?= e($schedule['subject_code']) ?> · <?= e($schedule['subject_name']) ?></div>
@@ -917,6 +931,50 @@ document.querySelector('.schedule-generate-form')?.addEventListener('submit', ev
 
 const weekdayTabs = Array.from(document.querySelectorAll('[data-week-tab]'));
 const weekdayPanels = Array.from(document.querySelectorAll('[data-week-panel]'));
+const cohortLegend = document.querySelector('#cohort-legend');
+const cohortFilters = Array.from(document.querySelectorAll('[data-cohort-filter]'));
+const cohortFilterStatus = document.querySelector('#cohort-filter-status');
+let activeCohort = null;
+
+function applyCohortHighlight(animate = false) {
+  const visiblePanel = document.querySelector('[data-week-panel]:not([hidden])');
+  const visibleClasses = visiblePanel ? Array.from(visiblePanel.querySelectorAll('.week-class')) : [];
+  const matchingCount = document.querySelectorAll(`.week-class[data-cohort="${activeCohort || ''}"]`).length;
+
+  cohortFilters.forEach(filter => {
+    const selected = filter.dataset.cohortFilter === activeCohort;
+    filter.setAttribute('aria-pressed', selected ? 'true' : 'false');
+  });
+  cohortLegend?.classList.toggle('is-filtering', Boolean(activeCohort));
+
+  visibleClasses.forEach(schedule => {
+    const matches = Boolean(activeCohort) && schedule.dataset.cohort === activeCohort;
+    schedule.classList.toggle('is-highlighted', matches);
+    schedule.classList.toggle('is-dimmed', Boolean(activeCohort) && !matches);
+    if (matches && animate) {
+      schedule.classList.add('is-animating');
+      schedule.addEventListener('animationend', () => schedule.classList.remove('is-animating'), { once: true });
+    } else {
+      schedule.classList.remove('is-animating');
+    }
+  });
+
+  if (cohortFilterStatus) {
+    const selectedFilter = cohortFilters.find(filter => filter.dataset.cohortFilter === activeCohort);
+    cohortFilterStatus.textContent = activeCohort && selectedFilter
+      ? `Highlighting ${matchingCount} ${matchingCount === 1 ? 'class' : 'classes'} for ${selectedFilter.getAttribute('aria-label').replace('Highlight ', '').replace(' classes', '')}.`
+      : 'Choose a block to highlight its classes. Choose it again to show all classes.';
+  }
+}
+
+cohortFilters.forEach(filter => {
+  filter.addEventListener('click', () => {
+    const nextCohort = filter.dataset.cohortFilter;
+    activeCohort = activeCohort === nextCohort ? null : nextCohort;
+    applyCohortHighlight(Boolean(activeCohort));
+  });
+});
+
 function activateWeekday(day, focusTab = false) {
   weekdayTabs.forEach(tab => {
     const selected = tab.dataset.weekTab === day;
@@ -927,6 +985,7 @@ function activateWeekday(day, focusTab = false) {
   weekdayPanels.forEach(panel => {
     panel.hidden = panel.dataset.weekPanel !== day;
   });
+  applyCohortHighlight();
 }
 weekdayTabs.forEach((tab, index) => {
   tab.addEventListener('click', () => activateWeekday(tab.dataset.weekTab));
