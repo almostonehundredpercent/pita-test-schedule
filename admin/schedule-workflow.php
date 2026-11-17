@@ -662,13 +662,13 @@ $csrf = e($_SESSION['csrf_token']);
 .schedule-workflow .week-room-name .bi{color:#0757d5}
 .schedule-workflow .week-room-count{color:#40577d;font-size:12px;white-space:nowrap}
 .schedule-workflow .week-hour-label{position:sticky;left:0;z-index:2;display:flex;justify-content:flex-end;align-items:flex-start;padding:7px 10px 0 0;border-right:1px solid #d7e1ef;background:#f7f9fd;color:#29466f;font-size:12px;font-weight:750;font-variant-numeric:tabular-nums}
-.schedule-workflow .week-room-track{z-index:0;grid-row:2/span var(--slot-count);background-color:#fbfdff;background-image:linear-gradient(to bottom,transparent calc(100% - 1px),#e7edf6 calc(100% - 1px));background-size:100% 56px;border-left:1px solid #e7edf6}
+.schedule-workflow .week-room-track{z-index:0;grid-row:2/span var(--slot-count);background-color:#fbfdff;background-image:linear-gradient(to bottom,transparent calc(100% - 1px),#e7edf6 calc(100% - 1px));background-size:100% 68px;border-left:1px solid #e7edf6}
 .schedule-workflow .week-class{z-index:1;align-self:stretch;min-width:0;overflow:hidden;margin:4px;padding:10px 10px 8px;border:1px solid #d7dfeb;border-radius:9px;background:#fff;color:#142642;box-shadow:0 2px 6px rgba(6,35,112,.07);position:relative}
 .schedule-workflow .week-class::before{position:absolute;top:0;left:9px;right:9px;height:3px;border-radius:0 0 3px 3px;background:var(--cohort-color);content:""}
-.schedule-workflow .week-class-time{margin:0 0 5px;color:#102b5c;font-size:13px;font-weight:800;font-variant-numeric:tabular-nums}
-.schedule-workflow .week-class-section{display:inline-flex;max-width:100%;margin-bottom:5px;padding:3px 7px;border-radius:6px;background:var(--cohort-bg);color:var(--cohort-ink);font-size:11px;font-weight:750;overflow-wrap:anywhere}
-.schedule-workflow .week-class-subject{color:#10244a;font-size:13px;font-weight:700;line-height:1.3;overflow-wrap:anywhere}
-.schedule-workflow .week-class-meta{display:grid;gap:2px;margin-top:5px;color:#40516c;font-size:11px;line-height:1.25;overflow-wrap:anywhere}
+.schedule-workflow .week-class-time{margin:0 0 4px;color:#102b5c;font-size:13px;font-weight:800;font-variant-numeric:tabular-nums}
+.schedule-workflow .week-class-section{display:inline-flex;max-width:100%;margin-bottom:4px;padding:2px 6px;border-radius:6px;background:var(--cohort-bg);color:var(--cohort-ink);font-size:11px;font-weight:750;overflow-wrap:anywhere}
+.schedule-workflow .week-class-subject{color:#10244a;font-size:12px;font-weight:700;line-height:1.22;overflow-wrap:anywhere}
+.schedule-workflow .week-class-meta{display:flex;flex-wrap:wrap;gap:2px 7px;margin-top:4px;color:#40516c;font-size:10px;line-height:1.2;overflow-wrap:anywhere}
 @media(max-width:740px){.schedule-workflow .review-section{padding:16px}.schedule-workflow .cohort-legend{padding:12px;gap:9px 12px}.schedule-workflow .week-day-heading{padding:12px 14px}.schedule-workflow .week-day-heading h3{font-size:16px}}
 @media(max-width:1050px){.schedule-workflow .week-room-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:740px){.schedule-workflow .review-section{padding:16px}.schedule-workflow .cohort-legend{padding:12px;gap:9px 12px}.schedule-workflow .week-room-grid{grid-template-columns:minmax(0,1fr);padding:10px}.schedule-workflow .week-day-heading{padding:12px 14px}.schedule-workflow .week-day-heading h3{font-size:16px}}
@@ -794,7 +794,7 @@ $csrf = e($_SESSION['csrf_token']);
               <?php if (!$dayRooms): ?><p class="week-day-empty">No classes scheduled for this day.</p>
               <?php else: ?>
                 <div class="week-day-timeline-scroll" role="region" aria-label="<?= e(ucfirst(strtolower($day))) ?> classes by time and room">
-                  <div class="week-day-timeline" style="--slot-count:<?= $slotCount ?>;grid-template-columns:76px repeat(<?= count($dayRooms) ?>,minmax(190px,1fr));grid-template-rows:52px repeat(<?= $slotCount ?>,56px);min-width:<?= 76 + (count($dayRooms) * 190) ?>px">
+                  <div class="week-day-timeline" style="--slot-count:<?= $slotCount ?>;grid-template-columns:76px repeat(<?= count($dayRooms) ?>,minmax(190px,1fr));grid-template-rows:52px repeat(<?= $slotCount ?>,68px);min-width:<?= 76 + (count($dayRooms) * 190) ?>px">
                     <div class="week-time-heading" style="grid-column:1;grid-row:1">Time</div>
                     <?php foreach ($dayRooms as $roomIndex => $roomSchedules): ?>
                       <div class="week-room-heading" style="grid-column:<?= $roomIndexes[$roomIndex] + 2 ?>;grid-row:1"><span class="week-room-name"><i class="bi bi-door-open" aria-hidden="true"></i><?= e($roomIndex) ?></span><span class="week-room-count"><?= count($roomSchedules) ?> <?= count($roomSchedules) === 1 ? 'class' : 'classes' ?></span></div>
@@ -812,7 +812,7 @@ $csrf = e($_SESSION['csrf_token']);
                     ?>
                       <article class="week-class" style="grid-column:<?= $roomIndexes[$roomCode] + 2 ?>;grid-row:<?= $startRow ?>/span <?= $durationRows ?>;--cohort-color:<?= e($cohort['color']) ?>;--cohort-bg:<?= e($cohort['bg']) ?>;--cohort-ink:<?= e($cohort['ink']) ?>">
                         <div class="week-class-time"><?= e(scheduleTimeLabel($schedule['start_time'])) ?>–<?= e(scheduleTimeLabel($schedule['end_time'])) ?></div>
-                        <span class="week-class-section"><?= e($schedule['section_code']) ?> · <?= e($cohort['label']) ?></span>
+                        <span class="week-class-section" title="<?= e($cohort['label']) ?>" aria-label="<?= e($schedule['section_code'] . ' · ' . $cohort['label']) ?>"><?= e($schedule['section_code']) ?></span>
                         <div class="week-class-subject"><?= e($schedule['subject_code']) ?> · <?= e($schedule['subject_name']) ?></div>
                         <div class="week-class-meta"><span><?= e($schedule['instructor_name']) ?></span><span><?= e($schedule['status']) ?></span></div>
                       </article>
