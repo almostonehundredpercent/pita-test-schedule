@@ -259,8 +259,8 @@ try {
         }
 
         .admin-dashboard .header > .d-flex:first-child { flex: 1; }
-        .admin-dashboard .header .logo { gap: 12px; }
-        .admin-dashboard .header .logo img { width: 48px; height: 48px; object-fit: contain; }
+        .admin-dashboard .header .logo { gap: 14px; }
+        .admin-dashboard .header .logo img { width: 60px; height: 60px; object-fit: contain; }
         .admin-dashboard .header .logo { min-width: 0; }
         .admin-dashboard .header .logo span { display: grid; gap: 4px; line-height: 1.15; }
         .admin-dashboard .header .logo span strong { color: var(--pita-deep); font-size: 15px; font-weight: 700; }
@@ -268,7 +268,7 @@ try {
         .admin-dashboard .toggle-sidebar-btn {
             width: 42px;
             height: 42px;
-            margin-left: 26px;
+            margin: 0 28px 0 32px;
             border: 1px solid var(--dashboard-line);
             border-radius: 10px;
             background: #f7f9fd;
@@ -518,9 +518,9 @@ try {
         }
         @media (max-width: 640px) {
             .admin-dashboard .header { height: 72px; padding: 0 14px; }
-            .admin-dashboard .header .logo img { width: 40px; height: 40px; }
+            .admin-dashboard .header .logo img { width: 48px; height: 48px; }
             .admin-dashboard .header .logo span { display: none; }
-            .admin-dashboard .toggle-sidebar-btn { margin-left: 10px; }
+            .admin-dashboard .toggle-sidebar-btn { margin: 0 16px 0 18px; }
             .admin-dashboard .header-context { display: none; }
             .admin-dashboard .sidebar { top: 72px; }
             .admin-dashboard .admin-main { padding: 92px 14px 25px; }
