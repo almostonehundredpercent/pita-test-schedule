@@ -8,6 +8,7 @@ if (!isset($_SESSION['user_id'])) {
 }
 
 require_once __DIR__ . '/../config/database.php';
+require_once __DIR__ . '/registration_type_helper.php';
 
 date_default_timezone_set('Asia/Manila');
 
@@ -92,6 +93,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             'section_id',
             FILTER_VALIDATE_INT
         ) ?: 0;
+
+        $enrollmentType = normalizeRegistrationType((string)($_POST['enrollment_type'] ?? 'REGULAR'));
+        if ($enrollmentType === null) {
+            throw new RuntimeException('Choose whether the student is regular or irregular.');
+        }
 
         if (
             !$studentId ||
@@ -244,8 +250,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 program_id,
                 year_level_id,
                 section_id,
+                enrollment_type,
                 status
-            ) VALUES (?, ?, ?, ?, ?, ?, 'PENDING')"
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, 'PENDING')"
         );
 
         $stmt->execute([
@@ -254,7 +261,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $semesterId,
             $programId,
             $yearLevelId,
-            $sectionId
+            $sectionId,
+            $enrollmentType
         ]);
 
         // Update the student's current academic placement.
@@ -619,6 +627,16 @@ function h(mixed $value): string
                         <small class="text-muted">
                             Only sections matching the selected program and year level are shown.
                         </small>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label for="enrollment_type" class="form-label">
+                            Enrollment Type <span class="text-danger">*</span>
+                        </label>
+                        <select name="enrollment_type" id="enrollment_type" class="form-select" required>
+                            <option value="REGULAR">Regular student</option>
+                            <option value="IRREGULAR">Irregular student</option>
+                        </select>
                     </div>
 
                 </div>

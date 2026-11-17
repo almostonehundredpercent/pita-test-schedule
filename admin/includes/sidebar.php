@@ -269,6 +269,14 @@ $currentPage = basename($_SERVER['PHP_SELF']);
 
                 </li>
 
+                <li>
+                    <a href="room-availability.php"
+                    class="<?= $currentPage === 'room-availability.php' ? 'active' : '' ?>">
+                        <i class="bi bi-clock-history"></i>
+                        <span>Room Availability</span>
+                    </a>
+                </li>
+
             </ul>
 
         </li>

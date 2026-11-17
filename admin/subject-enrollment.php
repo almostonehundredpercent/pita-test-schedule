@@ -8,6 +8,7 @@ if (!isset($_SESSION['user_id'])) {
 }
 
 require_once __DIR__ . '/../config/database.php';
+require_once __DIR__ . '/registration_type_helper.php';
 
 date_default_timezone_set('Asia/Manila');
 
@@ -107,13 +108,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             FILTER_VALIDATE_INT
         ) ?: 0;
 
-        $enrollmentType = $_POST['enrollment_type'] ?? 'REGULAR';
-
-        if (!in_array(
-            $enrollmentType,
-            ['REGULAR', 'IRREGULAR'],
-            true
-        )) {
+        $enrollmentType = normalizeRegistrationType((string)($_POST['enrollment_type'] ?? 'REGULAR'));
+        if ($enrollmentType === null) {
             throw new RuntimeException('Invalid enrollment type.');
         }
 
@@ -158,6 +154,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 r.program_id,
                 r.year_level_id,
                 r.section_id,
+                r.enrollment_type,
                 r.status,
                 s.status AS student_status,
                 sem.semester_name
@@ -199,6 +196,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $studentId = (int)$registration['student_id'];
         $programId = (int)$registration['program_id'];
         $yearLevelId = (int)$registration['year_level_id'];
+
+        $updateEnrollmentType = $pdo->prepare('UPDATE student_registrations SET enrollment_type = ? WHERE id = ?');
+        $updateEnrollmentType->execute([$enrollmentType, $registrationId]);
 
         /*
         |--------------------------------------------------------------------------
@@ -557,6 +557,7 @@ try {
             r.program_id,
             r.year_level_id,
             r.section_id,
+            r.enrollment_type,
             r.academic_year_id,
             r.semester_id,
             r.registered_at,
@@ -1838,11 +1839,11 @@ $completedSubjectsCount = count(array_filter(
                                         id="enrollment_type"
                                         class="form-select"
                                     >
-                                        <option value="REGULAR">
+                                        <option value="REGULAR" <?= strtoupper((string)($selectedRegistration['enrollment_type'] ?? 'REGULAR')) === 'REGULAR' ? 'selected' : '' ?>>
                                             Regular Student
                                         </option>
 
-                                        <option value="IRREGULAR">
+                                        <option value="IRREGULAR" <?= strtoupper((string)($selectedRegistration['enrollment_type'] ?? 'REGULAR')) === 'IRREGULAR' ? 'selected' : '' ?>>
                                             Irregular Student
                                         </option>
                                     </select>

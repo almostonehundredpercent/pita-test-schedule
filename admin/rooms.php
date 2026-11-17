@@ -1900,6 +1900,11 @@ include __DIR__ . '/includes/sidebar.php';
 
                             </button>
 
+                            <a href="room-availability.php" class="btn btn-outline-primary">
+                                <i class="bi bi-clock-history me-1" aria-hidden="true"></i>
+                                Availability
+                            </a>
+
                         </div>
 
 
