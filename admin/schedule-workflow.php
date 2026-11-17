@@ -626,7 +626,7 @@ label{display:block;font-size:13px;font-weight:650;margin:0 0 6px}select,input,t
     <link href="../bootstrap/css/bootstrap.min.css" rel="stylesheet">
     <link href="../bootstrap-icons/bootstrap-icons.css" rel="stylesheet">
     <link href="../css/style.css" rel="stylesheet">
-    <link href="../assets/css/admin-theme.css" rel="stylesheet">
+    <link href="../css/admin-theme.css" rel="stylesheet">
 </head>
 <body>
 <?php include __DIR__ . '/includes/admin-header.php'; ?>

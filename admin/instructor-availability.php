@@ -143,7 +143,7 @@ $firstName = $nameParts[0] ?? $fullname;
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link href="../assets/css/admin-theme.css" rel="stylesheet">
+    <link href="../css/admin-theme.css" rel="stylesheet">
 </head>
 <body>
 <header id="header" class="header fixed-top d-flex align-items-center">
