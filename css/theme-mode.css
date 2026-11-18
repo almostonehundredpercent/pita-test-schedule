@@ -47,6 +47,14 @@ html[data-theme="dark"] body :is(h1, h2, h3, h4, h5, h6, .page-title, .section-t
     color: var(--theme-text) !important;
 }
 
+html[data-theme="dark"] body .institution-name strong {
+    color: #edf3ff !important;
+}
+
+html[data-theme="dark"] body .institution-name span {
+    color: #b8c8df !important;
+}
+
 html[data-theme="dark"] body :is(p, .muted, .text-muted, .breadcrumb, .breadcrumb-item,
     .institution-name span, .week-day-count, .form-text, .help-text) {
     color: var(--theme-muted) !important;
@@ -332,6 +340,19 @@ html[data-theme="dark"] body .week-time-cell {
     .pita-theme-switch { width: 58px; height: 32px; flex-basis: 58px; }
     .pita-theme-control[data-mode="dark"] .pita-theme-thumb { transform: translateX(24px); }
     .pita-theme-control--floating { top: 10px; right: 10px; }
+}
+
+@media (max-width: 767px) {
+    .site-header .header-inner {
+        position: relative;
+        padding-bottom: 44px;
+    }
+
+    .site-header .pita-theme-control--in-header {
+        position: absolute;
+        right: 0;
+        bottom: 7px;
+    }
 }
 
 @media (prefers-reduced-motion: reduce) {
