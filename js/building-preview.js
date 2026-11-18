@@ -49,7 +49,7 @@
         return [440+(x-projection.cx)*projection.scale,350+(y-projection.cy)*projection.scale];
     }
     function fitView() {
-        const height=activeFloor==='all'?3*(separated?145:66)+58:58;
+        const height=activeFloor==='all'?3*(separated?225:66)+58:58;
         const corners=[];
         [-16,396].forEach(x=>[-20,354].forEach(y=>[-8,height].forEach(z=>corners.push(rawProject([x,y,z])))));
         const xs=corners.map(p=>p[0]),ys=corners.map(p=>p[1]);
@@ -76,7 +76,7 @@
         const visibleFloors=activeFloor==='all'?[0,1,2,3]:[Number(activeFloor)];
         visibleFloors.forEach(f=>{
             floorDepth=f*10000;
-            const z=activeFloor==='all'?f*(separated?145:66):0;
+            const z=activeFloor==='all'?f*(separated?225:66):0;
             // Floor plates leave the stairwell open on the upper levels.
             if(f===0)box(-10,-10,z-8,400,360,8,'#b3c5d9',.95);
             else {
@@ -102,11 +102,12 @@
             }
             [[0,0],[374,0],[0,312],[374,312]].forEach(([x,y])=>box(x,y,z,6,6,50,'#7891ac',.75));
             // Two parallel flights joined by a flat landing, in the left wing.
+            const stairBase=f===3?z-66:z;
             for(let i=0;i<8;i++) {
-                box(80,210-i*5,z+2,58,5,3+i*3.5,'#8b9fb4',1);
-                box(10,175+i*5,z+2,58,5,31+i*3.5,'#9db0c3',1);
+                box(80,210-i*5,stairBase+2,58,5,4+i*4,'#8b9fb4',1);
+                box(10,175+i*5,stairBase+2,58,5,36+i*4,'#9db0c3',1);
             }
-            box(10,160,z+27,128,15,5,'#b8c9d9',1);
+            box(10,160,stairBase+30,128,15,6,'#b8c9d9',1);
             labels.push({p:[74,188,z+58],text:'STAIRS',small:true});
             visibleRooms().filter(r=>r.floor===f).forEach(r=>{
                 const chosen=selected===r.id;
@@ -114,7 +115,7 @@
                 face([[r.x,r.y,z+3],[r.x+r.w,r.y,z+3],[r.x+r.w,r.y+r.d,z+3],[r.x,r.y+r.d,z+3]],r.color,chosen ? 0.8 : 0.35,r.id);
                 // Hall-facing door marker, also visible in the overhead plan.
                 const doorX=r.side==='left'?r.x+r.w-2:r.x;
-                box(doorX,r.y+r.d*.55,z+3,2,15,23,'#f5e1b1',.95,r.id);
+                box(doorX,r.y+r.d*.55,z+(topView?47:3),2,15,23,'#f5e1b1',.95,r.id);
                 labels.push({p:[r.x+r.w/2,r.y+r.d/2,z+47],text:r.short,id:r.id,color:r.color});
             });
             if(activeFloor==='all')labels.push({node:el('text',{x:16,y:project([0,170,z+25])[1],'font-size':13,'font-weight':700,fill:'#64809f'},f===0?'GROUND':`${f+1} / FLOOR`)});
@@ -125,10 +126,11 @@
         });
         labels.forEach(l=>{
             if(l.node){svg.append(l.node);return;}
+            if(activeFloor==='all'&&l.id!==selected)return;
             const [x,y]=project(l.p),g=el('g',l.id?{'data-room':l.id}:{});
-            const width=l.text.length*(l.small?5.4:7.2)+16;
-            g.append(el('rect',{x:x-width/2,y:y-14,width,height:22,rx:5,fill:l.small?'#e5edf5':'#ffffff','fill-opacity':.96,stroke:l.color||'#b3c5d9','stroke-width':selected===l.id?2:1}));
-            g.append(el('text',{x,y:y+1,'text-anchor':'middle',fill:l.small?'#395674':'#153755','font-size':l.small?9:11,'font-weight':700},l.text));
+            const width=l.text.length*(l.small?7:9)+18;
+            g.append(el('rect',{x:x-width/2,y:y-17,width,height:28,rx:5,fill:l.small?'#e5edf5':'#ffffff','fill-opacity':.96,stroke:l.color||'#b3c5d9','stroke-width':selected===l.id?2:1}));
+            g.append(el('text',{x,y:y+2,'text-anchor':'middle',fill:l.small?'#395674':'#153755','font-size':l.small?12:15,'font-weight':700},l.text));
             if(l.id)g.style.cursor='pointer';svg.append(g);
         });
         document.getElementById('buildingViewLabel').textContent=activeFloor==='all'?`Four floors · ${rooms.length} spaces`:`${floors[Number(activeFloor)]} · ${visibleRooms().length} spaces${topView?' · Top view':''}`;

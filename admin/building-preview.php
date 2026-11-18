@@ -50,7 +50,7 @@ require_once __DIR__ . '/includes/require-admin.php';
             <div class="building-detail" aria-live="polite">
                 <span class="building-eyebrow" id="buildingDetailFloor">THE BUILDING</span>
                 <h2 id="buildingDetailTitle">Four levels. One clear view.</h2>
-                <p id="buildingDetailText">Explore the rooms, central hallways, front balconies, and stairs shown in your floor sketches.</p>
+                <p id="buildingDetailText">Choose a floor to see its room labels, central hallway, front balconies, and stairs. Top view follows the orientation of your sketches.</p>
                 <div class="building-detail-note" id="buildingDetailNote">This preview shows spaces only. Live class information comes in the next stage.</div>
             </div>
             <div class="building-room-panel"><h2>Inside the building</h2><div id="buildingRoomList"></div></div>
@@ -60,6 +60,6 @@ require_once __DIR__ . '/includes/require-admin.php';
 </main>
 <script src="../bootstrap/js/bootstrap.bundle.min.js"></script>
 <script src="../js/main.js"></script>
-<script src="../js/building-preview.js?v=3"></script>
+<script src="../js/building-preview.js?v=4"></script>
 </body>
 </html>
