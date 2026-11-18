@@ -13,7 +13,7 @@ require_once __DIR__ . '/includes/require-admin.php';
     <link rel="stylesheet" href="../bootstrap-icons/bootstrap-icons.css">
     <link rel="stylesheet" href="../css/style.css">
     <link rel="stylesheet" href="../css/admin-theme.css">
-    <link rel="stylesheet" href="../css/building-preview.css?v=6">
+    <link rel="stylesheet" href="../css/building-preview.css?v=7">
 </head>
 <body>
 <?php include __DIR__ . '/includes/admin-header.php'; ?>
@@ -69,13 +69,13 @@ require_once __DIR__ . '/includes/require-admin.php';
                 <p id="buildingDetailText">Choose a floor to see its room labels, central hallway, front balconies, and stairs. Top view follows the orientation of your sketches.</p>
                 <div class="building-detail-note" id="buildingDetailNote">This preview shows spaces only. Live class information comes in the next stage.</div>
             </div>
-            <div class="building-room-panel"><h2>Inside the building</h2><div id="buildingRoomList"></div></div>
+            <div class="building-room-panel" hidden><h2>Rooms on this floor</h2><div id="buildingRoomList"></div></div>
             <div class="building-drive-note"><i class="bi bi-signpost-split" aria-hidden="true"></i><div><strong>Central hallway</strong><p>A hallway connects the rooms in both wings on every floor. The upper-floor balconies mark the front of the building.</p></div></div>
         </aside>
     </div>
 </main>
 <script src="../bootstrap/js/bootstrap.bundle.min.js"></script>
 <script src="../js/main.js"></script>
-<script src="../js/building-preview.js?v=7"></script>
+<script src="../js/building-preview.js?v=8"></script>
 </body>
 </html>

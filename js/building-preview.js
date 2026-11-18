@@ -177,6 +177,9 @@
     }
     function roomList() {
         const list=document.getElementById('buildingRoomList');list.replaceChildren();
+        const panel=list.closest('.building-room-panel');
+        panel.hidden=activeFloor==='all';
+        if(activeFloor==='all')return;
         floors.forEach((name,f)=>{
             if(activeFloor!=='all'&&f!==Number(activeFloor))return;
             const group=document.createElement('section');group.className='building-room-group';

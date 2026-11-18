@@ -13,6 +13,7 @@
 .building-clock-date {font-size:11px;color:var(--theme-muted,#53657f)}
 .building-workspace {display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:20px;align-items:start}
 .building-view,.building-info {min-width:0}
+.building-room-panel[hidden] {display:none}
 .building-view {border:1px solid var(--theme-border,#dfe7f2);border-radius:16px;overflow:hidden;background:var(--theme-surface,#fff)}
 .building-toolbar {padding:16px;display:flex;gap:12px;justify-content:space-between;align-items:center;flex-wrap:wrap;border-bottom:1px solid var(--theme-border,#dfe7f2)}
 .building-floor-tabs {display:flex;flex-wrap:wrap;gap:5px}
@@ -53,3 +54,28 @@ html[data-theme=dark] .building-scene {background:radial-gradient(ellipse at 45%
 @media(max-width:1350px){.building-workspace{grid-template-columns:minmax(0,1fr) 250px}.building-toolbar{padding:12px}.building-floor-tabs button{padding:7px 10px}}
 @media(max-width:1000px){.building-workspace{grid-template-columns:1fr}.building-info{display:grid;grid-template-columns:1fr 1fr;gap:14px}.building-drive-note{grid-column:1/-1}.building-page{padding:24px 18px!important}}
 @media(max-width:550px){.building-info{display:block}.building-heading{align-items:flex-start;flex-direction:column}.building-heading-meta{justify-content:flex-start}.building-heading h1{font-size:25px}.building-stage{display:none}.building-page{margin-top:72px!important;padding:20px 12px!important}.building-scene-caption{left:12px}.building-footnote{font-size:10px}#buildingModel{height:490px}}
+@media(min-width:1001px) and (min-height:650px){
+  .building-page{height:calc(100dvh - 82px);padding:12px 22px!important;display:flex;flex-direction:column;overflow:hidden}
+  .building-heading{flex:none;margin-bottom:12px}
+  .building-heading h1{font-size:27px;margin:3px 0}
+  .building-heading p{font-size:13px}
+  .building-clock{padding:7px 10px}
+  .building-clock time{font-size:17px}
+  .building-workspace{flex:1;min-height:0;align-items:stretch;gap:14px}
+  .building-view{height:100%;display:flex;flex-direction:column}
+  .building-toolbar{flex:none;padding:8px 12px}
+  .building-scene{flex:1;min-height:0}
+  #buildingModel{height:100%}
+  .building-controls{flex:none;padding:7px 10px;gap:6px 12px}
+  .building-orbit button{padding:5px 9px}
+  .building-footnote{flex:none;padding:6px 12px;font-size:10px}
+  .building-info{height:100%;display:flex;flex-direction:column;gap:9px}
+  .building-detail,.building-room-panel,.building-drive-note{padding:11px 13px;margin:0}
+  .building-detail h2{font-size:19px;margin:5px 0}
+  .building-detail p,.building-drive-note p{font-size:12px;line-height:1.4}
+  .building-detail-note{margin-top:8px;padding-top:7px;font-size:11px;line-height:1.35}
+  .building-room-panel h2{margin-bottom:6px}
+  .building-room-group h3{margin:3px 0 5px}
+  .building-room-buttons button{padding:4px 7px;font-size:11px}
+  .building-drive-note i{font-size:17px}
+}
