@@ -3666,6 +3666,7 @@
     })();
 </script>
 
+<script src="/js/theme-mode.js"></script>
 </body>
 
 </html>
