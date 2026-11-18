@@ -2,6 +2,24 @@
     'use strict';
     const svg = document.getElementById('buildingModel');
     if (!svg) return;
+    const clock = document.getElementById('buildingClock');
+    if (clock) {
+        const serverEpoch = Number(clock.dataset.serverEpoch);
+        const startedAt = performance.now();
+        const timeFormat = new Intl.DateTimeFormat('en-PH',{timeZone:'Asia/Manila',hour:'numeric',minute:'2-digit',second:'2-digit',hour12:true});
+        const dateFormat = new Intl.DateTimeFormat('en-PH',{timeZone:'Asia/Manila',weekday:'long',month:'short',day:'numeric',year:'numeric'});
+        const timeNode = document.getElementById('buildingClockTime');
+        const dateNode = document.getElementById('buildingClockDate');
+        const tick = () => {
+            const now = new Date(serverEpoch + performance.now() - startedAt);
+            timeNode.textContent = timeFormat.format(now);
+            timeNode.dateTime = now.toISOString();
+            dateNode.textContent = dateFormat.format(now);
+        };
+        tick();
+        setInterval(tick,1000);
+        document.addEventListener('visibilitychange',()=>{if(!document.hidden)tick();});
+    }
     const NS = 'http://www.w3.org/2000/svg';
     const floors = ['Ground floor', 'Second floor', 'Third floor', 'Fourth floor'];
     // The front is +Y. The two wings follow the supplied sketches, back to front.

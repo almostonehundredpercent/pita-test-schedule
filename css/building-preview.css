@@ -4,6 +4,13 @@
 .building-heading h1 {font-size:32px;font-weight:700;margin:8px 0}
 .building-heading p {margin:0;color:var(--theme-muted,#53657f)}
 .building-stage {padding:8px 13px;border:1px solid var(--theme-border,#dfe7f2);border-radius:8px;font-size:12px;white-space:nowrap;color:var(--theme-text,#142b4c)}
+.building-heading-meta {display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:flex-end}
+.building-clock {display:flex;align-items:center;gap:10px;min-width:190px;padding:10px 13px;border:1px solid var(--theme-border,#dfe7f2);border-radius:12px;background:var(--theme-surface,#fff);color:var(--theme-text,#142b4c);font-variant-numeric:tabular-nums}
+.building-clock i {font-size:19px;color:#2879de}
+.building-clock div {display:flex;flex-direction:column;line-height:1.25}
+.building-clock-label {font-size:10px;letter-spacing:.09em;font-weight:700;color:var(--theme-muted,#53657f)}
+.building-clock time {font-size:19px;font-weight:700;white-space:nowrap}
+.building-clock-date {font-size:11px;color:var(--theme-muted,#53657f)}
 .building-workspace {display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:20px;align-items:start}
 .building-view,.building-info {min-width:0}
 .building-view {border:1px solid var(--theme-border,#dfe7f2);border-radius:16px;overflow:hidden;background:var(--theme-surface,#fff)}
@@ -45,4 +52,4 @@ html[data-theme=dark] .building-scene {background:radial-gradient(ellipse at 45%
 .building-page button:focus-visible {outline:3px solid #458dff;outline-offset:3px}
 @media(max-width:1350px){.building-workspace{grid-template-columns:minmax(0,1fr) 250px}.building-toolbar{padding:12px}.building-floor-tabs button{padding:7px 10px}}
 @media(max-width:1000px){.building-workspace{grid-template-columns:1fr}.building-info{display:grid;grid-template-columns:1fr 1fr;gap:14px}.building-drive-note{grid-column:1/-1}.building-page{padding:24px 18px!important}}
-@media(max-width:550px){.building-info{display:block}.building-heading h1{font-size:25px}.building-stage{display:none}.building-page{margin-top:72px!important;padding:20px 12px!important}.building-scene-caption{left:12px}.building-footnote{font-size:10px}#buildingModel{height:490px}}
+@media(max-width:550px){.building-info{display:block}.building-heading{align-items:flex-start;flex-direction:column}.building-heading-meta{justify-content:flex-start}.building-heading h1{font-size:25px}.building-stage{display:none}.building-page{margin-top:72px!important;padding:20px 12px!important}.building-scene-caption{left:12px}.building-footnote{font-size:10px}#buildingModel{height:490px}}

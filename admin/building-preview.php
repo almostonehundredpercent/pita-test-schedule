@@ -13,14 +13,20 @@ require_once __DIR__ . '/includes/require-admin.php';
     <link rel="stylesheet" href="../bootstrap-icons/bootstrap-icons.css">
     <link rel="stylesheet" href="../css/style.css">
     <link rel="stylesheet" href="../css/admin-theme.css">
-    <link rel="stylesheet" href="../css/building-preview.css?v=5">
+    <link rel="stylesheet" href="../css/building-preview.css?v=6">
 </head>
 <body>
 <?php include __DIR__ . '/includes/admin-header.php'; ?>
 <main id="main" class="main building-page">
     <div class="building-heading">
         <div><span class="building-eyebrow">CAMPUS / BUILDING PREVIEW</span><h1>Explore the school</h1><p>Based on your floor layouts. Choose a floor or use top view to see its rooms clearly.</p></div>
-        <span class="building-stage">Layout preview</span>
+        <div class="building-heading-meta">
+            <span class="building-stage">Layout preview</span>
+            <div class="building-clock" id="buildingClock" data-server-epoch="<?= (int) round(microtime(true) * 1000) ?>" aria-label="Current time in the Philippines">
+                <i class="bi bi-clock" aria-hidden="true"></i>
+                <div><span class="building-clock-label">PHILIPPINE TIME · PHT</span><time id="buildingClockTime">Loading time…</time><span id="buildingClockDate" class="building-clock-date"></span></div>
+            </div>
+        </div>
     </div>
     <div class="building-workspace">
         <section class="building-view" aria-label="Interactive building model">
@@ -70,6 +76,6 @@ require_once __DIR__ . '/includes/require-admin.php';
 </main>
 <script src="../bootstrap/js/bootstrap.bundle.min.js"></script>
 <script src="../js/main.js"></script>
-<script src="../js/building-preview.js?v=6"></script>
+<script src="../js/building-preview.js?v=7"></script>
 </body>
 </html>
