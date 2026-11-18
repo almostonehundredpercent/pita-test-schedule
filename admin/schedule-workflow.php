@@ -32,22 +32,22 @@ function scheduleTimeLabel(mixed $value): string
 function scheduleCohort(string $sectionCode): array
 {
     static $palette = [
-        '1A' => ['label' => '1st year · Block A', 'color' => '#1755d1', 'bg' => '#e6eeff', 'ink' => '#103a9e'],
-        '1B' => ['label' => '1st year · Block B', 'color' => '#007ea8', 'bg' => '#e1f6fc', 'ink' => '#005779'],
-        '1C' => ['label' => '1st year · Block C', 'color' => '#5b4ae8', 'bg' => '#efebff', 'ink' => '#3d2cb8'],
-        '1D' => ['label' => '1st year · Block D', 'color' => '#008779', 'bg' => '#e0f7f3', 'ink' => '#006557'],
-        '2A' => ['label' => '2nd year · Block A', 'color' => '#167d3c', 'bg' => '#e5f7ea', 'ink' => '#0e5c2b'],
-        '2B' => ['label' => '2nd year · Block B', 'color' => '#00a85a', 'bg' => '#e2f8ec', 'ink' => '#00733d'],
-        '2C' => ['label' => '2nd year · Block C', 'color' => '#8a8b00', 'bg' => '#f6f7d9', 'ink' => '#5e6100'],
-        '2D' => ['label' => '2nd year · Block D', 'color' => '#a65300', 'bg' => '#fff0d8', 'ink' => '#814000'],
-        '3A' => ['label' => '3rd year · Block A', 'color' => '#d84315', 'bg' => '#ffebe4', 'ink' => '#a82f0c'],
-        '3B' => ['label' => '3rd year · Block B', 'color' => '#f06a00', 'bg' => '#fff0db', 'ink' => '#a84b00'],
-        '3C' => ['label' => '3rd year · Block C', 'color' => '#d21f4b', 'bg' => '#ffe8ef', 'ink' => '#a20e34'],
-        '3D' => ['label' => '3rd year · Block D', 'color' => '#a33a00', 'bg' => '#fbe9df', 'ink' => '#762800'],
-        '4A' => ['label' => '4th year · Block A', 'color' => '#732fe5', 'bg' => '#f0e8ff', 'ink' => '#4d1eaa'],
-        '4B' => ['label' => '4th year · Block B', 'color' => '#9c27b0', 'bg' => '#f8e8fb', 'ink' => '#761784'],
-        '4C' => ['label' => '4th year · Block C', 'color' => '#d000a5', 'bg' => '#fce6f6', 'ink' => '#950078'],
-        '4D' => ['label' => '4th year · Block D', 'color' => '#303f9f', 'bg' => '#e8ebff', 'ink' => '#202b73'],
+        '1A' => ['label' => '1st year · Block A', 'color' => '#FF0000', 'bg' => '#FFE6E6', 'ink' => '#A80000'],
+        '1B' => ['label' => '1st year · Block B', 'color' => '#FFFF00', 'bg' => '#FFFFE6', 'ink' => '#665500'],
+        '1C' => ['label' => '1st year · Block C', 'color' => '#0000FF', 'bg' => '#E6E6FF', 'ink' => '#0000A8'],
+        '1D' => ['label' => '1st year · Block D', 'color' => '#00A651', 'bg' => '#E6F6ED', 'ink' => '#006332'],
+        '2A' => ['label' => '2nd year · Block A', 'color' => '#FF7A00', 'bg' => '#FFF0E6', 'ink' => '#A84400'],
+        '2B' => ['label' => '2nd year · Block B', 'color' => '#8000FF', 'bg' => '#F2E6FF', 'ink' => '#5200AA'],
+        '2C' => ['label' => '2nd year · Block C', 'color' => '#00D5FF', 'bg' => '#E6FAFF', 'ink' => '#006078'],
+        '2D' => ['label' => '2nd year · Block D', 'color' => '#FF00AA', 'bg' => '#FFE6F6', 'ink' => '#A00069'],
+        '3A' => ['label' => '3rd year · Block A', 'color' => '#6BFF00', 'bg' => '#F1FFE6', 'ink' => '#3F6500'],
+        '3B' => ['label' => '3rd year · Block B', 'color' => '#00C9A7', 'bg' => '#E6F9F5', 'ink' => '#006B5A'],
+        '3C' => ['label' => '3rd year · Block C', 'color' => '#1769FF', 'bg' => '#E8F0FF', 'ink' => '#1048B0'],
+        '3D' => ['label' => '3rd year · Block D', 'color' => '#FF3D81', 'bg' => '#FFE8F0', 'ink' => '#A4164F'],
+        '4A' => ['label' => '4th year · Block A', 'color' => '#B026FF', 'bg' => '#F5E9FF', 'ink' => '#6C148F'],
+        '4B' => ['label' => '4th year · Block B', 'color' => '#FFC400', 'bg' => '#FFF8E6', 'ink' => '#745400'],
+        '4C' => ['label' => '4th year · Block C', 'color' => '#FF4D4D', 'bg' => '#FFE8E8', 'ink' => '#A62020'],
+        '4D' => ['label' => '4th year · Block D', 'color' => '#1428A0', 'bg' => '#E7E9F5', 'ink' => '#1428A0'],
     ];
 
     if (preg_match('/(?:^|[-\s])([1-4])[-\s]?([A-Z])$/', strtoupper(trim($sectionCode)), $matches)) {
@@ -731,7 +731,7 @@ $csrf = e($_SESSION['csrf_token']);
 .schedule-workflow .cohort-filter-status{min-height:20px;margin:0 0 2px;color:#29466f;font-size:13px;font-weight:600}
 .schedule-workflow .week-class::before{position:absolute;top:0;left:9px;right:9px;height:3px;border-radius:0 0 3px 3px;background:var(--cohort-color);content:""}
 .schedule-workflow .week-class-time{margin:0 0 4px;color:#102b5c;font-size:13px;font-weight:800;font-variant-numeric:tabular-nums}
-.schedule-workflow .week-class-section{display:inline-flex;max-width:100%;margin-bottom:4px;padding:3px 7px;border:1px solid var(--cohort-color);border-radius:6px;background:var(--cohort-color);color:#fff;font-size:11px;font-weight:800;overflow-wrap:anywhere}
+.schedule-workflow .week-class-section{display:inline-flex;max-width:100%;margin-bottom:4px;padding:3px 7px;border:1px solid var(--cohort-color);border-radius:6px;background:var(--cohort-bg);color:var(--cohort-ink);font-size:11px;font-weight:800;overflow-wrap:anywhere}
 .schedule-workflow .week-class-subject{color:#10244a;font-size:12px;font-weight:700;line-height:1.22;overflow-wrap:anywhere}
 .schedule-workflow .week-class-meta{display:flex;flex-wrap:wrap;gap:2px 7px;margin-top:4px;color:#40516c;font-size:10px;line-height:1.2;overflow-wrap:anywhere}
 .schedule-workflow .week-class-instructor{color:#071c63;font-size:12px;font-weight:800;line-height:1.3}
