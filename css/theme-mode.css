@@ -47,12 +47,13 @@ html[data-theme="dark"] body :is(h1, h2, h3, h4, h5, h6, .page-title, .section-t
     color: var(--theme-text) !important;
 }
 
-html[data-theme="dark"] body .institution-name strong {
-    color: #edf3ff !important;
+html[data-theme="dark"] body .site-header .institution-name strong {
+    color: #ffffff !important;
+    text-shadow: 0 1px 4px rgba(0, 0, 0, .35);
 }
 
-html[data-theme="dark"] body .institution-name span {
-    color: #b8c8df !important;
+html[data-theme="dark"] body .site-header .institution-name span {
+    color: #d5e2f4 !important;
 }
 
 html[data-theme="dark"] body :is(p, .muted, .text-muted, .breadcrumb, .breadcrumb-item,
@@ -231,6 +232,13 @@ html[data-theme="dark"] body .week-time-cell {
     line-height: 1;
 }
 
+.pita-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+}
+
 .pita-theme-control--floating {
     position: fixed;
     top: 16px;
@@ -352,6 +360,16 @@ html[data-theme="dark"] body .week-time-cell {
         position: absolute;
         right: 0;
         bottom: 7px;
+    }
+
+    .site-header .pita-header-actions {
+        min-width: 0;
+    }
+}
+
+@media (max-width: 480px) {
+    .site-header .pita-header-actions {
+        width: 100%;
     }
 }
 

@@ -18,7 +18,7 @@
         const stylesheet = document.createElement('link');
         stylesheet.id = 'pita-theme-mode-styles';
         stylesheet.rel = 'stylesheet';
-        stylesheet.href = '/css/theme-mode.css?v=2';
+        stylesheet.href = '/css/theme-mode.css?v=3';
         document.head.appendChild(stylesheet);
     }
 
@@ -80,7 +80,19 @@
             || document.querySelector('header');
         if (host) {
             control.classList.add('pita-theme-control--in-header');
-            host.appendChild(control);
+            const navigation = host.querySelector('.main-navigation');
+            if (navigation) {
+                let actions = host.querySelector('.pita-header-actions');
+                if (!actions) {
+                    actions = document.createElement('div');
+                    actions.className = 'pita-header-actions';
+                    navigation.before(actions);
+                    actions.appendChild(navigation);
+                }
+                actions.appendChild(control);
+            } else {
+                host.appendChild(control);
+            }
         } else {
             control.classList.add('pita-theme-control--floating');
             document.body.appendChild(control);
