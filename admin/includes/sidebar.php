@@ -41,6 +41,12 @@ $currentPage = basename($_SERVER['PHP_SELF']);
         </li>
 
 
+        <li class="nav-item">
+            <a href="building-preview.php" class="nav-link <?= $currentPage === 'building-preview.php' ? 'active' : 'collapsed' ?>">
+                <i class="bi bi-building" aria-hidden="true"></i><span>Building preview</span>
+            </a>
+        </li>
+
         <!-- =================================================
              ACADEMIC MANAGEMENT
         ================================================== -->
