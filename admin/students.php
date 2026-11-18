@@ -1250,7 +1250,7 @@ try {
         <div class="custom-modal-header">
             <div>
                 <h5 class="custom-modal-title" id="studentModalTitle">Add Student</h5>
-                <p class="custom-modal-subtitle">Add a student to the scheduling system.</p>
+                <p class="custom-modal-subtitle" id="studentModalSubtitle">Add a student to the scheduling system.</p>
             </div>
             <button type="button" class="modal-close-btn" id="closeStudentModal">
                 <i class="bi bi-x-lg"></i>
@@ -1359,7 +1359,7 @@ try {
         <div class="custom-modal-footer">
             <button type="button" class="btn btn-light" id="cancelStudentModal">Cancel</button>
             <button type="submit" form="studentForm" class="btn btn-primary">
-                <i class="bi bi-check-lg me-1"></i> Save Student
+                <i class="bi bi-check-lg me-1"></i><span id="studentSaveLabel">Save Student</span>
             </button>
         </div>
     </div>
@@ -1486,6 +1486,8 @@ const allSections = <?= $sectionsJson ?: '[]' ?>;
 const studentModalOverlay = document.getElementById('studentModalOverlay');
 const studentForm = document.getElementById('studentForm');
 const studentModalTitle = document.getElementById('studentModalTitle');
+const studentModalSubtitle = document.getElementById('studentModalSubtitle');
+const studentSaveLabel = document.getElementById('studentSaveLabel');
 const addStudentButton = document.getElementById('addStudentBtn');
 const closeStudentButton = document.getElementById('closeStudentModal');
 const cancelStudentButton = document.getElementById('cancelStudentModal');
@@ -1768,6 +1770,8 @@ function editStudent(student) {
 
     document.getElementById('studentStatus').value = student.status || 'ACTIVE';
     studentModalTitle.textContent = 'Edit Student';
+    studentModalSubtitle.textContent = 'Update this student’s information.';
+    studentSaveLabel.textContent = 'Save Changes';
 
     openModal(studentModalOverlay);
 }
@@ -1783,6 +1787,8 @@ function resetStudentForm() {
     resetSectionOptions();
 
     studentModalTitle.textContent = 'Add Student';
+    studentModalSubtitle.textContent = 'Add a student to the scheduling system.';
+    studentSaveLabel.textContent = 'Save Student';
 }
 
 addStudentButton.addEventListener('click', function () {
