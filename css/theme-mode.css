@@ -171,6 +171,31 @@ html[data-theme="dark"] body .instructor-card .fw-bold {
     color: #edf3ff !important;
 }
 
+html[data-theme="dark"] body .student-card .fw-bold {
+    color: #edf3ff !important;
+}
+
+html[data-theme="dark"] body .student-card .text-muted {
+    color: #bdcce2 !important;
+}
+
+html[data-theme="dark"] body .student-table .student-number,
+html[data-theme="dark"] body .student-table .student-name,
+html[data-theme="dark"] body .student-table .program-name,
+html[data-theme="dark"] body .student-table .year-level-name,
+html[data-theme="dark"] body .student-table .section-name {
+    color: #edf3ff !important;
+}
+
+html[data-theme="dark"] body .student-table .student-email {
+    color: #bdcce2 !important;
+}
+
+html[data-theme="dark"] body .student-table tbody tr:hover > * {
+    color: #f2f6ff !important;
+    background-color: #1b3350 !important;
+}
+
 html[data-theme="dark"] body .sidebar-nav .nav-link.primary-schedule-link,
 html[data-theme="dark"] body .sidebar-nav .nav-link.primary-schedule-link:hover {
     color: #00005b !important;
