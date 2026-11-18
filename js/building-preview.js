@@ -103,14 +103,15 @@
                 labels.push({p:[306,336,z+3],text:'BALCONY',small:true});
             }
             [[0,0],[374,0],[0,312],[374,312]].forEach(([x,y])=>box(x,y,z,6,6,50,'#7891ac',.75));
-            // Two parallel flights joined by a flat landing, in the left wing.
+            // L-shaped stairs from the sketch: across the rear, turn on a
+            // square landing, then continue toward the front of the wing.
             const stairBase=f===3?z-66:z;
             for(let i=0;i<8;i++) {
-                box(80,210-i*5,stairBase+2,58,5,4+i*4,'#8b9fb4',1);
-                box(10,175+i*5,stairBase+2,58,5,36+i*4,'#9db0c3',1);
+                box(10+i*10,160,stairBase+2,10,18,4+i*4,'#8b9fb4',1);
+                box(96,178+i*5,stairBase+2,42,5,36+i*4,'#9db0c3',1);
             }
-            box(10,160,stairBase+30,128,15,6,'#b8c9d9',1);
-            labels.push({p:[74,188,z+58],text:'STAIRS',small:true});
+            box(90,160,stairBase+30,48,18,6,'#b8c9d9',1);
+            labels.push({p:[70,193,z+58],text:'STAIRS',small:true});
             visibleRooms().filter(r=>r.floor===f).forEach(r=>{
                 const chosen=selected===r.id;
                 box(r.x,r.y,z+2,r.w,r.d,44,r.color,chosen ? 0.85 : 0.35,r.id);
@@ -181,8 +182,14 @@
     document.getElementById('buildingLeft').addEventListener('click',()=>{angle-=.3;render();});
     document.getElementById('buildingRight').addEventListener('click',()=>{angle+=.3;render();});
     document.getElementById('buildingReset').addEventListener('click',()=>{angle=-.35;tilt=33;zoom=1;topView=false;render();});
-    document.getElementById('buildingZoomIn').addEventListener('click',()=>{zoom=clamp(Math.round((zoom+.15)*100)/100,.65,2.5);render();});
-    document.getElementById('buildingZoomOut').addEventListener('click',()=>{zoom=clamp(Math.round((zoom-.15)*100)/100,.65,2.5);render();});
+    const setZoom = value => {zoom=clamp(Math.round(value*100)/100,.65,2.5);render();};
+    document.getElementById('buildingZoomIn').addEventListener('click',()=>setZoom(zoom+.15));
+    document.getElementById('buildingZoomOut').addEventListener('click',()=>setZoom(zoom-.15));
+    svg.addEventListener('wheel',e=>{
+        if(!e.ctrlKey)return;
+        e.preventDefault();
+        setZoom(zoom*Math.exp(-e.deltaY*.0015));
+    },{passive:false});
     document.getElementById('buildingTilt').addEventListener('input',e=>{tilt=clamp(Number(e.target.value),15,65);render();});
     svg.addEventListener('pointerdown',e=>{if(e.button!==0)return;dragging={x:e.clientX,y:e.clientY,angle,tilt};moved=false;svg.setPointerCapture(e.pointerId);});
     svg.addEventListener('pointermove',e=>{if(!dragging)return;const dx=e.clientX-dragging.x,dy=e.clientY-dragging.y;if(Math.hypot(dx,dy)>5)moved=true;if(moved&&!topView){svg.classList.add('dragging');angle=dragging.angle+dx*.009;tilt=clamp(dragging.tilt-dy*.2,15,65);render();}});

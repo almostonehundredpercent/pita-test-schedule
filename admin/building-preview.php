@@ -54,7 +54,7 @@ require_once __DIR__ . '/includes/require-admin.php';
                     <label class="building-tilt" for="buildingTilt">Tilt <input id="buildingTilt" type="range" min="15" max="65" step="1" value="33"><output id="buildingTiltValue" for="buildingTilt">33°</output></label>
                 </div>
             </div>
-            <div class="building-footnote"><span>Drag sideways to rotate · Drag up/down to tilt · Tap a room for details</span><span>Sketch-based layout · Approximate dimensions</span></div>
+            <div class="building-footnote"><span>Drag sideways to rotate · Drag up/down to tilt · Ctrl + mouse wheel to zoom · Tap a room for details</span><span>Sketch-based layout · Approximate dimensions</span></div>
         </section>
         <aside class="building-info" aria-label="Building details">
             <div class="building-detail" aria-live="polite">
@@ -70,6 +70,6 @@ require_once __DIR__ . '/includes/require-admin.php';
 </main>
 <script src="../bootstrap/js/bootstrap.bundle.min.js"></script>
 <script src="../js/main.js"></script>
-<script src="../js/building-preview.js?v=5"></script>
+<script src="../js/building-preview.js?v=6"></script>
 </body>
 </html>
