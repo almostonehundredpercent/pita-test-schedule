@@ -18,7 +18,7 @@
         const stylesheet = document.createElement('link');
         stylesheet.id = 'pita-theme-mode-styles';
         stylesheet.rel = 'stylesheet';
-        stylesheet.href = '/css/theme-mode.css?v=6';
+        stylesheet.href = '/css/theme-mode.css?v=7';
         document.head.appendChild(stylesheet);
     }
 
@@ -81,6 +81,7 @@
         if (host) {
             control.classList.add('pita-theme-control--in-header');
             const navigation = host.querySelector('.main-navigation, .login-nav');
+            const headerContext = host.querySelector('.header-context');
             if (navigation) {
                 let actions = host.querySelector('.pita-header-actions');
                 if (!actions) {
@@ -90,6 +91,11 @@
                     actions.appendChild(navigation);
                 }
                 actions.appendChild(control);
+            } else if (headerContext) {
+                const actions = document.createElement('div');
+                actions.className = 'pita-header-actions';
+                headerContext.before(actions);
+                actions.append(headerContext, control);
             } else {
                 host.appendChild(control);
             }

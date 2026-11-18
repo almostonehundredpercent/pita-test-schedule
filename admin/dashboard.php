@@ -252,6 +252,7 @@ try {
         .admin-dashboard .header {
             left: 270px;
             width: calc(100% - 270px);
+            box-sizing: border-box;
             height: 82px;
             padding: 0 28px;
             background: #fff;
@@ -259,7 +260,7 @@ try {
             box-shadow: 0 8px 22px rgba(0, 24, 74, .08);
         }
 
-        .admin-dashboard .header > .d-flex:first-child { flex: 1; }
+        .admin-dashboard .header > .d-flex:first-child { flex: 1 1 auto; min-width: 0; }
         .admin-dashboard .header .logo { gap: 14px; }
         .admin-dashboard .header .logo img { width: 60px; height: 60px; max-height: 60px; object-fit: contain; }
         .admin-dashboard .header .logo { min-width: 0; }

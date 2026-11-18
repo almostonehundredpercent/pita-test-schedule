@@ -344,6 +344,12 @@ html[data-theme="dark"] body .week-time-cell {
     min-width: 0;
 }
 
+.admin-dashboard .header > .pita-header-actions {
+    flex: 0 0 auto;
+    margin-inline-start: auto;
+    gap: 14px;
+}
+
 .login-header-inner .pita-header-actions {
     flex: 0 0 auto;
 }
