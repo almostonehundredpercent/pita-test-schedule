@@ -18,7 +18,7 @@
         const stylesheet = document.createElement('link');
         stylesheet.id = 'pita-theme-mode-styles';
         stylesheet.rel = 'stylesheet';
-        stylesheet.href = '/css/theme-mode.css?v=10';
+        stylesheet.href = '/css/theme-mode.css?v=11';
         document.head.appendChild(stylesheet);
     }
 
@@ -95,9 +95,20 @@
                 const actions = document.createElement('div');
                 actions.className = 'pita-header-actions';
                 headerContext.before(actions);
-                actions.append(headerContext, control);
+                const sidebarToggle = host.querySelector('.toggle-sidebar-btn');
+                actions.append(headerContext);
+                if (sidebarToggle) actions.append(sidebarToggle);
+                actions.append(control);
             } else {
-                host.appendChild(control);
+                const sidebarToggle = host.querySelector('.toggle-sidebar-btn');
+                if (sidebarToggle) {
+                    const actions = document.createElement('div');
+                    actions.className = 'pita-header-actions';
+                    host.appendChild(actions);
+                    actions.append(sidebarToggle, control);
+                } else {
+                    host.appendChild(control);
+                }
             }
         } else {
             control.classList.add('pita-theme-control--floating');

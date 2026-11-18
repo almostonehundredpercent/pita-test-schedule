@@ -479,6 +479,17 @@ html[data-theme="dark"] body .week-time-cell {
     min-width: 0;
 }
 
+.header > .pita-header-actions {
+    flex: 0 0 auto;
+    gap: 12px;
+    margin-inline-start: auto;
+}
+
+.header .pita-header-actions .toggle-sidebar-btn {
+    flex: 0 0 auto;
+    margin: 0;
+}
+
 .admin-dashboard .header > .pita-header-actions {
     flex: 0 0 auto;
     margin-inline-start: auto;
