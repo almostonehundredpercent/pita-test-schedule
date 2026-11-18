@@ -13,7 +13,7 @@ require_once __DIR__ . '/includes/require-admin.php';
     <link rel="stylesheet" href="../bootstrap-icons/bootstrap-icons.css">
     <link rel="stylesheet" href="../css/style.css">
     <link rel="stylesheet" href="../css/admin-theme.css">
-    <link rel="stylesheet" href="../css/building-preview.css?v=1">
+    <link rel="stylesheet" href="../css/building-preview.css?v=2">
 </head>
 <body>
 <?php include __DIR__ . '/includes/admin-header.php'; ?>
@@ -59,6 +59,6 @@ require_once __DIR__ . '/includes/require-admin.php';
 </main>
 <script src="../bootstrap/js/bootstrap.bundle.min.js"></script>
 <script src="../js/main.js"></script>
-<script src="../js/building-preview.js?v=1"></script>
+<script src="../js/building-preview.js?v=2"></script>
 </body>
 </html>

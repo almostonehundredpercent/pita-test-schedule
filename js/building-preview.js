@@ -17,7 +17,7 @@
     const visibleRooms = () => rooms.filter(r=>activeFloor==='all'||r.floor===Number(activeFloor));
     function project(p) {
         const x=p[0]-190,y=p[1]-110;
-        return [440+(x*Math.cos(angle)-y*Math.sin(angle))*1.35,(activeFloor==='all'?610:465)+(x*Math.sin(angle)+y*Math.cos(angle))*.57-p[2]*1.16];
+        return [440+(x*Math.cos(angle)-y*Math.sin(angle))*1.35,(activeFloor==='all'?570:465)+(x*Math.sin(angle)+y*Math.cos(angle))*.57-p[2]*.96];
     }
     function render() {
         svg.replaceChildren();
