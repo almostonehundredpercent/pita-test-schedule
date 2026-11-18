@@ -21,6 +21,8 @@ html[data-theme=dark] .building-scene {background:radial-gradient(ellipse at 45%
 .building-dot {width:7px;height:7px;background:#0750c0;border-radius:50%}
 .building-orbit {position:absolute;bottom:16px;left:50%;transform:translateX(-50%);display:flex;gap:6px;white-space:nowrap}
 .building-orbit button {box-shadow:0 3px 10px #0000000a}
+.building-orbit button[aria-pressed=true] {background:#0750c0;color:#fff;border-color:#0750c0}
+.building-orbit button:disabled {opacity:.4;cursor:default}
 .building-footnote {display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;padding:12px 18px;font-size:11px;color:var(--theme-muted,#53657f);border-top:1px solid var(--theme-border,#dfe7f2)}
 .building-detail,.building-room-panel,.building-drive-note {border:1px solid var(--theme-border,#dfe7f2);background:var(--theme-surface,#fff);border-radius:12px;padding:20px;margin-bottom:14px;color:var(--theme-text,#142b4c)}
 .building-detail h2 {font-size:22px;font-weight:700;margin:10px 0}

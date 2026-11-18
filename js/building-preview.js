@@ -4,26 +4,64 @@
     if (!svg) return;
     const NS = 'http://www.w3.org/2000/svg';
     const floors = ['Ground floor', 'Second floor', 'Third floor', 'Fourth floor'];
+    // The front is +Y. The two wings follow the supplied sketches, back to front.
+    const space = (id,name,short,floor,side,y,d,type='Classroom') => ({
+        id,name,short,floor,x:side==='left'?8:240,y,w:132,d,type,
+        color:({'Classroom':'#347bd5','Laboratory':'#00a6bb','Office':'#c48b29','AVR':'#8c65d3','Library':'#16a17b','Staff space':'#b46d98'})[type],
+        side
+    });
     const rooms = [
-        {id:'lab1',name:'Computer Lab 1',short:'LAB 1',floor:0,x:8,y:14,w:132,d:185,color:'#00a6bb',type:'Computer laboratory'},
-        {id:'lab2',name:'Computer Lab 2',short:'LAB 2',floor:0,x:240,y:14,w:132,d:185,color:'#00a6bb',type:'Computer laboratory'},
-        ...Array.from({length:5},(_,i)=>({id:'room2'+i,name:'Classroom 2'+(i+1),short:'2'+(i+1),floor:1,x:8+i*74,y:14,w:68,d:142,color:'#347bd5',type:'Classroom'})),
-        {id:'avr',name:'Audio-Visual Room',short:'AVR',floor:2,x:8,y:14,w:178,d:142,color:'#8c65d3',type:'Presentations and gatherings'},
-        {id:'library',name:'Library',short:'LIBRARY',floor:2,x:194,y:14,w:178,d:142,color:'#16a17b',type:'Reading and study space'},
-        ...Array.from({length:5},(_,i)=>({id:'room4'+i,name:'Classroom 4'+(i+1),short:'4'+(i+1),floor:3,x:8+i*74,y:14,w:68,d:142,color:'#d79026',type:'Classroom'}))
+        space('101','Room 101','101',0,'left',8,70),
+        space('lab-b','Lab B','LAB B',0,'left',82,74,'Laboratory'),
+        space('cashier','Cashier','CASHIER',0,'left',222,90,'Office'),
+        space('lab-a','Lab A','LAB A',0,'right',8,148,'Laboratory'),
+        space('office','Office','OFFICE',0,'right',160,152,'Office'),
+        space('203','Room 203','203',1,'left',8,70),
+        space('202','Room 202','202',1,'left',82,74),
+        space('201','Room 201','201',1,'left',222,90),
+        space('engineering','Engineering Lab','ENG LAB',1,'right',8,70,'Laboratory'),
+        space('204','Room 204','204',1,'right',82,74),
+        space('205','Room 205','205',1,'right',160,74),
+        space('206','Room 206','206',1,'right',238,74),
+        space('avr','Audio-Visual Room','AVR',2,'left',8,148,'AVR'),
+        space('lounge','Teacher Lounge','TEACHER LOUNGE',2,'left',222,90,'Staff space'),
+        space('teacher-cr','Teacher CR','TEACHER CR',2,'right',8,50,'Staff space'),
+        space('library','Library','LIBRARY',2,'right',62,150,'Library'),
+        space('president','President Office','PRESIDENT',2,'right',216,96,'Office'),
+        space('505','Room 505','505',3,'left',8,70),
+        space('506','Room 506','506',3,'left',82,74),
+        space('so-office','SO Office','SO OFFICE',3,'left',222,90,'Office'),
+        space('504','Room 504','504',3,'right',8,70),
+        space('503','Room 503','503',3,'right',82,74),
+        space('502','Room 502','502',3,'right',160,74),
+        space('501','Room 501','501',3,'right',238,74)
     ];
-    let angle = -.35, activeFloor = 'all', selected = null, separated = true, dragging = null, moved = false;
+    let angle = -.35, activeFloor = 'all', selected = null, separated = true, topView = false, dragging = null, moved = false;
+    let projection = {scale:1,cx:0,cy:0};
     const el = (tag,attrs,text) => {const n=document.createElementNS(NS,tag);Object.entries(attrs||{}).forEach(([k,v])=>n.setAttribute(k,String(v)));if(text)n.textContent=text;return n;};
     const visibleRooms = () => rooms.filter(r=>activeFloor==='all'||r.floor===Number(activeFloor));
+    function rawProject(p) {
+        const x=p[0]-190,y=p[1]-170,a=topView?0:angle;
+        return [x*Math.cos(a)-y*Math.sin(a),(x*Math.sin(a)+y*Math.cos(a))*(topView?1:.65)-(topView?0:p[2])];
+    }
     function project(p) {
-        const x=p[0]-190,y=p[1]-110;
-        return [440+(x*Math.cos(angle)-y*Math.sin(angle))*1.35,(activeFloor==='all'?570:465)+(x*Math.sin(angle)+y*Math.cos(angle))*.57-p[2]*.96];
+        const [x,y]=rawProject(p);
+        return [440+(x-projection.cx)*projection.scale,350+(y-projection.cy)*projection.scale];
+    }
+    function fitView() {
+        const height=activeFloor==='all'?3*(separated?145:66)+58:58;
+        const corners=[];
+        [-16,396].forEach(x=>[-20,354].forEach(y=>[-8,height].forEach(z=>corners.push(rawProject([x,y,z])))));
+        const xs=corners.map(p=>p[0]),ys=corners.map(p=>p[1]);
+        const left=Math.min(...xs),right=Math.max(...xs),back=Math.min(...ys),front=Math.max(...ys);
+        projection={scale:Math.min(720/(right-left),550/(front-back)),cx:(left+right)/2,cy:(back+front)/2};
     }
     function render() {
+        fitView();
         svg.replaceChildren();
         const shapes=[], labels=[];
         let floorDepth=0;
-        const depth = p => (p[0]-190)*Math.sin(angle)+(p[1]-110)*Math.cos(angle)+p[2]*.4;
+        const depth = p => topView?p[2]:(p[0]-190)*Math.sin(angle)+(p[1]-170)*Math.cos(angle)+p[2]*.4;
         function face(points,fill,opacity=1,id=null,stroke='#597899') {
             shapes.push({points,fill,opacity,id,stroke,depth:floorDepth+points.reduce((sum,p)=>sum+depth(p),0)/points.length});
         }
@@ -38,29 +76,48 @@
         const visibleFloors=activeFloor==='all'?[0,1,2,3]:[Number(activeFloor)];
         visibleFloors.forEach(f=>{
             floorDepth=f*10000;
-            const z=activeFloor==='all'?f*(separated?135:66):0;
-            box(-10,-10,z-8,400,240,8,'#b3c5d9',.95);
-            if(f===0) {
-                face([[148,-8,z+1],[232,-8,z+1],[232,228,z+1],[148,228,z+1]],'#364b61',1);
-                for(let y=0;y<220;y+=36)face([[188,y,z+2],[192,y,z+2],[192,y+18,z+2],[188,y+18,z+2]],'#f6d75b',1,null,'none');
-                // A small car indicates the passage's intended scale.
-                box(166,150,z+3,30,57,12,'#e6edf5');box(170,161,z+15,22,28,9,'#3586b7');
-                labels.push({p:[190,-18,z+2],text:'VEHICLE PASSAGE',small:true});
-            } else {
-                face([[6,165,z+1],[374,165,z+1],[374,210,z+1],[6,210,z+1]],'#dce6f0',.85);
-                labels.push({p:[190,191,z+2],text:'CORRIDOR',small:true});
+            const z=activeFloor==='all'?f*(separated?145:66):0;
+            // Floor plates leave the stairwell open on the upper levels.
+            if(f===0)box(-10,-10,z-8,400,360,8,'#b3c5d9',.95);
+            else {
+                box(-10,-10,z-8,400,170,8,'#b3c5d9',.95);
+                box(-10,218,z-8,400,132,8,'#b3c5d9',.95);
+                box(-10,160,z-8,18,58,8,'#b3c5d9',.95);
+                box(140,160,z-8,250,58,8,'#b3c5d9',.95);
             }
-            // Slim structural columns and a rear stair core keep the floor plates legible.
-            [[0,0],[374,0],[0,214],[374,214]].forEach(([x,y])=>box(x,y,z,6,6,50,'#7891ac',.75));
-            if(f>0)for(let i=0;i<6;i++)box(337,168+i*6,z+2,32,5,2+i*3,'#8ea6be',.9);
+            if(f===0) {
+                face([[148,-8,z+1],[232,-8,z+1],[232,348,z+1],[148,348,z+1]],'#364b61',1);
+                for(let y=0;y<320;y+=36)face([[188,y,z+2],[192,y,z+2],[192,y+18,z+2],[188,y+18,z+2]],'#f6d75b',1,null,'none');
+                // A small car indicates the passage's intended scale.
+                box(167,245,z+3,30,57,12,'#e6edf5');box(171,256,z+15,22,28,9,'#3586b7');
+                labels.push({p:[190,18,z+2],text:'DRIVEWAY',small:true});
+            } else {
+                face([[144,-8,z+1],[236,-8,z+1],[236,320,z+1],[144,320,z+1]],'#e7edf3',1);
+                labels.push({p:[190,40,z+2],text:'HALLWAY',small:true});
+                face([[0,318,z+1],[380,318,z+1],[380,346,z+1],[0,346,z+1]],'#dae5ee',1);
+                // Front balcony rail with an opening at the central hallway.
+                [0,236].forEach(x=>box(x,345,z+2,144,2,18,'#607b96',.7));
+                labels.push({p:[74,336,z+3],text:'BALCONY',small:true});
+                labels.push({p:[306,336,z+3],text:'BALCONY',small:true});
+            }
+            [[0,0],[374,0],[0,312],[374,312]].forEach(([x,y])=>box(x,y,z,6,6,50,'#7891ac',.75));
+            // Two parallel flights joined by a flat landing, in the left wing.
+            for(let i=0;i<8;i++) {
+                box(80,210-i*5,z+2,58,5,3+i*3.5,'#8b9fb4',1);
+                box(10,175+i*5,z+2,58,5,31+i*3.5,'#9db0c3',1);
+            }
+            box(10,160,z+27,128,15,5,'#b8c9d9',1);
+            labels.push({p:[74,188,z+58],text:'STAIRS',small:true});
             visibleRooms().filter(r=>r.floor===f).forEach(r=>{
                 const chosen=selected===r.id;
                 box(r.x,r.y,z+2,r.w,r.d,44,r.color,chosen ? 0.85 : 0.35,r.id);
                 face([[r.x,r.y,z+3],[r.x+r.w,r.y,z+3],[r.x+r.w,r.y+r.d,z+3],[r.x,r.y+r.d,z+3]],r.color,chosen ? 0.8 : 0.35,r.id);
-                labels.push({p:[r.x+r.w/2,r.y+r.d*.62,z+47],text:r.short,id:r.id,color:r.color});
+                // Hall-facing door marker, also visible in the overhead plan.
+                const doorX=r.side==='left'?r.x+r.w-2:r.x;
+                box(doorX,r.y+r.d*.55,z+3,2,15,23,'#f5e1b1',.95,r.id);
+                labels.push({p:[r.x+r.w/2,r.y+r.d/2,z+47],text:r.short,id:r.id,color:r.color});
             });
-            const floorLabel=el('text',{x:26,y:project([0,110,z+25])[1],'font-size':13,'font-weight':700,fill:'#64809f'},f===0?'GROUND':`${f+1} / FLOOR`);
-            labels.push({node:floorLabel});
+            if(activeFloor==='all')labels.push({node:el('text',{x:16,y:project([0,170,z+25])[1],'font-size':13,'font-weight':700,fill:'#64809f'},f===0?'GROUND':`${f+1} / FLOOR`)});
         });
         shapes.sort((a,b)=>a.depth-b.depth).forEach(s=>{
             const n=el('polygon',{points:s.points.map(p=>project(p).join(',')).join(' '),fill:s.fill,'fill-opacity':s.opacity,stroke:s.stroke,'stroke-width':.65,'stroke-opacity':.5});
@@ -74,15 +131,19 @@
             g.append(el('text',{x,y:y+1,'text-anchor':'middle',fill:l.small?'#395674':'#153755','font-size':l.small?9:11,'font-weight':700},l.text));
             if(l.id)g.style.cursor='pointer';svg.append(g);
         });
-        document.getElementById('buildingViewLabel').textContent=activeFloor==='all'?'Four floors · 14 spaces':`${floors[Number(activeFloor)]} · ${visibleRooms().length} spaces`;
+        document.getElementById('buildingViewLabel').textContent=activeFloor==='all'?`Four floors · ${rooms.length} spaces`:`${floors[Number(activeFloor)]} · ${visibleRooms().length} spaces${topView?' · Top view':''}`;
+        document.getElementById('buildingPlan').setAttribute('aria-pressed',String(topView));
+        document.getElementById('buildingLeft').disabled=topView;
+        document.getElementById('buildingRight').disabled=topView;
+        svg.setAttribute('aria-label',`${topView?'Floor plan':'Four-storey building model'} based on the supplied layout. ${topView?'Front entrance is at the bottom.':'Drag to rotate.'} Select rooms using the room list.`);
         document.querySelectorAll('[data-room-button]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.roomButton===selected)));
     }
     function selectRoom(id) {
         const r=rooms.find(r=>r.id===id);if(!r)return;selected=id;
         document.getElementById('buildingDetailFloor').textContent=floors[r.floor].toUpperCase();
         document.getElementById('buildingDetailTitle').textContent=r.name;
-        document.getElementById('buildingDetailText').textContent=r.floor===0?'A computer laboratory beside the central vehicle passage.':r.type+'. Accessed from the shared floor corridor.';
-        document.getElementById('buildingDetailNote').textContent='Illustrative room label. Schedule assignments will be connected after the layout is approved.';
+        document.getElementById('buildingDetailText').textContent=`${r.type} in the ${r.side} wing, ${r.floor===0?'beside the vehicle passage':'off the central hallway'}.`;
+        document.getElementById('buildingDetailNote').textContent='Position follows the supplied sketch; dimensions are approximate. Class schedules are not connected yet.';
         render();
     }
     function roomList() {
@@ -95,17 +156,23 @@
             rooms.filter(r=>r.floor===f).forEach(r=>{const b=document.createElement('button');b.type='button';b.textContent=r.short;b.setAttribute('aria-label',r.name);b.dataset.roomButton=r.id;b.style.setProperty('--room-color',r.color);b.addEventListener('click',()=>selectRoom(r.id));buttons.append(b);});group.append(buttons);list.append(group);
         });
     }
-    document.querySelectorAll('[data-floor]').forEach(b=>b.addEventListener('click',()=>{
-        activeFloor=b.dataset.floor;selected=null;
-        document.querySelectorAll('[data-floor]').forEach(t=>t.setAttribute('aria-pressed',String(t===b)));
+    function changeFloor(floor) {
+        activeFloor=floor;selected=null;if(floor==='all')topView=false;
+        document.querySelectorAll('[data-floor]').forEach(t=>t.setAttribute('aria-pressed',String(t.dataset.floor===floor)));
+        document.getElementById('buildingDetailFloor').textContent=floor==='all'?'THE BUILDING':floors[Number(floor)].toUpperCase();
+        document.getElementById('buildingDetailTitle').textContent='Choose a room to explore';
+        document.getElementById('buildingDetailText').textContent='The front balconies face the entrance. Rooms sit on either side of the central passage.';
+        document.getElementById('buildingDetailNote').textContent='Based on your sketches, with approximate dimensions. This preview does not show live classes.';
         document.getElementById('buildingExplode').disabled=activeFloor!=='all';roomList();render();
-    }));
+    }
+    document.querySelectorAll('[data-floor]').forEach(b=>b.addEventListener('click',()=>changeFloor(b.dataset.floor)));
+    document.getElementById('buildingPlan').addEventListener('click',()=>{topView=!topView;if(topView&&activeFloor==='all')changeFloor('0');else render();});
     document.getElementById('buildingExplode').addEventListener('change',e=>{separated=e.target.checked;render();});
     document.getElementById('buildingLeft').addEventListener('click',()=>{angle-=.3;render();});
     document.getElementById('buildingRight').addEventListener('click',()=>{angle+=.3;render();});
-    document.getElementById('buildingReset').addEventListener('click',()=>{angle=-.35;render();});
+    document.getElementById('buildingReset').addEventListener('click',()=>{angle=-.35;topView=false;render();});
     svg.addEventListener('pointerdown',e=>{dragging={x:e.clientX,angle};moved=false;svg.setPointerCapture(e.pointerId);});
-    svg.addEventListener('pointermove',e=>{if(!dragging)return;const dx=e.clientX-dragging.x;if(Math.abs(dx)>5)moved=true;if(moved){svg.classList.add('dragging');angle=dragging.angle+dx*.009;render();}});
+    svg.addEventListener('pointermove',e=>{if(!dragging||topView)return;const dx=e.clientX-dragging.x;if(Math.abs(dx)>5)moved=true;if(moved){svg.classList.add('dragging');angle=dragging.angle+dx*.009;render();}});
     const finish=()=>{dragging=null;svg.classList.remove('dragging');};
     svg.addEventListener('pointerup',e=>{if(!moved){const hit=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-room]');if(hit)selectRoom(hit.dataset.room);}finish();});
     svg.addEventListener('pointercancel',finish);svg.addEventListener('lostpointercapture',finish);
