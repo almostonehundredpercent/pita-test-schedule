@@ -42,6 +42,98 @@ html[data-theme="dark"] body {
     background-attachment: fixed !important;
 }
 
+html[data-theme="dark"] body.admin-dashboard {
+    --dashboard-ink: #edf3ff;
+    --dashboard-muted: #bdcbe0;
+    --dashboard-line: #334762;
+    --dashboard-canvas: #091426;
+}
+
+html[data-theme="dark"] body.admin-dashboard .header .logo span strong {
+    color: #ffffff !important;
+}
+
+html[data-theme="dark"] body.admin-dashboard .header .logo span small,
+html[data-theme="dark"] body.admin-dashboard .header-context {
+    color: #d0dced !important;
+}
+
+html[data-theme="dark"] body.admin-dashboard .dashboard-breadcrumb {
+    color: #bdcbe0 !important;
+}
+
+html[data-theme="dark"] body.admin-dashboard .dashboard-breadcrumb a {
+    color: #9fc7ff !important;
+}
+
+html[data-theme="dark"] body.admin-dashboard .dashboard-hero-actions .primary-action {
+    color: #00005b !important;
+}
+
+html[data-theme="dark"] body.admin-dashboard .metric-card,
+html[data-theme="dark"] body.admin-dashboard .workflow-track,
+html[data-theme="dark"] body.admin-dashboard .dashboard-panel {
+    color: var(--theme-text) !important;
+    background-color: var(--theme-surface) !important;
+    border-color: var(--theme-border) !important;
+}
+
+html[data-theme="dark"] body.admin-dashboard .metric-label {
+    color: #c9d6e9 !important;
+}
+
+html[data-theme="dark"] body.admin-dashboard .metric-value {
+    color: #f3f7ff !important;
+}
+
+html[data-theme="dark"] body.admin-dashboard .metric-link[data-attention="true"] .metric-value {
+    color: #ffaaa5 !important;
+}
+
+html[data-theme="dark"] body.admin-dashboard .workflow-step + .workflow-step,
+html[data-theme="dark"] body.admin-dashboard .panel-heading {
+    border-color: var(--theme-border) !important;
+}
+
+html[data-theme="dark"] body.admin-dashboard .workflow-step:hover,
+html[data-theme="dark"] body.admin-dashboard .activity-table tbody tr:hover {
+    background-color: #1b2e49 !important;
+}
+
+html[data-theme="dark"] body.admin-dashboard .workflow-title,
+html[data-theme="dark"] body.admin-dashboard .panel-heading h2,
+html[data-theme="dark"] body.admin-dashboard .subject-code,
+html[data-theme="dark"] body.admin-dashboard .quick-link-title,
+html[data-theme="dark"] body.admin-dashboard .schedule-empty h3 {
+    color: #f0f5ff !important;
+}
+
+html[data-theme="dark"] body.admin-dashboard .workflow-copy,
+html[data-theme="dark"] body.admin-dashboard .panel-heading p,
+html[data-theme="dark"] body.admin-dashboard .subject-name,
+html[data-theme="dark"] body.admin-dashboard .quick-link-note,
+html[data-theme="dark"] body.admin-dashboard .schedule-empty p {
+    color: #c1cee1 !important;
+}
+
+html[data-theme="dark"] body.admin-dashboard .activity-table th {
+    color: #c7d4e8 !important;
+}
+
+html[data-theme="dark"] body.admin-dashboard .activity-table td {
+    color: #dce6f5 !important;
+    border-color: var(--theme-border) !important;
+}
+
+html[data-theme="dark"] body.admin-dashboard .quick-link-list li + li {
+    border-color: var(--theme-border) !important;
+}
+
+html[data-theme="dark"] body.admin-dashboard .text-link,
+html[data-theme="dark"] body.admin-dashboard .quick-link:hover .quick-link-title {
+    color: #9fc7ff !important;
+}
+
 html[data-theme="dark"] body :is(h1, h2, h3, h4, h5, h6, .page-title, .section-title,
     .institution, .institution-name, .header-context, .text-dark, .table strong) {
     color: var(--theme-text) !important;

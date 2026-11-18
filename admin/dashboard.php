@@ -455,8 +455,8 @@ try {
         .workflow-number { display: grid; width: 36px; height: 36px; place-items: center; border-radius: 50%; background: #eaf2ff; color: var(--pita-blue); font-size: 14px; font-weight: 700; }
         .workflow-step:nth-child(3) .workflow-number { background: #fff8cf; color: #705900; }
         .workflow-step:nth-child(4) .workflow-number { background: #e7f7ef; color: #087342; }
-        .workflow-title { margin: 1px 0 5px; color: var(--pita-deep); font-size: 14px; font-weight: 700; }
-        .workflow-copy { margin: 0; color: var(--dashboard-muted); font-size: 12px; line-height: 1.45; }
+        .workflow-title { display: block; margin: 1px 0 5px; color: var(--pita-deep); font-size: 14px; font-weight: 700; }
+        .workflow-copy { display: block; margin: 0; color: var(--dashboard-muted); font-size: 12px; line-height: 1.45; }
         .workflow-arrow { position: absolute; top: 25px; right: 14px; color: #8497b1; }
 
         .dashboard-bottom-grid { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(270px, .8fr); gap: 17px; align-items: start; }

@@ -565,4 +565,4 @@ $currentPage = basename($_SERVER['PHP_SELF']);
 </script>
 
 </aside>
-<script src="../js/theme-mode.js?v=4"></script>
+<script src="../js/theme-mode.js?v=5"></script>
