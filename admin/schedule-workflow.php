@@ -734,6 +734,8 @@ $csrf = e($_SESSION['csrf_token']);
 .schedule-workflow .week-class-section{display:inline-flex;max-width:100%;margin-bottom:4px;padding:3px 7px;border:1px solid var(--cohort-color);border-radius:6px;background:var(--cohort-color);color:#fff;font-size:11px;font-weight:800;overflow-wrap:anywhere}
 .schedule-workflow .week-class-subject{color:#10244a;font-size:12px;font-weight:700;line-height:1.22;overflow-wrap:anywhere}
 .schedule-workflow .week-class-meta{display:flex;flex-wrap:wrap;gap:2px 7px;margin-top:4px;color:#40516c;font-size:10px;line-height:1.2;overflow-wrap:anywhere}
+.schedule-workflow .week-class-instructor{color:#071c63;font-size:12px;font-weight:800;line-height:1.3}
+.schedule-workflow .week-class-status{color:#536582;font-size:10px;font-weight:600}
 .schedule-workflow .week-day-nav{position:fixed;right:0;bottom:0;left:270px;z-index:995;display:flex;justify-content:center;gap:8px;overflow-x:auto;padding:11px 18px calc(11px + env(safe-area-inset-bottom));border-top:1px solid #cbd9f0;background:rgba(255,255,255,.97);box-shadow:0 -8px 24px rgba(6,35,112,.12);scrollbar-width:thin}
 .schedule-workflow .week-day-nav button{display:inline-flex;flex:0 0 auto;align-items:center;justify-content:center;gap:8px;min-width:112px;min-height:44px;padding:8px 13px;border:1px solid #cbdafa;border-radius:10px;background:#f5f8ff;color:#123577;font:inherit;font-size:14px;font-weight:700;cursor:pointer;white-space:nowrap}
 .schedule-workflow .week-day-nav button:hover{background:#e7efff}
@@ -913,7 +915,7 @@ body.toggle-sidebar .schedule-workflow .week-day-nav{left:0}
                         <div class="week-class-time"><?= e(scheduleTimeLabel($schedule['start_time'])) ?>–<?= e(scheduleTimeLabel($schedule['end_time'])) ?></div>
                         <span class="week-class-section" title="<?= e($cohort['label']) ?>" aria-label="<?= e($schedule['section_code'] . ' · ' . $cohort['label']) ?>"><?= e($schedule['section_code']) ?></span>
                         <div class="week-class-subject"><?= e($schedule['subject_code']) ?> · <?= e($schedule['subject_name']) ?></div>
-                        <div class="week-class-meta"><span><?= e($schedule['instructor_name']) ?></span><span><?= e($schedule['status']) ?></span></div>
+                        <div class="week-class-meta"><span class="week-class-instructor"><?= e($schedule['instructor_name']) ?></span><?php if (strtoupper((string)$schedule['status']) !== 'PUBLISHED'): ?><span class="week-class-status"><?= e($schedule['status']) ?></span><?php endif; ?></div>
                       </article>
                     <?php endforeach; endforeach; ?>
                   </div>
