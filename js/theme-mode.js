@@ -18,7 +18,7 @@
         const stylesheet = document.createElement('link');
         stylesheet.id = 'pita-theme-mode-styles';
         stylesheet.rel = 'stylesheet';
-        stylesheet.href = '/css/theme-mode.css?v=3';
+        stylesheet.href = '/css/theme-mode.css?v=4';
         document.head.appendChild(stylesheet);
     }
 

@@ -191,6 +191,10 @@ html[data-theme="dark"] body :is(.feature p, .feature-details, .section-heading 
     color: var(--theme-muted) !important;
 }
 
+html[data-theme="dark"] body .feature-details li {
+    color: #d7e2f3 !important;
+}
+
 html[data-theme="dark"] body :is(.login-section, .register-wrapper) {
     color: var(--theme-text);
     background-color: var(--theme-page) !important;
