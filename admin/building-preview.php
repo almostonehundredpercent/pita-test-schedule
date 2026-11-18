@@ -13,7 +13,7 @@ require_once __DIR__ . '/includes/require-admin.php';
     <link rel="stylesheet" href="../bootstrap-icons/bootstrap-icons.css">
     <link rel="stylesheet" href="../css/style.css">
     <link rel="stylesheet" href="../css/admin-theme.css">
-    <link rel="stylesheet" href="../css/building-preview.css?v=3">
+    <link rel="stylesheet" href="../css/building-preview.css?v=5">
 </head>
 <body>
 <?php include __DIR__ . '/includes/admin-header.php'; ?>
@@ -37,14 +37,24 @@ require_once __DIR__ . '/includes/require-admin.php';
             <div class="building-scene" id="buildingScene">
                 <svg id="buildingModel" viewBox="0 0 880 720" role="img" aria-label="Four-storey school with classrooms, laboratories, offices, an AVR and a library. Drag to rotate."></svg>
                 <div class="building-scene-caption"><span class="building-dot"></span><span id="buildingViewLabel">Four floors · 24 spaces</span></div>
-                <div class="building-orbit" role="group" aria-label="Rotate building">
+            </div>
+            <div class="building-controls">
+                <div class="building-orbit" role="group" aria-label="Building view controls">
                     <button type="button" id="buildingLeft" aria-label="Rotate left">↶</button>
                     <button type="button" id="buildingReset">Reset view</button>
                     <button type="button" id="buildingPlan" aria-pressed="false">Top view</button>
                     <button type="button" id="buildingRight" aria-label="Rotate right">↷</button>
                 </div>
+                <div class="building-camera">
+                    <div class="building-orbit" role="group" aria-label="Zoom building">
+                        <button type="button" id="buildingZoomOut" aria-label="Zoom out">−</button>
+                        <output id="buildingZoomValue" aria-label="Zoom level">100%</output>
+                        <button type="button" id="buildingZoomIn" aria-label="Zoom in">+</button>
+                    </div>
+                    <label class="building-tilt" for="buildingTilt">Tilt <input id="buildingTilt" type="range" min="15" max="65" step="1" value="33"><output id="buildingTiltValue" for="buildingTilt">33°</output></label>
+                </div>
             </div>
-            <div class="building-footnote"><span>Drag to rotate · Tap a room for details</span><span>Sketch-based layout · Approximate dimensions</span></div>
+            <div class="building-footnote"><span>Drag sideways to rotate · Drag up/down to tilt · Tap a room for details</span><span>Sketch-based layout · Approximate dimensions</span></div>
         </section>
         <aside class="building-info" aria-label="Building details">
             <div class="building-detail" aria-live="polite">
@@ -54,12 +64,12 @@ require_once __DIR__ . '/includes/require-admin.php';
                 <div class="building-detail-note" id="buildingDetailNote">This preview shows spaces only. Live class information comes in the next stage.</div>
             </div>
             <div class="building-room-panel"><h2>Inside the building</h2><div id="buildingRoomList"></div></div>
-            <div class="building-drive-note"><i class="bi bi-car-front" aria-hidden="true"></i><div><strong>Drive-through ground floor</strong><p>A wide central passage separates the two wings. The balconies mark the front of the building.</p></div></div>
+            <div class="building-drive-note"><i class="bi bi-signpost-split" aria-hidden="true"></i><div><strong>Central hallway</strong><p>A hallway connects the rooms in both wings on every floor. The upper-floor balconies mark the front of the building.</p></div></div>
         </aside>
     </div>
 </main>
 <script src="../bootstrap/js/bootstrap.bundle.min.js"></script>
 <script src="../js/main.js"></script>
-<script src="../js/building-preview.js?v=4"></script>
+<script src="../js/building-preview.js?v=5"></script>
 </body>
 </html>

@@ -37,31 +37,36 @@
         space('501','Room 501','501',3,'right',238,74)
     ];
     let angle = -.35, activeFloor = 'all', selected = null, separated = true, topView = false, dragging = null, moved = false;
+    let tilt = 33, zoom = 1;
+    const clamp = (value,min,max) => Math.min(max,Math.max(min,value));
     let projection = {scale:1,cx:0,cy:0};
     const el = (tag,attrs,text) => {const n=document.createElementNS(NS,tag);Object.entries(attrs||{}).forEach(([k,v])=>n.setAttribute(k,String(v)));if(text)n.textContent=text;return n;};
     const visibleRooms = () => rooms.filter(r=>activeFloor==='all'||r.floor===Number(activeFloor));
     function rawProject(p) {
         const x=p[0]-190,y=p[1]-170,a=topView?0:angle;
-        return [x*Math.cos(a)-y*Math.sin(a),(x*Math.sin(a)+y*Math.cos(a))*(topView?1:.65)-(topView?0:p[2])];
+        const elevation=tilt*Math.PI/180;
+        return [x*Math.cos(a)-y*Math.sin(a),(x*Math.sin(a)+y*Math.cos(a))*(topView?1:Math.sin(elevation))-(topView?0:p[2]*Math.cos(elevation))];
     }
     function project(p) {
         const [x,y]=rawProject(p);
         return [440+(x-projection.cx)*projection.scale,350+(y-projection.cy)*projection.scale];
     }
     function fitView() {
-        const height=activeFloor==='all'?3*(separated?225:66)+58:58;
-        const corners=[];
-        [-16,396].forEach(x=>[-20,354].forEach(y=>[-8,height].forEach(z=>corners.push(rawProject([x,y,z])))));
-        const xs=corners.map(p=>p[0]),ys=corners.map(p=>p[1]);
-        const left=Math.min(...xs),right=Math.max(...xs),back=Math.min(...ys),front=Math.max(...ys);
-        projection={scale:Math.min(720/(right-left),550/(front-back)),cx:(left+right)/2,cy:(back+front)/2};
+        const maxZ=activeFloor==='all'?3*(separated?225:66)+66:66;
+        const minZ=activeFloor==='3'?-66:-8;
+        // A fixed enclosing cylinder fits every rotation and allowed tilt. Never
+        // refit the camera to the current silhouette: that makes rotation zoom.
+        const diameter=2*Math.hypot(206,190);
+        const scale=topView?Math.min(720/412,550/380):Math.min(720/diameter,550/Math.hypot(diameter,maxZ-minZ));
+        projection={scale:scale*zoom,cx:0,cy:topView?0:-(maxZ+minZ)/2*Math.cos(tilt*Math.PI/180)};
     }
     function render() {
         fitView();
         svg.replaceChildren();
         const shapes=[], labels=[];
         let floorDepth=0;
-        const depth = p => topView?p[2]:(p[0]-190)*Math.sin(angle)+(p[1]-170)*Math.cos(angle)+p[2]*.4;
+        const elevation=tilt*Math.PI/180;
+        const depth = p => topView?p[2]:((p[0]-190)*Math.sin(angle)+(p[1]-170)*Math.cos(angle))*Math.cos(elevation)+p[2]*Math.sin(elevation);
         function face(points,fill,opacity=1,id=null,stroke='#597899') {
             shapes.push({points,fill,opacity,id,stroke,depth:floorDepth+points.reduce((sum,p)=>sum+depth(p),0)/points.length});
         }
@@ -72,7 +77,7 @@
             face([c,e,E,C],color,opacity,id); face([e,a,A,E],color,opacity*.75,id);
             face([A,B,C,E],color,opacity*.72,id);
         }
-        // The open passage is continuous from the entrance to the rear of the ground floor.
+        // The central hallway runs continuously from the entrance to the rear.
         const visibleFloors=activeFloor==='all'?[0,1,2,3]:[Number(activeFloor)];
         visibleFloors.forEach(f=>{
             floorDepth=f*10000;
@@ -86,11 +91,8 @@
                 box(140,160,z-8,250,58,8,'#b3c5d9',.95);
             }
             if(f===0) {
-                face([[148,-8,z+1],[232,-8,z+1],[232,348,z+1],[148,348,z+1]],'#364b61',1);
-                for(let y=0;y<320;y+=36)face([[188,y,z+2],[192,y,z+2],[192,y+18,z+2],[188,y+18,z+2]],'#f6d75b',1,null,'none');
-                // A small car indicates the passage's intended scale.
-                box(167,245,z+3,30,57,12,'#e6edf5');box(171,256,z+15,22,28,9,'#3586b7');
-                labels.push({p:[190,18,z+2],text:'DRIVEWAY',small:true});
+                face([[144,-8,z+1],[236,-8,z+1],[236,348,z+1],[144,348,z+1]],'#e7edf3',1);
+                labels.push({p:[190,40,z+2],text:'HALLWAY',small:true});
             } else {
                 face([[144,-8,z+1],[236,-8,z+1],[236,320,z+1],[144,320,z+1]],'#e7edf3',1);
                 labels.push({p:[190,40,z+2],text:'HALLWAY',small:true});
@@ -137,14 +139,20 @@
         document.getElementById('buildingPlan').setAttribute('aria-pressed',String(topView));
         document.getElementById('buildingLeft').disabled=topView;
         document.getElementById('buildingRight').disabled=topView;
-        svg.setAttribute('aria-label',`${topView?'Floor plan':'Four-storey building model'} based on the supplied layout. ${topView?'Front entrance is at the bottom.':'Drag to rotate.'} Select rooms using the room list.`);
+        document.getElementById('buildingTilt').disabled=topView;
+        document.getElementById('buildingTilt').value=String(Math.round(tilt));
+        document.getElementById('buildingTiltValue').textContent=topView?'Top':`${Math.round(tilt)}°`;
+        document.getElementById('buildingZoomValue').textContent=`${Math.round(zoom*100)}%`;
+        document.getElementById('buildingZoomIn').disabled=zoom>=2.5;
+        document.getElementById('buildingZoomOut').disabled=zoom<=.65;
+        svg.setAttribute('aria-label',`${topView?'Floor plan':'Four-storey building model'} based on the supplied layout. ${topView?'Front entrance is at the bottom.':'Drag sideways to rotate and vertically to tilt.'} Select rooms using the room list.`);
         document.querySelectorAll('[data-room-button]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.roomButton===selected)));
     }
     function selectRoom(id) {
         const r=rooms.find(r=>r.id===id);if(!r)return;selected=id;
         document.getElementById('buildingDetailFloor').textContent=floors[r.floor].toUpperCase();
         document.getElementById('buildingDetailTitle').textContent=r.name;
-        document.getElementById('buildingDetailText').textContent=`${r.type} in the ${r.side} wing, ${r.floor===0?'beside the vehicle passage':'off the central hallway'}.`;
+        document.getElementById('buildingDetailText').textContent=`${r.type} in the ${r.side} wing, off the central hallway.`;
         document.getElementById('buildingDetailNote').textContent='Position follows the supplied sketch; dimensions are approximate. Class schedules are not connected yet.';
         render();
     }
@@ -163,7 +171,7 @@
         document.querySelectorAll('[data-floor]').forEach(t=>t.setAttribute('aria-pressed',String(t.dataset.floor===floor)));
         document.getElementById('buildingDetailFloor').textContent=floor==='all'?'THE BUILDING':floors[Number(floor)].toUpperCase();
         document.getElementById('buildingDetailTitle').textContent='Choose a room to explore';
-        document.getElementById('buildingDetailText').textContent='The front balconies face the entrance. Rooms sit on either side of the central passage.';
+        document.getElementById('buildingDetailText').textContent='The front balconies face the entrance. Rooms sit on either side of the central hallway.';
         document.getElementById('buildingDetailNote').textContent='Based on your sketches, with approximate dimensions. This preview does not show live classes.';
         document.getElementById('buildingExplode').disabled=activeFloor!=='all';roomList();render();
     }
@@ -172,9 +180,12 @@
     document.getElementById('buildingExplode').addEventListener('change',e=>{separated=e.target.checked;render();});
     document.getElementById('buildingLeft').addEventListener('click',()=>{angle-=.3;render();});
     document.getElementById('buildingRight').addEventListener('click',()=>{angle+=.3;render();});
-    document.getElementById('buildingReset').addEventListener('click',()=>{angle=-.35;topView=false;render();});
-    svg.addEventListener('pointerdown',e=>{dragging={x:e.clientX,angle};moved=false;svg.setPointerCapture(e.pointerId);});
-    svg.addEventListener('pointermove',e=>{if(!dragging||topView)return;const dx=e.clientX-dragging.x;if(Math.abs(dx)>5)moved=true;if(moved){svg.classList.add('dragging');angle=dragging.angle+dx*.009;render();}});
+    document.getElementById('buildingReset').addEventListener('click',()=>{angle=-.35;tilt=33;zoom=1;topView=false;render();});
+    document.getElementById('buildingZoomIn').addEventListener('click',()=>{zoom=clamp(Math.round((zoom+.15)*100)/100,.65,2.5);render();});
+    document.getElementById('buildingZoomOut').addEventListener('click',()=>{zoom=clamp(Math.round((zoom-.15)*100)/100,.65,2.5);render();});
+    document.getElementById('buildingTilt').addEventListener('input',e=>{tilt=clamp(Number(e.target.value),15,65);render();});
+    svg.addEventListener('pointerdown',e=>{if(e.button!==0)return;dragging={x:e.clientX,y:e.clientY,angle,tilt};moved=false;svg.setPointerCapture(e.pointerId);});
+    svg.addEventListener('pointermove',e=>{if(!dragging)return;const dx=e.clientX-dragging.x,dy=e.clientY-dragging.y;if(Math.hypot(dx,dy)>5)moved=true;if(moved&&!topView){svg.classList.add('dragging');angle=dragging.angle+dx*.009;tilt=clamp(dragging.tilt-dy*.2,15,65);render();}});
     const finish=()=>{dragging=null;svg.classList.remove('dragging');};
     svg.addEventListener('pointerup',e=>{if(!moved){const hit=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-room]');if(hit)selectRoom(hit.dataset.room);}finish();});
     svg.addEventListener('pointercancel',finish);svg.addEventListener('lostpointercapture',finish);
