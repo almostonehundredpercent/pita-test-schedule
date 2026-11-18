@@ -515,10 +515,10 @@ try {
     $stats = $pdo->query("
         SELECT
             COUNT(*) AS total_students,
-            COALESCE(SUM(status = 'ACTIVE'), 0) AS active_students,
-            COALESCE(SUM(status = 'INACTIVE'), 0) AS inactive_students,
-            COALESCE(SUM(status = 'GRADUATED'), 0) AS graduated_students,
-            COALESCE(SUM(status = 'DROPPED'), 0) AS dropped_students
+            COALESCE(SUM(CASE WHEN status = 'ACTIVE' THEN 1 ELSE 0 END), 0) AS active_students,
+            COALESCE(SUM(CASE WHEN status = 'INACTIVE' THEN 1 ELSE 0 END), 0) AS inactive_students,
+            COALESCE(SUM(CASE WHEN status = 'GRADUATED' THEN 1 ELSE 0 END), 0) AS graduated_students,
+            COALESCE(SUM(CASE WHEN status = 'DROPPED' THEN 1 ELSE 0 END), 0) AS dropped_students
         FROM students
     ")->fetch(PDO::FETCH_ASSOC);
 
