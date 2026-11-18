@@ -56,6 +56,15 @@ html[data-theme="dark"] body .site-header .institution-name span {
     color: #d5e2f4 !important;
 }
 
+html[data-theme="dark"] body .login-header .login-brand strong {
+    color: #ffffff !important;
+    text-shadow: 0 1px 4px rgba(0, 0, 0, .35);
+}
+
+html[data-theme="dark"] body .login-header .login-brand > span > span {
+    color: #d5e2f4 !important;
+}
+
 html[data-theme="dark"] body :is(p, .muted, .text-muted, .breadcrumb, .breadcrumb-item,
     .institution-name span, .week-day-count, .form-text, .help-text) {
     color: var(--theme-muted) !important;
@@ -243,6 +252,10 @@ html[data-theme="dark"] body .week-time-cell {
     min-width: 0;
 }
 
+.login-header-inner .pita-header-actions {
+    flex: 0 0 auto;
+}
+
 .pita-theme-control--floating {
     position: fixed;
     top: 16px;
@@ -369,10 +382,23 @@ html[data-theme="dark"] body .week-time-cell {
     .site-header .pita-header-actions {
         min-width: 0;
     }
+
+    .login-header-inner {
+        flex-wrap: wrap;
+    }
+
+    .login-header-inner .pita-header-actions {
+        gap: 8px;
+        margin-inline-start: auto;
+    }
 }
 
 @media (max-width: 480px) {
     .site-header .pita-header-actions {
+        width: 100%;
+    }
+
+    .login-header-inner .login-brand {
         width: 100%;
     }
 }

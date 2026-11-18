@@ -224,6 +224,6 @@ $fullName = trim($instructor['first_name'] . ' ' . ($instructor['middle_name'] ?
     <?php endif; ?>
   </section>
 </main>
-<script src="/js/theme-mode.js?v=3"></script>
+<script src="/js/theme-mode.js?v=4"></script>
 </body>
 </html>
