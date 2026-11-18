@@ -134,6 +134,53 @@ html[data-theme="dark"] body.admin-dashboard .quick-link:hover .quick-link-title
     color: #9fc7ff !important;
 }
 
+/* Older admin list pages use hard-coded light-theme colors in their local CSS. */
+html[data-theme="dark"] body .header .logo span,
+html[data-theme="dark"] body .header .logo span strong {
+    color: #f2f6ff !important;
+}
+
+html[data-theme="dark"] body .instructor-table thead th {
+    color: #eef4ff !important;
+    background-color: #1a2d49 !important;
+    border-color: #3a506c !important;
+}
+
+html[data-theme="dark"] body .instructor-table tbody td {
+    color: #e1eaf7 !important;
+    background-color: transparent;
+    border-color: #334762 !important;
+}
+
+html[data-theme="dark"] body .instructor-table .employee-number,
+html[data-theme="dark"] body .instructor-table .instructor-name,
+html[data-theme="dark"] body .instructor-table .department-name {
+    color: #edf3ff !important;
+}
+
+html[data-theme="dark"] body .instructor-table .instructor-email {
+    color: #bdcce2 !important;
+}
+
+html[data-theme="dark"] body .instructor-table tbody tr:hover > * {
+    color: #f2f6ff !important;
+    background-color: #1b3350 !important;
+}
+
+html[data-theme="dark"] body .instructor-card .fw-bold {
+    color: #edf3ff !important;
+}
+
+html[data-theme="dark"] body .sidebar-nav .nav-link.primary-schedule-link,
+html[data-theme="dark"] body .sidebar-nav .nav-link.primary-schedule-link:hover {
+    color: #00005b !important;
+    background-color: #eff100 !important;
+}
+
+html[data-theme="dark"] body .sidebar-nav .nav-link.primary-schedule-link i {
+    color: #00005b !important;
+}
+
 html[data-theme="dark"] body :is(h1, h2, h3, h4, h5, h6, .page-title, .section-title,
     .institution, .institution-name, .header-context, .text-dark, .table strong) {
     color: var(--theme-text) !important;
