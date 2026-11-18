@@ -74,7 +74,10 @@
             }
         });
 
-        const host = document.querySelector('.site-header .header-inner, .login-header-inner, #header, header');
+        const host = document.querySelector('.site-header .header-inner')
+            || document.querySelector('.login-header-inner')
+            || document.querySelector('#header')
+            || document.querySelector('header');
         if (host) {
             control.classList.add('pita-theme-control--in-header');
             host.appendChild(control);

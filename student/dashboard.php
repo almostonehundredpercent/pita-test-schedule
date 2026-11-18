@@ -146,6 +146,6 @@ if ($schedules) {
     <?php endif; ?>
   </section>
 </main>
-<script src="/js/theme-mode.js"></script>
+<script src="/js/theme-mode.js?v=2"></script>
 </body>
 </html>
