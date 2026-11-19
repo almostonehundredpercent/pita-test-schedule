@@ -81,7 +81,7 @@
     function render() {
         fitView();
         svg.replaceChildren();
-        const shapes=[], labels=[];
+        const shapes=[], labels=[], annotations=[];
         let floorDepth=0;
         const elevation=tilt*Math.PI/180;
         const depth = p => topView?p[2]:((p[0]-190)*Math.sin(angle)+(p[1]-170)*Math.cos(angle))*Math.cos(elevation)+p[2]*Math.sin(elevation);
@@ -94,6 +94,14 @@
             face([a,b,B,A],color,opacity*.65,id); face([b,c,C,B],color,opacity*.8,id);
             face([c,e,E,C],color,opacity,id); face([e,a,A,E],color,opacity*.75,id);
             face([A,B,C,E],color,opacity*.72,id);
+        }
+        function slopedRail(x1,z1,x2,z2,y,color='#637d99') {
+            const width=2, thickness=2;
+            const a=[x1,y,z1],b=[x2,y,z2],c=[x2,y,z2+thickness],d=[x1,y,z1+thickness];
+            const A=[x1,y+width,z1],B=[x2,y+width,z2],C=[x2,y+width,z2+thickness],D=[x1,y+width,z1+thickness];
+            face([a,b,c,d],color,.95); face([B,A,D,C],color,.95);
+            face([d,c,C,D],color,.95); face([a,A,B,b],color,.85);
+            face([a,d,D,A],color,.9); face([b,B,C,c],color,.9);
         }
         // The central hallway runs continuously from the entrance to the rear.
         const visibleFloors=activeFloor==='all'?[0,1,2,3]:[Number(activeFloor)];
@@ -121,22 +129,60 @@
                 labels.push({p:[306,336,z+3],text:'BALCONY',small:true});
             }
             [[0,0],[374,0],[0,312],[374,312]].forEach(([x,y])=>box(x,y,z,6,6,50,'#7891ac',.75));
-            // L-shaped stairs from the sketch: across the rear, turn on a
-            // square landing, then continue toward the front of the wing.
+            // Two east-west flights switch back at the west landing. The
+            // ground-floor flight starts beside the hallway and climbs west;
+            // the return flight climbs east to the Floor 2 level.
             const stairBase=f===3?z-66:z;
+            const stairX=28, stairEnd=136, stepWidth=(stairEnd-stairX)/8, stairRise=4;
+            const upperY=160, lowerY=198, flightDepth=18, landingRise=32;
             for(let i=0;i<8;i++) {
-                box(10+i*10,160,stairBase+2,10,18,4+i*4,'#8b9fb4',1);
-                box(96,178+i*5,stairBase+2,42,5,36+i*4,'#9db0c3',1);
+                const x=stairX+i*stepWidth;
+                const upperHeight=landingRise-i*stairRise;
+                const lowerHeight=(i+1)*stairRise;
+                box(x,upperY,stairBase,stepWidth,flightDepth,upperHeight,'#8b9fb4',1);
+                box(x,lowerY,stairBase+landingRise,stepWidth,flightDepth,lowerHeight,'#9db0c3',1);
             }
-            box(90,160,stairBase+30,48,18,6,'#b8c9d9',1);
-            labels.push({p:[70,193,z+58],text:'STAIRS',small:true});
+            // The west landing joins both flights at their half-height level.
+            box(8,upperY,stairBase+landingRise-6,20,58,6,'#b8c9d9',1);
+
+            if(!topView) {
+                const postXs=[stairX+stepWidth/2,stairX+stepWidth*2.5,stairX+stepWidth*4.5,stairX+stepWidth*6.5,stairEnd-stepWidth/2];
+                slopedRail(stairX,stairBase+landingRise+8,stairEnd,stairBase+8,upperY,'#637d99');
+                slopedRail(stairX,stairBase+landingRise+8,stairEnd,stairBase+landingRise+40,lowerY+flightDepth-2,'#637d99');
+                postXs.forEach(x=>{
+                    const stepIndex=Math.min(7,Math.floor((x-stairX)/stepWidth));
+                    const upperTop=stairBase+landingRise-stepIndex*stairRise;
+                    const lowerTop=stairBase+landingRise+(stepIndex+1)*stairRise;
+                    box(x-1,upperY,upperTop+2,2,2,8,'#637d99',1);
+                    box(x-1,lowerY+flightDepth-2,lowerTop+2,2,2,8,'#637d99',1);
+                });
+                // Guard the outside edge of the landing while leaving both
+                // flight openings clear.
+                box(8,upperY,stairBase+landingRise+8,2,58,2,'#637d99',.95);
+                [upperY,188,lowerY+16].forEach(y=>box(8,y,stairBase+landingRise,2,2,10,'#637d99',1));
+            }
+
+            labels.push({p:[20,189,stairBase+landingRise],text:'STAIRS',small:true,compact:true});
+            if(f===0) {
+                labels.push({p:[116,169,stairBase+4],text:'GROUND FLOOR',small:true,compact:true});
+                labels.push({p:[116,207,stairBase+64],text:'FLOOR 2',small:true,compact:true});
+            }
+            if(topView) {
+                annotations.push({from:[stairEnd-4,169,z+2],to:[stairX+8,169,z+2]});
+                annotations.push({from:[stairX+8,207,z+2],to:[stairEnd-4,207,z+2]});
+            }
             visibleRooms().filter(r=>r.floor===f).forEach(r=>{
                 const chosen=selected===r.id;
                 box(r.x,r.y,z+2,r.w,r.d,44,r.color,chosen ? 0.85 : 0.35,r.id);
                 face([[r.x,r.y,z+3],[r.x+r.w,r.y,z+3],[r.x+r.w,r.y+r.d,z+3],[r.x,r.y+r.d,z+3]],r.color,chosen ? 0.8 : 0.35,r.id);
-                // Hall-facing door marker, also visible in the overhead plan.
-                const doorX=r.side==='left'?r.x+r.w-2:r.x;
-                box(doorX,r.y+r.d*.55,z+(topView?47:3),2,15,23,'#f5e1b1',.95,r.id);
+                // The Cashier door opens from its north wall into the stairwell.
+                if(r.id==='cashier'&&f===0) {
+                    box(r.x+r.w*.68,r.y,z+(topView?47:3),15,2,23,'#f5e1b1',.95,r.id);
+                } else {
+                    // Other doors face the central hallway.
+                    const doorX=r.side==='left'?r.x+r.w-2:r.x;
+                    box(doorX,r.y+r.d*.55,z+(topView?47:3),2,15,23,'#f5e1b1',.95,r.id);
+                }
                 labels.push({p:[r.x+r.w/2,r.y+r.d/2,z+47],text:r.short,id:r.id,color:r.color});
             });
             if(activeFloor==='all')labels.push({node:el('text',{x:16,y:project([0,170,z+25])[1],'font-size':13,'font-weight':700,fill:'#64809f'},f===0?'GROUND':`${f+1} / FLOOR`)});
@@ -145,13 +191,26 @@
             const n=el('polygon',{points:s.points.map(p=>project(p).join(',')).join(' '),fill:s.fill,'fill-opacity':s.opacity,stroke:s.stroke,'stroke-width':.65,'stroke-opacity':.5});
             if(s.id){n.dataset.room=s.id;n.style.cursor='pointer';}svg.append(n);
         });
+        annotations.forEach(a=>{
+            const [x1,y1]=project(a.from),[x2,y2]=project(a.to),angle=Math.atan2(y2-y1,x2-x1);
+            const bx=x2-8*Math.cos(angle),by=y2-8*Math.sin(angle);
+            const px=-Math.sin(angle),py=Math.cos(angle);
+            svg.append(el('line',{x1,y1,x2,y2,stroke:'#31536f','stroke-width':2.2,'stroke-linecap':'round'}));
+            const arrowPoints=[
+                String(x2)+','+String(y2),
+                String(bx+3.5*px)+','+String(by+3.5*py),
+                String(bx-3.5*px)+','+String(by-3.5*py)
+            ].join(' ');
+            svg.append(el('polygon',{points:arrowPoints,fill:'#31536f'}));
+        });
         labels.forEach(l=>{
             if(l.node){svg.append(l.node);return;}
             if(activeFloor==='all'&&l.id!==selected)return;
             const [x,y]=project(l.p),g=el('g',l.id?{'data-room':l.id}:{});
-            const width=l.text.length*(l.small?7:9)+18;
-            g.append(el('rect',{x:x-width/2,y:y-17,width,height:28,rx:5,fill:l.small?'#e5edf5':'#ffffff','fill-opacity':.96,stroke:l.color||'#b3c5d9','stroke-width':selected===l.id?2:1}));
-            g.append(el('text',{x,y:y+2,'text-anchor':'middle',fill:l.small?'#395674':'#153755','font-size':l.small?12:15,'font-weight':700},l.text));
+            const width=l.compact?l.text.length*3.2+10:l.text.length*(l.small?7:9)+18;
+            const labelHeight=l.compact?16:28, labelTop=l.compact?y-8:y-17;
+            g.append(el('rect',{x:x-width/2,y:labelTop,width,height:labelHeight,rx:5,fill:l.small?'#e5edf5':'#ffffff','fill-opacity':.96,stroke:l.color||'#b3c5d9','stroke-width':selected===l.id?2:1}));
+            g.append(el('text',{x,y:y+2,'text-anchor':'middle',fill:l.small?'#395674':'#153755','font-size':l.compact?7.5:l.small?12:15,'font-weight':700},l.text));
             if(l.id)g.style.cursor='pointer';svg.append(g);
         });
         document.getElementById('buildingViewLabel').textContent=activeFloor==='all'?`Four floors · ${rooms.length} spaces`:`${floors[Number(activeFloor)]} · ${visibleRooms().length} spaces${topView?' · Top view':''}`;
@@ -164,7 +223,7 @@
         document.getElementById('buildingZoomValue').textContent=`${Math.round(zoom*100)}%`;
         document.getElementById('buildingZoomIn').disabled=zoom>=2.5;
         document.getElementById('buildingZoomOut').disabled=zoom<=.65;
-        svg.setAttribute('aria-label',`${topView?'Floor plan':'Four-storey building model'} based on the supplied layout. ${topView?'Front entrance is at the bottom.':'Drag sideways to rotate and vertically to tilt.'} Select rooms using the room list.`);
+        svg.setAttribute('aria-label',`${topView?'Floor plan':'Four-storey building model'} based on the supplied layout. ${topView?'Front entrance is at the bottom.':'Drag sideways to rotate and vertically to tilt.'} Select rooms using the room list. The ground-floor stairs run west from the hallway side to a landing, then return east to Floor 2; the Cashier door opens north into the stairwell.`);
         document.querySelectorAll('[data-room-button]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.roomButton===selected)));
     }
     function selectRoom(id) {
