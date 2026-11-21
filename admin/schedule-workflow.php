@@ -758,7 +758,7 @@ body.toggle-sidebar .schedule-workflow .week-day-nav{left:0}
     <link href="../bootstrap/css/bootstrap.min.css" rel="stylesheet">
     <link href="../bootstrap-icons/bootstrap-icons.css" rel="stylesheet">
     <link href="../css/style.css" rel="stylesheet">
-    <link href="../css/admin-theme.css" rel="stylesheet">
+    <link href="../css/admin-theme.css?v=2" rel="stylesheet">
 </head>
 <body>
 <?php include __DIR__ . '/includes/admin-header.php'; ?>

@@ -12,7 +12,7 @@ require_once __DIR__ . '/includes/require-admin.php';
     <link rel="stylesheet" href="../bootstrap/css/bootstrap.min.css">
     <link rel="stylesheet" href="../bootstrap-icons/bootstrap-icons.css">
     <link rel="stylesheet" href="../css/style.css">
-    <link rel="stylesheet" href="../css/admin-theme.css">
+    <link rel="stylesheet" href="../css/admin-theme.css?v=2">
     <link rel="stylesheet" href="../css/building-preview.css?v=7">
 </head>
 <body>

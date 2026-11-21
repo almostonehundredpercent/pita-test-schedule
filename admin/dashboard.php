@@ -225,6 +225,8 @@ try {
         rel="stylesheet"
     >
 
+    <link href="../css/admin-theme.css?v=2" rel="stylesheet">
+
 
     <!-- =====================================================
          CUSTOM DASHBOARD DESIGN
@@ -583,35 +585,13 @@ try {
 <header
     id="header"
     class="header fixed-top d-flex align-items-center"
+    data-admin-csrf-token="<?= htmlspecialchars((string)($_SESSION['admin_csrf_token'] ?? ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>"
 >
 
-
-    <!-- =================================================
-         LOGO
-    ================================================== -->
 
     <div
         class="d-flex align-items-center justify-content-between"
     >
-
-        <a
-            href="dashboard.php"
-            class="logo d-flex align-items-center"
-        >
-
-            <img
-                src="../img/pita.png"
-                alt="Polytechnic Institute of Tabaco Logo"
-            >
-
-            <span class="admin-brand-text">
-                <strong>Polytechnic Institute of Tabaco</strong>
-                <small>Smart Class Scheduling</small>
-            </span>
-
-        </a>
-
-
         <button type="button" class="bi bi-list toggle-sidebar-btn" aria-label="Toggle navigation"></button>
 
     </div>
