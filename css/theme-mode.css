@@ -428,6 +428,11 @@ html[data-theme="dark"] body .hero {
         linear-gradient(118deg, #05070a 0%, #080d14 52%, #0b121b 100%) !important;
 }
 
+html[data-theme="dark"] body .hero::before,
+html[data-theme="dark"] body .hero::after {
+    opacity: .08 !important;
+}
+
 html[data-theme="dark"] body .information-bar,
 html[data-theme="dark"] body .welcome-section {
     background: #080b10 !important;
