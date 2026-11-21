@@ -6,7 +6,7 @@ RewriteEngine On
 </FilesMatch>
 
 # Keep the public homepage on its chosen canonical PHP URL.
-RewriteRule ^index/?$ /index.php [R=301,L]
+RewriteRule ^index/?$ https://pita-scheduling-test.onrender.com/index.php [R=301,L]
 
 # Keep extensionless URLs for the other PHP routes.
 RewriteCond %{THE_REQUEST} \s/+[^\s?]*\.php[\s?] [NC]
