@@ -11,7 +11,7 @@ RewriteRule ^index/?$ https://pita-scheduling-test.onrender.com/index.php [R=301
 # Keep extensionless URLs for the other PHP routes.
 RewriteCond %{THE_REQUEST} \s/+[^\s?]*\.php[\s?] [NC]
 RewriteCond %{REQUEST_URI} !^/(?:index|health)\.php$ [NC]
-RewriteRule ^(.+)\.php$ $1 [R=301,L]
+RewriteRule ^(.+)\.php$ https://pita-scheduling-test.onrender.com/$1 [R=301,L,NE]
 
 # Internally load extensionless routes.
 RewriteCond %{REQUEST_FILENAME} !-d
