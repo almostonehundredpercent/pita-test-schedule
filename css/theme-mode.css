@@ -60,6 +60,10 @@ html[data-theme="dark"] body.admin-dashboard {
     --dashboard-canvas: #05070a;
 }
 
+html[data-theme="dark"] body.admin-dashboard .dashboard-hero {
+    background: linear-gradient(118deg, #080b10 0%, #0b1119 58%, #111923 100%) !important;
+}
+
 html[data-theme="dark"] body.admin-dashboard .header .logo span strong {
     color: #ffffff !important;
 }
