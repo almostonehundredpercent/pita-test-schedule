@@ -4,7 +4,7 @@ $currentPage = basename($_SERVER['PHP_SELF']);
 
 ?>
 
-<aside id="sidebar" class="sidebar">
+<aside id="sidebar" class="sidebar" data-admin-csrf-token="<?= htmlspecialchars((string)($_SESSION['admin_csrf_token'] ?? ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
 
     <a href="dashboard.php" class="sidebar-brand" aria-label="Polytechnic Institute of Tabaco, Smart Class Scheduling">
         <img src="../img/pita.png" alt="">
@@ -541,6 +541,34 @@ $currentPage = basename($_SERVER['PHP_SELF']);
 (() => {
     const csrfToken = document.querySelector('[data-admin-csrf-token]')?.dataset.adminCsrfToken || '';
     if (csrfToken) {
+        const addCsrfTokenToForm = (form) => {
+            if (!(form instanceof HTMLFormElement) || String(form.method).toUpperCase() !== 'POST') return;
+            if (new URL(form.action || window.location.href, window.location.href).origin !== window.location.origin) return;
+            if (form.querySelector('input[name="csrf_token"]')) return;
+
+            const tokenInput = document.createElement('input');
+            tokenInput.type = 'hidden';
+            tokenInput.name = 'csrf_token';
+            tokenInput.value = csrfToken;
+            form.appendChild(tokenInput);
+        };
+
+        document.addEventListener('submit', (event) => addCsrfTokenToForm(event.target), true);
+
+        const nativeFormSubmit = HTMLFormElement.prototype.submit;
+        HTMLFormElement.prototype.submit = function () {
+            addCsrfTokenToForm(this);
+            return nativeFormSubmit.call(this);
+        };
+
+        const nativeRequestSubmit = HTMLFormElement.prototype.requestSubmit;
+        if (nativeRequestSubmit) {
+            HTMLFormElement.prototype.requestSubmit = function (...args) {
+                addCsrfTokenToForm(this);
+                return nativeRequestSubmit.apply(this, args);
+            };
+        }
+
         const nativeFetch = window.fetch.bind(window);
         window.fetch = (input, init = {}) => {
             const method = String(init.method || (input instanceof Request ? input.method : 'GET')).toUpperCase();
