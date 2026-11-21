@@ -551,7 +551,7 @@ $registrationId = filter_input(
 ) ?: 0;
 
 try {
-    $registrations = $pdo->query(
+    $registrations = adminPreparedQuery($pdo,
         "SELECT
             r.id,
             r.status,

@@ -99,8 +99,8 @@ if (isset($_SESSION['instructor_availability_flash'])) {
     unset($_SESSION['instructor_availability_flash']);
 }
 
-$instructors = $pdo->query("SELECT id, employee_number, first_name, middle_name, last_name FROM instructors WHERE status = 'ACTIVE' ORDER BY last_name, first_name")->fetchAll(PDO::FETCH_ASSOC);
-$periods = $pdo->query("
+$instructors = adminPreparedQuery($pdo, "SELECT id, employee_number, first_name, middle_name, last_name FROM instructors WHERE status = 'ACTIVE' ORDER BY last_name, first_name")->fetchAll(PDO::FETCH_ASSOC);
+$periods = adminPreparedQuery($pdo, "
     SELECT ia.id, ia.instructor_id, ia.day_of_week, ia.start_time, ia.end_time, ia.availability,
            i.employee_number, i.first_name, i.middle_name, i.last_name
     FROM instructor_availability ia

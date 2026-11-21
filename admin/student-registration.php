@@ -316,48 +316,48 @@ $sections = [];
 $registrations = [];
 
 try {
-    $students = $pdo->query(
+    $students = adminPreparedQuery($pdo,
         "SELECT id, student_number, first_name, middle_name, last_name
          FROM students
          WHERE status = 'ACTIVE'
          ORDER BY last_name, first_name"
     )->fetchAll(PDO::FETCH_ASSOC);
 
-    $academicYears = $pdo->query(
+    $academicYears = adminPreparedQuery($pdo,
         "SELECT id, academic_year
          FROM academic_years
          WHERE status = 'ACTIVE'
          ORDER BY academic_year DESC"
     )->fetchAll(PDO::FETCH_ASSOC);
 
-    $semesters = $pdo->query(
+    $semesters = adminPreparedQuery($pdo,
         "SELECT id, semester_name
          FROM semesters
          WHERE status = 'ACTIVE'
          ORDER BY CASE semester_name WHEN '1ST SEMESTER' THEN 1 WHEN '2ND SEMESTER' THEN 2 WHEN 'SUMMER' THEN 3 ELSE 4 END"
     )->fetchAll(PDO::FETCH_ASSOC);
 
-    $programs = $pdo->query(
+    $programs = adminPreparedQuery($pdo,
         "SELECT id, program_code, program_name
          FROM programs
          WHERE status = 'ACTIVE'
          ORDER BY program_code"
     )->fetchAll(PDO::FETCH_ASSOC);
 
-    $yearLevels = $pdo->query(
+    $yearLevels = adminPreparedQuery($pdo,
         "SELECT id, year_number, year_name
          FROM year_levels
          ORDER BY year_number, year_name"
     )->fetchAll(PDO::FETCH_ASSOC);
 
-    $sections = $pdo->query(
+    $sections = adminPreparedQuery($pdo,
         "SELECT id, program_id, year_level_id, section_name, section_code
          FROM sections
          WHERE status = 'ACTIVE'
          ORDER BY section_name, section_code"
     )->fetchAll(PDO::FETCH_ASSOC);
 
-    $registrations = $pdo->query(
+    $registrations = adminPreparedQuery($pdo,
         "SELECT
             r.id,
             r.status,

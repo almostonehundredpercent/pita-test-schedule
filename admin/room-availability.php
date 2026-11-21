@@ -74,7 +74,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 $flash = $_SESSION['room_availability_flash'] ?? null;
 unset($_SESSION['room_availability_flash']);
-$rooms = $pdo->query('SELECT id, room_code, room_name, room_type, capacity, status FROM rooms ORDER BY room_code')->fetchAll(PDO::FETCH_ASSOC);
+$rooms = adminPreparedQuery($pdo, 'SELECT id, room_code, room_name, room_type, capacity, status FROM rooms ORDER BY room_code')->fetchAll(PDO::FETCH_ASSOC);
 $selectedRoomId = (int)($_GET['room_id'] ?? ($rooms[0]['id'] ?? 0));
 $periods = [];
 if ($selectedRoomId > 0) {

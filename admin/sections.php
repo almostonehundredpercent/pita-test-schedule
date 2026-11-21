@@ -588,7 +588,7 @@ $programs = [];
 
 try {
 
-    $stmt = $pdo->query(
+    $stmt = adminPreparedQuery($pdo,
         "SELECT
             id,
             program_name,
@@ -613,7 +613,7 @@ $yearLevels = [];
 
 try {
 
-    $stmt = $pdo->query(
+    $stmt = adminPreparedQuery($pdo,
         "SELECT
             id,
             year_number,
@@ -638,7 +638,7 @@ $sections = [];
 
 try {
 
-    $stmt = $pdo->query(
+    $stmt = adminPreparedQuery($pdo,
         "SELECT
             s.id,
             s.program_id,

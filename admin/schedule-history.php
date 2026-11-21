@@ -40,7 +40,7 @@ if (isset($_SESSION['schedule_history_flash_message'])) {
 $history = [];
 
 try {
-    $stmt = $pdo->query("
+    $stmt = adminPreparedQuery($pdo, "
         SELECT
             sh.id,
             sh.schedule_id,

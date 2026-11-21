@@ -523,7 +523,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 // LOAD ACADEMIC LEVELS
 // =====================================================
 
-$yearLevelStmt = $pdo->query("
+$yearLevelStmt = adminPreparedQuery($pdo, "
     SELECT
         id,
         year_number,
@@ -551,7 +551,7 @@ $yearLevels = $yearLevelStmt->fetchAll(
 // LOAD ACTIVE SUBJECTS
 // =====================================================
 
-$subjectStmt = $pdo->query("
+$subjectStmt = adminPreparedQuery($pdo, "
     SELECT
         id,
         subject_code,

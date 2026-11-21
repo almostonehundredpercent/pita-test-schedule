@@ -587,7 +587,7 @@ $subjects = [];
 
 try {
 
-    $stmt = $pdo->query(
+    $stmt = adminPreparedQuery($pdo,
         "SELECT
             id,
             subject_code,

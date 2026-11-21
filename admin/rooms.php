@@ -512,7 +512,7 @@ $rooms = [];
 
 try {
 
-    $stmt = $pdo->query(
+    $stmt = adminPreparedQuery($pdo,
         "SELECT
             id,
             room_code,

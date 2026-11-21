@@ -289,7 +289,7 @@ function loadScheduleOptimizationInput(PDO $pdo, int $yearId, int $semesterId): 
             ? ['2ND', '2', 'SECOND', '2ND SEMESTER']
             : ['1ST', '1', 'FIRST', '1ST SEMESTER']);
 
-    $sections = $pdo->query("SELECT sec.id AS section_id, sec.program_id, sec.section_code, sec.capacity, yl.year_number, p.department
+    $sections = adminPreparedQuery($pdo, "SELECT sec.id AS section_id, sec.program_id, sec.section_code, sec.capacity, yl.year_number, p.department
         FROM sections sec JOIN year_levels yl ON yl.id = sec.year_level_id JOIN programs p ON p.id = sec.program_id
         WHERE sec.status = 'ACTIVE' ORDER BY sec.section_code")->fetchAll(PDO::FETCH_ASSOC);
     $courseMarks = implode(',', array_fill(0, count($semesterCodes), '?'));
@@ -320,10 +320,10 @@ function loadScheduleOptimizationInput(PDO $pdo, int $yearId, int $semesterId): 
     $studentEnrollments = $enrollmentStmt->fetchAll(PDO::FETCH_ASSOC);
 
     $instructors = [];
-    foreach ($pdo->query("SELECT id, department FROM instructors WHERE UPPER(status) = 'ACTIVE'")->fetchAll(PDO::FETCH_ASSOC) as $row) {
+    foreach (adminPreparedQuery($pdo, "SELECT id, department FROM instructors WHERE UPPER(status) = 'ACTIVE'")->fetchAll(PDO::FETCH_ASSOC) as $row) {
         $instructors[(int)$row['id']] = ['department' => (string)($row['department'] ?? ''), 'availability' => []];
     }
-    foreach ($pdo->query('SELECT instructor_id, day_of_week, start_time, end_time, availability FROM instructor_availability')->fetchAll(PDO::FETCH_ASSOC) as $row) {
+    foreach (adminPreparedQuery($pdo, 'SELECT instructor_id, day_of_week, start_time, end_time, availability FROM instructor_availability')->fetchAll(PDO::FETCH_ASSOC) as $row) {
         $instructors[(int)$row['instructor_id']]['availability'][] = $row;
     }
     foreach ($instructors as &$instructor) {
@@ -332,15 +332,15 @@ function loadScheduleOptimizationInput(PDO $pdo, int $yearId, int $semesterId): 
     unset($instructor);
 
     $rooms = [];
-    foreach ($pdo->query("SELECT id, room_type AS type, capacity FROM rooms WHERE UPPER(status) = 'AVAILABLE'")->fetchAll(PDO::FETCH_ASSOC) as $row) {
+    foreach (adminPreparedQuery($pdo, "SELECT id, room_type AS type, capacity FROM rooms WHERE UPPER(status) = 'AVAILABLE'")->fetchAll(PDO::FETCH_ASSOC) as $row) {
         $rooms[(int)$row['id']] = ['type' => (string)$row['type'], 'capacity' => (int)$row['capacity'], 'availability' => []];
     }
-    foreach ($pdo->query('SELECT room_id, day_of_week, start_time, end_time, availability FROM room_availability')->fetchAll(PDO::FETCH_ASSOC) as $row) {
+    foreach (adminPreparedQuery($pdo, 'SELECT room_id, day_of_week, start_time, end_time, availability FROM room_availability')->fetchAll(PDO::FETCH_ASSOC) as $row) {
         if (isset($rooms[(int)$row['room_id']])) {
             $rooms[(int)$row['room_id']]['availability'][] = $row;
         }
     }
-    $baseSlots = $pdo->query("SELECT id, day_of_week, start_time, end_time, status FROM time_slots WHERE UPPER(status) = 'AVAILABLE' ORDER BY id")->fetchAll(PDO::FETCH_ASSOC);
+    $baseSlots = adminPreparedQuery($pdo, "SELECT id, day_of_week, start_time, end_time, status FROM time_slots WHERE UPPER(status) = 'AVAILABLE' ORDER BY id")->fetchAll(PDO::FETCH_ASSOC);
 
     $built = buildScheduleOptimizationInput([
         'sections' => $sections,

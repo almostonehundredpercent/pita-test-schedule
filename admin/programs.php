@@ -1231,7 +1231,7 @@ try {
      * It has already been synchronized above.
      */
 
-    $stmt = $pdo->query(
+    $stmt = adminPreparedQuery($pdo,
 
         "SELECT
 

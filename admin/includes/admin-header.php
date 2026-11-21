@@ -1,12 +1,5 @@
-<header id="header" class="header fixed-top d-flex align-items-center">
+<header id="header" class="header fixed-top d-flex align-items-center" data-admin-csrf-token="<?= htmlspecialchars((string)($_SESSION['admin_csrf_token'] ?? ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
     <div class="d-flex align-items-center justify-content-between">
-        <a href="dashboard.php" class="logo d-flex align-items-center">
-            <img src="../img/pita.png" alt="Polytechnic Institute of Tabaco logo">
-            <span>
-                <strong>Polytechnic Institute of Tabaco</strong>
-                <small>Smart Class Scheduling</small>
-            </span>
-        </a>
         <button type="button" class="bi bi-list toggle-sidebar-btn" aria-label="Toggle navigation"></button>
     </div>
     <div class="header-context">

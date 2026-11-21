@@ -613,7 +613,7 @@ $yearLevels = [];
 
 try {
 
-    $stmt = $pdo->query(
+    $stmt = adminPreparedQuery($pdo,
         "SELECT
             id,
             year_number,

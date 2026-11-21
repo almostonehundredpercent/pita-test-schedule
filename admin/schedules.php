@@ -800,7 +800,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 |--------------------------------------------------------------------------
 */
 
-$academicYears = $pdo->query("
+$academicYears = adminPreparedQuery($pdo, "
     SELECT
         id,
         academic_year
@@ -814,7 +814,7 @@ $academicYears = $pdo->query("
 |--------------------------------------------------------------------------
 */
 
-$semesters = $pdo->query("
+$semesters = adminPreparedQuery($pdo, "
     SELECT
         id,
         semester_name
@@ -828,7 +828,7 @@ $semesters = $pdo->query("
 |--------------------------------------------------------------------------
 */
 
-$sections = $pdo->query("
+$sections = adminPreparedQuery($pdo, "
     SELECT
         id,
         program_id,
@@ -846,7 +846,7 @@ $sections = $pdo->query("
 |--------------------------------------------------------------------------
 */
 
-$subjects = $pdo->query("
+$subjects = adminPreparedQuery($pdo, "
     SELECT
         id,
         subject_code,
@@ -915,7 +915,7 @@ if ($subjectMappingType === 'section') {
 
     try {
 
-        $stmt = $pdo->query("
+        $stmt = adminPreparedQuery($pdo, "
             SELECT
                 ss.section_id,
                 sub.id,
@@ -968,7 +968,7 @@ if ($subjectMappingType === 'program') {
 
     try {
 
-        $stmt = $pdo->query("
+        $stmt = adminPreparedQuery($pdo, "
             SELECT
                 ps.program_id,
                 sub.id,
@@ -1054,7 +1054,7 @@ if ($subjectMappingType === 'none') {
 |--------------------------------------------------------------------------
 */
 
-$instructors = $pdo->query("
+$instructors = adminPreparedQuery($pdo, "
     SELECT
         id,
         first_name,
@@ -1073,7 +1073,7 @@ $instructors = $pdo->query("
 |--------------------------------------------------------------------------
 */
 
-$rooms = $pdo->query("
+$rooms = adminPreparedQuery($pdo, "
     SELECT
         id,
         room_code,
@@ -1089,7 +1089,7 @@ $rooms = $pdo->query("
 |--------------------------------------------------------------------------
 */
 
-$timeSlots = $pdo->query("
+$timeSlots = adminPreparedQuery($pdo, "
     SELECT
         id,
         day_of_week,
@@ -1112,7 +1112,7 @@ $schedules = [];
 
 try {
 
-    $stmt = $pdo->query("
+    $stmt = adminPreparedQuery($pdo, "
         SELECT
             s.id,
             s.academic_year_id,

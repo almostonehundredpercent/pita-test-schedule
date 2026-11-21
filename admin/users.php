@@ -1219,7 +1219,7 @@ $instructors = [];
 
 try {
 
-    $stmt = $pdo->query("
+    $stmt = adminPreparedQuery($pdo, "
         SELECT
             id,
             user_id,
@@ -1260,7 +1260,7 @@ $users = [];
 
 try {
 
-    $stmt = $pdo->query("
+    $stmt = adminPreparedQuery($pdo, "
         SELECT
             u.id,
             u.fullname,

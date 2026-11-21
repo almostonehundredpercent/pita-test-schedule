@@ -318,21 +318,21 @@ $subjects = [];
 $credits = [];
 
 try {
-    $students = $pdo->query(
+    $students = adminPreparedQuery($pdo,
         "SELECT id, student_number, first_name, middle_name, last_name
          FROM students
          WHERE status = 'ACTIVE'
          ORDER BY last_name, first_name"
     )->fetchAll(PDO::FETCH_ASSOC);
 
-    $subjects = $pdo->query(
+    $subjects = adminPreparedQuery($pdo,
         "SELECT id, subject_code, subject_name, units
          FROM subjects
          WHERE status = 'ACTIVE'
          ORDER BY subject_code"
     )->fetchAll(PDO::FETCH_ASSOC);
 
-    $credits = $pdo->query(
+    $credits = adminPreparedQuery($pdo,
         "SELECT
             tc.*,
             s.student_number,

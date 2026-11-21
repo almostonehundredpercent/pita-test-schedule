@@ -654,7 +654,7 @@ $timeSlots = [];
 try {
 
     $stmt =
-        $pdo->query(
+        adminPreparedQuery($pdo,
             "SELECT
                 id,
                 day_of_week,

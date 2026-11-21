@@ -425,20 +425,20 @@ try {
     |--------------------------------------------------------------------------
     */
 
-    $programs = $pdo->query("
+    $programs = adminPreparedQuery($pdo, "
         SELECT id, program_code, program_name
         FROM programs
         WHERE status = 'ACTIVE'
         ORDER BY program_code
     ")->fetchAll(PDO::FETCH_ASSOC);
 
-    $yearLevels = $pdo->query("
+    $yearLevels = adminPreparedQuery($pdo, "
         SELECT id, year_number, year_name
         FROM year_levels
         ORDER BY year_number
     ")->fetchAll(PDO::FETCH_ASSOC);
 
-    $sections = $pdo->query("
+    $sections = adminPreparedQuery($pdo, "
         SELECT
             id,
             program_id,
@@ -453,7 +453,7 @@ try {
     /*
      * Load each student's most recent registration, if available.
      */
-    $students = $pdo->query("
+    $students = adminPreparedQuery($pdo, "
         SELECT
             s.*,
             p.program_code,
@@ -512,7 +512,7 @@ try {
     |--------------------------------------------------------------------------
     */
 
-    $stats = $pdo->query("
+    $stats = adminPreparedQuery($pdo, "
         SELECT
             COUNT(*) AS total_students,
             COALESCE(SUM(CASE WHEN status = 'ACTIVE' THEN 1 ELSE 0 END), 0) AS active_students,

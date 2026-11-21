@@ -77,7 +77,7 @@ $activeSemester = null;
 $recentSchedules = [];
 
 try {
-    $summary = $pdo->query("
+    $summary = adminPreparedQuery($pdo, "
         SELECT
             (SELECT COUNT(*) FROM programs WHERE status = 'ACTIVE') AS programs,
             (SELECT COUNT(*) FROM students WHERE status = 'ACTIVE') AS students,
@@ -104,7 +104,7 @@ try {
 }
 
 try {
-    $recentSchedules = $pdo->query("
+    $recentSchedules = adminPreparedQuery($pdo, "
         SELECT s.status, sec.section_code, sub.subject_code, sub.subject_name,
                i.first_name, i.last_name, r.room_code, ts.day_of_week, ts.start_time, ts.end_time
         FROM schedules s
@@ -241,6 +241,7 @@ try {
             --dashboard-muted: #53657f;
             --dashboard-line: #dfe7f2;
             --dashboard-canvas: #f2f6fc;
+            --dashboard-focus: #0750c0;
         }
 
         body.admin-dashboard {
@@ -261,16 +262,10 @@ try {
         }
 
         .admin-dashboard .header > .d-flex:first-child { flex: 1 1 auto; min-width: 0; }
-        .admin-dashboard .header .logo { gap: 14px; }
-        .admin-dashboard .header .logo img { width: 60px; height: 60px; max-height: 60px; object-fit: contain; }
-        .admin-dashboard .header .logo { min-width: 0; }
-        .admin-dashboard .header .logo span { display: grid; gap: 4px; line-height: 1.15; }
-        .admin-dashboard .header .logo span strong { color: var(--pita-deep); font-size: 15px; font-weight: 700; }
-        .admin-dashboard .header .logo span small { color: var(--dashboard-muted); font-size: 12px; font-weight: 500; }
         .admin-dashboard .toggle-sidebar-btn {
             width: 42px;
             height: 42px;
-            margin: 0 28px 0 32px;
+            margin: 0;
             border: 1px solid var(--dashboard-line);
             border-radius: 10px;
             background: #f7f9fd;
@@ -419,9 +414,14 @@ try {
         .dashboard-hero-actions a:hover { transform: translateY(-1px); }
         .dashboard-hero-actions .primary-action { border-color: var(--pita-yellow); background: var(--pita-yellow); color: var(--pita-deep); }
         .dashboard-hero-actions .primary-action:hover { background: #ffff76; }
-        .dashboard-hero-actions .secondary-action { background: rgba(255, 255, 255, .08); }
+        .dashboard-hero-actions .secondary-action { border-color: #e0e9f6; background: rgba(0, 0, 0, .2); color: #fff; }
         .dashboard-hero-actions .secondary-action:hover { background: rgba(255, 255, 255, .16); }
+        .dashboard-hero-actions .secondary-action.has-conflicts > i { color: #ffb7bf; }
+        .dashboard-hero-actions .secondary-action.is-clear { color: #e6edf7; background: rgba(255, 255, 255, .04); }
+        .dashboard-hero-actions .secondary-action.is-clear > i { color: #a5e6c3; }
+        .dashboard-hero-actions .secondary-action.is-clear:hover { background: rgba(255, 255, 255, .12); }
         .attention-count { min-width: 23px; padding: 2px 7px; border-radius: 999px; background: #ffe2df; color: #a22922; font-size: 11px; text-align: center; }
+        .attention-count.is-clear { border: 1px solid #c8d7eb; background: rgba(255, 255, 255, .12); color: #f2f6fc; font-size: 12px; }
 
         .metric-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 13px; margin-bottom: 25px; }
         .metric-link { min-width: 0; color: inherit; text-decoration: none; }
@@ -437,7 +437,7 @@ try {
         }
         .metric-link:hover .metric-card { transform: translateY(-2px); border-color: #b7ccef; box-shadow: 0 10px 22px rgba(18, 42, 77, .09); }
         .metric-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-        .metric-label { color: var(--dashboard-muted); font-size: 12px; font-weight: 600; line-height: 1.35; }
+        .metric-label { color: var(--dashboard-muted); font-size: 13px; font-weight: 600; line-height: 1.35; }
         .metric-icon { display: grid; width: 39px; height: 39px; flex: 0 0 39px; place-items: center; border-radius: 10px; background: #e7efff; color: var(--pita-blue); font-size: 18px; }
         .metric-icon.green { background: #e7f7ef; color: #087342; }
         .metric-icon.yellow { background: #fff8cf; color: #705900; }
@@ -448,7 +448,7 @@ try {
         .dashboard-section { margin-top: 24px; }
         .section-heading { display: flex; align-items: end; justify-content: space-between; gap: 15px; margin-bottom: 13px; }
         .section-heading h2 { margin: 0; color: var(--pita-deep); font-size: 18px; font-weight: 700; }
-        .section-heading p { margin: 4px 0 0; color: var(--dashboard-muted); font-size: 13px; }
+        .section-heading p { margin: 4px 0 0; color: var(--dashboard-muted); font-size: 14px; }
         .workflow-track { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); overflow: hidden; border: 1px solid var(--dashboard-line); border-radius: 14px; background: #fff; box-shadow: 0 5px 16px rgba(18, 42, 77, .04); }
         .workflow-step { position: relative; display: grid; grid-template-columns: 38px minmax(0, 1fr); align-items: start; gap: 12px; min-height: 112px; padding: 20px 18px; color: inherit; text-decoration: none; transition: background-color .16s ease; }
         .workflow-step + .workflow-step { border-left: 1px solid var(--dashboard-line); }
@@ -457,31 +457,33 @@ try {
         .workflow-step:nth-child(3) .workflow-number { background: #fff8cf; color: #705900; }
         .workflow-step:nth-child(4) .workflow-number { background: #e7f7ef; color: #087342; }
         .workflow-title { display: block; margin: 1px 0 5px; color: var(--pita-deep); font-size: 14px; font-weight: 700; }
-        .workflow-copy { display: block; margin: 0; color: var(--dashboard-muted); font-size: 12px; line-height: 1.45; }
-        .workflow-arrow { position: absolute; top: 25px; right: 14px; color: #8497b1; }
+        .workflow-copy { display: block; margin: 0; color: var(--dashboard-muted); font-size: 14px; line-height: 1.45; }
+        .workflow-arrow { position: absolute; top: 23px; right: 14px; color: #8497b1; font-size: 19px; }
+        .workflow-step:hover { box-shadow: inset 0 0 0 2px #8fb6f2; }
+        .workflow-step:focus-visible { position: relative; z-index: 1; outline: 3px solid var(--dashboard-focus); outline-offset: -3px; }
 
         .dashboard-bottom-grid { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(270px, .8fr); gap: 17px; align-items: start; }
         .dashboard-panel { min-width: 0; border: 1px solid var(--dashboard-line); border-radius: 14px; background: #fff; box-shadow: 0 5px 16px rgba(18, 42, 77, .04); }
         .panel-heading { display: flex; align-items: center; justify-content: space-between; gap: 15px; padding: 19px 21px 15px; border-bottom: 1px solid #e9eef6; }
         .panel-heading h2 { margin: 0; color: var(--pita-deep); font-size: 16px; font-weight: 700; }
-        .panel-heading p { margin: 4px 0 0; color: var(--dashboard-muted); font-size: 12px; }
+        .panel-heading p { margin: 4px 0 0; color: var(--dashboard-muted); font-size: 14px; }
         .text-link { display: inline-flex; align-items: center; gap: 6px; color: var(--pita-blue); font-size: 13px; font-weight: 700; text-decoration: none; white-space: nowrap; }
         .text-link:hover { color: var(--pita-deep); text-decoration: underline; text-underline-offset: 3px; }
         .activity-table-wrap { overflow-x: auto; padding: 0 19px 14px; }
         .activity-table { width: 100%; min-width: 680px; margin: 0; border-collapse: collapse; }
-        .activity-table th { padding: 12px 10px; color: #64758d; font-size: 11px; font-weight: 700; text-align: left; text-transform: uppercase; letter-spacing: .045em; white-space: nowrap; }
-        .activity-table td { padding: 13px 10px; border-top: 1px solid #edf1f7; color: #344963; font-size: 12px; vertical-align: middle; }
+        .activity-table th { padding: 12px 10px; color: var(--dashboard-muted); font-size: 13px; font-weight: 700; text-align: left; text-transform: uppercase; letter-spacing: .045em; white-space: nowrap; }
+        .activity-table td { padding: 13px 10px; border-top: 1px solid #edf1f7; color: #344963; font-size: 14px; vertical-align: middle; }
         .activity-table tbody tr:hover { background: #f8faff; }
         .subject-code { display: block; color: var(--pita-deep); font-size: 13px; font-weight: 700; }
         .subject-name { display: block; max-width: 210px; overflow: hidden; margin-top: 2px; color: var(--dashboard-muted); text-overflow: ellipsis; white-space: nowrap; }
-        .schedule-status { display: inline-flex; padding: 5px 9px; border-radius: 999px; background: #eaf2ff; color: #0750c0; font-size: 10px; font-weight: 700; white-space: nowrap; }
+        .schedule-status { display: inline-flex; padding: 5px 9px; border: 1px solid currentColor; border-radius: 999px; background: #eaf2ff; color: #0750c0; font-size: 13px; font-weight: 700; white-space: nowrap; }
         .schedule-status[data-status="PUBLISHED"] { background: #e7f7ef; color: #087342; }
         .schedule-status[data-status="DRAFT"] { background: #fff8cf; color: #705900; }
         .schedule-status[data-status="APPROVED"] { background: #eaf2ff; color: #0750c0; }
         .schedule-empty { padding: 31px 22px 35px; text-align: center; }
         .schedule-empty i { color: var(--pita-blue); font-size: 29px; }
         .schedule-empty h3 { margin: 9px 0 5px; color: var(--pita-deep); font-size: 15px; font-weight: 700; }
-        .schedule-empty p { max-width: 430px; margin: 0 auto 15px; color: var(--dashboard-muted); font-size: 13px; }
+        .schedule-empty p { max-width: 430px; margin: 0 auto 15px; color: var(--dashboard-muted); font-size: 14px; }
         .empty-link { display: inline-flex; align-items: center; gap: 7px; padding: 9px 13px; border-radius: 9px; background: var(--pita-blue); color: #fff; font-size: 13px; font-weight: 700; text-decoration: none; }
         .empty-link:hover { background: var(--pita-deep); color: #fff; }
         .quick-link-list { margin: 0; padding: 4px 19px 10px; list-style: none; }
@@ -490,14 +492,15 @@ try {
         .quick-link:hover .quick-link-title { color: var(--pita-blue); }
         .quick-link-icon { display: grid; width: 36px; height: 36px; place-items: center; border-radius: 9px; background: #eaf2ff; color: var(--pita-blue); font-size: 16px; }
         .quick-link-title { display: block; color: var(--pita-deep); font-size: 13px; font-weight: 700; }
-        .quick-link-note { display: block; margin-top: 2px; color: var(--dashboard-muted); font-size: 11px; }
+        .quick-link-note { display: block; margin-top: 2px; color: var(--dashboard-muted); font-size: 14px; }
         .quick-link-arrow { color: #8497b1; }
         .registration-count { min-width: 22px; padding: 2px 6px; border-radius: 999px; background: #fff0ee; color: #a22922; font-size: 11px; font-weight: 700; text-align: center; }
         .admin-dashboard .footer { margin-left: 270px; padding: 18px 30px; color: #66778f; font-size: 12px; }
+        .admin-dashboard .admin-main { padding-bottom: 92px; }
 
         .admin-dashboard a:focus-visible,
         .admin-dashboard button:focus-visible {
-            outline: 3px solid #3a8cff;
+            outline: 3px solid var(--dashboard-focus);
             outline-offset: 3px;
         }
 
@@ -520,12 +523,10 @@ try {
         }
         @media (max-width: 640px) {
             .admin-dashboard .header { height: 72px; padding: 0 14px; }
-            .admin-dashboard .header .logo img { width: 48px; height: 48px; max-height: 48px; }
-            .admin-dashboard .header .logo span { display: none; }
-            .admin-dashboard .toggle-sidebar-btn { margin: 0 16px 0 18px; }
+            .admin-dashboard .toggle-sidebar-btn { margin: 0; }
             .admin-dashboard .header-context { display: none; }
             .admin-dashboard .sidebar { top: 72px; }
-            .admin-dashboard .admin-main { padding: 92px 14px 25px; }
+            .admin-dashboard .admin-main { padding: 92px 14px 80px; }
             .dashboard-heading { align-items: start; flex-direction: column; margin-bottom: 15px; }
             .dashboard-hero { grid-template-columns: 1fr; gap: 17px; padding: 22px 20px 25px; }
             .dashboard-hero-actions { grid-template-columns: 1fr 1fr; min-width: 0; }
@@ -666,7 +667,16 @@ include __DIR__ . '/includes/sidebar.php';
             </div>
             <div class="dashboard-hero-actions" aria-label="Priority actions">
                 <a class="primary-action" href="schedule-workflow.php"><i class="bi bi-magic" aria-hidden="true"></i> Make the schedule</a>
-                <a class="secondary-action" href="conflicts.php"><i class="bi bi-shield-check" aria-hidden="true"></i> Fix clashes <span class="attention-count"><?= dashboardValue($dashboardCounts['conflicts']) ?></span></a>
+        <?php
+        $openConflictCount = $dashboardCounts['conflicts'];
+        $hasOpenConflicts = $openConflictCount !== null && $openConflictCount > 0;
+        $conflictsClear = $openConflictCount === 0;
+        ?>
+        <a class="secondary-action <?= $hasOpenConflicts ? 'has-conflicts' : 'is-clear' ?>" href="conflicts.php"<?= $conflictsClear ? ' aria-label="Fix clashes. No open conflicts."' : '' ?>>
+            <i class="bi <?= $conflictsClear ? 'bi-check-circle' : ($hasOpenConflicts ? 'bi-exclamation-triangle' : 'bi-dash-circle') ?>" aria-hidden="true"></i>
+            Fix clashes
+            <span class="attention-count <?= $conflictsClear || !$hasOpenConflicts ? 'is-clear' : '' ?>"><?= $conflictsClear ? 'None' : dashboardValue($openConflictCount) ?></span>
+        </a>
             </div>
         </section>
 
@@ -681,6 +691,10 @@ include __DIR__ . '/includes/sidebar.php';
                 ['conflicts', 'Open conflicts', 'bi-exclamation-triangle', 'red', 'conflicts.php']
             ];
             foreach ($statCards as [$key, $label, $icon, $color, $href]):
+                if ($key === 'conflicts') {
+                    $icon = $conflictsClear ? 'bi-check-circle' : ($hasOpenConflicts ? 'bi-exclamation-triangle' : 'bi-dash-circle');
+                    $color = $conflictsClear ? 'green' : ($hasOpenConflicts ? 'red' : 'blue');
+                }
                 $hasAttention = $key === 'conflicts' && $dashboardCounts[$key] !== null && $dashboardCounts[$key] > 0;
             ?>
                 <a class="metric-link" href="<?= dashboardEscape($href) ?>"<?= $hasAttention ? ' data-attention="true"' : '' ?>>
@@ -836,6 +850,7 @@ include __DIR__ . '/includes/sidebar.php';
 <a
     href="#"
     class="back-to-top d-flex align-items-center justify-content-center"
+    aria-label="Back to top"
 >
 
     <i class="bi bi-arrow-up-short"></i>

@@ -480,12 +480,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $flashData = $_SESSION['schedule_workflow_flash'] ?? null;
 unset($_SESSION['schedule_workflow_flash']);
 
-$years = $pdo->query("
+$years = adminPreparedQuery($pdo, "
     SELECT id, academic_year, status
     FROM academic_years
     ORDER BY CASE WHEN status = 'ACTIVE' THEN 0 ELSE 1 END, academic_year DESC
 ")->fetchAll(PDO::FETCH_ASSOC);
-$semesters = $pdo->query("
+$semesters = adminPreparedQuery($pdo, "
     SELECT id, semester_name, status
     FROM semesters
     ORDER BY CASE WHEN status = 'ACTIVE' THEN 0 ELSE 1 END, id
@@ -523,7 +523,7 @@ foreach ($semesters as $semester) {
 }
 
 $courses = $selectedSemesterId > 0 ? getCourses($pdo, $selectedSemesterId) : [];
-$instructors = $pdo->query("
+$instructors = adminPreparedQuery($pdo, "
     SELECT id, first_name, middle_name, last_name
     FROM instructors
     WHERE status = 'ACTIVE'
@@ -549,7 +549,7 @@ $scheduleStmt = $pdo->prepare("
 ");
 $scheduleStmt->execute([$selectedYearId, $selectedSemesterId]);
 $schedules = $scheduleStmt->fetchAll(PDO::FETCH_ASSOC);
-$calendarRooms = $pdo->query("
+$calendarRooms = adminPreparedQuery($pdo, "
     SELECT room_code, room_name, building, floor, room_type, capacity, status
     FROM rooms
     ORDER BY room_code
@@ -606,7 +606,7 @@ foreach ($calendarCohorts as $cohort) {
     }
 }
 
-$pendingRequests = $pdo->query("
+$pendingRequests = adminPreparedQuery($pdo, "
     SELECT cr.id, cr.reason, cr.proposed_room_id, cr.proposed_time_slot_id, cr.created_at,
            s.id AS schedule_id, s.status AS schedule_status, sec.section_code,
            sub.subject_code, sub.subject_name,

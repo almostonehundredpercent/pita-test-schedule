@@ -360,33 +360,33 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 |--------------------------------------------------------------------------
 */
 
-$academicYears = $pdo->query("
+$academicYears = adminPreparedQuery($pdo, "
     SELECT id, academic_year
     FROM academic_years
     ORDER BY academic_year DESC
 ")->fetchAll(PDO::FETCH_ASSOC);
 
-$semesters = $pdo->query("
+$semesters = adminPreparedQuery($pdo, "
     SELECT id, semester_name
     FROM semesters
     ORDER BY id
 ")->fetchAll(PDO::FETCH_ASSOC);
 
-$sections = $pdo->query("
+$sections = adminPreparedQuery($pdo, "
     SELECT id, section_name, section_code
     FROM sections
     WHERE status = 'ACTIVE'
     ORDER BY section_code
 ")->fetchAll(PDO::FETCH_ASSOC);
 
-$subjects = $pdo->query("
+$subjects = adminPreparedQuery($pdo, "
     SELECT id, subject_code, subject_name
     FROM subjects
     WHERE status = 'ACTIVE'
     ORDER BY subject_code
 ")->fetchAll(PDO::FETCH_ASSOC);
 
-$instructors = $pdo->query("
+$instructors = adminPreparedQuery($pdo, "
     SELECT
         id,
         first_name,
@@ -397,14 +397,14 @@ $instructors = $pdo->query("
     ORDER BY last_name, first_name
 ")->fetchAll(PDO::FETCH_ASSOC);
 
-$rooms = $pdo->query("
+$rooms = adminPreparedQuery($pdo, "
     SELECT id, room_code, room_name
     FROM rooms
     WHERE status = 'AVAILABLE'
     ORDER BY room_code
 ")->fetchAll(PDO::FETCH_ASSOC);
 
-$timeSlots = $pdo->query("
+$timeSlots = adminPreparedQuery($pdo, "
     SELECT
         id,
         day_of_week,
@@ -427,7 +427,7 @@ $schedules = [];
 
 try {
 
-    $stmt = $pdo->query("
+    $stmt = adminPreparedQuery($pdo, "
         SELECT
             s.id,
             s.academic_year_id,

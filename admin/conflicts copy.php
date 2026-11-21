@@ -360,7 +360,7 @@ $criticalConflicts = 0;
 $resolvedConflicts = 0;
 
 try {
-    $stmt = $pdo->query("
+    $stmt = adminPreparedQuery($pdo, "
         SELECT
             COUNT(*) AS total_conflicts,
             SUM(

@@ -597,7 +597,7 @@ $instructors = [];
 
 try {
 
-    $stmt = $pdo->query(
+    $stmt = adminPreparedQuery($pdo,
         "SELECT
             id,
             user_id,

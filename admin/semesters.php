@@ -105,7 +105,7 @@ if (isset($_SESSION['semester_admin_flash'])) {
     unset($_SESSION['semester_admin_flash']);
 }
 
-$semesters = $pdo->query('SELECT id, semester_name, status FROM semesters ORDER BY id')->fetchAll(PDO::FETCH_ASSOC);
+$semesters = adminPreparedQuery($pdo, 'SELECT id, semester_name, status FROM semesters ORDER BY id')->fetchAll(PDO::FETCH_ASSOC);
 $editId = filter_input(INPUT_GET, 'edit', FILTER_VALIDATE_INT) ?: 0;
 $editingSemester = null;
 foreach ($semesters as $semester) {

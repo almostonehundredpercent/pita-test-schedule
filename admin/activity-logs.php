@@ -60,7 +60,7 @@ $messageType = '';
 
 try {
 
-    $stmt = $pdo->query(
+    $stmt = adminPreparedQuery($pdo,
         "SELECT
             al.id,
             al.user_id,

@@ -725,7 +725,7 @@ $academicYears = [];
 try {
 
     $stmt =
-        $pdo->query(
+        adminPreparedQuery($pdo,
             "SELECT
                 id,
                 academic_year,

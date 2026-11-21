@@ -107,7 +107,7 @@ function loadScheduleForConflict(PDO $pdo, int $scheduleId): ?array
 
 function loadAllSchedulesForConflict(PDO $pdo): array
 {
-    $stmt = $pdo->query("
+    $stmt = adminPreparedQuery($pdo, "
         SELECT
             s.id,
             s.academic_year_id,
@@ -1191,7 +1191,7 @@ function syncScheduleConflicts(PDO $pdo): int
 
     try {
 
-        $existingStmt = $pdo->query("
+        $existingStmt = adminPreparedQuery($pdo, "
             SELECT
                 id,
                 schedule_id,

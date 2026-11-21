@@ -297,7 +297,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 try {
-    $statsStmt = $pdo->query("
+    $statsStmt = adminPreparedQuery($pdo, "
         SELECT
             COUNT(*) AS total_conflicts,
             SUM(

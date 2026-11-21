@@ -6,6 +6,14 @@ $currentPage = basename($_SERVER['PHP_SELF']);
 
 <aside id="sidebar" class="sidebar">
 
+    <a href="dashboard.php" class="sidebar-brand" aria-label="Polytechnic Institute of Tabaco, Smart Class Scheduling">
+        <img src="../img/pita.png" alt="">
+        <span>
+            <strong>Polytechnic Institute of Tabaco</strong>
+            <small>Smart Class Scheduling</small>
+        </span>
+    </a>
+
     <ul class="sidebar-nav" id="sidebar-nav">
 
         <!-- =================================================
@@ -15,8 +23,9 @@ $currentPage = basename($_SERVER['PHP_SELF']);
         <li class="nav-item">
 
             <a
-                class="nav-link <?= $currentPage === 'dashboard.php' ? '' : 'collapsed' ?>"
+                class="nav-link <?= $currentPage === 'dashboard.php' ? 'active' : 'collapsed' ?>"
                 href="dashboard.php"
+                <?= $currentPage === 'dashboard.php' ? 'aria-current="page"' : '' ?>
             >
 
                 <i class="bi bi-grid"></i>
@@ -33,7 +42,8 @@ $currentPage = basename($_SERVER['PHP_SELF']);
         <li class="nav-item">
 
             <a href="schedule-workflow.php"
-               class="nav-link primary-schedule-link <?= $currentPage === 'schedule-workflow.php' ? 'active' : 'collapsed' ?>">
+               class="nav-link primary-schedule-link <?= $currentPage === 'schedule-workflow.php' ? 'active' : 'collapsed' ?>"
+               <?= $currentPage === 'schedule-workflow.php' ? 'aria-current="page"' : '' ?>>
                 <i class="bi bi-calendar2-check" aria-hidden="true"></i>
                 <span>Make the schedule</span>
             </a>
@@ -529,6 +539,37 @@ $currentPage = basename($_SERVER['PHP_SELF']);
 
 <script>
 (() => {
+    const csrfToken = document.querySelector('[data-admin-csrf-token]')?.dataset.adminCsrfToken || '';
+    if (csrfToken) {
+        const nativeFetch = window.fetch.bind(window);
+        window.fetch = (input, init = {}) => {
+            const method = String(init.method || (input instanceof Request ? input.method : 'GET')).toUpperCase();
+            const requestUrl = input instanceof Request ? input.url : input;
+            const sameOrigin = new URL(requestUrl, window.location.href).origin === window.location.origin;
+            if (sameOrigin && method !== 'GET' && method !== 'HEAD') {
+                const sourceHeaders = init.headers || (input instanceof Request ? input.headers : undefined);
+                const headers = new Headers(sourceHeaders);
+                if (!headers.has('X-CSRF-Token')) headers.set('X-CSRF-Token', csrfToken);
+                init = { ...init, headers };
+            }
+            return nativeFetch(input, init);
+        };
+
+        const nativeOpen = XMLHttpRequest.prototype.open;
+        XMLHttpRequest.prototype.open = function (method, url, ...args) {
+            this.__pitaRequestMethod = String(method).toUpperCase();
+            this.__pitaSameOrigin = new URL(url, window.location.href).origin === window.location.origin;
+            return nativeOpen.call(this, method, url, ...args);
+        };
+        const nativeSend = XMLHttpRequest.prototype.send;
+        XMLHttpRequest.prototype.send = function (body) {
+            if (this.__pitaSameOrigin && this.__pitaRequestMethod && !['GET', 'HEAD'].includes(this.__pitaRequestMethod)) {
+                this.setRequestHeader('X-CSRF-Token', csrfToken);
+            }
+            return nativeSend.call(this, body);
+        };
+    }
+
     const sidebar = document.getElementById('sidebar-nav');
     if (!sidebar) return;
 
