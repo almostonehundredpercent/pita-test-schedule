@@ -2864,7 +2864,7 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
         .schedule-table {
             display: block;
             width: 100%;
-            min-width: 430px;
+            min-width: 390px;
             border-collapse: separate;
             border-spacing: 0;
             table-layout: fixed;
@@ -2883,7 +2883,7 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
         .schedule-table tr {
             display: grid;
             grid-template-columns: 64px repeat(5, minmax(0, 1fr));
-            grid-auto-rows: 52px;
+            grid-auto-rows: 44px;
             gap: 6px;
             min-width: 0;
         }
@@ -2894,7 +2894,7 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
             align-items: center;
             justify-content: center;
             width: auto;
-            height: 52px;
+            height: 44px;
             min-width: 0;
             min-height: 0;
             padding: 4px;
@@ -2914,9 +2914,11 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
 
         .schedule-table td {
             padding: 0;
-            border: 1px solid var(--text-muted) !important;
+            border: 0 !important;
             border-radius: 6px;
             background: #f4f6fa;
+            outline: 1px solid var(--text-muted);
+            outline-offset: -1px;
         }
 
         .schedule-preview-header {
