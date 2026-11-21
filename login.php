@@ -1362,7 +1362,7 @@ document.addEventListener("DOMContentLoaded", function () {
 </script>
 
 
-<script src="/js/theme-mode.js?v=6"></script>
+<script src="/js/theme-mode.js?v=10"></script>
 </body>
 
 </html>
