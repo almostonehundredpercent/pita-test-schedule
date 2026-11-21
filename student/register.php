@@ -492,7 +492,7 @@ foreach ($fieldErrors as $field => $message) {
     >
 
     <link
-        href="../assets/img/pita.png"
+        href="../assets/img/pita-optimized.png"
         rel="apple-touch-icon"
     >
 
@@ -525,7 +525,7 @@ foreach ($fieldErrors as $field => $message) {
     <!-- NiceAdmin -->
 
     <link
-        href="../assets/css/style.css"
+        href="../assets/css/style.min.css"
         rel="stylesheet"
     >
 
@@ -1168,8 +1168,9 @@ foreach ($fieldErrors as $field => $message) {
                 <div class="register-brand">
 
                     <img
-                        src="../assets/img/pita.png"
+                        src="../assets/img/pita-optimized.png"
                         alt="PITA Logo"
+                        width="48" height="48"
                     >
 
                     <div>
@@ -2293,6 +2294,6 @@ document.addEventListener("DOMContentLoaded", function () {
 });
 </script>
 
-<script src="/js/theme-mode.js?v=13"></script>
+<script src="/js/theme-mode.min.js?v=13"></script>
 </body>
 </html>

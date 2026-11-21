@@ -126,7 +126,7 @@ $firstName = preg_split('/\s+/', trim($fullname))[0] ?? $fullname;
     <title>Semesters | PITA Smart Scheduler</title>
     <link href="../bootstrap/css/bootstrap.min.css" rel="stylesheet">
     <link href="../bootstrap-icons/bootstrap-icons.css" rel="stylesheet">
-    <link href="../css/style.css" rel="stylesheet">
+    <link href="../css/style.min.css" rel="stylesheet">
     <style>
         .semester-card { border:1px solid #e5eaf2; border-radius:14px; box-shadow:0 8px 24px rgba(1,41,112,.05); }
         .semester-card .card-body { padding:22px; }
@@ -138,13 +138,13 @@ $firstName = preg_split('/\s+/', trim($fullname))[0] ?? $fullname;
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link href="../css/admin-theme.css?v=2" rel="stylesheet">
+    <link href="../css/admin-theme.min.css?v=1" rel="stylesheet">
 </head>
 <body>
 <header id="header" class="header fixed-top d-flex align-items-center">
     <div class="d-flex align-items-center justify-content-between">
         <a href="dashboard.php" class="logo d-flex align-items-center">
-            <img src="../img/pita.png" alt="PITA">
+            <img src="../img/pita-optimized.png" alt="PITA" width="60" height="60">
             <span class="d-none d-lg-block">PITA - Smart Scheduler</span>
         </a>
         <i class="bi bi-list toggle-sidebar-btn" aria-label="Toggle navigation"></i>
@@ -204,6 +204,6 @@ $firstName = preg_split('/\s+/', trim($fullname))[0] ?? $fullname;
 <footer id="footer" class="footer"><div class="copyright"><strong>Smart Class Scheduling and Conflict Detection System</strong></div><div class="credits">Polytechnic Institute of Tabaco</div></footer>
 <a href="#" class="back-to-top d-flex align-items-center justify-content-center" aria-label="Back to top"><i class="bi bi-arrow-up-short" aria-hidden="true"></i></a>
 <script src="../bootstrap/js/bootstrap.bundle.min.js"></script>
-<script src="../js/main.js"></script>
+<script src="../js/main.min.js"></script>
 </body>
 </html>

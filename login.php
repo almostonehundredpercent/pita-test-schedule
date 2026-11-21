@@ -61,6 +61,8 @@ if (isset($_SESSION['user_id']) && isset($_SESSION['role'])) {
 $error = $_SESSION['login_error'] ?? '';
 
 unset($_SESSION['login_error']);
+// This page only reads session data; release the lock before rendering.
+session_write_close();
 
 ?>
 <!DOCTYPE html>
@@ -100,9 +102,13 @@ unset($_SESSION['login_error']);
     >
 
     <link
-        href="assets/img/pita.png"
+        href="assets/img/pita-optimized.png"
         rel="icon"
     >
+
+    <link rel="preload" as="image" href="/assets/img/pita-optimized.png">
+    <link rel="preload" as="style" href="/assets/css/style.min.css">
+    <link rel="stylesheet" href="/css/loading.min.css?v=1">
 
 
     <!-- =======================================================
@@ -115,7 +121,7 @@ unset($_SESSION['login_error']);
     >
 
     <link
-        href="https://fonts.googleapis.com/css?family=Open+Sans:300,300i,400,400i,600,600i,700,700i|Nunito:300,300i,400,400i,500,500i,600,600i,700,700i|Poppins:300,300i,400,400i,500,500i,600,600i,700,700i"
+        href="https://fonts.googleapis.com/css?family=Nunito:400,600,700&display=swap"
         rel="stylesheet"
     >
 
@@ -169,7 +175,7 @@ unset($_SESSION['login_error']);
     ======================================================== -->
 
     <link
-        href="assets/css/style.css"
+        href="assets/css/style.min.css"
         rel="stylesheet"
     >
 
@@ -790,10 +796,21 @@ unset($_SESSION['login_error']);
 
 <body>
 
+<div id="pita-page-loader" class="pita-page-loader" role="status" aria-live="polite" aria-busy="true">
+    <div class="pita-loading-card">
+        <img class="pita-loading-logo" src="/assets/img/pita-optimized.png" width="56" height="56" alt="Polytechnic Institute of Tabaco">
+        <span class="pita-loading-spinner" aria-hidden="true"></span>
+        <p class="pita-loading-message">Loading Smart Class Scheduling…</p>
+        <p class="pita-loading-note">First visits may take up to a minute while the free service starts.</p>
+    </div>
+</div>
+<div id="pita-navigation-progress" class="pita-navigation-progress" aria-hidden="true"></div>
+<p id="pita-navigation-status" class="pita-navigation-status" role="status" aria-live="polite"></p>
+
 <header class="login-header">
     <div class="container login-header-inner">
         <a class="login-brand" href="/index.php" aria-label="Polytechnic Institute of Tabaco home">
-            <img src="assets/img/pita.png" alt="">
+            <img src="assets/img/pita-optimized.png" alt="" width="50" height="50">
             <span><strong>Polytechnic Institute of Tabaco</strong><span>Smart Class Scheduling</span></span>
         </a>
         <nav class="login-nav" aria-label="Main navigation">
@@ -843,9 +860,11 @@ unset($_SESSION['login_error']);
                             <div class="text-center">
 
                                 <img
-                                    src="assets/img/pita.png"
+                                    src="assets/img/pita-optimized.png"
                                     alt="Polytechnic Institute of Tabaco"
                                     class="institution-logo"
+                                    width="82"
+                                    height="82"
                                 >
 
                                 <h5 class="login-title">
@@ -1129,7 +1148,7 @@ unset($_SESSION['login_error']);
      NICEADMIN MAIN JS
 ========================================================= -->
 
-<script src="assets/js/main.js"></script>
+<script src="assets/js/main.min.js"></script>
 
 
 <!-- =========================================================
@@ -1362,7 +1381,8 @@ document.addEventListener("DOMContentLoaded", function () {
 </script>
 
 
-<script src="/js/theme-mode.js?v=13"></script>
+<script src="/js/theme-mode.min.js?v=13"></script>
+<script src="/js/loading.min.js?v=1" defer></script>
 </body>
 
 </html>

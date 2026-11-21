@@ -4,10 +4,31 @@ $currentPage = basename($_SERVER['PHP_SELF']);
 
 ?>
 
+<div id="pita-page-loader" class="pita-page-loader" role="status" aria-live="polite" aria-busy="true">
+    <div class="pita-loading-card">
+        <img class="pita-loading-logo" src="/assets/img/pita-optimized.png" width="56" height="56" alt="Polytechnic Institute of Tabaco">
+        <span class="pita-loading-spinner" aria-hidden="true"></span>
+        <p class="pita-loading-message">Loading Smart Class Scheduling…</p>
+        <p class="pita-loading-note">First visits may take up to a minute while the free service starts.</p>
+    </div>
+</div>
+<div id="pita-navigation-progress" class="pita-navigation-progress" aria-hidden="true"></div>
+<p id="pita-navigation-status" class="pita-navigation-status" role="status" aria-live="polite"></p>
+<div id="pita-action-loader" class="pita-action-loader" role="status" aria-live="polite" aria-busy="false" tabindex="-1" hidden>
+    <div class="pita-loading-card">
+        <img class="pita-loading-logo" src="/assets/img/pita-optimized.png" width="56" height="56" alt="">
+        <span class="pita-loading-spinner" aria-hidden="true"></span>
+        <p id="pita-action-message" class="pita-loading-message">Working…</p>
+        <div class="pita-loading-progress-track" role="progressbar" aria-label="Schedule generation in progress" aria-valuetext="In progress">
+            <span aria-hidden="true"></span>
+        </div>
+    </div>
+</div>
+
 <aside id="sidebar" class="sidebar" data-admin-csrf-token="<?= htmlspecialchars((string)($_SESSION['admin_csrf_token'] ?? ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
 
     <a href="dashboard.php" class="sidebar-brand" aria-label="Polytechnic Institute of Tabaco, Smart Class Scheduling">
-        <img src="../img/pita.png" alt="">
+        <img src="../assets/img/pita-optimized.png" alt="" width="42" height="42">
         <span>
             <strong>Polytechnic Institute of Tabaco</strong>
             <small>Smart Class Scheduling</small>
@@ -640,4 +661,5 @@ $currentPage = basename($_SERVER['PHP_SELF']);
 </script>
 
 </aside>
-<script src="../js/theme-mode.js?v=13"></script>
+<script src="../js/theme-mode.min.js?v=13"></script>
+<script src="../js/loading.min.js?v=1" defer></script>

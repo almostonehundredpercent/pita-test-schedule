@@ -25,6 +25,10 @@ $fullname = $_SESSION['fullname'] ?? $_SESSION['username'] ?? 'User';
 $username = $_SESSION['username'] ?? '';
 
 $role = $_SESSION['role'] ?? '';
+$adminCsrfToken = (string)($_SESSION['admin_csrf_token'] ?? '');
+
+// This page only reads session data. Release the lock before dashboard queries.
+session_write_close();
 
 
 // =====================================================
@@ -75,6 +79,9 @@ $dashboardCounts = array_fill_keys($dashboardMetricKeys, null);
 $activeYear = null;
 $activeSemester = null;
 $recentSchedules = [];
+$recentSchedulePageSize = 6;
+$recentSchedulePage = max(1, (int)($_GET['activity_page'] ?? 1));
+$recentScheduleHasNext = false;
 
 try {
     $summary = adminPreparedQuery($pdo, "
@@ -104,7 +111,8 @@ try {
 }
 
 try {
-    $recentSchedules = adminPreparedQuery($pdo, "
+    $recentScheduleOffset = ($recentSchedulePage - 1) * $recentSchedulePageSize;
+    $recentScheduleStmt = $pdo->prepare("
         SELECT s.status, sec.section_code, sub.subject_code, sub.subject_name,
                i.first_name, i.last_name, r.room_code, ts.day_of_week, ts.start_time, ts.end_time
         FROM schedules s
@@ -114,8 +122,14 @@ try {
         LEFT JOIN rooms r ON r.id = s.room_id
         LEFT JOIN time_slots ts ON ts.id = s.time_slot_id
         ORDER BY s.updated_at DESC, s.id DESC
-        LIMIT 6
-    ")->fetchAll(PDO::FETCH_ASSOC);
+        LIMIT :limit OFFSET :offset
+    ");
+    $recentScheduleStmt->bindValue(':limit', $recentSchedulePageSize + 1, PDO::PARAM_INT);
+    $recentScheduleStmt->bindValue(':offset', $recentScheduleOffset, PDO::PARAM_INT);
+    $recentScheduleStmt->execute();
+    $recentSchedules = $recentScheduleStmt->fetchAll(PDO::FETCH_ASSOC);
+    $recentScheduleHasNext = count($recentSchedules) > $recentSchedulePageSize;
+    $recentSchedules = array_slice($recentSchedules, 0, $recentSchedulePageSize);
 } catch (Throwable $e) {
     error_log('Admin dashboard schedule list failed: ' . $e->getMessage());
 }
@@ -161,7 +175,7 @@ try {
     >
 
     <link
-        href="../img/pita.png"
+        href="../img/pita-optimized.png"
         rel="apple-touch-icon"
     >
 
@@ -221,11 +235,13 @@ try {
     ====================================================== -->
 
     <link
-        href="../assets/css/style.css"
+        href="../assets/css/style.min.css"
         rel="stylesheet"
     >
 
-    <link href="../css/admin-theme.css?v=2" rel="stylesheet">
+    <link rel="preload" as="image" href="/assets/img/pita-optimized.png">
+    <link rel="preload" as="style" href="../assets/css/style.min.css">
+    <link href="../css/admin-theme.min.css?v=1" rel="stylesheet">
 
 
     <!-- =====================================================
@@ -585,7 +601,7 @@ try {
 <header
     id="header"
     class="header fixed-top d-flex align-items-center"
-    data-admin-csrf-token="<?= htmlspecialchars((string)($_SESSION['admin_csrf_token'] ?? ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>"
+    data-admin-csrf-token="<?= htmlspecialchars($adminCsrfToken, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>"
 >
 
 
@@ -756,6 +772,15 @@ include __DIR__ . '/includes/sidebar.php';
                             </tbody>
                         </table>
                     </div>
+                    <?php if ($recentSchedulePage > 1 || $recentScheduleHasNext): ?>
+                        <nav class="activity-pagination" aria-label="Recent schedule pages">
+                            <span>Page <?= $recentSchedulePage ?></span>
+                            <span class="activity-pagination-links">
+                                <?php if ($recentSchedulePage > 1): ?><a href="?activity_page=<?= $recentSchedulePage - 1 ?>#activity-heading" rel="prev">Previous</a><?php endif; ?>
+                                <?php if ($recentScheduleHasNext): ?><a href="?activity_page=<?= $recentSchedulePage + 1 ?>#activity-heading" rel="next">Next</a><?php endif; ?>
+                            </span>
+                        </nav>
+                    <?php endif; ?>
                 <?php else: ?>
                     <div class="schedule-empty">
                         <i class="bi bi-calendar2-plus" aria-hidden="true"></i>
@@ -865,7 +890,7 @@ include __DIR__ . '/includes/sidebar.php';
      NICEADMIN MAIN JS
 ====================================================== -->
 
-<script src="../assets/js/main.js"></script>
+<script src="../assets/js/main.min.js"></script>
 
 </body>
 

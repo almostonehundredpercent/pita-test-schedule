@@ -578,7 +578,7 @@ try {
 >
 
 <link
-    href="../img/pita.png"
+    href="../img/pita-optimized.png"
     rel="apple-touch-icon"
 >
 
@@ -613,7 +613,7 @@ try {
 >
 
 <link
-    href="../css/style.css"
+    href="../css/style.min.css"
     rel="stylesheet"
 >
 
@@ -1029,7 +1029,7 @@ body {
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link href="../css/admin-theme.css?v=2" rel="stylesheet">
+    <link href="../css/admin-theme.min.css?v=1" rel="stylesheet">
 </head>
 
 <body>
@@ -1047,8 +1047,9 @@ body {
 >
 
 <img
-    src="../img/pita.png"
+    src="../img/pita-optimized.png"
     alt="PITA Logo"
+    width="60" height="60"
 >
 
 <span class="d-none d-lg-block">
@@ -2091,7 +2092,7 @@ Delete
 
 <script src="../assets/vendor/simple-datatables/simple-datatables.js"></script>
 
-<script src="../js/main.js"></script>
+<script src="../js/main.min.js"></script>
 
 <script>
 

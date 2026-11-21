@@ -548,7 +548,7 @@ foreach ($schedules as $schedule) {
 <title>Class Schedules - PITA Smart Scheduler</title>
 
 <link href="../img/pita.ico" rel="icon">
-<link href="../img/pita.png" rel="apple-touch-icon">
+<link href="../img/pita-optimized.png" rel="apple-touch-icon">
 
 <link href="https://fonts.gstatic.com" rel="preconnect">
 
@@ -565,7 +565,7 @@ foreach ($schedules as $schedule) {
 
 <link href="../assets/vendor/simple-datatables/style.css" rel="stylesheet">
 
-<link href="../css/style.css" rel="stylesheet">
+<link href="../css/style.min.css" rel="stylesheet">
 
 <style>
 
@@ -1005,7 +1005,7 @@ body {
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link href="../css/admin-theme.css?v=2" rel="stylesheet">
+    <link href="../css/admin-theme.min.css?v=1" rel="stylesheet">
 </head>
 
 <body>
@@ -1016,7 +1016,7 @@ body {
 
         <a href="dashboard.php" class="logo d-flex align-items-center">
 
-            <img src="../img/pita.png" alt="PITA Logo">
+            <img src="../img/pita-optimized.png" alt="PITA Logo" width="60" height="60">
 
             <span class="d-none d-lg-block">
                 PITA - Smart Scheduler
@@ -2142,7 +2142,7 @@ $viewFields = [
 
 <script src="../assets/vendor/simple-datatables/simple-datatables.js"></script>
 
-<script src="../js/main.js"></script>
+<script src="../js/main.min.js"></script>
 
 <script>
 

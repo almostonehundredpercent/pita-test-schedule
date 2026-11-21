@@ -11,8 +11,8 @@ require_once __DIR__ . '/includes/require-admin.php';
     <link rel="icon" href="../img/pita.ico">
     <link rel="stylesheet" href="../bootstrap/css/bootstrap.min.css">
     <link rel="stylesheet" href="../bootstrap-icons/bootstrap-icons.css">
-    <link rel="stylesheet" href="../css/style.css">
-    <link rel="stylesheet" href="../css/admin-theme.css?v=2">
+    <link rel="stylesheet" href="../css/style.min.css">
+    <link rel="stylesheet" href="../css/admin-theme.min.css?v=1">
     <link rel="stylesheet" href="../css/building-preview.css?v=7">
 </head>
 <body>
@@ -75,7 +75,7 @@ require_once __DIR__ . '/includes/require-admin.php';
     </div>
 </main>
 <script src="../bootstrap/js/bootstrap.bundle.min.js"></script>
-<script src="../js/main.js"></script>
-<script src="../js/building-preview.js?v=9"></script>
+<script src="../js/main.min.js"></script>
+<script src="../js/building-preview.min.js?v=9"></script>
 </body>
 </html>

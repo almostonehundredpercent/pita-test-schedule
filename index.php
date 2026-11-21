@@ -24,11 +24,11 @@
     <meta property="og:description" content="Smart Class Scheduling and Conflict Detection System of the Polytechnic Institute of Tabaco.">
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://pita-scheduling-test.onrender.com/index.php">
-    <meta property="og:image" content="https://pita-scheduling-test.onrender.com/assets/img/pita.png">
+    <meta property="og:image" content="https://pita-scheduling-test.onrender.com/assets/img/pita-optimized.png">
     <meta name="twitter:card" content="summary">
     <meta name="twitter:title" content="Smart Class Scheduling System | Polytechnic Institute of Tabaco">
     <meta name="twitter:description" content="Smart Class Scheduling and Conflict Detection System of the Polytechnic Institute of Tabaco.">
-    <meta name="twitter:image" content="https://pita-scheduling-test.onrender.com/assets/img/pita.png">
+    <meta name="twitter:image" content="https://pita-scheduling-test.onrender.com/assets/img/pita-optimized.png">
     <meta name="theme-color" content="#00005B">
 
     <!-- =====================================================
@@ -41,9 +41,13 @@
     >
 
     <link
-        href="/assets/img/pita.png"
+        href="/assets/img/pita-optimized.png"
         rel="apple-touch-icon"
     >
+
+    <link rel="preload" as="image" href="/assets/img/pita-optimized.png">
+    <link rel="preload" as="style" href="/assets/css/style.min.css">
+    <link rel="stylesheet" href="/css/loading.min.css?v=1">
 
 
     <!-- =====================================================
@@ -2631,6 +2635,16 @@
 
 <body>
 
+<div id="pita-page-loader" class="pita-page-loader" role="status" aria-live="polite" aria-busy="true">
+    <div class="pita-loading-card">
+        <img class="pita-loading-logo" src="/assets/img/pita-optimized.png" width="56" height="56" alt="Polytechnic Institute of Tabaco">
+        <span class="pita-loading-spinner" aria-hidden="true"></span>
+        <p class="pita-loading-message">Loading Smart Class Scheduling…</p>
+        <p class="pita-loading-note">First visits may take up to a minute while the free service starts.</p>
+    </div>
+</div>
+<div id="pita-navigation-progress" class="pita-navigation-progress" aria-hidden="true"></div>
+<p id="pita-navigation-status" class="pita-navigation-status" role="status" aria-live="polite"></p>
 
 <!-- =====================================================
      HEADER
@@ -2650,9 +2664,12 @@
             >
 
                 <img
-                    src="assets/img/pita.png"
+                    src="assets/img/pita-optimized.png"
                     alt="Polytechnic Institute of Tabaco"
                     class="institution-logo"
+                    width="52"
+                    height="52"
+                    fetchpriority="high"
                 >
 
                 <div class="institution-name">
@@ -3315,9 +3332,12 @@
             <div class="footer-institution">
 
                 <img
-                    src="assets/img/pita.png"
+                    src="assets/img/pita-optimized.png"
                     alt="Polytechnic Institute of Tabaco Logo"
                     class="footer-logo"
+                    width="48"
+                    height="48"
+                    loading="lazy"
                 >
 
                 <div>
@@ -3755,7 +3775,8 @@
     })();
 </script>
 
-<script src="/js/theme-mode.js?v=13"></script>
+<script src="/js/theme-mode.min.js?v=13"></script>
+<script src="/js/loading.min.js?v=1" defer></script>
 </body>
 
 </html>

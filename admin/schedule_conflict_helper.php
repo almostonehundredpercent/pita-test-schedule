@@ -331,7 +331,8 @@ function getInstructorUnavailablePeriods(
     int $instructorId,
     string $dayOfWeek,
     string $startTime,
-    string $endTime
+    string $endTime,
+    ?array $availabilityRecords = null
 ): array {
 
     if (
@@ -343,7 +344,7 @@ function getInstructorUnavailablePeriods(
         return [];
     }
 
-    $records = getInstructorAvailabilityRecords(
+    $records = $availabilityRecords ?? getInstructorAvailabilityRecords(
         $pdo,
         $instructorId,
         $dayOfWeek
@@ -479,7 +480,8 @@ function instructorScheduleFitsAvailablePeriod(
 
 function getInstructorAvailabilityConflicts(
     PDO $pdo,
-    array $schedule
+    array $schedule,
+    ?array $availabilityByInstructorAndDay = null
 ): array {
 
     if (
@@ -495,6 +497,10 @@ function getInstructorAvailabilityConflicts(
 
     $dayOfWeek = (string)$schedule['day_of_week'];
 
+    $allAvailability = $availabilityByInstructorAndDay === null
+        ? getInstructorAvailabilityRecords($pdo, $instructorId, $dayOfWeek)
+        : ($availabilityByInstructorAndDay[$instructorId][strtoupper($dayOfWeek)] ?? []);
+
     $conflicts = [];
 
     $unavailablePeriods =
@@ -503,7 +509,8 @@ function getInstructorAvailabilityConflicts(
             $instructorId,
             $dayOfWeek,
             (string)$schedule['start_time'],
-            (string)$schedule['end_time']
+            (string)$schedule['end_time'],
+            $allAvailability
         );
 
     foreach ($unavailablePeriods as $availability) {
@@ -513,13 +520,6 @@ function getInstructorAvailabilityConflicts(
             'availability' => $availability
         ];
     }
-
-    $allAvailability =
-        getInstructorAvailabilityRecords(
-            $pdo,
-            $instructorId,
-            $dayOfWeek
-        );
 
     $availablePeriods = [];
 
@@ -1171,6 +1171,19 @@ function syncScheduleConflicts(PDO $pdo): int
     $schedules =
         loadAllSchedulesForConflict($pdo);
 
+    $availabilityByInstructorAndDay = [];
+    if ($schedules) {
+        $availabilityRows = adminPreparedQuery($pdo, "
+            SELECT instructor_id, day_of_week, start_time, end_time, availability, id
+            FROM instructor_availability
+            ORDER BY instructor_id, day_of_week, start_time, id
+        ")->fetchAll(PDO::FETCH_ASSOC);
+        foreach ($availabilityRows as $availabilityRow) {
+            $availabilityByInstructorAndDay[(int)$availabilityRow['instructor_id']]
+                [strtoupper((string)$availabilityRow['day_of_week'])][] = $availabilityRow;
+        }
+    }
+
     $validKeys = [];
 
     $changes = 0;
@@ -1205,6 +1218,8 @@ function syncScheduleConflicts(PDO $pdo): int
             $existingStmt->fetchAll(
                 PDO::FETCH_ASSOC
             );
+
+        $duplicateDelete = $pdo->prepare("DELETE FROM schedule_conflicts WHERE id = ?");
 
         $existingMap = [];
 
@@ -1280,12 +1295,6 @@ function syncScheduleConflicts(PDO $pdo): int
                      * Remove duplicate existing
                      * conflict record.
                      */
-                    $duplicateDelete =
-                        $pdo->prepare("
-                            DELETE FROM schedule_conflicts
-                            WHERE id = ?
-                        ");
-
                     $duplicateDelete->execute([
                         $row['id']
                     ]);
@@ -1318,12 +1327,6 @@ function syncScheduleConflicts(PDO $pdo): int
                  * Remove duplicate existing
                  * conflict record.
                  */
-                $duplicateDelete =
-                    $pdo->prepare("
-                        DELETE FROM schedule_conflicts
-                        WHERE id = ?
-                    ");
-
                 $duplicateDelete->execute([
                     $row['id']
                 ]);
@@ -1482,7 +1485,8 @@ function syncScheduleConflicts(PDO $pdo): int
             $availabilityConflicts =
                 getInstructorAvailabilityConflicts(
                     $pdo,
-                    $schedule
+                    $schedule,
+                    $availabilityByInstructorAndDay
                 );
 
             foreach (

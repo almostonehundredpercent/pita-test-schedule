@@ -466,7 +466,7 @@ foreach ($credits as $credit) {
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link href="../css/admin-theme.css?v=2" rel="stylesheet">
+    <link href="../css/admin-theme.min.css?v=1" rel="stylesheet">
 </head>
 <body>
 
@@ -810,7 +810,7 @@ foreach ($credits as $credit) {
     <div class="credits">Polytechnic Institute of Tabaco</div>
 </footer>
 
-<script src="../js/main.js"></script>
+<script src="../js/main.min.js"></script>
 <script src="../bootstrap/js/bootstrap.bundle.min.js"></script>
 </body>
 </html>

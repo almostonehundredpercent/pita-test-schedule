@@ -166,11 +166,16 @@ function adminSchedule(PDO $pdo, int $id): ?array
 
 function recordWorkflowHistory(PDO $pdo, int $scheduleId, string $action, int $userId, ?array $old, ?array $new): void
 {
-    $stmt = $pdo->prepare("
-        INSERT INTO schedule_history (schedule_id, action, changed_by, old_data, new_data)
-        VALUES (?, ?, ?, ?, ?)
-    ");
-    $stmt->execute([
+    static $statement = null;
+    static $statementConnection = null;
+    if ($statement === null || $statementConnection !== $pdo) {
+        $statement = $pdo->prepare("
+            INSERT INTO schedule_history (schedule_id, action, changed_by, old_data, new_data)
+            VALUES (?, ?, ?, ?, ?)
+        ");
+        $statementConnection = $pdo;
+    }
+    $statement->execute([
         $scheduleId,
         $action,
         $userId,
@@ -249,6 +254,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $insertSql .= ' RETURNING id';
             }
             $insert = $pdo->prepare($insertSql);
+            $findSlot = $pdo->prepare('SELECT id FROM time_slots WHERE UPPER(day_of_week) = ? AND start_time = ? AND end_time = ? ORDER BY id LIMIT 1');
+            $addSlotSql = 'INSERT INTO time_slots (day_of_week, start_time, end_time, status) VALUES (?, ?, ?, \'AVAILABLE\')';
+            if ($isPostgres) {
+                $addSlotSql .= ' RETURNING id';
+            }
+            $addSlot = $pdo->prepare($addSlotSql);
+            $linkEnrollment = $pdo->prepare('INSERT INTO schedule_enrollment_assignments (enrollment_id, schedule_id) VALUES (?, ?)');
             $slotIds = [];
             $enrollmentFirstSchedule = [];
             $inserted = 0;
@@ -257,17 +269,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 if ($timeSlotId < 0) {
                     $slotKey = strtoupper((string)$placement['day_of_week']) . '|' . (string)$placement['start_time'] . '|' . (string)$placement['end_time'];
                     if (!isset($slotIds[$slotKey])) {
-                        $findSlot = $pdo->prepare('SELECT id FROM time_slots WHERE UPPER(day_of_week) = ? AND start_time = ? AND end_time = ? ORDER BY id LIMIT 1');
                         $findSlot->execute([strtoupper((string)$placement['day_of_week']), $placement['start_time'], $placement['end_time']]);
                         $foundId = $findSlot->fetchColumn();
                         if ($foundId) {
                             $slotIds[$slotKey] = (int)$foundId;
                         } else {
-                            $addSlotSql = 'INSERT INTO time_slots (day_of_week, start_time, end_time, status) VALUES (?, ?, ?, \'AVAILABLE\')';
-                            if ($isPostgres) {
-                                $addSlotSql .= ' RETURNING id';
-                            }
-                            $addSlot = $pdo->prepare($addSlotSql);
                             $addSlot->execute([strtoupper((string)$placement['day_of_week']), $placement['start_time'], $placement['end_time']]);
                             $slotIds[$slotKey] = $isPostgres ? (int)$addSlot->fetchColumn() : (int)$pdo->lastInsertId();
                         }
@@ -282,8 +288,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $placement['status'] = 'DRAFT';
                 recordWorkflowHistory($pdo, $scheduleId, 'GENERATED', $userId, null, $placement);
                 foreach ($placement['enrollment_ids'] ?? [] as $enrollmentId) {
-                    $link = $pdo->prepare('INSERT INTO schedule_enrollment_assignments (enrollment_id, schedule_id) VALUES (?, ?)');
-                    $link->execute([(int)$enrollmentId, $scheduleId]);
+                    $linkEnrollment->execute([(int)$enrollmentId, $scheduleId]);
                     $enrollmentFirstSchedule[(int)$enrollmentId] ??= $scheduleId;
                 }
                 $inserted++;
@@ -479,6 +484,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 $flashData = $_SESSION['schedule_workflow_flash'] ?? null;
 unset($_SESSION['schedule_workflow_flash']);
+$workflowCsrfToken = (string)$_SESSION['csrf_token'];
+
+// This is now the read-only GET view; let other requests use the session.
+session_write_close();
 
 $years = adminPreparedQuery($pdo, "
     SELECT id, academic_year, status
@@ -646,7 +655,7 @@ foreach ($schedules as $schedule) {
         $counts[$status]++;
     }
 }
-$csrf = e($_SESSION['csrf_token']);
+$csrf = e($workflowCsrfToken);
 ?>
 <!doctype html>
 <html lang="en">
@@ -757,8 +766,10 @@ body.toggle-sidebar .schedule-workflow .week-day-nav{left:0}
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link href="../bootstrap/css/bootstrap.min.css" rel="stylesheet">
     <link href="../bootstrap-icons/bootstrap-icons.css" rel="stylesheet">
-    <link href="../css/style.css" rel="stylesheet">
-    <link href="../css/admin-theme.css?v=2" rel="stylesheet">
+    <link href="../css/style.min.css" rel="stylesheet">
+    <link rel="preload" as="image" href="/assets/img/pita-optimized.png">
+    <link rel="preload" as="style" href="../css/style.min.css">
+    <link href="../css/admin-theme.min.css?v=1" rel="stylesheet">
 </head>
 <body>
 <?php include __DIR__ . '/includes/admin-header.php'; ?>
@@ -795,7 +806,7 @@ body.toggle-sidebar .schedule-workflow .week-day-nav{left:0}
     <?php elseif (!$instructors): ?>
       <div class="generate-panel"><div class="notice error">There are no active teachers yet.</div><a class="button secondary" href="instructors.php">Add teachers</a></div>
     <?php else: ?>
-    <form method="post" class="schedule-generate-form generate-panel">
+    <form method="post" class="schedule-generate-form generate-panel" data-loading-action="schedule">
       <input type="hidden" name="csrf_token" value="<?= $csrf ?>">
       <input type="hidden" name="action" value="generate">
       <input type="hidden" name="academic_year_id" value="<?= $selectedYearId ?>">
@@ -972,16 +983,8 @@ body.toggle-sidebar .schedule-workflow .week-day-nav{left:0}
   <div class="copyright"><strong>Smart Class Scheduling and Conflict Detection System</strong></div>
   <div class="credits">Polytechnic Institute of Tabaco</div>
 </footer>
-<script src="../js/main.js"></script>
+<script src="../js/main.min.js"></script>
 <script>
-document.querySelector('.schedule-generate-form')?.addEventListener('submit', event => {
-  const button = event.currentTarget.querySelector('button[type="submit"]');
-  if (!button || button.disabled) return;
-  button.disabled = true;
-  button.textContent = button.dataset.loadingLabel;
-  event.currentTarget.querySelector('[aria-live="polite"]')?.replaceChildren('The system is finding a time, teacher, and room for each class.');
-});
-
 const weekdayTabs = Array.from(document.querySelectorAll('[data-week-tab]'));
 const weekdayPanels = Array.from(document.querySelectorAll('[data-week-panel]'));
 const cohortLegend = document.querySelector('#cohort-legend');
