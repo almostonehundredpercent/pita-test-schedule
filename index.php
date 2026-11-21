@@ -2843,7 +2843,7 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
             flex: 0 0 auto;
             gap: 6px;
             padding: 4px 8px;
-            border: 1px solid var(--border);
+            border: 1px solid var(--text-muted);
             border-radius: 999px;
             background: var(--theme-surface, #ffffff);
             color: var(--text-muted);
@@ -2914,8 +2914,13 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
 
         .schedule-table td {
             padding: 0;
+            border: 1px solid var(--text-muted) !important;
             border-radius: 6px;
             background: #f4f6fa;
+        }
+
+        .schedule-preview-header {
+            border-bottom-color: var(--text-muted) !important;
         }
 
         .schedule-slot {
@@ -3081,7 +3086,7 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
                 align-items: stretch;
                 gap: 8px;
                 padding: 8px !important;
-                border: 1px solid var(--border) !important;
+                border: 1px solid var(--text-muted) !important;
                 border-radius: 12px;
                 background: var(--theme-surface, #ffffff) !important;
                 box-shadow: 0 12px 28px rgba(0, 0, 0, .18);
