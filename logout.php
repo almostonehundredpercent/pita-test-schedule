@@ -69,5 +69,4 @@ session_destroy();
 // REDIRECT TO LOGIN
 // =====================================================
 
-header('Location: login.php');
-exit;
+redirect('login.php');

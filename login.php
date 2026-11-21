@@ -31,23 +31,16 @@ if (isset($_SESSION['user_id']) && isset($_SESSION['role'])) {
     switch ($_SESSION['role']) {
 
         case 'SUPER_ADMIN':
-             header("Location: supadmin/dashboard");
-            exit;
+            redirect('supadmin/dashboard');
             
         case 'SCHEDULING_ADMIN':
-
-            header("Location: admin/dashboard");
-            exit;
+            redirect('admin/dashboard');
 
         case 'INSTRUCTOR':
-
-            header("Location: instructor/dashboard");
-            exit;
+            redirect('instructor/dashboard');
 
         case 'STUDENT':
-
-            header("Location: student/dashboard");
-            exit;
+            redirect('student/dashboard');
     }
 }
 

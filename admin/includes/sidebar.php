@@ -27,7 +27,7 @@ $currentPage = basename($_SERVER['PHP_SELF']);
 
 <aside id="sidebar" class="sidebar" data-admin-csrf-token="<?= htmlspecialchars((string)($_SESSION['admin_csrf_token'] ?? ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
 
-    <a href="dashboard.php" class="sidebar-brand" aria-label="Polytechnic Institute of Tabaco, Smart Class Scheduling">
+    <a href="/admin/dashboard.php" class="sidebar-brand" aria-label="Polytechnic Institute of Tabaco, Smart Class Scheduling">
         <img src="../assets/img/pita-optimized.png" alt="" width="42" height="42">
         <span>
             <strong>Polytechnic Institute of Tabaco</strong>
@@ -45,7 +45,7 @@ $currentPage = basename($_SERVER['PHP_SELF']);
 
             <a
                 class="nav-link <?= $currentPage === 'dashboard.php' ? 'active' : 'collapsed' ?>"
-                href="dashboard.php"
+                href="/admin/dashboard.php"
                 <?= $currentPage === 'dashboard.php' ? 'aria-current="page"' : '' ?>
             >
 
@@ -62,7 +62,7 @@ $currentPage = basename($_SERVER['PHP_SELF']);
 
         <li class="nav-item">
 
-            <a href="schedule-workflow.php"
+            <a href="/admin/schedule-workflow.php"
                class="nav-link primary-schedule-link <?= $currentPage === 'schedule-workflow.php' ? 'active' : 'collapsed' ?>"
                <?= $currentPage === 'schedule-workflow.php' ? 'aria-current="page"' : '' ?>>
                 <i class="bi bi-calendar2-check" aria-hidden="true"></i>
@@ -73,7 +73,7 @@ $currentPage = basename($_SERVER['PHP_SELF']);
 
 
         <li class="nav-item">
-            <a href="building-preview.php" class="nav-link <?= $currentPage === 'building-preview.php' ? 'active' : 'collapsed' ?>">
+            <a href="/admin/building-preview.php" class="nav-link <?= $currentPage === 'building-preview.php' ? 'active' : 'collapsed' ?>">
                 <i class="bi bi-building" aria-hidden="true"></i><span>Building preview</span>
             </a>
         </li>
@@ -115,7 +115,7 @@ $currentPage = basename($_SERVER['PHP_SELF']);
                 <li>
 
                     <a
-                        href="programs.php"
+                        href="/admin/programs.php"
                         class="<?= $currentPage === 'programs.php' ? 'active' : '' ?>"
                     >
 
@@ -135,7 +135,7 @@ $currentPage = basename($_SERVER['PHP_SELF']);
                 <li>
 
                     <a
-                        href="year-levels.php"
+                        href="/admin/year-levels.php"
                         class="<?= $currentPage === 'year-levels.php' ? 'active' : '' ?>"
                     >
 
@@ -155,7 +155,7 @@ $currentPage = basename($_SERVER['PHP_SELF']);
                 <li>
 
                     <a
-                        href="sections.php"
+                        href="/admin/sections.php"
                         class="<?= $currentPage === 'sections.php' ? 'active' : '' ?>"
                     >
 
@@ -175,7 +175,7 @@ $currentPage = basename($_SERVER['PHP_SELF']);
                 <li>
 
                     <a
-                        href="subjects.php"
+                        href="/admin/subjects.php"
                         class="<?= $currentPage === 'subjects.php' ? 'active' : '' ?>"
                     >
 
@@ -229,7 +229,7 @@ $currentPage = basename($_SERVER['PHP_SELF']);
 
                 <li>
 
-                    <a href="instructors.php"
+                    <a href="/admin/instructors.php"
                     class="<?= $currentPage === 'instructors.php' ? 'active' : '' ?>">
 
                         <i class="bi bi-circle"></i>
@@ -242,7 +242,7 @@ $currentPage = basename($_SERVER['PHP_SELF']);
 
                 </li>
                 <li>
-                    <a href="instructor-availability.php"
+                    <a href="/admin/instructor-availability.php"
                     class="<?= $currentPage === 'instructor-availability.php' ? 'active' : '' ?>">
                         <i class="bi bi-circle"></i>
                         <span> Instructor Availability </span>
@@ -252,7 +252,7 @@ $currentPage = basename($_SERVER['PHP_SELF']);
 
                 <li>
 
-                    <a href="students.php"
+                    <a href="/admin/students.php"
                     class="<?= $currentPage === 'students.php' ? 'active' : '' ?>">
 
                         <i class="bi bi-circle"></i>
@@ -304,7 +304,7 @@ $currentPage = basename($_SERVER['PHP_SELF']);
 
                 <li>
 
-                    <a href="rooms.php"
+                    <a href="/admin/rooms.php"
                     class="<?= $currentPage === 'rooms.php' ? 'active' : '' ?>">
 
                         <i class="bi bi-circle"></i>
@@ -318,7 +318,7 @@ $currentPage = basename($_SERVER['PHP_SELF']);
                 </li>
 
                 <li>
-                    <a href="room-availability.php"
+                    <a href="/admin/room-availability.php"
                     class="<?= $currentPage === 'room-availability.php' ? 'active' : '' ?>">
                         <i class="bi bi-clock-history"></i>
                         <span>Room Availability</span>
@@ -364,7 +364,7 @@ $currentPage = basename($_SERVER['PHP_SELF']);
 
                 <li>
 
-                    <a href="academic-years.php"
+                    <a href="/admin/academic-years.php"
                     class="<?= $currentPage === 'academic-years.php' ? 'active' : '' ?>">
 
                         <i class="bi bi-circle"></i>
@@ -377,7 +377,7 @@ $currentPage = basename($_SERVER['PHP_SELF']);
 
                 </li>
                     <li>
-                        <a href="semesters.php"
+                        <a href="/admin/semesters.php"
                         class="<?= $currentPage === 'semesters.php' ? 'active' : '' ?>">
                             <i class="bi bi-circle"></i>
                             <span> Semesters </span>
@@ -387,7 +387,7 @@ $currentPage = basename($_SERVER['PHP_SELF']);
 
                 <li>
 
-                    <a href="time-slots.php"
+                    <a href="/admin/time-slots.php"
                     class="<?= $currentPage === 'time-slots.php' ? 'active' : '' ?>">
 
                         <i class="bi bi-circle"></i>
@@ -403,7 +403,7 @@ $currentPage = basename($_SERVER['PHP_SELF']);
 
                 <li>
 
-                    <a href="schedules.php"
+                    <a href="/admin/schedules"
                      class="<?= $currentPage === 'schedules.php' ? 'active' : '' ?>">
 
                         <i class="bi bi-circle"></i>
@@ -418,7 +418,7 @@ $currentPage = basename($_SERVER['PHP_SELF']);
 
                 <li>
 
-                    <a href="schedule-history.php"
+                    <a href="/admin/schedule-history.php"
                     class="<?= $currentPage === 'schedule-history.php' ? 'active' : '' ?>">
 
                         <i class="bi bi-circle"></i>
@@ -434,7 +434,7 @@ $currentPage = basename($_SERVER['PHP_SELF']);
 
                 <li>
 
-                    <a href="conflicts.php"
+                    <a href="/admin/conflicts.php"
                      class="<?= $currentPage === 'conflicts.php' ? 'active' : '' ?>">
 
                         <i class="bi bi-circle"></i>
@@ -486,7 +486,7 @@ $currentPage = basename($_SERVER['PHP_SELF']);
 
                 <li>
 
-                    <a href="users.php"
+                    <a href="/admin/users.php"
                     class="<?= $currentPage === 'users.php' ? 'active' : '' ?>">
 
                         <i class="bi bi-circle"></i>
@@ -502,7 +502,7 @@ $currentPage = basename($_SERVER['PHP_SELF']);
 
                 <li>
 
-                    <a href="activity-logs.php"
+                    <a href="/admin/activity-logs.php"
                     class="<?= $currentPage === 'activity-logs.php' ? 'active' : '' ?>">
 
                         <i class="bi bi-circle"></i>
@@ -542,7 +542,7 @@ $currentPage = basename($_SERVER['PHP_SELF']);
 
             <a
                 class="nav-link collapsed text-danger"
-                href="../logout.php"
+                href="/logout.php"
             >
 
                 <i class="bi bi-box-arrow-right text-danger"></i>

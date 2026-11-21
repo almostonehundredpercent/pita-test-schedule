@@ -1,6 +1,8 @@
 <?php
 declare(strict_types=1);
 
+require_once __DIR__ . '/url.php';
+
 $applicationSessionDriver = strtolower(getenv('DB_DRIVER') ?: 'mysql');
 if ($applicationSessionDriver === 'pgsql') {
     require_once __DIR__ . '/database.php';

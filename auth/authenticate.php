@@ -13,8 +13,7 @@ require_once __DIR__ . '/../config/activity-log.php';
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 
-    header('Location: ../login.php');
-    exit;
+    redirect('login.php');
 }
 
 
@@ -110,8 +109,7 @@ if ($username === '' || $password === '') {
     $_SESSION['login_error'] =
         'Please enter your username and password.';
 
-    header('Location: ../login.php');
-    exit;
+    redirect('login.php');
 }
 
 
@@ -161,8 +159,7 @@ try {
         $_SESSION['login_error'] =
             'Invalid username or password.';
 
-        header('Location: ../login.php');
-        exit;
+        redirect('login.php');
     }
 
 
@@ -184,8 +181,7 @@ try {
         $_SESSION['login_error'] =
             'Your account is not active.';
 
-        header('Location: ../login.php');
-        exit;
+        redirect('login.php');
     }
 
 
@@ -210,8 +206,7 @@ try {
         $_SESSION['login_error'] =
             'Invalid username or password.';
 
-        header('Location: ../login.php');
-        exit;
+        redirect('login.php');
     }
 
 
@@ -288,27 +283,21 @@ try {
         case 'SUPER_ADMIN':
         case 'SCHEDULING_ADMIN':
 
-            header(
-                'Location: ../admin/dashboard.php'
-            );
+            redirect('admin/dashboard');
 
             break;
 
 
         case 'INSTRUCTOR':
 
-            header(
-                'Location: ../instructor/dashboard.php'
-            );
+            redirect('instructor/dashboard');
 
             break;
 
 
         case 'STUDENT':
 
-            header(
-                'Location: ../student/dashboard.php'
-            );
+            redirect('student/dashboard');
 
             break;
 
@@ -331,9 +320,7 @@ try {
             $_SESSION['login_error'] =
                 'Invalid account role.';
 
-            header(
-                'Location: ../login.php'
-            );
+            redirect('login.php');
 
             break;
     }
@@ -356,6 +343,5 @@ try {
     $_SESSION['login_error'] =
         'Unable to process your login at this time. Please try again.';
 
-    header('Location: ../login.php');
-    exit;
+    redirect('login.php');
 }

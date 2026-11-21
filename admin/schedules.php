@@ -5,8 +5,7 @@ startApplicationSession();
 require_once __DIR__ . '/includes/require-admin.php';
 
 if (!isset($_SESSION['user_id'])) {
-    header('Location: ../login.php');
-    exit;
+    redirect('login.php');
 }
 
 $fullname = $_SESSION['fullname'] ?? $_SESSION['username'] ?? 'User';
@@ -689,11 +688,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 throw $e;
             }
 
-            header(
-                'Location: ' . $_SERVER['PHP_SELF']
-            );
-
-            exit;
+            redirect('admin/schedules');
         }
 
         /*
@@ -759,11 +754,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 throw $e;
             }
 
-            header(
-                'Location: ' . $_SERVER['PHP_SELF']
-            );
-
-            exit;
+            redirect('admin/schedules');
         }
 
     } catch (PDOException $e) {
@@ -773,11 +764,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             'danger'
         );
 
-        header(
-            'Location: ' . $_SERVER['PHP_SELF']
-        );
-
-        exit;
+        redirect('admin/schedules');
 
     } catch (Exception $e) {
 
@@ -786,11 +773,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             'danger'
         );
 
-        header(
-            'Location: ' . $_SERVER['PHP_SELF']
-        );
-
-        exit;
+        redirect('admin/schedules');
     }
 }
 
@@ -1733,7 +1716,7 @@ body {
 <div class="d-flex align-items-center justify-content-between">
 
 <a
-href="dashboard.php"
+                href="/admin/dashboard"
 class="logo d-flex align-items-center"
 
 >
@@ -1773,7 +1756,7 @@ class="logo d-flex align-items-center"
 <ol class="breadcrumb">
 
 <li class="breadcrumb-item">
-<a href="dashboard.php">
+                <a href="/admin/dashboard">
     Home
 </a>
 </li>
@@ -1783,7 +1766,7 @@ class="logo d-flex align-items-center"
 </li>
 
 <li class="breadcrumb-item active">
-<a href="schedules.php">
+                <a href="/admin/schedules">
     Class Schedules
 </a>
 </li>

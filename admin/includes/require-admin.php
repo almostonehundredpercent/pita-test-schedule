@@ -8,8 +8,7 @@ if (session_status() !== PHP_SESSION_ACTIVE) {
 }
 
 if (!isset($_SESSION['user_id'])) {
-    header('Location: ../login.php');
-    exit;
+    redirect('login.php');
 }
 
 $adminAllowedRoles = ['SUPER_ADMIN', 'SCHEDULING_ADMIN'];
