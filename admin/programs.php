@@ -3813,7 +3813,7 @@ include __DIR__ . '/includes/sidebar.php';
 
 <script src="../assets/vendor/php-email-form/validate.js"></script>
 
-<script src="../js/main.min.js"></script>
+<script src="../js/main.min.js?v=2"></script>
 
 
 <script>

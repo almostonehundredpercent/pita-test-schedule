@@ -890,7 +890,7 @@ include __DIR__ . '/includes/sidebar.php';
      NICEADMIN MAIN JS
 ====================================================== -->
 
-<script src="../assets/js/main.min.js"></script>
+<script src="../assets/js/main.min.js?v=2"></script>
 
 </body>
 

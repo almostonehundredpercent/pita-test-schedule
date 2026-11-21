@@ -2233,7 +2233,7 @@ Polytechnic Institute of Tabaco
 ></script>
 
 <script
-    src="../js/main.min.js"
+    src="../js/main.min.js?v=2"
 ></script>
 
 <script>

@@ -2339,7 +2339,7 @@ $completedSubjectsCount = count(array_filter(
     </a>
 
 <script src="../bootstrap/js/bootstrap.bundle.min.js"></script>
-<script src="../js/main.min.js"></script>
+<script src="../js/main.min.js?v=2"></script>
 
 <script>
 document.addEventListener('DOMContentLoaded', function () {

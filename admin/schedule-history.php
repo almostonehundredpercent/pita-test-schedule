@@ -1605,7 +1605,7 @@ class="back-to-top d-flex align-items-center justify-content-center"
 
 <script src="../assets/vendor/simple-datatables/simple-datatables.js"></script>
 
-<script src="../js/main.min.js"></script>
+<script src="../js/main.min.js?v=2"></script>
 
 <script>
 

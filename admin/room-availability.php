@@ -133,6 +133,6 @@ foreach ($rooms as $room) {
     </div></section>
   </div>
 </main>
-<script src="../bootstrap/js/bootstrap.bundle.min.js"></script><script src="../js/main.min.js"></script>
+<script src="../bootstrap/js/bootstrap.bundle.min.js"></script><script src="../js/main.min.js?v=2"></script>
 </body>
 </html>

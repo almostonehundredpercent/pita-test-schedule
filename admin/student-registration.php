@@ -740,7 +740,7 @@ function h(mixed $value): string
 </footer>
 
 <script src="../bootstrap/js/bootstrap.bundle.min.js"></script>
-<script src="../js/main.min.js"></script>
+<script src="../js/main.min.js?v=2"></script>
 
 <script>
 (function () {

@@ -983,7 +983,7 @@ body.toggle-sidebar .schedule-workflow .week-day-nav{left:0}
   <div class="copyright"><strong>Smart Class Scheduling and Conflict Detection System</strong></div>
   <div class="credits">Polytechnic Institute of Tabaco</div>
 </footer>
-<script src="../js/main.min.js"></script>
+<script src="../js/main.min.js?v=2"></script>
 <script>
 const weekdayTabs = Array.from(document.querySelectorAll('[data-week-tab]'));
 const weekdayPanels = Array.from(document.querySelectorAll('[data-week-panel]'));

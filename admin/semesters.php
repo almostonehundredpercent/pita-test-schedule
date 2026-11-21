@@ -204,6 +204,6 @@ $firstName = preg_split('/\s+/', trim($fullname))[0] ?? $fullname;
 <footer id="footer" class="footer"><div class="copyright"><strong>Smart Class Scheduling and Conflict Detection System</strong></div><div class="credits">Polytechnic Institute of Tabaco</div></footer>
 <a href="#" class="back-to-top d-flex align-items-center justify-content-center" aria-label="Back to top"><i class="bi bi-arrow-up-short" aria-hidden="true"></i></a>
 <script src="../bootstrap/js/bootstrap.bundle.min.js"></script>
-<script src="../js/main.min.js"></script>
+<script src="../js/main.min.js?v=2"></script>
 </body>
 </html>

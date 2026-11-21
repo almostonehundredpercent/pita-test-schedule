@@ -810,7 +810,7 @@ foreach ($credits as $credit) {
     <div class="credits">Polytechnic Institute of Tabaco</div>
 </footer>
 
-<script src="../js/main.min.js"></script>
+<script src="../js/main.min.js?v=2"></script>
 <script src="../bootstrap/js/bootstrap.bundle.min.js"></script>
 </body>
 </html>
