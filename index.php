@@ -2820,7 +2820,7 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
 
         .schedule-preview-header {
             display: block;
-            padding: 24px;
+            padding: 20px 22px 16px;
         }
 
         .schedule-preview-heading {
@@ -2836,7 +2836,8 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
 
         .schedule-preview-note {
             margin-top: 8px;
-            line-height: 1.5;
+            font-size: 12px;
+            line-height: 1.4;
         }
 
         .schedule-preview-badge {
@@ -2856,7 +2857,7 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
 
         .schedule-scroll {
             min-width: 0;
-            padding: 16px 24px 24px;
+            padding: 14px 16px 18px;
             overflow-x: auto;
             overscroll-behavior-inline: contain;
         }
@@ -2883,7 +2884,7 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
         .schedule-table tr {
             display: grid;
             grid-template-columns: 64px repeat(5, minmax(0, 1fr));
-            grid-auto-rows: 44px;
+            grid-auto-rows: 39px;
             gap: 6px;
             min-width: 0;
         }
@@ -2894,7 +2895,7 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
             align-items: center;
             justify-content: center;
             width: auto;
-            height: 44px;
+            height: 39px;
             min-width: 0;
             min-height: 0;
             padding: 4px;
@@ -2928,7 +2929,7 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
         .schedule-slot {
             width: 100%;
             height: 100%;
-            min-height: 44px;
+            min-height: 39px;
             align-items: stretch;
             justify-content: stretch;
             overflow: hidden;
@@ -2940,13 +2941,13 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
             height: 100%;
             min-height: 0;
             flex-direction: column;
-            align-items: flex-start;
+            align-items: center;
             justify-content: center;
             gap: 2px;
-            padding: 4px 6px;
+            padding: 2px 4px;
             border-radius: 5px;
             overflow: hidden;
-            text-align: left;
+            text-align: center;
             overflow-wrap: normal;
             white-space: normal;
         }
@@ -2962,15 +2963,13 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
         }
 
         .schedule-block-course {
-            font-size: 14px;
-            font-weight: 700;
+            font-size: 12px;
+            font-weight: 600;
             line-height: 1.15;
         }
 
         .schedule-block-details {
-            font-size: 12px;
-            font-weight: 500;
-            line-height: 1.15;
+            display: none;
         }
 
         .schedule-legend {
@@ -3196,6 +3195,19 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
 
             .schedule-preview-badge {
                 padding: 4px 8px;
+            }
+
+            .schedule-table tr {
+                grid-auto-rows: 44px;
+            }
+
+            .schedule-table th,
+            .schedule-table td {
+                height: 44px;
+            }
+
+            .schedule-slot {
+                min-height: 44px;
             }
 
             .information-bar > .container > .row {
@@ -3429,7 +3441,7 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
                         Sample
                         </span>
                     </div>
-                    <p class="schedule-preview-note">Try the demo: drag on desktop or tap a block and a slot. Changes are not saved.</p>
+                    <p class="schedule-preview-note">Sample timetable · select a slot to edit · changes are not saved.</p>
                 </div>
 
 
@@ -3459,24 +3471,13 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
                         </thead>
 
                         <tbody role="rowgroup">
-                            <tr role="row"><th scope="row" role="rowheader">8:00</th><td role="cell"><span class="schedule-block is-class" data-move="down" data-sequence="1">IT 101 · BSIT-1A · R104</span></td><td role="cell"></td><td role="cell"></td><td role="cell"><span class="schedule-block is-lab" data-move="down" data-sequence="2">ITL 101 · BSIT-1A · LAB 1</span></td><td role="cell"></td></tr>
-                            <tr role="row"><th scope="row" role="rowheader">9:00</th><td role="cell"></td><td role="cell"><span class="schedule-block is-class" data-move="down" data-sequence="3">MATH 101 · BSIT-1A · R203</span></td><td role="cell"></td><td role="cell"></td><td role="cell"><span class="schedule-block is-class" data-move="up" data-sequence="4">ENG 101 · BSED-1A · R201</span></td></tr>
-                            <tr role="row"><th scope="row" role="rowheader">10:00</th><td role="cell"></td><td role="cell"></td><td role="cell"><span class="schedule-block is-lab" data-move="right" data-sequence="5">CSL 102 · BSIT-1A · LAB 2</span></td><td role="cell"></td><td role="cell"></td></tr>
-                            <tr role="row"><th scope="row" role="rowheader">11:00</th><td role="cell"></td><td role="cell"></td><td role="cell"><span class="schedule-block is-class" data-move="right" data-sequence="6">PE 101 · BSIT-1A · GYM</span></td><td role="cell"></td><td role="cell"></td></tr>
-                            <tr role="row"><th scope="row" role="rowheader">12:00</th><td role="cell"></td><td role="cell"></td><td role="cell"></td><td role="cell"></td><td role="cell"></td></tr>
-                            <tr role="row"><th scope="row" role="rowheader">13:00</th><td role="cell"></td><td role="cell"></td><td role="cell"></td><td role="cell"></td><td role="cell"></td></tr>
-                            <tr role="row"><th scope="row" role="rowheader">14:00</th><td role="cell"></td><td role="cell"></td><td role="cell"></td><td role="cell"></td><td role="cell"></td></tr>
-                            <tr role="row"><th scope="row" role="rowheader">15:00</th><td role="cell"></td><td role="cell"></td><td role="cell"></td><td role="cell"></td><td role="cell"></td></tr>
-                            <tr role="row"><th scope="row" role="rowheader">16:00</th><td role="cell"></td><td role="cell"></td><td role="cell"></td><td role="cell"></td><td role="cell"></td></tr>
-                            <tr role="row"><th scope="row" role="rowheader">17:00</th><td role="cell"></td><td role="cell"></td><td role="cell"></td><td role="cell"></td><td role="cell"></td></tr>
+                            <tr role="row"><th scope="row" role="rowheader">8:00</th><td role="cell"><span class="schedule-block is-lab" data-move="down" data-sequence="1">Lab · ITL 101 · BSIT-1A · LAB 1</span></td><td role="cell"></td><td role="cell"><span class="schedule-block is-class" data-move="down" data-sequence="2">Class · IT 101 · BSIT-1A · R104</span></td><td role="cell"><span class="schedule-block is-lab" data-move="down" data-sequence="3">Lab · CSL 102 · BSIT-1A · LAB 2</span></td><td role="cell"></td></tr>
+                            <tr role="row"><th scope="row" role="rowheader">9:00</th><td role="cell"><span class="schedule-block is-class" data-move="down" data-sequence="4">Class · MATH 101 · BSIT-1A · R203</span></td><td role="cell"></td><td role="cell"></td><td role="cell"></td><td role="cell"><span class="schedule-block is-class" data-move="up" data-sequence="5">Class · ENG 101 · BSED-1A · R201</span></td></tr>
+                            <tr role="row"><th scope="row" role="rowheader">10:00</th><td role="cell"><span class="schedule-block is-class" data-move="down" data-sequence="6">Class · PE 101 · BSIT-1A · GYM</span></td><td role="cell"><span class="schedule-block is-class" data-move="right" data-sequence="7">Class · IT 102 · BSIT-1A · R105</span></td><td role="cell"><span class="schedule-block is-lab" data-move="right" data-sequence="8">Lab · ITL 102 · BSIT-1A · LAB 1</span></td><td role="cell"><span class="schedule-block is-class" data-move="down" data-sequence="1">Class · ENG 102 · BSED-1A · R202</span></td><td role="cell"></td></tr>
+                            <tr role="row"><th scope="row" role="rowheader">11:00</th><td role="cell"><span class="schedule-block is-lab" data-move="down" data-sequence="2">Lab · CSL 101 · BSIT-1A · LAB 2</span></td><td role="cell"></td><td role="cell"><span class="schedule-block is-class" data-move="right" data-sequence="3">Class · IT 103 · BSIT-1A · R104</span></td><td role="cell"></td><td role="cell"></td></tr>
                         </tbody>
 
                     </table>
-
-                    <div class="schedule-legend" aria-label="Timetable class types">
-                        <span class="schedule-legend-item"><i class="schedule-legend-swatch" aria-hidden="true"></i>Lecture</span>
-                        <span class="schedule-legend-item"><i class="schedule-legend-swatch is-lab" aria-hidden="true"></i>Lab</span>
-                    </div>
 
                     <p class="schedule-preview-status visually-hidden" id="schedulePreviewStatus" aria-live="polite" aria-atomic="true"></p>
 
@@ -4196,14 +4197,14 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
         const slots = [];
         const sampleEntries = {
             class: [
-                "IT 101 · BSIT-1A · R104",
-                "MATH 101 · BSIT-1A · R203",
-                "ENG 101 · BSED-1A · R201",
-                "PE 101 · BSIT-1A · GYM"
+                "Class · IT 101 · BSIT-1A · R104",
+                "Class · MATH 101 · BSIT-1A · R203",
+                "Class · ENG 101 · BSED-1A · R201",
+                "Class · PE 101 · BSIT-1A · GYM"
             ],
             lab: [
-                "ITL 101 · BSIT-1A · LAB 1",
-                "CSL 102 · BSIT-1A · LAB 2"
+                "Lab · ITL 101 · BSIT-1A · LAB 1",
+                "Lab · CSL 102 · BSIT-1A · LAB 2"
             ]
         };
         let draggedSlot = null;
