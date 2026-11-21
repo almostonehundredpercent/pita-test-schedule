@@ -1,3 +1,6 @@
+<?php
+$contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
+?>
 <!DOCTYPE html>
 <html lang="en">
 
@@ -24,11 +27,11 @@
     <meta property="og:description" content="Smart Class Scheduling and Conflict Detection System of the Polytechnic Institute of Tabaco.">
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://pita-scheduling-test.onrender.com/index.php">
-    <meta property="og:image" content="https://pita-scheduling-test.onrender.com/assets/img/pita-optimized.png">
+    <meta property="og:image" content="https://pita-scheduling-test.onrender.com/img/pita-optimized.png">
     <meta name="twitter:card" content="summary">
     <meta name="twitter:title" content="Smart Class Scheduling System | Polytechnic Institute of Tabaco">
     <meta name="twitter:description" content="Smart Class Scheduling and Conflict Detection System of the Polytechnic Institute of Tabaco.">
-    <meta name="twitter:image" content="https://pita-scheduling-test.onrender.com/assets/img/pita-optimized.png">
+    <meta name="twitter:image" content="https://pita-scheduling-test.onrender.com/img/pita-optimized.png">
     <meta name="theme-color" content="#00005B">
 
     <!-- =====================================================
@@ -36,17 +39,17 @@
     ====================================================== -->
 
     <link
-        href="/assets/img/pita.ico"
+        href="/img/pita.ico"
         rel="icon"
     >
 
     <link
-        href="/assets/img/pita-optimized.png"
+        href="/img/pita-optimized.png"
         rel="apple-touch-icon"
     >
 
-    <link rel="preload" as="image" href="/assets/img/pita-optimized.png">
-    <link rel="preload" as="style" href="/assets/css/style.min.css">
+    <link rel="preload" as="image" href="/img/pita-optimized.png">
+    <link rel="preload" as="style" href="/css/style.min.css">
     <link rel="stylesheet" href="/css/loading.min.css?v=1">
 
 
@@ -69,12 +72,12 @@
     ====================================================== -->
 
     <link
-        href="assets/vendor/bootstrap/css/bootstrap.min.css"
+        href="/bootstrap/css/bootstrap.min.css"
         rel="stylesheet"
     >
 
     <link
-        href="assets/vendor/bootstrap-icons/bootstrap-icons.css"
+        href="/bootstrap-icons/bootstrap-icons.css"
         rel="stylesheet"
     >
 
@@ -2596,10 +2599,10 @@
         }
 
         .schedule-preview-status {
-            min-height: 18px;
-            margin: -8px 20px 8px;
+            min-height: 20px;
+            margin: 8px 0 0;
             color: var(--text-muted);
-            font-size: 11px;
+            font-size: 12px;
         }
 
         @media (max-width: 575px) {
@@ -2628,6 +2631,631 @@
             }
         }
 
+        /* Homepage layout alignment */
+        .container {
+            width: 100%;
+            max-width: 1200px;
+            margin-inline: auto;
+            padding-inline: 24px;
+        }
+
+        .header-inner {
+            min-height: 82px;
+            gap: 24px;
+        }
+
+        .institution-name strong {
+            white-space: nowrap;
+        }
+
+        .site-header .pita-header-actions {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 16px;
+            min-width: 0;
+            margin-inline-start: auto;
+        }
+
+        .main-navigation {
+            display: flex;
+            align-items: center;
+            gap: 24px;
+            padding: 0;
+            border: 0;
+            border-radius: 0;
+            background: transparent;
+        }
+
+        html[data-theme] body .site-header .main-navigation {
+            padding: 0 !important;
+            border: 0 !important;
+            background: transparent !important;
+        }
+
+        .main-navigation a:not(.login-badge) {
+            position: relative;
+            min-height: 40px;
+            padding: 0;
+            border-radius: 0;
+            background: transparent;
+            color: #17345d;
+        }
+
+        .main-navigation a.is-active:not(.login-badge) {
+            color: #0644a8;
+            background: transparent;
+            box-shadow: inset 0 -3px var(--pita-blue);
+        }
+
+        html[data-theme] body .site-header .main-navigation a.is-active:not(.login-badge),
+        html[data-theme] body .site-header .main-navigation a:not(.login-badge):hover {
+            color: var(--theme-text, #17345d) !important;
+            background: transparent !important;
+        }
+
+        html[data-theme] body .site-header .main-navigation a.is-active:not(.login-badge) {
+            box-shadow: inset 0 -3px var(--pita-blue);
+        }
+
+        html[data-theme="dark"] body .site-header .main-navigation a.is-active:not(.login-badge) {
+            box-shadow: inset 0 -3px #eff100;
+        }
+
+        html[data-theme="dark"] body .site-header .navigation-toggle {
+            border-color: #8fb8e7;
+            background: var(--theme-surface, #0b0e13);
+            color: var(--theme-text, #f1f4f8);
+        }
+
+        .login-badge {
+            width: auto;
+            min-width: 0;
+            height: 40px;
+            min-height: 40px;
+            padding: 0 16px;
+            border-radius: 10px;
+            font-size: 16px !important;
+        }
+
+        .navigation-toggle {
+            min-height: 44px;
+        }
+
+        .site-header .pita-theme-control {
+            height: 40px;
+            gap: 4px;
+            margin: 0;
+            padding: 0 !important;
+            border: 0 !important;
+            border-radius: 0;
+            background: transparent !important;
+            box-shadow: none !important;
+        }
+
+        .site-header .pita-theme-switch {
+            width: 68px;
+            height: 40px;
+            flex-basis: 68px;
+            border: 2px solid #17345d;
+        }
+
+        .site-header .pita-theme-thumb {
+            top: 5px;
+            left: 5px;
+        }
+
+        .site-header .pita-theme-control[data-mode="dark"] .pita-theme-thumb {
+            transform: translateX(28px);
+        }
+
+        html[data-theme="dark"] body .site-header .pita-theme-label {
+            color: #c3cfde !important;
+        }
+
+        html[data-theme="dark"] body .site-header .pita-theme-control[data-mode="dark"] .pita-theme-label[data-theme-label="dark"] {
+            color: #f1f4f8 !important;
+        }
+
+        html[data-theme="dark"] body .site-header .pita-theme-switch {
+            border-color: #8fb8e7 !important;
+        }
+
+        .hero {
+            padding-block: 72px;
+        }
+
+        .hero-inner {
+            min-height: 0;
+            gap: clamp(48px, 5vw, 64px);
+        }
+
+        .hero-title {
+            max-width: 18ch;
+            font-size: clamp(2.25rem, 4vw, 3.5rem);
+            text-wrap: balance;
+        }
+
+        .hero-description {
+            max-width: 60ch;
+            margin-bottom: 24px;
+            line-height: 1.6;
+        }
+
+        .hero-buttons {
+            align-items: center;
+            gap: 16px;
+        }
+
+        .primary-button,
+        .secondary-button {
+            width: auto;
+            min-width: 200px;
+            height: 48px;
+            min-height: 48px;
+            padding: 0 24px;
+            border-radius: 12px;
+            font-size: 16px;
+            flex: 0 0 auto;
+        }
+
+        .hero-help {
+            max-width: 60ch;
+            margin-top: 8px;
+            color: rgba(255, 255, 255, .94);
+            font-size: 14px;
+        }
+
+        .hero-audience {
+            max-width: 60ch;
+            margin-top: 16px;
+            color: rgba(255, 255, 255, .92);
+            font-size: 15px;
+        }
+
+        .schedule-preview {
+            width: min(100%, 560px);
+            max-width: 560px;
+        }
+
+        .schedule-preview-header {
+            display: block;
+            padding: 24px;
+        }
+
+        .schedule-preview-heading {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+        }
+
+        .schedule-preview-title {
+            margin: 0;
+        }
+
+        .schedule-preview-note {
+            margin-top: 8px;
+            line-height: 1.5;
+        }
+
+        .schedule-preview-badge {
+            flex: 0 0 auto;
+            gap: 6px;
+            padding: 4px 8px;
+            border: 1px solid var(--border);
+            border-radius: 999px;
+            background: var(--theme-surface, #ffffff);
+            color: var(--text-muted);
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: .04em;
+            text-transform: uppercase;
+            cursor: default;
+        }
+
+        .schedule-scroll {
+            min-width: 0;
+            padding: 16px 24px 24px;
+            overflow-x: auto;
+            overscroll-behavior-inline: contain;
+        }
+
+        .schedule-table {
+            display: block;
+            width: 100%;
+            min-width: 430px;
+            border-collapse: separate;
+            border-spacing: 0;
+            table-layout: fixed;
+        }
+
+        .schedule-table thead,
+        .schedule-table tbody {
+            display: block;
+        }
+
+        .schedule-table tbody {
+            display: grid;
+            gap: 6px;
+        }
+
+        .schedule-table tr {
+            display: grid;
+            grid-template-columns: 64px repeat(5, minmax(0, 1fr));
+            grid-auto-rows: 52px;
+            gap: 6px;
+            min-width: 0;
+        }
+
+        .schedule-table th,
+        .schedule-table td {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: auto;
+            height: 52px;
+            min-width: 0;
+            min-height: 0;
+            padding: 4px;
+            overflow: hidden;
+        }
+
+        .schedule-table th:first-child {
+            width: auto;
+            justify-content: flex-start;
+            text-align: left;
+        }
+
+        .schedule-table tbody th {
+            color: var(--pita-dark-blue);
+            font-variant-numeric: tabular-nums;
+        }
+
+        .schedule-table td {
+            padding: 0;
+            border-radius: 6px;
+            background: #f4f6fa;
+        }
+
+        .schedule-slot {
+            width: 100%;
+            height: 100%;
+            min-height: 44px;
+            align-items: stretch;
+            justify-content: stretch;
+            overflow: hidden;
+        }
+
+        .schedule-block {
+            display: flex;
+            width: 100%;
+            height: 100%;
+            min-height: 0;
+            flex-direction: column;
+            align-items: flex-start;
+            justify-content: center;
+            gap: 2px;
+            padding: 4px 6px;
+            border-radius: 5px;
+            overflow: hidden;
+            text-align: left;
+            overflow-wrap: normal;
+            white-space: normal;
+        }
+
+        .schedule-block-course,
+        .schedule-block-details {
+            display: block;
+            width: 100%;
+            min-width: 0;
+            overflow: hidden;
+            white-space: nowrap;
+            text-overflow: ellipsis;
+        }
+
+        .schedule-block-course {
+            font-size: 14px;
+            font-weight: 700;
+            line-height: 1.15;
+        }
+
+        .schedule-block-details {
+            font-size: 12px;
+            font-weight: 500;
+            line-height: 1.15;
+        }
+
+        .schedule-legend {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            margin-top: 8px;
+            color: var(--text-muted);
+            font-size: 12px;
+        }
+
+        .schedule-legend-item {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .schedule-legend-swatch {
+            width: 12px;
+            height: 12px;
+            border: 1px solid #74839a;
+            border-radius: 3px;
+            background: #dfeaff;
+        }
+
+        .schedule-legend-swatch.is-lab {
+            background: #f5f7b7;
+        }
+
+        .schedule-tooltip {
+            position: fixed;
+            z-index: 12000;
+            max-width: min(280px, calc(100vw - 24px));
+            padding: 8px 12px;
+            border: 1px solid var(--theme-border, #74839a);
+            border-radius: 8px;
+            background: var(--theme-surface, #ffffff);
+            color: var(--theme-text, #142b4c);
+            box-shadow: 0 6px 18px rgba(0, 0, 0, .2);
+            font-size: 13px;
+            font-weight: 600;
+            line-height: 1.4;
+            text-align: center;
+            pointer-events: none;
+            transform: translate(-50%, -100%);
+        }
+
+        .schedule-tooltip[hidden] {
+            display: none;
+        }
+
+        .schedule-tooltip::after {
+            position: absolute;
+            top: 100%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            border: 7px solid transparent;
+            border-top-color: var(--theme-surface, #ffffff);
+            content: "";
+            transform: translateX(-50%);
+        }
+
+        .information-bar > .container > .row {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 0;
+            margin: 0;
+            --bs-gutter-x: 0;
+        }
+
+        .information-bar > .container > .row > [class*="col"] {
+            width: auto;
+            max-width: none;
+            padding-inline: 0;
+        }
+
+        .information-item {
+            min-height: 74px;
+            align-items: center;
+            gap: 16px;
+            padding: 16px 0;
+        }
+
+        .information-item i {
+            flex: 0 0 40px;
+        }
+
+        .information-item strong,
+        .information-item span {
+            line-height: 1.5;
+        }
+
+        @media (max-width: 991px) {
+            .header-inner {
+                gap: 16px;
+            }
+
+            .site-header.has-mobile-nav .main-navigation {
+                display: none;
+            }
+
+            .site-header.has-mobile-nav .navigation-toggle:not([hidden]) {
+                display: inline-flex;
+            }
+
+            .site-header.has-mobile-nav .main-navigation.is-open {
+                position: absolute;
+                top: calc(100% + 8px);
+                right: 0;
+                z-index: 110;
+                display: flex;
+                width: min(320px, calc(100vw - 48px));
+                flex-direction: column;
+                align-items: stretch;
+                gap: 8px;
+                padding: 8px !important;
+                border: 1px solid var(--border) !important;
+                border-radius: 12px;
+                background: var(--theme-surface, #ffffff) !important;
+                box-shadow: 0 12px 28px rgba(0, 0, 0, .18);
+            }
+
+            .site-header.has-mobile-nav .main-navigation.is-open a {
+                display: flex;
+                width: 100%;
+                min-height: 44px;
+                justify-content: flex-start;
+                padding: 0 16px;
+                border-radius: 8px;
+            }
+
+            .site-header.has-mobile-nav .main-navigation.is-open a.is-active:not(.login-badge) {
+                box-shadow: inset 3px 0 var(--pita-blue);
+            }
+
+            html[data-theme="dark"] body .site-header.has-mobile-nav .main-navigation.is-open {
+                border-color: #8fb8e7 !important;
+            }
+
+            html[data-theme="dark"] body .site-header.has-mobile-nav .main-navigation.is-open a.is-active:not(.login-badge) {
+                box-shadow: inset 3px 0 #eff100;
+            }
+
+            .hero {
+                padding-block: 64px;
+            }
+
+            .hero-inner {
+                grid-template-columns: minmax(0, 1fr);
+                align-items: start;
+                gap: 48px;
+            }
+
+            .hero-content {
+                max-width: 720px;
+            }
+
+            .schedule-preview {
+                justify-self: center;
+                margin: 0 auto;
+            }
+        }
+
+        @media (max-width: 767px) {
+            html[data-theme] body .site-header .header-inner {
+                padding-bottom: 0 !important;
+            }
+
+            html[data-theme] body .site-header .pita-theme-control--in-header {
+                position: static !important;
+                inset: auto !important;
+            }
+
+            .hero-content {
+                padding-inline: 0;
+                text-align: left;
+            }
+
+            .hero-title,
+            .hero-description {
+                margin-inline: 0;
+            }
+
+            .hero-title {
+                font-size: clamp(2.25rem, 4vw, 3.5rem);
+            }
+
+            .hero-buttons {
+                justify-content: flex-start;
+            }
+
+            .schedule-preview {
+                width: min(100%, 560px);
+            }
+
+            .information-bar > .container > .row {
+                grid-template-columns: repeat(3, minmax(0, 1fr));
+            }
+
+            .information-item {
+                gap: 8px;
+                padding-block: 16px;
+            }
+        }
+
+        @media (max-width: 575px) {
+            .schedule-preview-header {
+                padding: 16px;
+            }
+
+            .schedule-scroll {
+                padding: 16px;
+            }
+
+            .schedule-preview-heading {
+                gap: 8px;
+            }
+
+            .schedule-preview-title {
+                font-size: 16px;
+            }
+
+            .schedule-preview-badge {
+                padding: 4px 8px;
+            }
+
+            .information-bar > .container > .row {
+                grid-template-columns: 1fr;
+            }
+
+            .information-item {
+                padding-block: 8px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .header-inner {
+                min-height: 0;
+                flex-wrap: wrap;
+                gap: 8px;
+                padding-block: 8px;
+            }
+
+            .institution {
+                width: 100%;
+                min-width: 0;
+                gap: 8px;
+            }
+
+            .institution-name strong {
+                white-space: normal;
+                font-size: 14px;
+            }
+
+            .pita-header-actions {
+                width: 100%;
+                justify-content: flex-end;
+            }
+
+            .hero {
+                padding-block: 64px;
+            }
+
+            .hero-buttons {
+                flex-direction: row;
+                align-items: center;
+                justify-content: center;
+            }
+
+            .primary-button,
+            .secondary-button {
+                min-width: 200px;
+            }
+
+            .hero-help,
+            .hero-audience {
+                margin-inline: auto;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .main-navigation a,
+            .primary-button,
+            .secondary-button,
+            .information-item,
+            .schedule-slot,
+            .schedule-block {
+                transition-duration: .01ms !important;
+            }
+        }
+
     </style>
 
 </head>
@@ -2637,7 +3265,7 @@
 
 <div id="pita-page-loader" class="pita-page-loader" role="status" aria-live="polite" aria-busy="true">
     <div class="pita-loading-card">
-        <img class="pita-loading-logo" src="/assets/img/pita-optimized.png" width="56" height="56" alt="Polytechnic Institute of Tabaco">
+        <img class="pita-loading-logo" src="/img/pita-optimized.png" width="56" height="56" alt="Polytechnic Institute of Tabaco">
         <span class="pita-loading-spinner" aria-hidden="true"></span>
         <p class="pita-loading-message">Loading Smart Class Scheduling…</p>
         <p class="pita-loading-note">First visits may take up to a minute while the free service starts.</p>
@@ -2650,7 +3278,7 @@
      HEADER
 ====================================================== -->
 
-<header class="site-header">
+<header class="site-header" data-theme-before-nav>
 
     <div class="container">
 
@@ -2664,7 +3292,7 @@
             >
 
                 <img
-                    src="assets/img/pita-optimized.png"
+                    src="/img/pita-optimized.png"
                     alt="Polytechnic Institute of Tabaco"
                     class="institution-logo"
                     width="52"
@@ -2687,8 +3315,7 @@
             </a>
 
 
-            <nav class="main-navigation" id="homepage-navigation" aria-label="Homepage navigation">
-
+            <div class="pita-header-actions">
                 <button
                     class="navigation-toggle"
                     type="button"
@@ -2701,28 +3328,13 @@
                     <i class="bi bi-list" aria-hidden="true"></i>
                 </button>
 
-                <a href="/index.php#home" data-section="home" class="is-active" aria-current="location">
-                    Home
-                </a>
-
-                <a href="/index.php#about" data-section="about">
-                    About
-                </a>
-
-                <a href="/index.php#benefits" data-section="benefits">
-                    Benefits
-                </a>
-
-                <a
-                    href="/login.php"
-                    class="login-badge"
-                >
-
-                    Login
-
-                </a>
-
-            </nav>
+                <nav class="main-navigation" id="homepage-navigation" aria-label="Homepage navigation">
+                    <a href="/index.php#home" data-section="home" class="is-active" aria-current="location">Home</a>
+                    <a href="/index.php#about" data-section="about">About</a>
+                    <a href="/index.php#benefits" data-section="benefits">Benefits</a>
+                    <a href="/login.php" class="login-badge">Login</a>
+                </nav>
+            </div>
 
 
         </div>
@@ -2772,8 +3384,6 @@
 
 
                 <div class="hero-buttons">
-
-                    <div class="hero-signin-group">
                     <a href="/login.php" class="primary-button">
 
                         <i class="bi bi-box-arrow-in-right" aria-hidden="true"></i>
@@ -2781,11 +3391,6 @@
                         Sign in to the system
 
                     </a>
-                    <p class="hero-help">
-                        No account? Contact the registrar or IT office:
-                        <a href="mailto:registrar@example.com">registrar@example.com</a>.
-                    </p>
-                    </div>
 
                     <a href="/index.php#about" class="secondary-button">
 
@@ -2794,6 +3399,11 @@
                     </a>
 
                 </div>
+
+                <p class="hero-help">
+                    No account? Contact the registrar or IT office:
+                    <a href="mailto:<?= htmlspecialchars($contactEmail, ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($contactEmail, ENT_QUOTES, 'UTF-8') ?></a>.
+                </p>
 
                 <p class="hero-audience">
                     For administrators, instructors, and students. After signing in, instructors and students can view their published schedules.
@@ -2805,62 +3415,61 @@
             <aside class="schedule-preview" aria-label="Illustrative weekly schedule layout">
 
                 <div class="schedule-preview-header">
-
-                    <div>
-
+                    <div class="schedule-preview-heading">
                         <h2 class="schedule-preview-title">Weekly timetable</h2>
-
-                        <p class="schedule-preview-note">Try the demo: drag on desktop or tap a block and a slot. Changes are not saved.</p>
-
-                    </div>
-
-                    <span class="schedule-preview-badge" aria-label="Sample timetable">
+                        <span class="schedule-preview-badge" aria-label="Sample timetable">
                         <i class="bi bi-calendar3" aria-hidden="true"></i>
                         Sample
-                    </span>
-
+                        </span>
+                    </div>
+                    <p class="schedule-preview-note">Try the demo: drag on desktop or tap a block and a slot. Changes are not saved.</p>
                 </div>
 
 
                 <div class="schedule-scroll">
 
-                    <table class="schedule-table" aria-label="Sample weekly timetable">
+                    <table class="schedule-table" role="table" aria-label="Sample weekly timetable">
                         <caption class="visually-hidden">Sample timetable for demonstration only. These entries are not connected to the schedule database.</caption>
 
-                        <thead>
+                        <thead role="rowgroup">
 
-                            <tr>
+                            <tr role="row">
 
-                                <th scope="col">Time</th>
+                                <th scope="col" role="columnheader">Time</th>
 
-                                <th scope="col">Mon</th>
+                                <th scope="col" role="columnheader">Mon</th>
 
-                                <th scope="col">Tue</th>
+                                <th scope="col" role="columnheader">Tue</th>
 
-                                <th scope="col">Wed</th>
+                                <th scope="col" role="columnheader">Wed</th>
 
-                                <th scope="col">Thu</th>
+                                <th scope="col" role="columnheader">Thu</th>
 
-                                <th scope="col">Fri</th>
+                                <th scope="col" role="columnheader">Fri</th>
 
                             </tr>
 
                         </thead>
 
-                        <tbody>
-                            <tr><th scope="row">8:00</th><td><span class="schedule-block is-class" data-move="down" data-sequence="1">IT 101 · BSIT-1A · R104</span></td><td></td><td></td><td><span class="schedule-block is-lab" data-move="down" data-sequence="2">ITL 101 · BSIT-1A · LAB 1</span></td><td></td></tr>
-                            <tr><th scope="row">9:00</th><td></td><td><span class="schedule-block is-class" data-move="down" data-sequence="3">MATH 101 · BSIT-1A · R203</span></td><td></td><td></td><td><span class="schedule-block is-class" data-move="up" data-sequence="4">ENG 101 · BSED-1A · R201</span></td></tr>
-                            <tr><th scope="row">10:00</th><td></td><td></td><td><span class="schedule-block is-lab" data-move="right" data-sequence="5">CSL 102 · BSIT-1A · LAB 2</span></td><td></td><td></td></tr>
-                            <tr><th scope="row">11:00</th><td></td><td></td><td><span class="schedule-block is-class" data-move="right" data-sequence="6">PE 101 · BSIT-1A · GYM</span></td><td></td><td></td></tr>
-                            <tr><th scope="row">12:00</th><td></td><td></td><td></td><td></td><td></td></tr>
-                            <tr><th scope="row">13:00</th><td></td><td></td><td></td><td></td><td></td></tr>
-                            <tr><th scope="row">14:00</th><td></td><td></td><td></td><td></td><td></td></tr>
-                            <tr><th scope="row">15:00</th><td></td><td></td><td></td><td></td><td></td></tr>
-                            <tr><th scope="row">16:00</th><td></td><td></td><td></td><td></td><td></td></tr>
-                            <tr><th scope="row">17:00</th><td></td><td></td><td></td><td></td><td></td></tr>
+                        <tbody role="rowgroup">
+                            <tr role="row"><th scope="row" role="rowheader">8:00</th><td role="cell"><span class="schedule-block is-class" data-move="down" data-sequence="1">IT 101 · BSIT-1A · R104</span></td><td role="cell"></td><td role="cell"></td><td role="cell"><span class="schedule-block is-lab" data-move="down" data-sequence="2">ITL 101 · BSIT-1A · LAB 1</span></td><td role="cell"></td></tr>
+                            <tr role="row"><th scope="row" role="rowheader">9:00</th><td role="cell"></td><td role="cell"><span class="schedule-block is-class" data-move="down" data-sequence="3">MATH 101 · BSIT-1A · R203</span></td><td role="cell"></td><td role="cell"></td><td role="cell"><span class="schedule-block is-class" data-move="up" data-sequence="4">ENG 101 · BSED-1A · R201</span></td></tr>
+                            <tr role="row"><th scope="row" role="rowheader">10:00</th><td role="cell"></td><td role="cell"></td><td role="cell"><span class="schedule-block is-lab" data-move="right" data-sequence="5">CSL 102 · BSIT-1A · LAB 2</span></td><td role="cell"></td><td role="cell"></td></tr>
+                            <tr role="row"><th scope="row" role="rowheader">11:00</th><td role="cell"></td><td role="cell"></td><td role="cell"><span class="schedule-block is-class" data-move="right" data-sequence="6">PE 101 · BSIT-1A · GYM</span></td><td role="cell"></td><td role="cell"></td></tr>
+                            <tr role="row"><th scope="row" role="rowheader">12:00</th><td role="cell"></td><td role="cell"></td><td role="cell"></td><td role="cell"></td><td role="cell"></td></tr>
+                            <tr role="row"><th scope="row" role="rowheader">13:00</th><td role="cell"></td><td role="cell"></td><td role="cell"></td><td role="cell"></td><td role="cell"></td></tr>
+                            <tr role="row"><th scope="row" role="rowheader">14:00</th><td role="cell"></td><td role="cell"></td><td role="cell"></td><td role="cell"></td><td role="cell"></td></tr>
+                            <tr role="row"><th scope="row" role="rowheader">15:00</th><td role="cell"></td><td role="cell"></td><td role="cell"></td><td role="cell"></td><td role="cell"></td></tr>
+                            <tr role="row"><th scope="row" role="rowheader">16:00</th><td role="cell"></td><td role="cell"></td><td role="cell"></td><td role="cell"></td><td role="cell"></td></tr>
+                            <tr role="row"><th scope="row" role="rowheader">17:00</th><td role="cell"></td><td role="cell"></td><td role="cell"></td><td role="cell"></td><td role="cell"></td></tr>
                         </tbody>
 
                     </table>
+
+                    <div class="schedule-legend" aria-label="Timetable class types">
+                        <span class="schedule-legend-item"><i class="schedule-legend-swatch" aria-hidden="true"></i>Lecture</span>
+                        <span class="schedule-legend-item"><i class="schedule-legend-swatch is-lab" aria-hidden="true"></i>Lab</span>
+                    </div>
 
                     <p class="schedule-preview-status visually-hidden" id="schedulePreviewStatus" aria-live="polite" aria-atomic="true"></p>
 
@@ -3332,7 +3941,7 @@
             <div class="footer-institution">
 
                 <img
-                    src="assets/img/pita-optimized.png"
+                    src="/img/pita-optimized.png"
                     alt="Polytechnic Institute of Tabaco Logo"
                     class="footer-logo"
                     width="48"
@@ -3370,7 +3979,7 @@
                     <a href="/login.php">Login</a>
                 </nav>
                 <p class="footer-text footer-contact">
-                    Contact: <a href="mailto:registrar@example.com">registrar@example.com</a>
+                    Contact: <a href="mailto:<?= htmlspecialchars($contactEmail, ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($contactEmail, ENT_QUOTES, 'UTF-8') ?></a>
                 </p>
                 <div class="footer-text footer-copyright">
                     © <?= date('Y') ?> Polytechnic Institute of Tabaco
@@ -3436,10 +4045,10 @@
 
         const header = document.querySelector(".site-header");
         const navigation = document.getElementById("homepage-navigation");
-        const toggle = navigation?.querySelector(".navigation-toggle");
+        const toggle = header?.querySelector(".navigation-toggle");
         const label = toggle?.querySelector(".navigation-toggle-label");
         const icon = toggle?.querySelector("i");
-        const mobileQuery = window.matchMedia("(max-width: 767px)");
+        const mobileQuery = window.matchMedia("(max-width: 991px)");
         if (!header || !navigation || !toggle || !label || !icon) return;
 
         const setExpanded = expanded => {
@@ -3594,6 +4203,14 @@
         let selectedSlot = null;
         let ignoreNextClick = false;
         let touchMovePending = false;
+        let tooltipTimer = null;
+        let activeTooltipSlot = null;
+        const tooltip = document.createElement("div");
+        tooltip.className = "schedule-tooltip";
+        tooltip.id = "schedulePreviewTooltip";
+        tooltip.setAttribute("role", "tooltip");
+        tooltip.hidden = true;
+        document.body.append(tooltip);
 
         const announce = message => { if (status) status.textContent = message; };
 
@@ -3609,6 +4226,7 @@
         const moveSlot = (source, target) => {
             if (!source || !target || source === target || source.dataset.kind === "empty") return false;
 
+            hideTooltip();
             const sourceKind = source.dataset.kind;
             const targetKind = target.dataset.kind;
             const sourceEntry = source.dataset.entry;
@@ -3629,7 +4247,38 @@
             const kind = slot.dataset.kind;
             const state = kind === "empty" ? "Empty" : slot.dataset.entry;
             slot.setAttribute("aria-label", slot.dataset.day + ", " + slot.dataset.time + ": " + state + ". Press Enter to cycle this sample slot. Drag to move, or hold Alt and use an arrow key.");
-            slot.title = slot.dataset.day + ", " + slot.dataset.time + " · " + state;
+            slot.dataset.tooltip = kind === "empty" ? "" : slot.dataset.day + ", " + slot.dataset.time + " · " + state;
+        };
+
+        const hideTooltip = () => {
+            window.clearTimeout(tooltipTimer);
+            tooltipTimer = null;
+            if (activeTooltipSlot) activeTooltipSlot.removeAttribute("aria-describedby");
+            activeTooltipSlot = null;
+            tooltip.hidden = true;
+            tooltip.textContent = "";
+        };
+
+        const showTooltip = slot => {
+            if (slot.dataset.kind === "empty" || !slot.dataset.tooltip) return;
+            hideTooltip();
+            activeTooltipSlot = slot;
+            tooltip.textContent = slot.dataset.tooltip;
+            tooltip.hidden = false;
+            slot.setAttribute("aria-describedby", tooltip.id);
+            const block = slot.querySelector(".schedule-block") || slot;
+            const bounds = block.getBoundingClientRect();
+            const halfWidth = tooltip.offsetWidth / 2;
+            const x = Math.max(halfWidth + 12, Math.min(window.innerWidth - halfWidth - 12, bounds.left + bounds.width / 2));
+            const y = Math.max(tooltip.offsetHeight + 12, bounds.top - 8);
+            tooltip.style.left = x + "px";
+            tooltip.style.top = y + "px";
+        };
+
+        const scheduleTooltip = slot => {
+            hideTooltip();
+            if (slot.dataset.kind === "empty") return;
+            tooltipTimer = window.setTimeout(() => showTooltip(slot), 300);
         };
 
         const setSlot = (slot, kind, entry = "", animated = true) => {
@@ -3643,7 +4292,14 @@
                 block.dataset.move = slot.dataset.move;
                 block.style.setProperty("--slot-delay", `${(Number(slot.dataset.sequence) - 1) * 4}s`);
                 block.setAttribute("aria-hidden", "true");
-                block.textContent = slot.dataset.entry;
+                const [course, ...details] = slot.dataset.entry.split(" · ");
+                const courseLabel = document.createElement("span");
+                courseLabel.className = "schedule-block-course";
+                courseLabel.textContent = course;
+                const detailLabel = document.createElement("span");
+                detailLabel.className = "schedule-block-details";
+                detailLabel.textContent = details.join(" · ");
+                block.append(courseLabel, detailLabel);
                 if (animated) block.classList.add("slot-enter");
                 slot.append(block);
             }
@@ -3675,13 +4331,16 @@
                 slot.setAttribute("aria-pressed", "false");
                 if (initialBlock) {
                     initialBlock.setAttribute("aria-hidden", "true");
-                    slot.append(initialBlock);
                 }
-                updateDraggable(slot);
+                setSlot(slot, initialKind, slot.dataset.entry, false);
                 cell.replaceChildren(slot);
-                updateLabel(slot);
+                slot.addEventListener("pointerenter", () => scheduleTooltip(slot));
+                slot.addEventListener("pointerleave", hideTooltip);
+                slot.addEventListener("focus", () => scheduleTooltip(slot));
+                slot.addEventListener("blur", hideTooltip);
                 const slotIndex = slots.length;
                 slot.addEventListener("click", () => {
+                    hideTooltip();
                     if (ignoreNextClick) {
                         ignoreNextClick = false;
                         return;
@@ -3719,6 +4378,7 @@
                 });
                 slot.addEventListener("pointercancel", () => { touchMovePending = false; });
                 slot.addEventListener("dragstart", event => {
+                    hideTooltip();
                     if (slot.dataset.kind === "empty") {
                         event.preventDefault();
                         return;
@@ -3772,10 +4432,13 @@
             });
         });
 
+        window.addEventListener("scroll", hideTooltip, true);
+        window.addEventListener("resize", hideTooltip, { passive: true });
+
     })();
 </script>
 
-<script src="/js/theme-mode.min.js?v=13"></script>
+<script src="/js/theme-mode.min.js?v=14"></script>
 <script src="/js/loading.min.js?v=1" defer></script>
 </body>
 

@@ -92,7 +92,11 @@
                     navigation.before(actions);
                     actions.appendChild(navigation);
                 }
-                actions.appendChild(control);
+                if (host.closest('[data-theme-before-nav]')) {
+                    actions.prepend(control);
+                } else {
+                    actions.appendChild(control);
+                }
             } else if (headerContext) {
                 const actions = document.createElement('div');
                 actions.className = 'pita-header-actions';
