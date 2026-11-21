@@ -792,14 +792,14 @@ unset($_SESSION['login_error']);
 
 <header class="login-header">
     <div class="container login-header-inner">
-        <a class="login-brand" href="index" aria-label="Polytechnic Institute of Tabaco home">
+        <a class="login-brand" href="/index.php" aria-label="Polytechnic Institute of Tabaco home">
             <img src="assets/img/pita.png" alt="">
             <span><strong>Polytechnic Institute of Tabaco</strong><span>Smart Class Scheduling</span></span>
         </a>
         <nav class="login-nav" aria-label="Main navigation">
-            <a href="index#home">Home</a>
-            <a href="index#about">About</a>
-            <a href="index#benefits">Benefits</a>
+            <a href="/index.php#home">Home</a>
+            <a href="/index.php#about">About</a>
+            <a href="/index.php#benefits">Benefits</a>
             <a class="login-nav-cta active" href="login.php" aria-current="page">Login</a>
         </nav>
     </div>
@@ -1043,7 +1043,7 @@ unset($_SESSION['login_error']);
                                 <div class="col-12 text-center">
 
                                     <a
-                                        href="index"
+                                        href="/index.php"
                                         class="small text-muted"
                                     >
 
@@ -1362,7 +1362,7 @@ document.addEventListener("DOMContentLoaded", function () {
 </script>
 
 
-<script src="/js/theme-mode.js?v=12"></script>
+<script src="/js/theme-mode.js?v=13"></script>
 </body>
 
 </html>

@@ -19,18 +19,29 @@
         content="Smart Class Scheduling and Conflict Detection System of the Polytechnic Institute of Tabaco."
     >
 
+    <link rel="canonical" href="https://pita-scheduling-test.onrender.com/index.php">
+    <meta property="og:title" content="Smart Class Scheduling System | Polytechnic Institute of Tabaco">
+    <meta property="og:description" content="Smart Class Scheduling and Conflict Detection System of the Polytechnic Institute of Tabaco.">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://pita-scheduling-test.onrender.com/index.php">
+    <meta property="og:image" content="https://pita-scheduling-test.onrender.com/assets/img/pita.png">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="Smart Class Scheduling System | Polytechnic Institute of Tabaco">
+    <meta name="twitter:description" content="Smart Class Scheduling and Conflict Detection System of the Polytechnic Institute of Tabaco.">
+    <meta name="twitter:image" content="https://pita-scheduling-test.onrender.com/assets/img/pita.png">
+    <meta name="theme-color" content="#00005B">
 
     <!-- =====================================================
          FAVICON
     ====================================================== -->
 
     <link
-        href="assets/img/pita.ico"
+        href="/assets/img/pita.ico"
         rel="icon"
     >
 
     <link
-        href="assets/img/pita.png"
+        href="/assets/img/pita.png"
         rel="apple-touch-icon"
     >
 
@@ -84,7 +95,7 @@
 
             --text-muted: #475467;
 
-            --border: #e5e7eb;
+            --border: #74839a;
 
             --light-blue: #f4f8ff;
 
@@ -217,7 +228,7 @@
 
             margin-top: 3px;
 
-            font-size: 12px;
+            font-size: 14px;
 
             color: var(--text-muted);
 
@@ -236,7 +247,7 @@
 
             padding: 5px;
 
-            border: 1px solid #e2eaf7;
+            border: 1px solid #74839a;
 
             border-radius: 15px;
 
@@ -301,6 +312,37 @@
 
         }
 
+        .navigation-toggle {
+            display: none;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            min-height: 44px;
+            padding: 0 14px;
+            border: 1px solid #74839a;
+            border-radius: 10px;
+            background: #ffffff;
+            color: #17345d;
+            font: inherit;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .navigation-toggle[hidden] {
+            display: none !important;
+        }
+
+        :where(a, button, [role="button"], input, select, textarea):focus-visible {
+            outline: 3px solid #0750c0;
+            outline-offset: 3px;
+        }
+
+        .hero :where(a, button):focus-visible,
+        .welcome-section :where(a, button):focus-visible,
+        .site-footer :where(a, button):focus-visible {
+            outline-color: #EFF100;
+        }
+
 
         /* =====================================================
            LOGIN BADGE
@@ -328,7 +370,7 @@
 
             color: #ffffff !important;
 
-            font-size: 13px !important;
+            font-size: 14px !important;
 
             font-weight: 600 !important;
 
@@ -758,6 +800,32 @@
 
         }
 
+        .hero-signin-group {
+            display: grid;
+            gap: 6px;
+        }
+
+        .hero-help,
+        .hero-audience {
+            margin: 0;
+            color: #ffffff;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+
+        .hero-help a {
+            color: #EFF100;
+            font-weight: 600;
+            text-decoration: underline;
+            text-underline-offset: 2px;
+        }
+
+        .hero-audience {
+            max-width: 68ch;
+            margin-top: 16px;
+            font-size: 16px;
+        }
+
 
         .primary-button {
 
@@ -822,7 +890,7 @@
 
             padding: 12px 18px;
 
-            border: 1px solid rgba(255, 255, 255, 0.68);
+            border: 1px solid #ffffff;
 
             border-radius: 12px;
 
@@ -944,7 +1012,7 @@
 
             color: #ffffff;
 
-            font-size: 12px;
+            font-size: 14px;
 
         }
 
@@ -1036,7 +1104,7 @@
 
             padding: 24px;
 
-            border: 1px solid #dce6f4;
+            border: 1px solid #74839a;
 
             border-radius: 16px;
 
@@ -1053,7 +1121,7 @@
 
             transform: translateY(-3px);
 
-            border-color: rgba(7, 80, 192, 0.32);
+            border-color: #0750c0;
 
             box-shadow: 0 14px 28px rgba(13, 40, 90, 0.11);
 
@@ -1076,7 +1144,7 @@
 
             grid-row: 1 / span 3;
 
-            border: 1px solid #d9e7fb;
+            border: 1px solid #74839a;
 
             border-radius: 13px;
 
@@ -1112,7 +1180,7 @@
 
             color: var(--text-muted);
 
-            font-size: 15px;
+            font-size: 16px;
 
             line-height: 1.7;
 
@@ -1144,7 +1212,7 @@
 
             color: #475467;
 
-            font-size: 13px;
+            font-size: 14px;
 
             line-height: 1.5;
 
@@ -1237,7 +1305,7 @@
 
             color: #ffffff;
 
-            font-size: 13px;
+            font-size: 14px;
 
             font-weight: 700;
 
@@ -1301,7 +1369,7 @@
 
             padding: 24px 22px;
 
-            border: 1px solid rgba(255, 255, 255, 0.2);
+            border: 1px solid #8998ad;
 
             border-radius: 16px;
 
@@ -1374,7 +1442,7 @@
 
             color: #ffffff;
 
-            font-size: 14px;
+            font-size: 16px;
 
             line-height: 1.7;
 
@@ -1404,7 +1472,7 @@
 
             color: rgba(255, 255, 255, 0.88);
 
-            font-size: 13px;
+            font-size: 14px;
 
             line-height: 1.55;
 
@@ -1512,7 +1580,7 @@
 
             color: var(--text-muted);
 
-            font-size: 12px;
+            font-size: 14px;
 
         }
 
@@ -1529,7 +1597,7 @@
 
             padding: 6px 9px;
 
-            border: 1px solid #dce7fa;
+            border: 1px solid #74839a;
 
             border-radius: 5px;
 
@@ -1537,7 +1605,7 @@
 
             color: var(--pita-dark-blue);
 
-            font-size: 11px;
+            font-size: 14px;
 
             font-weight: 600;
 
@@ -1559,7 +1627,7 @@
 
             width: 100%;
 
-            min-width: 390px;
+            min-width: 430px;
 
             border-collapse: separate;
 
@@ -1576,7 +1644,7 @@
 
             color: var(--text-muted);
 
-            font-size: 12px;
+            font-size: 14px;
 
             font-weight: 600;
 
@@ -1605,9 +1673,9 @@
 
         .schedule-table td {
 
-            height: 39px;
+            min-height: 68px;
 
-            padding: 2px;
+            padding: 4px;
 
             border-radius: 4px;
 
@@ -1620,7 +1688,7 @@
 
             display: flex;
 
-            min-height: 31px;
+            min-height: 60px;
 
             align-items: center;
 
@@ -1630,7 +1698,13 @@
 
             color: var(--pita-dark-blue);
 
-            font-size: 11px;
+            padding: 4px;
+
+            font-size: 14px;
+
+            line-height: 1.25;
+
+            overflow-wrap: anywhere;
 
             font-weight: 600;
 
@@ -1748,7 +1822,7 @@
 
             color: #00005B;
 
-            font-size: 13px;
+            font-size: 16px;
 
             font-weight: 600;
 
@@ -1832,7 +1906,7 @@
 
             color: #ffffff;
 
-            font-size: 13px;
+            font-size: 16px;
 
             font-weight: 700;
 
@@ -1845,7 +1919,7 @@
 
             color: rgba(255, 255, 255, 0.82);
 
-            font-size: 12px;
+            font-size: 14px;
 
             line-height: 1.5;
 
@@ -1856,6 +1930,31 @@
 
             text-align: right;
 
+        }
+
+        .footer-meta {
+            display: grid;
+            justify-items: end;
+            gap: 8px;
+        }
+
+        .footer-nav {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: flex-end;
+            gap: 8px 16px;
+        }
+
+        .footer-nav a,
+        .footer-contact a {
+            color: #ffffff;
+            font-size: 14px;
+            text-decoration: underline;
+            text-underline-offset: 2px;
+        }
+
+        .footer-meta p {
+            margin: 0;
         }
 
 
@@ -1906,6 +2005,8 @@
             .header-inner {
 
                 min-height: 70px;
+                flex-wrap: wrap;
+                gap: 8px;
 
             }
 
@@ -1921,31 +2022,45 @@
 
             .institution-name strong {
 
-                font-size: 13px;
+                font-size: 14px;
 
             }
 
 
             .institution-name span {
 
-                font-size: 10px;
+                font-size: 14px;
 
             }
 
 
             .main-navigation {
 
-                gap: 4px;
-
-                padding: 4px;
+                width: 100%;
+                flex-wrap: wrap;
+                justify-content: flex-end;
+                gap: 6px;
 
             }
 
+            .main-navigation .navigation-toggle {
+                display: inline-flex;
+                min-width: 104px;
+            }
 
-            .main-navigation a {
+            .site-header.has-mobile-nav .main-navigation:not(.is-open) a {
+                display: none;
+            }
 
-                font-size: 12px;
+            .main-navigation.is-open a {
+                width: 100%;
+                justify-content: flex-start;
+                font-size: 14px;
+            }
 
+            .main-navigation.is-open .login-badge {
+                justify-content: center;
+                font-size: 14px !important;
             }
 
 
@@ -2026,7 +2141,7 @@
 
                 padding: 6px 12px;
 
-                font-size: 12px !important;
+                font-size: 14px !important;
 
 
                 min-height: 44px;
@@ -2169,6 +2284,14 @@
 
             }
 
+            .footer-meta {
+                justify-items: center;
+            }
+
+            .footer-nav {
+                justify-content: center;
+            }
+
         }
 
 
@@ -2230,7 +2353,7 @@
 
                 max-width: none;
 
-                font-size: 13px;
+                font-size: 14px;
 
                 line-height: 1.15;
 
@@ -2265,7 +2388,7 @@
 
                 padding: 0 8px;
 
-                font-size: 12px;
+                font-size: 14px;
 
             }
 
@@ -2274,7 +2397,7 @@
 
                 padding: 6px 12px;
 
-                font-size: 12px !important;
+                font-size: 14px !important;
 
             }
 
@@ -2521,7 +2644,7 @@
 
 
             <a
-                href="index.php"
+                href="/index.php"
                 class="institution"
                 aria-label="Polytechnic Institute of Tabaco home"
             >
@@ -2547,22 +2670,34 @@
             </a>
 
 
-            <nav class="main-navigation" aria-label="Homepage navigation">
+            <nav class="main-navigation" id="homepage-navigation" aria-label="Homepage navigation">
 
-                <a href="#home" data-section="home" class="is-active" aria-current="location">
+                <button
+                    class="navigation-toggle"
+                    type="button"
+                    aria-expanded="false"
+                    aria-controls="homepage-navigation"
+                    aria-label="Open navigation menu"
+                    hidden
+                >
+                    <span class="navigation-toggle-label">Menu</span>
+                    <i class="bi bi-list" aria-hidden="true"></i>
+                </button>
+
+                <a href="/index.php#home" data-section="home" class="is-active" aria-current="location">
                     Home
                 </a>
 
-                <a href="#about" data-section="about">
+                <a href="/index.php#about" data-section="about">
                     About
                 </a>
 
-                <a href="#benefits" data-section="benefits">
+                <a href="/index.php#benefits" data-section="benefits">
                     Benefits
                 </a>
 
                 <a
-                    href="login.php"
+                    href="/login.php"
                     class="login-badge"
                 >
 
@@ -2621,15 +2756,21 @@
 
                 <div class="hero-buttons">
 
-                    <a href="login.php" class="primary-button">
+                    <div class="hero-signin-group">
+                    <a href="/login.php" class="primary-button">
 
                         <i class="bi bi-box-arrow-in-right" aria-hidden="true"></i>
 
                         Sign in to the system
 
                     </a>
+                    <p class="hero-help">
+                        No account? Contact the registrar or IT office:
+                        <a href="mailto:registrar@example.com">registrar@example.com</a>.
+                    </p>
+                    </div>
 
-                    <a href="#about" class="secondary-button">
+                    <a href="/index.php#about" class="secondary-button">
 
                         Explore the system
 
@@ -2637,6 +2778,9 @@
 
                 </div>
 
+                <p class="hero-audience">
+                    For administrators, instructors, and students. After signing in, instructors and students can view their published schedules.
+                </p>
 
             </div>
 
@@ -2649,7 +2793,7 @@
 
                         <h2 class="schedule-preview-title">Weekly timetable</h2>
 
-                        <p class="schedule-preview-note">Drag a block, or tap it then a slot, to move · select slots to edit</p>
+                        <p class="schedule-preview-note">Try the demo: drag on desktop or tap a block and a slot. Changes are not saved.</p>
 
                     </div>
 
@@ -2664,6 +2808,7 @@
                 <div class="schedule-scroll">
 
                     <table class="schedule-table" aria-label="Sample weekly timetable">
+                        <caption class="visually-hidden">Sample timetable for demonstration only. These entries are not connected to the schedule database.</caption>
 
                         <thead>
 
@@ -2686,71 +2831,16 @@
                         </thead>
 
                         <tbody>
-
-                            <tr>
-
-                                <th scope="row">8:00</th>
-
-                                <td><span class="schedule-block is-class" data-move="down" data-sequence="1">Class</span></td>
-
-                                <td></td>
-
-                                <td></td>
-
-                                <td><span class="schedule-block is-lab" data-move="down" data-sequence="2">Lab</span></td>
-
-                                <td></td>
-
-                            </tr>
-
-                            <tr>
-
-                                <th scope="row">9:00</th>
-
-                                <td></td>
-
-                                <td><span class="schedule-block is-class" data-move="down" data-sequence="3">Class</span></td>
-
-                                <td></td>
-
-                                <td></td>
-
-                                <td><span class="schedule-block is-class" data-move="up" data-sequence="4">Class</span></td>
-
-                            </tr>
-
-                            <tr>
-
-                                <th scope="row">10:00</th>
-
-                                <td></td>
-
-                                <td></td>
-
-                                <td><span class="schedule-block is-lab" data-move="right" data-sequence="5">Lab</span></td>
-
-                                <td><span class="schedule-block is-class" data-move="right" data-sequence="6">Class</span></td>
-
-                                <td></td>
-
-                            </tr>
-
-                            <tr>
-
-                                <th scope="row">11:00</th>
-
-                                <td><span class="schedule-block is-lab" data-move="up" data-sequence="7">Lab</span></td>
-
-                                <td></td>
-
-                                <td><span class="schedule-block is-class" data-move="right" data-sequence="8">Class</span></td>
-
-                                <td></td>
-
-                                <td></td>
-
-                            </tr>
-
+                            <tr><th scope="row">8:00</th><td><span class="schedule-block is-class" data-move="down" data-sequence="1">IT 101 · BSIT-1A · R104</span></td><td></td><td></td><td><span class="schedule-block is-lab" data-move="down" data-sequence="2">ITL 101 · BSIT-1A · LAB 1</span></td><td></td></tr>
+                            <tr><th scope="row">9:00</th><td></td><td><span class="schedule-block is-class" data-move="down" data-sequence="3">MATH 101 · BSIT-1A · R203</span></td><td></td><td></td><td><span class="schedule-block is-class" data-move="up" data-sequence="4">ENG 101 · BSED-1A · R201</span></td></tr>
+                            <tr><th scope="row">10:00</th><td></td><td></td><td><span class="schedule-block is-lab" data-move="right" data-sequence="5">CSL 102 · BSIT-1A · LAB 2</span></td><td></td><td></td></tr>
+                            <tr><th scope="row">11:00</th><td></td><td></td><td><span class="schedule-block is-class" data-move="right" data-sequence="6">PE 101 · BSIT-1A · GYM</span></td><td></td><td></td></tr>
+                            <tr><th scope="row">12:00</th><td></td><td></td><td></td><td></td><td></td></tr>
+                            <tr><th scope="row">13:00</th><td></td><td></td><td></td><td></td><td></td></tr>
+                            <tr><th scope="row">14:00</th><td></td><td></td><td></td><td></td><td></td></tr>
+                            <tr><th scope="row">15:00</th><td></td><td></td><td></td><td></td><td></td></tr>
+                            <tr><th scope="row">16:00</th><td></td><td></td><td></td><td></td><td></td></tr>
+                            <tr><th scope="row">17:00</th><td></td><td></td><td></td><td></td><td></td></tr>
                         </tbody>
 
                     </table>
@@ -2986,18 +3076,18 @@
                     </div>
 
                     <h3>
-                        Academic Information
+                        Academic Records
                     </h3>
 
                     <p>
 
-                        Keep programs, year levels, sections, subjects, instructors, rooms, and
-                        student records organized for scheduling.
+                        Keep program, section, subject, and schedule details together for each
+                        academic period.
 
                     </p>
 
                     <ul class="feature-details">
-                        <li>Reuse linked academic records across schedules.</li>
+                        <li>Track drafts and published schedules through each cycle.</li>
                     </ul>
 
                 </div>
@@ -3021,93 +3111,24 @@
                     </div>
 
                     <h3>
-                        Instructor Management
+                        Instructors and Rooms
                     </h3>
 
                     <p>
 
-                        Maintain instructor profiles and availability as inputs to schedule
-                        generation and assignment.
+                        Keep instructor availability and classroom or lab details together when
+                        assigning teaching spaces.
 
                     </p>
 
                     <ul class="feature-details">
-                        <li>Match assignments to recorded availability.</li>
+                        <li>Match instructors and facilities to each class.</li>
                     </ul>
 
                 </div>
 
             </div>
 
-
-
-            <!-- =================================================
-                 FEATURE 5
-            ================================================== -->
-
-            <div class="col-md-6">
-
-                <div class="feature">
-
-                    <div class="feature-icon">
-
-                        <i class="bi bi-door-open"></i>
-
-                    </div>
-
-                    <h3>
-                        Classroom Management
-                    </h3>
-
-                    <p>
-
-                        Manage classrooms and labs with capacity and room requirements so
-                        assignments fit the planned class.
-
-                    </p>
-
-                    <ul class="feature-details">
-                        <li>Choose spaces that fit each class or lab.</li>
-                    </ul>
-
-                </div>
-
-            </div>
-
-
-
-            <!-- =================================================
-                 FEATURE 6
-            ================================================== -->
-
-            <div class="col-md-6">
-
-                <div class="feature">
-
-                    <div class="feature-icon">
-
-                        <i class="bi bi-clock-history"></i>
-
-                    </div>
-
-                    <h3>
-                        Schedule Records
-                    </h3>
-
-                    <p>
-
-                        Keep schedule drafts, approved schedules, and activity records
-                        together through each scheduling cycle.
-
-                    </p>
-
-                    <ul class="feature-details">
-                        <li>Track changes through review and publication.</li>
-                    </ul>
-
-                </div>
-
-            </div>
 
 
         </div>
@@ -3138,11 +3159,11 @@
 
             <div class="welcome-heading">
 
-                <div class="welcome-label">
+                <p class="welcome-label">
 
                     Key System Benefits
 
-                </div>
+                </p>
 
 
                 <h2>
@@ -3154,11 +3175,8 @@
 
                 <p>
 
-                    The Polytechnic Institute of Tabaco Smart Class
-                    Scheduling and Conflict Detection System provides
-                    a centralized platform for organizing academic
-                    schedules, managing resources, and identifying
-                    potential scheduling conflicts.
+                    Clearer handoffs help staff prepare each term, confirm room and instructor
+                    assignments, and share one approved timetable with the campus.
 
                 </p>
 
@@ -3186,18 +3204,18 @@
                     <div>
 
                         <h3>
-                            Organized Scheduling
+                            Fewer Double-Bookings
                         </h3>
 
                         <p>
 
-                            Bring class, lab, section, room, and instructor assignments together in one timetable.
+                            Spot room and instructor overlaps before a timetable is published, reducing last-minute changes.
 
                         </p>
 
                         <ul class="welcome-details">
-                            <li>Review weekly schedules from one place.</li>
-                            <li>See where classes and labs are assigned.</li>
+                            <li>Protect class and lab teaching time.</li>
+                            <li>Resolve clashes before they reach students.</li>
                         </ul>
 
                     </div>
@@ -3219,18 +3237,18 @@
                     <div>
 
                         <h3>
-                            Conflict Detection
+                            Faster Schedule Creation
                         </h3>
 
                         <p>
 
-                            Catch overlapping instructor, room, section, subject, and time-slot assignments before publication.
+                            Reuse linked academic, instructor, and room records to prepare schedules with fewer repeated steps.
 
                         </p>
 
                         <ul class="welcome-details">
-                            <li>Check availability while drafting schedules.</li>
-                            <li>Resolve collisions before publishing.</li>
+                            <li>Start with current subject and section details.</li>
+                            <li>Spend less time rechecking assignments.</li>
                         </ul>
 
                     </div>
@@ -3252,18 +3270,18 @@
                     <div>
 
                         <h3>
-                            Centralized Management
+                            One Current Schedule Source
                         </h3>
 
                         <p>
 
-                            Keep the academic information that drives scheduling connected in one workflow.
+                            Keep the approved timetable in one place so administrators, instructors, and students see the same published information.
 
                         </p>
 
                         <ul class="welcome-details">
-                            <li>Link programs, year levels, sections, and subjects.</li>
-                            <li>Keep rooms, instructors, and availability together.</li>
+                            <li>View the latest schedule after signing in.</li>
+                            <li>Reduce confusion from outdated copies.</li>
                         </ul>
 
                     </div>
@@ -3324,12 +3342,19 @@
 
             <!-- FOOTER COPYRIGHT -->
 
-            <div class="footer-text footer-copyright">
-
-                <?= date('Y') ?>
-
-                Polytechnic Institute of Tabaco
-
+            <div class="footer-meta">
+                <nav class="footer-nav" aria-label="Footer navigation">
+                    <a href="/index.php#home">Home</a>
+                    <a href="/index.php#about">About</a>
+                    <a href="/index.php#benefits">Benefits</a>
+                    <a href="/login.php">Login</a>
+                </nav>
+                <p class="footer-text footer-contact">
+                    Contact: <a href="mailto:registrar@example.com">registrar@example.com</a>
+                </p>
+                <div class="footer-text footer-copyright">
+                    © <?= date('Y') ?> Polytechnic Institute of Tabaco
+                </div>
             </div>
 
 
@@ -3379,6 +3404,53 @@
         syncVisibility();
 
         document.addEventListener("visibilitychange", syncVisibility);
+
+    })();
+
+</script>
+
+
+<script>
+
+    (() => {
+
+        const header = document.querySelector(".site-header");
+        const navigation = document.getElementById("homepage-navigation");
+        const toggle = navigation?.querySelector(".navigation-toggle");
+        const label = toggle?.querySelector(".navigation-toggle-label");
+        const icon = toggle?.querySelector("i");
+        const mobileQuery = window.matchMedia("(max-width: 767px)");
+        if (!header || !navigation || !toggle || !label || !icon) return;
+
+        const setExpanded = expanded => {
+            navigation.classList.toggle("is-open", expanded);
+            toggle.setAttribute("aria-expanded", String(expanded));
+            toggle.setAttribute("aria-label", expanded ? "Close navigation menu" : "Open navigation menu");
+            label.textContent = expanded ? "Close" : "Menu";
+            icon.className = expanded ? "bi bi-x-lg" : "bi bi-list";
+        };
+
+        const updateForViewport = () => {
+            header.classList.add("has-mobile-nav");
+            toggle.hidden = !mobileQuery.matches;
+            if (!mobileQuery.matches) setExpanded(false);
+        };
+
+        toggle.addEventListener("click", () => {
+            setExpanded(toggle.getAttribute("aria-expanded") !== "true");
+        });
+
+        navigation.addEventListener("click", event => {
+            if (mobileQuery.matches && event.target.closest("a")) setExpanded(false);
+        });
+
+        if (typeof mobileQuery.addEventListener === "function") {
+            mobileQuery.addEventListener("change", updateForViewport);
+        } else {
+            mobileQuery.addListener(updateForViewport);
+        }
+
+        updateForViewport();
 
     })();
 
@@ -3486,6 +3558,18 @@
         const rows = Array.from(table.tBodies[0].rows);
         const dayNames = Array.from(table.tHead.rows[0].cells).slice(1).map(cell => cell.textContent.trim());
         const slots = [];
+        const sampleEntries = {
+            class: [
+                "IT 101 · BSIT-1A · R104",
+                "MATH 101 · BSIT-1A · R203",
+                "ENG 101 · BSED-1A · R201",
+                "PE 101 · BSIT-1A · GYM"
+            ],
+            lab: [
+                "ITL 101 · BSIT-1A · LAB 1",
+                "CSL 102 · BSIT-1A · LAB 2"
+            ]
+        };
         let draggedSlot = null;
         let selectedSlot = null;
         let ignoreNextClick = false;
@@ -3507,10 +3591,12 @@
 
             const sourceKind = source.dataset.kind;
             const targetKind = target.dataset.kind;
-            setSlot(source, targetKind, false);
-            setSlot(target, sourceKind);
+            const sourceEntry = source.dataset.entry;
+            const targetEntry = target.dataset.entry;
+            setSlot(source, targetKind, targetEntry, false);
+            setSlot(target, sourceKind, sourceEntry);
             const action = targetKind === "empty" ? "moved" : "swapped";
-            announce(`${sourceKind === "lab" ? "Lab" : "Class"} ${action} from ${describeSlot(source)} to ${describeSlot(target)}.`);
+            announce(sourceEntry + " " + action + " from " + describeSlot(source) + " to " + describeSlot(target) + ".");
             clearMoveSelection();
             return true;
         };
@@ -3521,13 +3607,14 @@
 
         const updateLabel = slot => {
             const kind = slot.dataset.kind;
-            const state = kind === "empty" ? "Empty" : kind === "lab" ? "Lab" : "Class";
-            slot.setAttribute("aria-label", `${slot.dataset.day}, ${slot.dataset.time}: ${state}. Activate to change this slot. Drag to move, or hold Alt and use an arrow key.`);
-            slot.title = `${slot.dataset.day}, ${slot.dataset.time} · ${state}`;
+            const state = kind === "empty" ? "Empty" : slot.dataset.entry;
+            slot.setAttribute("aria-label", slot.dataset.day + ", " + slot.dataset.time + ": " + state + ". Press Enter to cycle this sample slot. Drag to move, or hold Alt and use an arrow key.");
+            slot.title = slot.dataset.day + ", " + slot.dataset.time + " · " + state;
         };
 
-        const setSlot = (slot, kind, animated = true) => {
+        const setSlot = (slot, kind, entry = "", animated = true) => {
             slot.dataset.kind = kind;
+            slot.dataset.entry = kind === "empty" ? "" : entry || sampleEntries[kind][Number(slot.dataset.index) % sampleEntries[kind].length];
             slot.replaceChildren();
             if (kind !== "empty") {
                 const block = document.createElement("span");
@@ -3536,7 +3623,7 @@
                 block.dataset.move = slot.dataset.move;
                 block.style.setProperty("--slot-delay", `${(Number(slot.dataset.sequence) - 1) * 4}s`);
                 block.setAttribute("aria-hidden", "true");
-                block.textContent = kind === "lab" ? "Lab" : "Class";
+                block.textContent = slot.dataset.entry;
                 if (animated) block.classList.add("slot-enter");
                 slot.append(block);
             }
@@ -3547,8 +3634,8 @@
         const cycleSlot = slot => {
             const nextKind = slot.dataset.kind === "empty" ? "class" : slot.dataset.kind === "class" ? "lab" : "empty";
             setSlot(slot, nextKind);
-            const state = nextKind === "empty" ? "cleared" : nextKind === "lab" ? "set to lab" : "set to class";
-            announce(`${slot.dataset.day} ${slot.dataset.time} ${state}.`);
+            const state = nextKind === "empty" ? "cleared" : "set to " + slot.dataset.entry;
+            announce(slot.dataset.day + " " + slot.dataset.time + " " + state + ".");
         };
 
         rows.forEach((row, rowIndex) => {
@@ -3562,8 +3649,10 @@
                 slot.dataset.day = dayNames[columnIndex] || `Day ${columnIndex + 1}`;
                 slot.dataset.time = time;
                 slot.dataset.kind = initialKind;
+                slot.dataset.entry = initialBlock?.textContent.trim() || "";
                 slot.dataset.sequence = initialBlock?.dataset.sequence || String((rowIndex * 5 + columnIndex) % 8 + 1);
                 slot.dataset.move = initialBlock?.dataset.move || (["down", "right", "up"][(rowIndex + columnIndex) % 3]);
+                slot.setAttribute("aria-pressed", "false");
                 if (initialBlock) {
                     initialBlock.setAttribute("aria-hidden", "true");
                     slot.append(initialBlock);
@@ -3593,7 +3682,7 @@
                             selectedSlot = slot;
                             slot.classList.add("is-move-selected");
                             slot.setAttribute("aria-pressed", "true");
-                            announce(`${slot.dataset.kind === "lab" ? "Lab" : "Class"} selected at ${describeSlot(slot)}. Tap another slot to move it.`);
+                            announce(slot.dataset.entry + " selected at " + describeSlot(slot) + ". Tap another slot to move it.");
                             return;
                         }
                     }
@@ -3666,7 +3755,7 @@
     })();
 </script>
 
-<script src="/js/theme-mode.js?v=12"></script>
+<script src="/js/theme-mode.js?v=13"></script>
 </body>
 
 </html>

@@ -18,7 +18,7 @@
         const stylesheet = document.createElement('link');
         stylesheet.id = 'pita-theme-mode-styles';
         stylesheet.rel = 'stylesheet';
-        stylesheet.href = '/css/theme-mode.css?v=15';
+        stylesheet.href = '/css/theme-mode.css?v=17';
         document.head.appendChild(stylesheet);
     }
 
@@ -61,6 +61,8 @@
             switchButton.setAttribute('aria-checked', String(isDark));
             switchButton.setAttribute('aria-label', isDark ? 'Switch to day mode' : 'Switch to night mode');
         };
+
+        updateControl();
 
         switchButton.addEventListener('click', () => {
             mode = mode === 'dark' ? 'light' : 'dark';
