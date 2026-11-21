@@ -121,7 +121,7 @@ session_write_close();
     >
 
     <link
-        href="https://fonts.googleapis.com/css?family=Nunito:400,600,700&display=swap"
+        href="https://fonts.googleapis.com/css?family=Nunito:400,500,600,700&display=swap"
         rel="stylesheet"
     >
 
