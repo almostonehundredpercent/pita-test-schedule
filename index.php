@@ -4501,7 +4501,7 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
     })();
 </script>
 
-<script src="/js/theme-mode.min.js?v=15"></script>
+<script src="/js/theme-mode.min.js?v=16"></script>
 <script src="/js/loading.min.js?v=1" defer></script>
 </body>
 

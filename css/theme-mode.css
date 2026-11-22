@@ -27,11 +27,11 @@ html[data-theme="dark"] {
     --theme-hover: #141a23;
     --theme-text: #f1f4f8;
     --theme-muted: #aeb8c5;
-    --theme-border: #242b35;
+    --theme-border: #5b6b7c;
     --theme-link: #9bc3ff;
     --text-dark: #f1f4f8;
     --text-muted: #aeb8c5;
-    --border: #242b35;
+    --border: #5b6b7c;
     --light-blue: #11161d;
     --admin-focus: #eff100;
 }
@@ -61,7 +61,7 @@ html[data-theme="dark"] body {
 html[data-theme="dark"] body.admin-dashboard {
     --dashboard-ink: #edf3ff;
     --dashboard-muted: #bdcbe0;
-    --dashboard-line: #334762;
+    --dashboard-line: #5b6b7c;
     --dashboard-canvas: #05070a;
     --dashboard-focus: #eff100;
 }
@@ -170,7 +170,7 @@ html[data-theme="dark"] body .instructor-table thead th {
 html[data-theme="dark"] body .instructor-table tbody td {
     color: #e1eaf7 !important;
     background-color: transparent;
-    border-color: #334762 !important;
+    border-color: #5b6b7c !important;
 }
 
 html[data-theme="dark"] body .instructor-table .employee-number,
