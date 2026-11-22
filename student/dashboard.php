@@ -124,32 +124,18 @@ $calendarDayNames = [
     'SATURDAY' => ['full' => 'Saturday', 'short' => 'Sat'],
     'SUNDAY' => ['full' => 'Sunday', 'short' => 'Sun'],
 ];
-$calendarDays = [];
-$earliestScheduleMinute = 24 * 60;
-$latestScheduleMinute = 0;
+$calendarDays = array_slice($calendarDayNames, 0, 5, true);
 foreach ($schedules as $schedule) {
     $dayKey = strtoupper((string)$schedule['day_of_week']);
-    $calendarDays[$dayKey] = $calendarDayNames[$dayKey] ?? [
-        'full' => ucfirst(strtolower($dayKey)),
-        'short' => ucfirst(substr(strtolower($dayKey), 0, 3)),
-    ];
-    $startParts = array_pad(array_map('intval', explode(':', substr((string)$schedule['start_time'], 0, 5))), 2, 0);
-    $endParts = array_pad(array_map('intval', explode(':', substr((string)$schedule['end_time'], 0, 5))), 2, 0);
-    $earliestScheduleMinute = min($earliestScheduleMinute, $startParts[0] * 60 + $startParts[1]);
-    $latestScheduleMinute = max($latestScheduleMinute, $endParts[0] * 60 + $endParts[1]);
-}
-$calendarStartHour = $schedules ? (int)floor($earliestScheduleMinute / 60) : 8;
-$calendarEndHour = $schedules ? (int)ceil($latestScheduleMinute / 60) : 17;
-$calendarEndHour = min(24, max($calendarStartHour + 1, $calendarEndHour));
-$calendarHours = $calendarEndHour - $calendarStartHour;
-$calendarHourHeight = 72;
-$formatCalendarHour = static function (int $hour): string {
-    if ($hour >= 24) {
-        return '12:00 AM';
+    if (isset($calendarDayNames[$dayKey]) && !isset($calendarDays[$dayKey])) {
+        $calendarDays[$dayKey] = $calendarDayNames[$dayKey];
+    } elseif (!isset($calendarDayNames[$dayKey]) && !isset($calendarDays[$dayKey])) {
+        $calendarDays[$dayKey] = [
+            'full' => ucfirst(strtolower($dayKey)),
+            'short' => ucfirst(substr(strtolower($dayKey), 0, 3)),
+        ];
     }
-    $displayHour = $hour % 12 ?: 12;
-    return $displayHour . ':00 ' . ($hour < 12 ? 'AM' : 'PM');
-};
+}
 ?>
 <!doctype html>
 <html lang="en">
@@ -166,7 +152,7 @@ $formatCalendarHour = static function (int $hour): string {
 <link rel="stylesheet" href="/bootstrap-icons/bootstrap-icons.css">
 <link rel="stylesheet" href="/css/style.min.css">
 <link rel="stylesheet" href="/css/building-preview.css?v=7">
-<link rel="stylesheet" href="/css/student-dashboard.css?v=2">
+<link rel="stylesheet" href="/css/student-dashboard.css?v=3">
 </head>
 <body class="student-portal">
 <div class="student-ambient" aria-hidden="true"></div>
@@ -219,43 +205,36 @@ $formatCalendarHour = static function (int $hour): string {
           <div class="student-empty">There is no published schedule for <?= $enrollmentType === 'IRREGULAR' ? 'your enrolled subjects' : 'your section' ?> in the active academic period yet.</div>
         <?php else: ?>
           <div class="student-calendar-viewport" tabindex="0" role="region" aria-label="Weekly class calendar. Scroll horizontally to see all days.">
-            <div class="student-calendar" style="--calendar-days:<?= count($calendarDays) ?>;--calendar-hours:<?= $calendarHours ?>;--calendar-hour-height:<?= $calendarHourHeight ?>px;--calendar-height:<?= $calendarHours * $calendarHourHeight ?>px;">
-              <div class="student-calendar-header">
-                <span class="student-calendar-time-heading">Time</span>
-                <?php foreach ($calendarDays as $day): ?><span><?= e($day['short']) ?></span><?php endforeach; ?>
-              </div>
-              <div class="student-calendar-body">
-                <div class="student-calendar-time-axis" aria-hidden="true">
-                  <?php for ($hour = $calendarStartHour; $hour <= $calendarEndHour; $hour++): ?>
-                    <span style="top:<?= ($hour - $calendarStartHour) * $calendarHourHeight ?>px"><?= e($formatCalendarHour($hour)) ?></span>
-                  <?php endfor; ?>
-                </div>
-                <?php foreach ($calendarDays as $dayKey => $day): ?>
-                  <div class="student-calendar-day" role="group" aria-label="<?= e($day['full']) ?>" style="--calendar-hours:<?= $calendarHours ?>;--calendar-hour-height:<?= $calendarHourHeight ?>px;">
-                    <?php foreach ($schedules as $schedule): ?>
-                      <?php if (strtoupper((string)$schedule['day_of_week']) !== $dayKey) { continue; } ?>
-                      <?php
-                        $eventStartParts = array_pad(array_map('intval', explode(':', substr((string)$schedule['start_time'], 0, 5))), 2, 0);
-                        $eventEndParts = array_pad(array_map('intval', explode(':', substr((string)$schedule['end_time'], 0, 5))), 2, 0);
-                        $eventStartMinute = $eventStartParts[0] * 60 + $eventStartParts[1];
-                        $eventEndMinute = $eventEndParts[0] * 60 + $eventEndParts[1];
-                        $eventDuration = max(1, $eventEndMinute - $eventStartMinute);
-                        $eventTop = max(0, ($eventStartMinute - $calendarStartHour * 60) * $calendarHourHeight / 60);
-                        $eventHeight = max(32, $eventDuration * $calendarHourHeight / 60);
-                        $eventStartLabel = substr((string)$schedule['start_time'], 0, 5);
-                        $eventEndLabel = substr((string)$schedule['end_time'], 0, 5);
-                        $eventDescription = $schedule['subject_code'] . ' · ' . $schedule['subject_name'] . ' · ' . $day['full'] . ' ' . $eventStartLabel . '–' . $eventEndLabel . ' · ' . $schedule['room_code'] . ' · ' . $schedule['instructor_name'];
-                      ?>
-                      <article class="student-calendar-event<?= $eventDuration < 60 ? ' student-calendar-event--short' : '' ?>" style="top:<?= e(number_format($eventTop, 2, '.', '')) ?>px;height:<?= e(number_format($eventHeight, 2, '.', '')) ?>px;" aria-label="<?= e($eventDescription) ?>" title="<?= e($eventDescription) ?>">
-                        <strong><?= e($schedule['subject_code']) ?></strong>
-                        <span class="student-calendar-event-name"><?= e($schedule['subject_name']) ?></span>
-                        <small><?= e($eventStartLabel) ?>–<?= e($eventEndLabel) ?> · <?= e($schedule['room_code']) ?></small>
-                        <small class="student-calendar-event-instructor"><?= e($schedule['instructor_name']) ?></small>
-                      </article>
-                    <?php endforeach; ?>
+            <div class="student-calendar" style="--calendar-days:<?= count($calendarDays) ?>;">
+              <?php foreach ($calendarDays as $dayKey => $day): ?>
+                <?php $daySchedules = array_values(array_filter($schedules, static fn(array $item): bool => strtoupper((string)$item['day_of_week']) === $dayKey)); ?>
+                <section class="student-calendar-day" aria-labelledby="calendar-day-<?= e(strtolower($dayKey)) ?>">
+                  <h3 id="calendar-day-<?= e(strtolower($dayKey)) ?>"><?= e($day['short']) ?></h3>
+                  <div class="student-calendar-events">
+                    <?php if (!$daySchedules): ?>
+                      <p class="student-calendar-empty">No classes</p>
+                    <?php else: ?>
+                      <?php foreach ($daySchedules as $schedule): ?>
+                        <?php
+                          $startTimeValue = substr((string)$schedule['start_time'], 0, 5);
+                          $endTimeValue = substr((string)$schedule['end_time'], 0, 5);
+                          $startTimeDate = DateTimeImmutable::createFromFormat('!H:i', $startTimeValue);
+                          $endTimeDate = DateTimeImmutable::createFromFormat('!H:i', $endTimeValue);
+                          $eventStartLabel = $startTimeDate ? $startTimeDate->format('g:i A') : $startTimeValue;
+                          $eventEndLabel = $endTimeDate ? $endTimeDate->format('g:i A') : $endTimeValue;
+                          $eventDescription = $schedule['subject_code'] . ' · ' . $schedule['subject_name'] . ' · ' . $day['full'] . ' ' . $eventStartLabel . '–' . $eventEndLabel . ' · ' . $schedule['room_code'] . ' · ' . $schedule['instructor_name'];
+                        ?>
+                        <article class="student-calendar-event" aria-label="<?= e($eventDescription) ?>" title="<?= e($eventDescription) ?>">
+                          <span class="student-calendar-event-time"><?= e($eventStartLabel) ?>–<?= e($eventEndLabel) ?></span>
+                          <strong><?= e($schedule['subject_code']) ?></strong>
+                          <span class="student-calendar-event-name"><?= e($schedule['subject_name']) ?></span>
+                          <small><?= e($schedule['room_code']) ?></small>
+                        </article>
+                      <?php endforeach; ?>
+                    <?php endif; ?>
                   </div>
-                <?php endforeach; ?>
-              </div>
+                </section>
+              <?php endforeach; ?>
               <p class="student-calendar-mobile-hint">Swipe horizontally to view the full week.</p>
             </div>
           </div>

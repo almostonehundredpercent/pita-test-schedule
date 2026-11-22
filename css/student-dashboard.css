@@ -385,6 +385,7 @@ body.student-portal {
 .student-calendar-viewport {
     max-width: 100%;
     overflow-x: auto;
+    overflow-y: hidden;
     overscroll-behavior-inline: contain;
     scrollbar-color: #7e9cc1 var(--student-surface-raised);
     -webkit-overflow-scrolling: touch;
@@ -396,93 +397,58 @@ body.student-portal {
 }
 
 .student-calendar {
-    min-width: 0;
-    padding: 12px 18px 14px;
-}
-
-.student-calendar-header,
-.student-calendar-body {
     display: grid;
-    grid-template-columns: 58px repeat(var(--calendar-days), minmax(82px, 1fr));
-}
-
-.student-calendar-header {
-    position: sticky;
-    z-index: 2;
-    top: 0;
-    background: var(--student-surface);
-}
-
-.student-calendar-header > span {
-    display: flex;
-    min-height: 40px;
-    align-items: center;
-    justify-content: center;
-    padding: 5px 4px;
-    border-bottom: 1px solid var(--student-border);
-    color: var(--student-text);
-    font-size: 12px;
-    font-weight: 700;
-}
-
-.student-calendar-header > .student-calendar-time-heading {
-    justify-content: flex-start;
-    color: var(--student-muted);
-}
-
-.student-calendar-body {
-    align-items: stretch;
-}
-
-.student-calendar-time-axis,
-.student-calendar-day {
-    position: relative;
-    height: var(--calendar-height);
-    background-image: linear-gradient(to bottom, var(--student-border) 1px, transparent 1px);
-    background-size: 100% var(--calendar-hour-height);
-}
-
-.student-calendar-time-axis {
-    border-right: 1px solid var(--student-border);
-}
-
-.student-calendar-time-axis span {
-    position: absolute;
-    left: 0;
-    z-index: 1;
-    padding-top: 3px;
-    color: var(--student-muted);
-    font-size: 10px;
-    font-weight: 600;
-    white-space: nowrap;
-    transform: translateY(-1px);
+    grid-template-columns: repeat(var(--calendar-days), minmax(0, 1fr));
+    gap: 8px;
+    min-width: 0;
+    padding: 12px 18px 8px;
 }
 
 .student-calendar-day {
     min-width: 0;
-    border-right: 1px solid var(--student-border);
+    overflow: hidden;
+    border: 1px solid var(--student-border);
+    border-radius: 10px;
+    background: var(--student-surface-raised);
 }
 
-.student-calendar-day:last-of-type {
-    border-right: 0;
+.student-calendar-day h3 {
+    margin: 0;
+    padding: 8px 5px;
+    border-bottom: 1px solid var(--student-border);
+    background: var(--student-surface);
+    color: var(--student-text);
+    font-size: 13px;
+    font-weight: 700;
+    text-align: center;
+}
+
+.student-calendar-events {
+    display: grid;
+    align-content: start;
+    gap: 7px;
+    min-height: 94px;
+    padding: 8px;
 }
 
 .student-calendar-event {
-    position: absolute;
-    right: 3px;
-    left: 3px;
-    z-index: 1;
     display: flex;
-    min-height: 32px;
     flex-direction: column;
     overflow: hidden;
-    padding: 5px 6px;
+    padding: 7px;
     border: 1px solid #9bbcf4;
     border-radius: 7px;
     background: #e8f1ff;
     color: #103c7a;
     font-size: 11px;
     line-height: 1.25;
+}
+
+.student-calendar-event-time {
+    margin-bottom: 3px;
+    color: #234e82;
+    font-size: 10px;
+    font-weight: 600;
 }
 
 .student-calendar-event strong {
@@ -502,20 +468,19 @@ body.student-portal {
 
 .student-calendar-event small {
     overflow: hidden;
-    margin-top: 2px;
+    margin-top: 4px;
     color: #234e82;
     font-size: 10px;
     text-overflow: ellipsis;
     white-space: nowrap;
 }
 
-.student-calendar-event--short .student-calendar-event-name,
-.student-calendar-event--short .student-calendar-event-instructor {
-    display: none;
-}
-
-.student-calendar-event--short {
-    padding: 2px 4px;
+.student-calendar-empty {
+    margin: 0;
+    padding: 12px 3px;
+    color: var(--student-muted);
+    font-size: 12px;
+    text-align: center;
 }
 
 .student-calendar-mobile-hint {
@@ -691,29 +656,18 @@ html[data-theme="dark"] body.student-portal .student-schedule-card {
 }
 
 html[data-theme="dark"] body.student-portal .student-schedule-heading,
-html[data-theme="dark"] body.student-portal .student-calendar-header > span,
 html[data-theme="dark"] body.student-portal .student-calendar-day,
-html[data-theme="dark"] body.student-portal .student-calendar-time-axis {
+html[data-theme="dark"] body.student-portal .student-calendar-day h3 {
     border-color: var(--student-border) !important;
 }
 
-html[data-theme="dark"] body.student-portal .student-calendar-header {
-    background: var(--student-surface) !important;
-}
-
-html[data-theme="dark"] body.student-portal .student-calendar-header > span {
-    background: var(--student-surface-raised) !important;
-    color: var(--student-muted) !important;
-}
-
-html[data-theme="dark"] body.student-portal .student-calendar-time-axis span,
-html[data-theme="dark"] body.student-portal .student-schedule-heading p {
-    color: var(--student-muted) !important;
-}
-
-html[data-theme="dark"] body.student-portal .student-calendar-time-axis,
 html[data-theme="dark"] body.student-portal .student-calendar-day {
-    background-image: linear-gradient(to bottom, var(--student-border) 1px, transparent 1px);
+    background: var(--student-surface-raised) !important;
+}
+
+html[data-theme="dark"] body.student-portal .student-calendar-day h3 {
+    background: var(--student-surface) !important;
+    color: var(--student-text) !important;
 }
 
 html[data-theme="dark"] body.student-portal .student-calendar-event {
@@ -722,12 +676,18 @@ html[data-theme="dark"] body.student-portal .student-calendar-event {
     color: #eaf3ff;
 }
 
+html[data-theme="dark"] body.student-portal .student-calendar-event-time,
 html[data-theme="dark"] body.student-portal .student-calendar-event strong {
     color: #ffffff;
 }
 
 html[data-theme="dark"] body.student-portal .student-calendar-event small {
     color: #c6d9ef;
+}
+
+html[data-theme="dark"] body.student-portal .student-calendar-empty,
+html[data-theme="dark"] body.student-portal .student-schedule-heading p {
+    color: var(--student-muted) !important;
 }
 
 html[data-theme="dark"] body.student-portal .student-empty {
@@ -913,12 +873,7 @@ html[data-theme="dark"] body.student-portal :where(a, button, input, [role="butt
     }
 
     .student-calendar {
-        min-width: 720px;
-    }
-
-    .student-calendar-header,
-    .student-calendar-body {
-        grid-template-columns: 58px repeat(var(--calendar-days), minmax(96px, 1fr));
+        min-width: 660px;
     }
 
     .student-calendar-mobile-hint {
