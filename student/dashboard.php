@@ -118,34 +118,144 @@ if ($schedules) {
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#00005B">
 <title>Student Schedule | PITA Smart Scheduler</title>
-<style>
-*{box-sizing:border-box}body{margin:0;background:#f4f7fc;color:#17243a;font:15px Inter,system-ui,-apple-system,"Segoe UI",sans-serif}header{background:#fff;border-bottom:1px solid #dce4f0;padding:16px clamp(16px,4vw,44px);display:flex;justify-content:space-between;gap:14px;align-items:center}.brand{font-weight:750}a{color:#153b9a;text-decoration:none}a:hover{text-decoration:underline}main{max-width:1050px;margin:28px auto;padding:0 18px 48px}h1{font-size:27px;margin:0 0 8px}h2{font-size:18px;margin:0 0 12px}.muted{color:#687991;line-height:1.5}.card{background:#fff;border:1px solid #e1e8f2;border-radius:14px;margin:18px 0;padding:20px;box-shadow:0 4px 18px #1831560a}.pill{display:inline-block;background:#e7efff;color:#173c9c;border-radius:99px;padding:6px 10px;font-size:13px;font-weight:650;margin-top:8px}.table{width:100%;border-collapse:collapse;min-width:650px}.table th,.table td{text-align:left;border-bottom:1px solid #edf0f5;padding:11px;vertical-align:top}.table th{color:#52627a;background:#f8faff;font-size:13px}.overflow{overflow:auto}.empty{padding:20px;border-radius:9px;background:#f8faff;color:#5b6d85}
-@media(max-width:650px){header{align-items:flex-start;flex-direction:column}.card{padding:15px}}
-</style>
+<link rel="icon" href="/img/pita.ico">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="/bootstrap/css/bootstrap.min.css">
+<link rel="stylesheet" href="/bootstrap-icons/bootstrap-icons.css">
+<link rel="stylesheet" href="/css/style.min.css">
+<link rel="stylesheet" href="/css/building-preview.css?v=7">
+<link rel="stylesheet" href="/css/student-dashboard.css?v=1">
 </head>
-<body>
-<header><div class="brand">PITA · Student portal</div><nav><a href="dashboard.php">My schedule</a> &nbsp; · &nbsp; <a href="../logout.php">Log out</a></nav></header>
-<main>
-  <h1>Hello, <?= e($fullName) ?></h1>
-  <p class="muted"><?= e(($student['program_code'] ?: 'Student') . ($student['year_name'] ? ' · ' . $student['year_name'] : '')) ?> · <?= $enrollmentType === 'IRREGULAR' ? 'Your schedule follows your enrolled subjects.' : 'Your schedule follows your section curriculum.' ?></p>
-  <section class="card">
-    <h2>My class schedule</h2>
-    <p class="pill"><?= $enrollmentType === 'IRREGULAR' ? 'Irregular enrollment' : e($student['section_code'] ?: 'Section not assigned') ?><?= $periodLabel !== '' ? ' · ' . e($periodLabel) : '' ?></p>
-    <?php if ($enrollmentType !== 'IRREGULAR' && $sectionId <= 0): ?>
-      <div class="empty">No section is linked to your account yet. Contact the scheduling administrator to assign your section.</div>
-    <?php elseif (!$schedules): ?>
-      <div class="empty">There is no published schedule for <?= $enrollmentType === 'IRREGULAR' ? 'your enrolled subjects' : 'your section' ?> in the active academic period yet.</div>
-    <?php else: ?>
-      <div class="overflow"><table class="table"><thead><tr><th>Day and time</th><th>Subject</th><th>Instructor</th><th>Room</th></tr></thead><tbody>
-      <?php foreach ($schedules as $schedule): ?>
-        <tr><td><?= e(ucfirst(strtolower($schedule['day_of_week']))) ?><br><?= e(substr((string)$schedule['start_time'], 0, 5)) ?>–<?= e(substr((string)$schedule['end_time'], 0, 5)) ?></td><td><?= e($schedule['subject_code']) ?> · <?= e($schedule['subject_name']) ?></td><td><?= e($schedule['instructor_name']) ?></td><td><?= e($schedule['room_code']) ?></td></tr>
-      <?php endforeach; ?>
-      </tbody></table></div>
-    <?php endif; ?>
+<body class="student-portal">
+<header class="site-header student-header" data-theme-before-nav>
+  <div class="student-container">
+    <div class="header-inner">
+      <a class="institution" href="/index.php" aria-label="Polytechnic Institute of Tabaco home">
+        <img class="institution-logo" src="/img/pita-optimized.png" width="52" height="52" alt="Polytechnic Institute of Tabaco">
+        <span class="institution-name"><strong>Polytechnic Institute of Tabaco</strong><span>Smart Class Scheduling</span></span>
+      </a>
+      <div class="pita-header-actions">
+        <nav class="main-navigation" aria-label="Student navigation">
+          <a href="#schedule">My schedule</a>
+          <a href="#building">Building</a>
+          <a href="/logout.php" class="login-badge">Log out</a>
+        </nav>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main id="main" class="student-main">
+  <section class="hero student-hero" aria-labelledby="student-welcome-title">
+    <div class="student-container student-hero-inner">
+      <div class="student-hero-content">
+        <p class="student-kicker">STUDENT PORTAL</p>
+        <h1 id="student-welcome-title" class="student-hero-title">Hello, <?= e($fullName) ?></h1>
+        <p class="student-hero-description"><?= e(($student['program_code'] ?: 'Student') . ($student['year_name'] ? ' · ' . $student['year_name'] : '')) ?>. <?= $enrollmentType === 'IRREGULAR' ? 'Your schedule follows your enrolled subjects.' : 'Your schedule follows your section curriculum.' ?></p>
+        <div class="student-hero-details">
+          <span><i class="bi bi-mortarboard" aria-hidden="true"></i><?= e($student['section_code'] ?: ($enrollmentType === 'IRREGULAR' ? 'Irregular enrollment' : 'Section not assigned')) ?></span>
+          <?php if ($periodLabel !== ''): ?><span><i class="bi bi-calendar3" aria-hidden="true"></i><?= e($periodLabel) ?></span><?php endif; ?>
+        </div>
+        <div class="student-hero-actions">
+          <a class="student-primary-button" href="#schedule"><i class="bi bi-calendar-week" aria-hidden="true"></i>View my schedule</a>
+          <a class="student-secondary-button" href="#building">Explore the building</a>
+        </div>
+      </div>
+
+      <section class="student-schedule-card" id="schedule" aria-labelledby="schedule-title">
+        <div class="student-schedule-heading">
+          <div>
+            <h2 id="schedule-title">My class schedule</h2>
+            <p>Published classes for your current academic period.</p>
+          </div>
+          <span class="student-sample-badge"><i class="bi bi-check2-circle" aria-hidden="true"></i>Published</span>
+        </div>
+        <?php if ($enrollmentType !== 'IRREGULAR' && $sectionId <= 0): ?>
+          <div class="student-empty">No section is linked to your account yet. Contact the scheduling administrator to assign your section.</div>
+        <?php elseif (!$schedules): ?>
+          <div class="student-empty">There is no published schedule for <?= $enrollmentType === 'IRREGULAR' ? 'your enrolled subjects' : 'your section' ?> in the active academic period yet.</div>
+        <?php else: ?>
+          <div class="student-table-wrap">
+            <table class="student-schedule-table">
+              <thead><tr><th scope="col">Day and time</th><th scope="col">Subject</th><th scope="col">Instructor</th><th scope="col">Room</th></tr></thead>
+              <tbody>
+              <?php foreach ($schedules as $schedule): ?>
+                <tr>
+                  <td data-label="Day and time"><strong><?= e(ucfirst(strtolower($schedule['day_of_week']))) ?></strong><span><?= e(substr((string)$schedule['start_time'], 0, 5)) ?>–<?= e(substr((string)$schedule['end_time'], 0, 5)) ?></span></td>
+                  <td data-label="Subject"><strong><?= e($schedule['subject_code']) ?></strong><span><?= e($schedule['subject_name']) ?></span></td>
+                  <td data-label="Instructor"><?= e($schedule['instructor_name']) ?></td>
+                  <td data-label="Room"><span class="student-room-code"><?= e($schedule['room_code']) ?></span></td>
+                </tr>
+              <?php endforeach; ?>
+              </tbody>
+            </table>
+          </div>
+        <?php endif; ?>
+      </section>
+    </div>
+  </section>
+
+  <section class="student-building-section" id="building" aria-labelledby="building-title">
+    <div class="student-container">
+      <div class="student-section-heading">
+        <div><p class="student-kicker">CAMPUS / BUILDING PREVIEW</p><h2 id="building-title">Explore the school</h2><p>Choose a floor, rotate the model, and tap a room to see where it sits.</p></div>
+        <span class="building-stage">Interactive model</span>
+      </div>
+      <div class="building-workspace">
+        <section class="building-view" aria-label="Interactive building model">
+          <div class="building-toolbar">
+            <div class="building-floor-tabs" role="group" aria-label="Choose a floor">
+              <button type="button" data-floor="all" aria-pressed="true">All floors</button>
+              <button type="button" data-floor="0" aria-pressed="false">Ground</button>
+              <button type="button" data-floor="1" aria-pressed="false">2nd</button>
+              <button type="button" data-floor="2" aria-pressed="false">3rd</button>
+              <button type="button" data-floor="3" aria-pressed="false">4th</button>
+            </div>
+            <label class="building-explode"><input id="buildingExplode" type="checkbox" checked> Separate floors</label>
+          </div>
+          <div class="building-scene" id="buildingScene">
+            <svg id="buildingModel" viewBox="0 0 880 720" role="img" aria-label="Four-storey school building model. Drag to rotate and select a room for details."></svg>
+            <div class="building-scene-caption"><span class="building-dot"></span><span id="buildingViewLabel">Four floors · 24 spaces</span></div>
+          </div>
+          <div class="building-controls">
+            <div class="building-orbit" role="group" aria-label="Building view controls">
+              <button type="button" id="buildingLeft" aria-label="Rotate left">↶</button>
+              <button type="button" id="buildingReset">Reset view</button>
+              <button type="button" id="buildingPlan" aria-pressed="false">Top view</button>
+              <button type="button" id="buildingRight" aria-label="Rotate right">↷</button>
+            </div>
+            <div class="building-camera">
+              <div class="building-orbit" role="group" aria-label="Zoom building">
+                <button type="button" id="buildingZoomOut" aria-label="Zoom out">−</button>
+                <output id="buildingZoomValue" aria-label="Zoom level">100%</output>
+                <button type="button" id="buildingZoomIn" aria-label="Zoom in">+</button>
+              </div>
+              <label class="building-tilt" for="buildingTilt">Tilt <input id="buildingTilt" type="range" min="15" max="65" step="1" value="33"><output id="buildingTiltValue" for="buildingTilt">33°</output></label>
+            </div>
+          </div>
+          <div class="building-footnote"><span>Drag to rotate · Ctrl + mouse wheel to zoom · Tap a room for details</span><span>Sketch-based layout · Approximate dimensions</span></div>
+        </section>
+        <aside class="building-info" aria-label="Building details">
+          <div class="building-detail" aria-live="polite">
+            <span class="building-eyebrow" id="buildingDetailFloor">THE BUILDING</span>
+            <h2 id="buildingDetailTitle">Four levels. One clear view.</h2>
+            <p id="buildingDetailText">Choose a floor to see its room labels, central hallway, front balconies, and stairs.</p>
+            <div class="building-detail-note" id="buildingDetailNote">This preview shows the building layout only; it is not connected to live class information.</div>
+          </div>
+          <div class="building-room-panel" hidden><h2>Rooms on this floor</h2><div id="buildingRoomList"></div></div>
+          <div class="building-drive-note"><i class="bi bi-signpost-split" aria-hidden="true"></i><div><strong>Central hallway</strong><p>A hallway connects the rooms in both wings on every floor. The upper-floor balconies mark the front of the building.</p></div></div>
+        </aside>
+      </div>
+    </div>
   </section>
 </main>
 <script src="/js/theme-mode.min.js?v=21"></script>
+<script src="/js/building-preview.min.js?v=9"></script>
 </body>
 </html>
