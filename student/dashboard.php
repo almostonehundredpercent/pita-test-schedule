@@ -114,6 +114,42 @@ $periodLabel = '';
 if ($schedules) {
     $periodLabel = $schedules[0]['academic_year'] . ' · ' . $schedules[0]['semester_name'];
 }
+
+$calendarDayNames = [
+    'MONDAY' => ['full' => 'Monday', 'short' => 'Mon'],
+    'TUESDAY' => ['full' => 'Tuesday', 'short' => 'Tue'],
+    'WEDNESDAY' => ['full' => 'Wednesday', 'short' => 'Wed'],
+    'THURSDAY' => ['full' => 'Thursday', 'short' => 'Thu'],
+    'FRIDAY' => ['full' => 'Friday', 'short' => 'Fri'],
+    'SATURDAY' => ['full' => 'Saturday', 'short' => 'Sat'],
+    'SUNDAY' => ['full' => 'Sunday', 'short' => 'Sun'],
+];
+$calendarDays = [];
+$earliestScheduleMinute = 24 * 60;
+$latestScheduleMinute = 0;
+foreach ($schedules as $schedule) {
+    $dayKey = strtoupper((string)$schedule['day_of_week']);
+    $calendarDays[$dayKey] = $calendarDayNames[$dayKey] ?? [
+        'full' => ucfirst(strtolower($dayKey)),
+        'short' => ucfirst(substr(strtolower($dayKey), 0, 3)),
+    ];
+    $startParts = array_pad(array_map('intval', explode(':', substr((string)$schedule['start_time'], 0, 5))), 2, 0);
+    $endParts = array_pad(array_map('intval', explode(':', substr((string)$schedule['end_time'], 0, 5))), 2, 0);
+    $earliestScheduleMinute = min($earliestScheduleMinute, $startParts[0] * 60 + $startParts[1]);
+    $latestScheduleMinute = max($latestScheduleMinute, $endParts[0] * 60 + $endParts[1]);
+}
+$calendarStartHour = $schedules ? (int)floor($earliestScheduleMinute / 60) : 8;
+$calendarEndHour = $schedules ? (int)ceil($latestScheduleMinute / 60) : 17;
+$calendarEndHour = min(24, max($calendarStartHour + 1, $calendarEndHour));
+$calendarHours = $calendarEndHour - $calendarStartHour;
+$calendarHourHeight = 72;
+$formatCalendarHour = static function (int $hour): string {
+    if ($hour >= 24) {
+        return '12:00 AM';
+    }
+    $displayHour = $hour % 12 ?: 12;
+    return $displayHour . ':00 ' . ($hour < 12 ? 'AM' : 'PM');
+};
 ?>
 <!doctype html>
 <html lang="en">
@@ -130,9 +166,10 @@ if ($schedules) {
 <link rel="stylesheet" href="/bootstrap-icons/bootstrap-icons.css">
 <link rel="stylesheet" href="/css/style.min.css">
 <link rel="stylesheet" href="/css/building-preview.css?v=7">
-<link rel="stylesheet" href="/css/student-dashboard.css?v=1">
+<link rel="stylesheet" href="/css/student-dashboard.css?v=2">
 </head>
 <body class="student-portal">
+<div class="student-ambient" aria-hidden="true"></div>
 <header class="site-header student-header" data-theme-before-nav>
   <div class="student-container">
     <div class="header-inner">
@@ -171,7 +208,7 @@ if ($schedules) {
       <section class="student-schedule-card" id="schedule" aria-labelledby="schedule-title">
         <div class="student-schedule-heading">
           <div>
-            <h2 id="schedule-title">My class schedule</h2>
+            <h2 id="schedule-title">My weekly calendar</h2>
             <p>Published classes for your current academic period.</p>
           </div>
           <span class="student-sample-badge"><i class="bi bi-check2-circle" aria-hidden="true"></i>Published</span>
@@ -181,20 +218,46 @@ if ($schedules) {
         <?php elseif (!$schedules): ?>
           <div class="student-empty">There is no published schedule for <?= $enrollmentType === 'IRREGULAR' ? 'your enrolled subjects' : 'your section' ?> in the active academic period yet.</div>
         <?php else: ?>
-          <div class="student-table-wrap">
-            <table class="student-schedule-table">
-              <thead><tr><th scope="col">Day and time</th><th scope="col">Subject</th><th scope="col">Instructor</th><th scope="col">Room</th></tr></thead>
-              <tbody>
-              <?php foreach ($schedules as $schedule): ?>
-                <tr>
-                  <td data-label="Day and time"><strong><?= e(ucfirst(strtolower($schedule['day_of_week']))) ?></strong><span><?= e(substr((string)$schedule['start_time'], 0, 5)) ?>–<?= e(substr((string)$schedule['end_time'], 0, 5)) ?></span></td>
-                  <td data-label="Subject"><strong><?= e($schedule['subject_code']) ?></strong><span><?= e($schedule['subject_name']) ?></span></td>
-                  <td data-label="Instructor"><?= e($schedule['instructor_name']) ?></td>
-                  <td data-label="Room"><span class="student-room-code"><?= e($schedule['room_code']) ?></span></td>
-                </tr>
-              <?php endforeach; ?>
-              </tbody>
-            </table>
+          <div class="student-calendar-viewport" tabindex="0" role="region" aria-label="Weekly class calendar. Scroll horizontally to see all days.">
+            <div class="student-calendar" style="--calendar-days:<?= count($calendarDays) ?>;--calendar-hours:<?= $calendarHours ?>;--calendar-hour-height:<?= $calendarHourHeight ?>px;--calendar-height:<?= $calendarHours * $calendarHourHeight ?>px;">
+              <div class="student-calendar-header">
+                <span class="student-calendar-time-heading">Time</span>
+                <?php foreach ($calendarDays as $day): ?><span><?= e($day['short']) ?></span><?php endforeach; ?>
+              </div>
+              <div class="student-calendar-body">
+                <div class="student-calendar-time-axis" aria-hidden="true">
+                  <?php for ($hour = $calendarStartHour; $hour <= $calendarEndHour; $hour++): ?>
+                    <span style="top:<?= ($hour - $calendarStartHour) * $calendarHourHeight ?>px"><?= e($formatCalendarHour($hour)) ?></span>
+                  <?php endfor; ?>
+                </div>
+                <?php foreach ($calendarDays as $dayKey => $day): ?>
+                  <div class="student-calendar-day" role="group" aria-label="<?= e($day['full']) ?>" style="--calendar-hours:<?= $calendarHours ?>;--calendar-hour-height:<?= $calendarHourHeight ?>px;">
+                    <?php foreach ($schedules as $schedule): ?>
+                      <?php if (strtoupper((string)$schedule['day_of_week']) !== $dayKey) { continue; } ?>
+                      <?php
+                        $eventStartParts = array_pad(array_map('intval', explode(':', substr((string)$schedule['start_time'], 0, 5))), 2, 0);
+                        $eventEndParts = array_pad(array_map('intval', explode(':', substr((string)$schedule['end_time'], 0, 5))), 2, 0);
+                        $eventStartMinute = $eventStartParts[0] * 60 + $eventStartParts[1];
+                        $eventEndMinute = $eventEndParts[0] * 60 + $eventEndParts[1];
+                        $eventDuration = max(1, $eventEndMinute - $eventStartMinute);
+                        $eventTop = max(0, ($eventStartMinute - $calendarStartHour * 60) * $calendarHourHeight / 60);
+                        $eventHeight = max(32, $eventDuration * $calendarHourHeight / 60);
+                        $eventStartLabel = substr((string)$schedule['start_time'], 0, 5);
+                        $eventEndLabel = substr((string)$schedule['end_time'], 0, 5);
+                        $eventDescription = $schedule['subject_code'] . ' · ' . $schedule['subject_name'] . ' · ' . $day['full'] . ' ' . $eventStartLabel . '–' . $eventEndLabel . ' · ' . $schedule['room_code'] . ' · ' . $schedule['instructor_name'];
+                      ?>
+                      <article class="student-calendar-event<?= $eventDuration < 60 ? ' student-calendar-event--short' : '' ?>" style="top:<?= e(number_format($eventTop, 2, '.', '')) ?>px;height:<?= e(number_format($eventHeight, 2, '.', '')) ?>px;" aria-label="<?= e($eventDescription) ?>" title="<?= e($eventDescription) ?>">
+                        <strong><?= e($schedule['subject_code']) ?></strong>
+                        <span class="student-calendar-event-name"><?= e($schedule['subject_name']) ?></span>
+                        <small><?= e($eventStartLabel) ?>–<?= e($eventEndLabel) ?> · <?= e($schedule['room_code']) ?></small>
+                        <small class="student-calendar-event-instructor"><?= e($schedule['instructor_name']) ?></small>
+                      </article>
+                    <?php endforeach; ?>
+                  </div>
+                <?php endforeach; ?>
+              </div>
+              <p class="student-calendar-mobile-hint">Swipe horizontally to view the full week.</p>
+            </div>
           </div>
         <?php endif; ?>
       </section>

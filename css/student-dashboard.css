@@ -28,6 +28,54 @@ body.student-portal {
     line-height: 1.6;
 }
 
+.student-ambient {
+    position: fixed;
+    z-index: 0;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+.student-ambient::before {
+    position: absolute;
+    inset: -24%;
+    background:
+        radial-gradient(ellipse at 18% 28%, rgba(39, 119, 219, .10), transparent 35%),
+        radial-gradient(ellipse at 82% 68%, rgba(52, 183, 219, .10), transparent 36%),
+        radial-gradient(ellipse at 62% 12%, rgba(83, 151, 236, .07), transparent 30%);
+    content: "";
+    animation: student-ambient-drift 26s ease-in-out infinite alternate;
+    will-change: transform;
+}
+
+.student-header,
+.student-main {
+    position: relative;
+    z-index: 1;
+}
+
+.student-hero::before {
+    position: absolute;
+    z-index: 0;
+    inset: -20%;
+    background:
+        radial-gradient(ellipse at 18% 24%, rgba(117, 197, 255, .2), transparent 33%),
+        radial-gradient(ellipse at 85% 76%, rgba(83, 155, 255, .2), transparent 38%);
+    content: "";
+    animation: student-hero-drift 22s ease-in-out infinite alternate;
+    will-change: transform;
+}
+
+@keyframes student-ambient-drift {
+    from { transform: translate3d(-1.5%, -1%, 0) scale(1); }
+    to { transform: translate3d(1.5%, 1%, 0) scale(1.04); }
+}
+
+@keyframes student-hero-drift {
+    from { transform: translate3d(-1%, 1%, 0) scale(1); }
+    to { transform: translate3d(1.5%, -1%, 0) scale(1.05); }
+}
+
 #main.student-main {
     margin: 0 !important;
     padding: 0 !important;
@@ -174,6 +222,8 @@ body.student-portal {
 }
 
 .student-hero-inner {
+    position: relative;
+    z-index: 1;
     display: grid;
     grid-template-columns: minmax(0, .92fr) minmax(0, 1.08fr);
     align-items: center;
@@ -332,59 +382,147 @@ body.student-portal {
     text-transform: uppercase;
 }
 
-.student-table-wrap {
-    padding: 12px 18px 18px;
+.student-calendar-viewport {
+    max-width: 100%;
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+    scrollbar-color: #7e9cc1 var(--student-surface-raised);
+    -webkit-overflow-scrolling: touch;
 }
 
-.student-schedule-table {
-    width: 100%;
-    border-collapse: collapse;
-    color: var(--student-text);
-    font-size: 14px;
+.student-calendar-viewport:focus-visible {
+    outline: 3px solid var(--student-blue);
+    outline-offset: -3px;
 }
 
-.student-schedule-table th,
-.student-schedule-table td {
-    padding: 11px 10px;
+.student-calendar {
+    min-width: 0;
+    padding: 12px 18px 14px;
+}
+
+.student-calendar-header,
+.student-calendar-body {
+    display: grid;
+    grid-template-columns: 58px repeat(var(--calendar-days), minmax(82px, 1fr));
+}
+
+.student-calendar-header {
+    position: sticky;
+    z-index: 2;
+    top: 0;
+    background: var(--student-surface);
+}
+
+.student-calendar-header > span {
+    display: flex;
+    min-height: 40px;
+    align-items: center;
+    justify-content: center;
+    padding: 5px 4px;
     border-bottom: 1px solid var(--student-border);
-    text-align: left;
-    vertical-align: top;
-}
-
-.student-schedule-table th {
-    background: var(--student-surface-raised);
-    color: var(--student-muted);
+    color: var(--student-text);
     font-size: 12px;
     font-weight: 700;
+}
+
+.student-calendar-header > .student-calendar-time-heading {
+    justify-content: flex-start;
+    color: var(--student-muted);
+}
+
+.student-calendar-body {
+    align-items: stretch;
+}
+
+.student-calendar-time-axis,
+.student-calendar-day {
+    position: relative;
+    height: var(--calendar-height);
+    background-image: linear-gradient(to bottom, var(--student-border) 1px, transparent 1px);
+    background-size: 100% var(--calendar-hour-height);
+}
+
+.student-calendar-time-axis {
+    border-right: 1px solid var(--student-border);
+}
+
+.student-calendar-time-axis span {
+    position: absolute;
+    left: 0;
+    z-index: 1;
+    padding-top: 3px;
+    color: var(--student-muted);
+    font-size: 10px;
+    font-weight: 600;
+    white-space: nowrap;
+    transform: translateY(-1px);
+}
+
+.student-calendar-day {
+    min-width: 0;
+    border-right: 1px solid var(--student-border);
+}
+
+.student-calendar-day:last-of-type {
+    border-right: 0;
+}
+
+.student-calendar-event {
+    position: absolute;
+    right: 3px;
+    left: 3px;
+    z-index: 1;
+    display: flex;
+    min-height: 32px;
+    flex-direction: column;
+    overflow: hidden;
+    padding: 5px 6px;
+    border: 1px solid #9bbcf4;
+    border-radius: 7px;
+    background: #e8f1ff;
+    color: #103c7a;
+    font-size: 11px;
+    line-height: 1.25;
+}
+
+.student-calendar-event strong {
+    overflow: hidden;
+    color: #0b3470;
+    font-size: 12px;
+    text-overflow: ellipsis;
     white-space: nowrap;
 }
 
-.student-schedule-table td {
-    color: var(--student-text);
+.student-calendar-event-name {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
 }
 
-.student-schedule-table td strong,
-.student-schedule-table td span {
-    display: block;
+.student-calendar-event small {
+    overflow: hidden;
+    margin-top: 2px;
+    color: #234e82;
+    font-size: 10px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
-.student-schedule-table td strong {
-    font-weight: 650;
+.student-calendar-event--short .student-calendar-event-name,
+.student-calendar-event--short .student-calendar-event-instructor {
+    display: none;
 }
 
-.student-schedule-table td span:not(.student-room-code) {
+.student-calendar-event--short {
+    padding: 2px 4px;
+}
+
+.student-calendar-mobile-hint {
+    display: none;
+    margin: 8px 0 0;
     color: var(--student-muted);
-}
-
-.student-room-code {
-    width: fit-content;
-    padding: 3px 8px;
-    border: 1px solid #9bbcf4;
-    border-radius: 6px;
-    background: #e9f1ff;
-    color: #0b439b;
     font-size: 12px;
-    font-weight: 700;
 }
 
 .student-empty {
@@ -399,7 +537,7 @@ body.student-portal {
 
 .student-building-section {
     padding: 56px 0 72px;
-    background: var(--student-page);
+    background: transparent;
 }
 
 .student-section-heading {
@@ -543,8 +681,7 @@ html[data-theme="dark"] body.student-portal .student-hero-actions .student-secon
 }
 
 html[data-theme="dark"] body.student-portal .student-schedule-card,
-html[data-theme="dark"] body.student-portal .student-schedule-card h2,
-html[data-theme="dark"] body.student-portal .student-schedule-table td {
+html[data-theme="dark"] body.student-portal .student-schedule-card h2 {
     color: var(--student-text) !important;
 }
 
@@ -554,24 +691,43 @@ html[data-theme="dark"] body.student-portal .student-schedule-card {
 }
 
 html[data-theme="dark"] body.student-portal .student-schedule-heading,
-html[data-theme="dark"] body.student-portal .student-schedule-table th {
+html[data-theme="dark"] body.student-portal .student-calendar-header > span,
+html[data-theme="dark"] body.student-portal .student-calendar-day,
+html[data-theme="dark"] body.student-portal .student-calendar-time-axis {
     border-color: var(--student-border) !important;
 }
 
-html[data-theme="dark"] body.student-portal .student-schedule-table th {
+html[data-theme="dark"] body.student-portal .student-calendar-header {
+    background: var(--student-surface) !important;
+}
+
+html[data-theme="dark"] body.student-portal .student-calendar-header > span {
     background: var(--student-surface-raised) !important;
     color: var(--student-muted) !important;
 }
 
-html[data-theme="dark"] body.student-portal .student-schedule-table td span:not(.student-room-code),
+html[data-theme="dark"] body.student-portal .student-calendar-time-axis span,
 html[data-theme="dark"] body.student-portal .student-schedule-heading p {
     color: var(--student-muted) !important;
 }
 
-html[data-theme="dark"] body.student-portal .student-room-code {
-    border-color: #6689b3;
-    background: #1b3554;
-    color: #e6f0ff;
+html[data-theme="dark"] body.student-portal .student-calendar-time-axis,
+html[data-theme="dark"] body.student-portal .student-calendar-day {
+    background-image: linear-gradient(to bottom, var(--student-border) 1px, transparent 1px);
+}
+
+html[data-theme="dark"] body.student-portal .student-calendar-event {
+    border-color: #4f78a8;
+    background: #142a43;
+    color: #eaf3ff;
+}
+
+html[data-theme="dark"] body.student-portal .student-calendar-event strong {
+    color: #ffffff;
+}
+
+html[data-theme="dark"] body.student-portal .student-calendar-event small {
+    color: #c6d9ef;
 }
 
 html[data-theme="dark"] body.student-portal .student-empty {
@@ -581,7 +737,14 @@ html[data-theme="dark"] body.student-portal .student-empty {
 }
 
 html[data-theme="dark"] body.student-portal .student-building-section {
-    background: var(--student-page);
+    background: transparent !important;
+}
+
+html[data-theme="dark"] body.student-portal .student-ambient::before {
+    background:
+        radial-gradient(ellipse at 18% 28%, rgba(36, 106, 189, .19), transparent 35%),
+        radial-gradient(ellipse at 82% 68%, rgba(28, 158, 194, .16), transparent 36%),
+        radial-gradient(ellipse at 62% 12%, rgba(57, 111, 183, .13), transparent 30%);
 }
 
 html[data-theme="dark"] body.student-portal .student-section-heading .student-kicker {
@@ -749,70 +912,17 @@ html[data-theme="dark"] body.student-portal :where(a, button, input, [role="butt
         padding: 16px;
     }
 
-    .student-table-wrap {
-        padding: 12px;
+    .student-calendar {
+        min-width: 720px;
     }
 
-    .student-schedule-table,
-    .student-schedule-table tbody {
+    .student-calendar-header,
+    .student-calendar-body {
+        grid-template-columns: 58px repeat(var(--calendar-days), minmax(96px, 1fr));
+    }
+
+    .student-calendar-mobile-hint {
         display: block;
-        width: 100%;
-    }
-
-    .student-schedule-table thead {
-        position: absolute;
-        width: 1px;
-        height: 1px;
-        overflow: hidden;
-        clip: rect(0, 0, 0, 0);
-        white-space: nowrap;
-        clip-path: inset(50%);
-    }
-
-    .student-schedule-table tbody tr {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 0 12px;
-        margin-bottom: 12px;
-        padding: 10px 12px;
-        border: 1px solid var(--student-border);
-        border-radius: 10px;
-        background: var(--student-surface);
-    }
-
-    .student-schedule-table tbody td {
-        min-width: 0;
-        padding: 8px 0;
-        border: 0;
-        overflow-wrap: anywhere;
-        font-size: 14px;
-    }
-
-    .student-schedule-table tbody td:nth-child(1),
-    .student-schedule-table tbody td:nth-child(2) {
-        grid-column: 1 / -1;
-    }
-
-    .student-schedule-table tbody td::before {
-        display: block;
-        margin-bottom: 3px;
-        color: var(--student-muted);
-        content: attr(data-label);
-        font-size: 11px;
-        font-weight: 700;
-        letter-spacing: .04em;
-        text-transform: uppercase;
-    }
-
-    .student-schedule-table tbody td span:not(.student-room-code) {
-        display: inline;
-        margin-left: 5px;
-    }
-
-    .student-schedule-table tbody td:nth-child(1) span,
-    .student-schedule-table tbody td:nth-child(2) span {
-        display: block;
-        margin-left: 0;
     }
 
     .student-building-section {
@@ -907,6 +1017,16 @@ html[data-theme="dark"] body.student-portal :where(a, button, input, [role="butt
 }
 
 @media (prefers-reduced-motion: reduce) {
+    html {
+        scroll-behavior: auto !important;
+    }
+
+    .student-ambient::before,
+    .student-hero::before {
+        animation: none !important;
+        transform: none !important;
+    }
+
     .student-portal *,
     .student-portal *::before,
     .student-portal *::after {
