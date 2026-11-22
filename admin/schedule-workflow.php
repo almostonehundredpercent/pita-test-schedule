@@ -761,6 +761,158 @@ body.toggle-sidebar .schedule-workflow .week-day-nav{left:0}
 @media(max-width:1050px){.schedule-workflow .week-room-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:740px){.schedule-workflow .review-section{padding:16px}.schedule-workflow .cohort-legend{padding:12px;gap:9px 12px}.schedule-workflow .week-room-grid{grid-template-columns:minmax(0,1fr);padding:10px}.schedule-workflow .week-day-heading{padding:12px 14px}.schedule-workflow .week-day-heading h3{font-size:16px}}
 </style>
+<style>
+html[data-theme="dark"] body .schedule-workflow {
+    --workflow-surface: var(--theme-surface, #0b0e13);
+    --workflow-raised: var(--theme-surface-raised, #11161d);
+    --workflow-inset: var(--theme-input, #080b10);
+    --workflow-line: var(--theme-border, #5b6b7c);
+    --workflow-text: var(--theme-text, #f1f4f8);
+    --workflow-muted: #bdcbe0;
+    color: var(--workflow-text) !important;
+}
+html[data-theme="dark"] body .schedule-workflow .status-line,
+html[data-theme="dark"] body .schedule-workflow .status-line strong,
+html[data-theme="dark"] body .schedule-workflow .cohort-year-title {
+    color: var(--workflow-text) !important;
+}
+html[data-theme="dark"] body .schedule-workflow .cohort-legend,
+html[data-theme="dark"] body .schedule-workflow .support-section,
+html[data-theme="dark"] body .schedule-workflow .review-section,
+html[data-theme="dark"] body .schedule-workflow .requests-section {
+    color: var(--workflow-text) !important;
+    background: var(--workflow-surface) !important;
+    border-color: var(--workflow-line) !important;
+}
+html[data-theme="dark"] body .schedule-workflow .cohort-year-group {
+    background: linear-gradient(var(--year-accent), var(--year-accent)) top / 100% 4px no-repeat, var(--workflow-raised) !important;
+    border-color: var(--workflow-line) !important;
+}
+html[data-theme="dark"] body .schedule-workflow .cohort-key {
+    color: var(--workflow-text) !important;
+    background: color-mix(in srgb, var(--cohort-color) 22%, var(--workflow-raised)) !important;
+    border-color: var(--cohort-color) !important;
+}
+html[data-theme="dark"] body .schedule-workflow .cohort-key:hover,
+html[data-theme="dark"] body .schedule-workflow .cohort-key[aria-pressed="true"] {
+    background: color-mix(in srgb, var(--cohort-color) 32%, var(--workflow-raised)) !important;
+}
+html[data-theme="dark"] body .schedule-workflow .cohort-legend-hint,
+html[data-theme="dark"] body .schedule-workflow .cohort-filter-status,
+html[data-theme="dark"] body .schedule-workflow .request p,
+html[data-theme="dark"] body .schedule-workflow .room-filter-status,
+html[data-theme="dark"] body .schedule-workflow .week-room-details,
+html[data-theme="dark"] body .schedule-workflow .week-room-count,
+html[data-theme="dark"] body .schedule-workflow .week-room-empty,
+html[data-theme="dark"] body .schedule-workflow .week-day-empty,
+html[data-theme="dark"] body .schedule-workflow .empty-schedule {
+    color: var(--workflow-muted) !important;
+}
+html[data-theme="dark"] body .schedule-workflow .request {
+    color: var(--workflow-text) !important;
+    background: var(--workflow-raised) !important;
+    border-color: var(--workflow-line) !important;
+}
+html[data-theme="dark"] body .schedule-workflow .room-filter-toolbar,
+html[data-theme="dark"] body .schedule-workflow .week-room {
+    color: var(--workflow-text) !important;
+    background: var(--workflow-raised) !important;
+    border-color: var(--workflow-line) !important;
+}
+html[data-theme="dark"] body .schedule-workflow .room-filter-field,
+html[data-theme="dark"] body .schedule-workflow .room-filter-occupied {
+    color: var(--workflow-text) !important;
+}
+html[data-theme="dark"] body .schedule-workflow .room-filter-empty {
+    color: #dce8fa !important;
+    background: var(--workflow-raised) !important;
+    border-color: var(--workflow-line) !important;
+}
+html[data-theme="dark"] body .schedule-workflow .setup-links a {
+    color: #dce8fa !important;
+    background: var(--workflow-raised) !important;
+    border-color: var(--workflow-line) !important;
+}
+html[data-theme="dark"] body .schedule-workflow .setup-links a:hover {
+    background: #1b2736 !important;
+}
+html[data-theme="dark"] body .schedule-workflow .button.secondary {
+    color: #eaf1fa !important;
+    background: var(--workflow-raised) !important;
+    border-color: var(--workflow-line) !important;
+}
+html[data-theme="dark"] body .schedule-workflow .button.secondary:hover:not(:disabled) {
+    background: #1b2736 !important;
+}
+html[data-theme="dark"] body .schedule-workflow .week-day {
+    background: var(--workflow-surface) !important;
+    border-color: var(--workflow-line) !important;
+}
+html[data-theme="dark"] body .schedule-workflow .week-room-heading,
+html[data-theme="dark"] body .schedule-workflow .week-time-heading,
+html[data-theme="dark"] body .schedule-workflow .week-hour-label {
+    color: #eaf1fa !important;
+    background: var(--workflow-raised) !important;
+    border-color: var(--workflow-line) !important;
+}
+html[data-theme="dark"] body .schedule-workflow .week-room-name {
+    color: #eaf1fa !important;
+}
+html[data-theme="dark"] body .schedule-workflow .week-room-name .bi {
+    color: #9bc3ff !important;
+}
+html[data-theme="dark"] body .schedule-workflow .week-room-type,
+html[data-theme="dark"] body .schedule-workflow .week-room-capacity,
+html[data-theme="dark"] body .schedule-workflow .week-room-count {
+    color: #eaf1fa !important;
+    background: #1a2431 !important;
+    border-color: var(--workflow-line) !important;
+}
+html[data-theme="dark"] body .schedule-workflow .week-class {
+    color: var(--workflow-text) !important;
+    background: color-mix(in srgb, var(--cohort-color) 22%, var(--workflow-surface)) !important;
+    border-color: var(--cohort-color) !important;
+}
+html[data-theme="dark"] body .schedule-workflow .week-class-time,
+html[data-theme="dark"] body .schedule-workflow .week-class-subject,
+html[data-theme="dark"] body .schedule-workflow .week-class-instructor {
+    color: #f1f4f8 !important;
+}
+html[data-theme="dark"] body .schedule-workflow .week-class-meta,
+html[data-theme="dark"] body .schedule-workflow .week-class-status {
+    color: var(--workflow-muted) !important;
+}
+html[data-theme="dark"] body .schedule-workflow .week-class-section {
+    color: #f1f4f8 !important;
+    background: color-mix(in srgb, var(--cohort-color) 30%, var(--workflow-raised)) !important;
+    border-color: var(--cohort-color) !important;
+}
+html[data-theme="dark"] body .schedule-workflow .week-day-timeline-scroll,
+html[data-theme="dark"] body .schedule-workflow .week-day-timeline,
+html[data-theme="dark"] body .schedule-workflow .week-room-track {
+    background: var(--workflow-inset) !important;
+}
+html[data-theme="dark"] body .schedule-workflow .week-room-track,
+html[data-theme="dark"] body .schedule-workflow .week-time-cell {
+    border-color: var(--workflow-line) !important;
+}
+html[data-theme="dark"] body .schedule-workflow .week-day-nav {
+    background: rgba(8, 11, 16, .97) !important;
+    border-color: var(--workflow-line) !important;
+}
+html[data-theme="dark"] body .schedule-workflow .week-day-nav button:not([aria-selected="true"]) {
+    color: #eaf1fa !important;
+    background: var(--workflow-raised) !important;
+    border-color: var(--workflow-line) !important;
+}
+html[data-theme="dark"] body .schedule-workflow .week-day-nav button:not([aria-selected="true"]):hover {
+    background: #1b2736 !important;
+}
+html[data-theme="dark"] body .schedule-workflow .schedule-list summary {
+    color: #dce8fa !important;
+}
+@media(prefers-reduced-motion:reduce){html[data-theme="dark"] body .schedule-workflow .week-day-nav button{transition:none}}
+</style>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
