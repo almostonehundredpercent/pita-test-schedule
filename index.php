@@ -2928,6 +2928,28 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
             border-bottom-color: var(--text-muted) !important;
         }
 
+        html[data-theme="dark"] body .schedule-preview {
+            --schedule-class-background: #1a2a40;
+            --schedule-class-color: #dce9ff;
+            --schedule-lab-background: #383315;
+            --schedule-lab-color: #fff1a6;
+            --schedule-cell-outline: #596574;
+        }
+
+        html[data-theme="dark"] body .schedule-preview .schedule-table td {
+            outline-color: var(--schedule-cell-outline);
+        }
+
+        html[data-theme="dark"] body .schedule-preview .schedule-block.is-class {
+            color: var(--schedule-class-color) !important;
+            background-color: var(--schedule-class-background) !important;
+        }
+
+        html[data-theme="dark"] body .schedule-preview .schedule-block.is-lab {
+            color: var(--schedule-lab-color) !important;
+            background-color: var(--schedule-lab-background) !important;
+        }
+
         .schedule-slot {
             width: 100%;
             height: 100%;
