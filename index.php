@@ -2929,11 +2929,15 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
         }
 
         html[data-theme="dark"] body .schedule-preview {
-            --schedule-class-background: #1a2a40;
-            --schedule-class-color: #dce9ff;
-            --schedule-lab-background: #383315;
-            --schedule-lab-color: #fff1a6;
+            --schedule-class-background: #2f67b5;
+            --schedule-class-color: #f7faff;
+            --schedule-lab-background: #806700;
+            --schedule-lab-color: #fff7d6;
             --schedule-cell-outline: #596574;
+        }
+
+        html[data-theme="dark"] body .schedule-preview .schedule-table th {
+            background-color: transparent !important;
         }
 
         html[data-theme="dark"] body .schedule-preview .schedule-table td {
