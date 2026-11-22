@@ -341,6 +341,7 @@ body.student-portal {
     background: var(--student-surface);
     color: var(--student-text);
     box-shadow: 0 14px 35px rgba(0, 19, 69, .22);
+    scroll-margin-top: 112px;
 }
 
 .student-schedule-heading {
@@ -873,6 +874,10 @@ html[data-theme="dark"] body.student-portal :where(a, button, input, [role="butt
 
     .student-schedule-heading {
         padding: 16px;
+    }
+
+    .student-schedule-card {
+        scroll-margin-top: 132px;
     }
 
     .student-calendar {
