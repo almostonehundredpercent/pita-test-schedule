@@ -60,8 +60,8 @@ html[data-theme="dark"] body {
 
 html[data-theme="dark"] body.admin-dashboard {
     --dashboard-ink: #edf3ff;
-    --dashboard-muted: #bdcbe0;
-    --dashboard-line: #5b6b7c;
+    --dashboard-muted: #c2cedd;
+    --dashboard-line: #71849b;
     --dashboard-canvas: #05070a;
     --dashboard-focus: #eff100;
 }
@@ -710,4 +710,81 @@ html[data-theme="dark"] body .schedule-preview .schedule-preview-badge,
 html[data-theme="dark"] body .schedule-preview .schedule-table th,
 html[data-theme="dark"] body .schedule-preview .schedule-table td {
     border-color: #65758a !important;
+}
+
+/* Keep legacy admin-page text readable over dark surfaces. */
+html[data-theme="dark"] body #sidebar,
+html[data-theme="dark"] body #sidebar ~ #main {
+    --theme-muted: #c2cedd;
+    --theme-border: #71849b;
+    --text-muted: #c2cedd;
+    --border: #71849b;
+}
+
+html[data-theme="dark"] body #sidebar ~ #main {
+    color: var(--theme-text) !important;
+}
+
+html[data-theme="dark"] body #sidebar ~ #main :is(
+    h1, h2, h3, h4, h5, h6, th, td, label, legend, strong, b,
+    .text-dark, .text-body,
+    [class*="-title"], [class*="-name"], [class*="-label"],
+    [class*="-value"], [class*="-count"], [class*="-number"],
+    [class*="-heading"], [class*="-code"]
+):not([class*="badge"]):not([class*="status"]):not([class*="icon"]):not([class*="action"]):not(.program-code):not(.subject-code):not(.academic-year-value):not(.workflow-number) {
+    color: var(--theme-text) !important;
+}
+
+html[data-theme="dark"] body #sidebar ~ #main :is(
+    p, small, .small, .text-muted, .text-secondary, .text-body-secondary,
+    .form-text, .help-text, .subtitle, .description,
+    [class*="-description"], [class*="-hint"], [class*="-subtext"],
+    [class*="-text"], [class*="-username"], [class*="-hours"]
+):not([class*="badge"]):not([class*="status"]):not([class*="icon"]):not([class*="action"]) {
+    color: var(--theme-muted) !important;
+}
+
+html[data-theme="dark"] body #sidebar ~ #main a:not(.btn):not(.button):not([class*="badge"]),
+html[data-theme="dark"] body #sidebar ~ #main .text-primary:not([class*="badge"]) {
+    color: var(--theme-link) !important;
+}
+
+html[data-theme="dark"] body #sidebar ~ #main .text-success:not([class*="badge"]) {
+    color: #78dda5 !important;
+}
+
+html[data-theme="dark"] body #sidebar ~ #main .text-danger:not([class*="badge"]) {
+    color: #ff9ba5 !important;
+}
+
+html[data-theme="dark"] body #sidebar ~ #main .text-warning:not([class*="badge"]) {
+    color: #ffd36e !important;
+}
+
+html[data-theme="dark"] body #sidebar ~ #main .text-info:not([class*="badge"]) {
+    color: #83dff4 !important;
+}
+
+html[data-theme="dark"] body #sidebar ~ #main .fw-bold[style*="color:#198754" i],
+html[data-theme="dark"] body #sidebar ~ #main .fw-bold[style*="color: #198754" i] {
+    color: #78dda5 !important;
+}
+
+html[data-theme="dark"] body #sidebar ~ #main :is(h1, h2, h3, h4, h5, h6, p, span, div, small, label, th, td, strong, b):not(.rounded-circle):not(.btn):not(button):not([class*="badge"]):not([class*="status"]):not([class*="icon"]):not([class*="action"]):is([style*="color:#012970" i], [style*="color: #012970" i], [style*="color:#212529" i], [style*="color: #212529" i]) {
+    color: var(--theme-text) !important;
+}
+
+html[data-theme="dark"] body #sidebar ~ #main :is(h1, h2, h3, h4, h5, h6, p, span, div, small, label, th, td, strong, b):not(.rounded-circle):not(.btn):not(button):not([class*="badge"]):not([class*="status"]):not([class*="icon"]):not([class*="action"]):is([style*="color:#495057" i], [style*="color: #495057" i], [style*="color:#6c757d" i], [style*="color: #6c757d" i], [style*="color:#899bbd" i], [style*="color: #899bbd" i]) {
+    color: var(--theme-muted) !important;
+}
+
+html[data-theme="dark"] body #sidebar ~ #main :is(
+    .card, .table-responsive, .table-container, .modal-content,
+    .list-group-item, .dropdown-menu, input, select, textarea
+) {
+    border-color: var(--theme-border) !important;
+}
+
+html[data-theme="dark"] body #sidebar ~ #main .program-table tbody tr:hover {
+    background-color: var(--theme-hover) !important;
 }
