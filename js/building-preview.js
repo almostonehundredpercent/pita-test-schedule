@@ -93,37 +93,24 @@
         return type.includes('LAB')?'Laboratory':type.includes('AVR')?'AVR':type.includes('LIBRARY')?'Library':type.includes('OFFICE')?'Office':type.includes('STAFF')?'Staff space':'Classroom';
     };
     if (hasOccupancyData) {
-        const baseRooms=rooms.slice();
         const inventory=occupancyData.rooms.map(room=>({
             ...room,
             code:normalizeRoomCode(room.room_code),
             floor:floorIndex(room),
             nameKey:String(room.room_name||'').toUpperCase().replace(/[^A-Z0-9]/g,'')
         })).sort((a,b)=>(a.floor??99)-(b.floor??99)||a.code.localeCompare(b.code,undefined,{numeric:true}));
-        const reservedCodes=new Set(inventory.map(room=>room.code).filter(Boolean));
         const usedSlots=new Set();
         const usedCodes=new Set();
-        const modeledRooms=[];
 
         inventory.forEach(room=>{
             if(!room.code){unmappedRoomNames.push(String(room.room_name||'Unknown room'));return;}
             if(usedCodes.has(room.code)){unmappedRoomNames.push(String(room.room_code||room.room_name));return;}
 
-            let slot=baseRooms.find(candidate=>normalizeRoomCode(candidate.code)===room.code&&!usedSlots.has(candidate.id));
+            let slot=rooms.find(candidate=>normalizeRoomCode(candidate.code)===room.code&&!usedSlots.has(candidate.id));
             if(!slot&&room.floor!==null){
-                const namedSlot=baseRooms.find(candidate=>candidate.floor===room.floor&&!usedSlots.has(candidate.id)
-                    &&(!candidate.code||!reservedCodes.has(normalizeRoomCode(candidate.code)))
+                const namedSlot=rooms.find(candidate=>candidate.floor===room.floor&&!usedSlots.has(candidate.id)
                     &&String(candidate.name||'').toUpperCase().replace(/[^A-Z0-9]/g,'')===room.nameKey);
                 slot=namedSlot||null;
-            }
-            if(!slot&&room.floor!==null){
-                const available=baseRooms.filter(candidate=>candidate.floor===room.floor&&!usedSlots.has(candidate.id)
-                    &&(!candidate.code||!reservedCodes.has(normalizeRoomCode(candidate.code))));
-                const type=roomType(room.room_type,room.room_name);
-                slot=available.find(candidate=>candidate.type===type)
-                    ||available.find(candidate=>candidate.type==='Classroom')
-                    ||available[0]
-                    ||null;
             }
             if(!slot){
                 unmappedRoomNames.push(String(room.room_code||room.room_name||'Unknown room'));
@@ -139,12 +126,7 @@
             slot.color=roomColors[type]||roomColors.Classroom;
             usedSlots.add(slot.id);
             usedCodes.add(room.code);
-            modeledRooms.push(slot);
         });
-
-        // Keep only real database rooms on the student view. The diagram stays
-        // the same size; rooms without an existing floor-plan slot are reported.
-        rooms.splice(0,rooms.length,...modeledRooms);
     }
     const modelRoomByCode = new Map(rooms.filter(room=>room.code).map(room=>[normalizeRoomCode(room.code),room]));
     let angle = -.35, activeFloor = 'all', selected = null, separated = true, topView = false, dragging = null, moved = false;
