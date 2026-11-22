@@ -827,3 +827,58 @@ html[data-theme="dark"] body #sidebar ~ #main .availability-card .alert-info {
     background-color: #123344 !important;
     border-color: #39738d !important;
 }
+
+/* Schedule History renders this custom dialog outside #main. */
+html[data-theme="dark"] body .history-modal-overlay {
+    background: rgba(0, 0, 0, .76) !important;
+}
+
+html[data-theme="dark"] body .history-modal {
+    color: var(--theme-text) !important;
+    background-color: var(--theme-surface) !important;
+    border: 1px solid var(--theme-border) !important;
+    box-shadow: 0 18px 55px rgba(0, 0, 0, .48) !important;
+}
+
+html[data-theme="dark"] body .history-modal-header,
+html[data-theme="dark"] body .history-modal-footer {
+    background-color: var(--theme-surface-raised) !important;
+    border-color: var(--theme-border) !important;
+}
+
+html[data-theme="dark"] body .history-modal-title,
+html[data-theme="dark"] body .history-modal .form-label {
+    color: var(--theme-text) !important;
+}
+
+html[data-theme="dark"] body .history-modal-subtitle {
+    color: var(--theme-muted) !important;
+}
+
+html[data-theme="dark"] body .history-modal .history-value,
+html[data-theme="dark"] body .history-modal .history-change-box,
+html[data-theme="dark"] body .history-modal .history-json {
+    color: var(--theme-text) !important;
+    background-color: var(--theme-input) !important;
+    border-color: var(--theme-border) !important;
+}
+
+html[data-theme="dark"] body .history-modal .history-change-header {
+    color: #dce8fa !important;
+    background-color: #17263a !important;
+    border-color: var(--theme-border) !important;
+}
+
+html[data-theme="dark"] body .history-modal .history-json.history-old {
+    color: #ff9ba5 !important;
+}
+
+html[data-theme="dark"] body .history-modal .history-json.history-new {
+    color: #78dda5 !important;
+}
+
+html[data-theme="dark"] body .history-modal .modal-close-btn {
+    color: var(--theme-text) !important;
+    background-color: var(--theme-hover) !important;
+    border: 1px solid var(--theme-border) !important;
+}
