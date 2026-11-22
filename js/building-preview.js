@@ -340,7 +340,6 @@
         });
         labels.forEach(l=>{
             if(l.node){svg.append(l.node);return;}
-            if(activeFloor==='all'&&l.id!==selected&&!l.occupancy)return;
             const [x,y]=project(l.p),g=el('g',l.id?{'data-room':l.id}:{});
             const statusWidth=l.occupancy?l.occupancy.length*5.3+18:0;
             const width=l.compact?l.text.length*3.2+10:Math.max(l.text.length*(l.small?7:9)+18,statusWidth);
