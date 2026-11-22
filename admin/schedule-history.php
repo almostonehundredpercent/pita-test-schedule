@@ -625,7 +625,9 @@ body {
     background:#f8faff;
     border:1px solid #dce4ef;
     border-radius:8px;
-    font-size:11px;
+    font-family:inherit;
+    font-size:13px;
+    line-height:1.55;
     color:#495057;
     white-space:pre-wrap;
     word-break:break-word;
@@ -1643,11 +1645,41 @@ function formatHistoryJson(data)
         return 'No data recorded.';
     }
 
-    try {
-        return JSON.stringify(data, null, 2);
-    } catch (error) {
-        return 'Unable to display recorded data.';
+    if (typeof data !== 'object') {
+        return String(data);
     }
+
+    const entries = Object.entries(data);
+    if (entries.length === 0) {
+        return 'No changes recorded.';
+    }
+
+    return entries.map(function ([key, value]) {
+        const label = key
+            .replace(/[_-]+/g, ' ')
+            .replace(/\b[a-z]/g, function (letter) {
+                return letter.toUpperCase();
+            });
+
+        let displayValue;
+        if (value === null || value === '') {
+            displayValue = '—';
+        } else if (typeof value === 'object') {
+            displayValue = JSON.stringify(value);
+        } else {
+            displayValue = String(value);
+            if (/(^|_)status$/i.test(key)) {
+                displayValue = displayValue
+                    .toLowerCase()
+                    .replace(/[_-]+/g, ' ')
+                    .replace(/\b[a-z]/g, function (letter) {
+                        return letter.toUpperCase();
+                    });
+            }
+        }
+
+        return label + ': ' + displayValue;
+    }).join('\n');
 }
 
 function viewHistory(history)
