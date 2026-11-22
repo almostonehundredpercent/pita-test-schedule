@@ -152,7 +152,7 @@ foreach ($schedules as $schedule) {
 <link rel="stylesheet" href="/bootstrap-icons/bootstrap-icons.css">
 <link rel="stylesheet" href="/css/style.min.css">
 <link rel="stylesheet" href="/css/building-preview.css?v=7">
-<link rel="stylesheet" href="/css/student-dashboard.css?v=3">
+<link rel="stylesheet" href="/css/student-dashboard.css?v=4">
 </head>
 <body class="student-portal">
 <div class="student-ambient" aria-hidden="true"></div>
@@ -222,10 +222,15 @@ foreach ($schedules as $schedule) {
                           $endTimeDate = DateTimeImmutable::createFromFormat('!H:i', $endTimeValue);
                           $eventStartLabel = $startTimeDate ? $startTimeDate->format('g:i A') : $startTimeValue;
                           $eventEndLabel = $endTimeDate ? $endTimeDate->format('g:i A') : $endTimeValue;
+                          if ($startTimeDate && $endTimeDate && $startTimeDate->format('A') === $endTimeDate->format('A')) {
+                              $eventTimeLabel = $startTimeDate->format('g:i') . '–' . $endTimeDate->format('g:i') . ' ' . $endTimeDate->format('A');
+                          } else {
+                              $eventTimeLabel = $eventStartLabel . '–' . $eventEndLabel;
+                          }
                           $eventDescription = $schedule['subject_code'] . ' · ' . $schedule['subject_name'] . ' · ' . $day['full'] . ' ' . $eventStartLabel . '–' . $eventEndLabel . ' · ' . $schedule['room_code'] . ' · ' . $schedule['instructor_name'];
                         ?>
                         <article class="student-calendar-event" aria-label="<?= e($eventDescription) ?>" title="<?= e($eventDescription) ?>">
-                          <span class="student-calendar-event-time"><?= e($eventStartLabel) ?>–<?= e($eventEndLabel) ?></span>
+                          <span class="student-calendar-event-time"><?= e($eventTimeLabel) ?></span>
                           <strong><?= e($schedule['subject_code']) ?></strong>
                           <span class="student-calendar-event-name"><?= e($schedule['subject_name']) ?></span>
                           <small><?= e($schedule['room_code']) ?></small>
