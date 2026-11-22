@@ -3526,10 +3526,10 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
                         </thead>
 
                         <tbody role="rowgroup">
-                            <tr role="row"><th scope="row" role="rowheader">8:00</th><td role="cell"><span class="schedule-block is-lab" data-move="down" data-sequence="1">Lab · ITL 101 · BSIT-1A · LAB 1</span></td><td role="cell"></td><td role="cell"><span class="schedule-block is-class" data-move="down" data-sequence="2">Class · IT 101 · BSIT-1A · R104</span></td><td role="cell"><span class="schedule-block is-lab" data-move="down" data-sequence="3">Lab · CSL 102 · BSIT-1A · LAB 2</span></td><td role="cell"></td></tr>
-                            <tr role="row"><th scope="row" role="rowheader">9:00</th><td role="cell"><span class="schedule-block is-class" data-move="down" data-sequence="4">Class · MATH 101 · BSIT-1A · R203</span></td><td role="cell"></td><td role="cell"></td><td role="cell"></td><td role="cell"><span class="schedule-block is-class" data-move="up" data-sequence="5">Class · ENG 101 · BSED-1A · R201</span></td></tr>
-                            <tr role="row"><th scope="row" role="rowheader">10:00</th><td role="cell"><span class="schedule-block is-class" data-move="down" data-sequence="6">Class · PE 101 · BSIT-1A · GYM</span></td><td role="cell"><span class="schedule-block is-class" data-move="right" data-sequence="7">Class · IT 102 · BSIT-1A · R105</span></td><td role="cell"><span class="schedule-block is-lab" data-move="right" data-sequence="8">Lab · ITL 102 · BSIT-1A · LAB 1</span></td><td role="cell"><span class="schedule-block is-class" data-move="down" data-sequence="1">Class · ENG 102 · BSED-1A · R202</span></td><td role="cell"></td></tr>
-                            <tr role="row"><th scope="row" role="rowheader">11:00</th><td role="cell"><span class="schedule-block is-lab" data-move="down" data-sequence="2">Lab · CSL 101 · BSIT-1A · LAB 2</span></td><td role="cell"></td><td role="cell"><span class="schedule-block is-class" data-move="right" data-sequence="3">Class · IT 103 · BSIT-1A · R104</span></td><td role="cell"></td><td role="cell"></td></tr>
+                            <tr role="row"><th scope="row" role="rowheader">8:00</th><td role="cell"><span class="schedule-block is-lab" data-move="down" data-sequence="1">Lab · ITL 101 · BSIT-1A · LAB A</span></td><td role="cell"></td><td role="cell"><span class="schedule-block is-class" data-move="down" data-sequence="2">Class · IT 101 · BSIT-1A · 104</span></td><td role="cell"><span class="schedule-block is-lab" data-move="down" data-sequence="3">Lab · CSL 102 · BSIT-1A · LAB B</span></td><td role="cell"></td></tr>
+                            <tr role="row"><th scope="row" role="rowheader">9:00</th><td role="cell"><span class="schedule-block is-class" data-move="down" data-sequence="4">Class · MATH 101 · BSIT-1A · 203</span></td><td role="cell"></td><td role="cell"></td><td role="cell"></td><td role="cell"><span class="schedule-block is-class" data-move="up" data-sequence="5">Class · ENG 101 · BSED-1A · 201</span></td></tr>
+                            <tr role="row"><th scope="row" role="rowheader">10:00</th><td role="cell"><span class="schedule-block is-class" data-move="down" data-sequence="6">Class · PE 101 · BSIT-1A · GYM</span></td><td role="cell"><span class="schedule-block is-class" data-move="right" data-sequence="7">Class · IT 102 · BSIT-1A · 105</span></td><td role="cell"><span class="schedule-block is-lab" data-move="right" data-sequence="8">Lab · ITL 102 · BSIT-1A · LAB A</span></td><td role="cell"><span class="schedule-block is-class" data-move="down" data-sequence="1">Class · ENG 102 · BSED-1A · 202</span></td><td role="cell"></td></tr>
+                            <tr role="row"><th scope="row" role="rowheader">11:00</th><td role="cell"><span class="schedule-block is-lab" data-move="down" data-sequence="2">Lab · CSL 101 · BSIT-1A · LAB B</span></td><td role="cell"></td><td role="cell"><span class="schedule-block is-class" data-move="right" data-sequence="3">Class · IT 103 · BSIT-1A · 104</span></td><td role="cell"></td><td role="cell"></td></tr>
                         </tbody>
 
                     </table>
@@ -4252,14 +4252,14 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
         const slots = [];
         const sampleEntries = {
             class: [
-                "Class · IT 101 · BSIT-1A · R104",
-                "Class · MATH 101 · BSIT-1A · R203",
-                "Class · ENG 101 · BSED-1A · R201",
+                "Class · IT 101 · BSIT-1A · 104",
+                "Class · MATH 101 · BSIT-1A · 203",
+                "Class · ENG 101 · BSED-1A · 201",
                 "Class · PE 101 · BSIT-1A · GYM"
             ],
             lab: [
-                "Lab · ITL 101 · BSIT-1A · LAB 1",
-                "Lab · CSL 102 · BSIT-1A · LAB 2"
+                "Lab · ITL 101 · BSIT-1A · LAB A",
+                "Lab · CSL 102 · BSIT-1A · LAB B"
             ]
         };
         let draggedSlot = null;

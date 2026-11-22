@@ -293,11 +293,11 @@ CREATE TABLE `rooms` (
 --
 
 INSERT INTO `rooms` (`id`, `room_code`, `room_name`, `building`, `floor`, `room_type`, `capacity`, `equipment`, `status`, `created_at`) VALUES
-(1, 'R101', 'Room 101', 'Main Building', '1st Floor', 'CLASSROOM', 40, NULL, 'AVAILABLE', '2026-09-25 09:07:00'),
-(2, 'R102', 'Room 102', 'Main Building', '1st Floor', 'CLASSROOM', 40, NULL, 'AVAILABLE', '2026-09-25 09:07:00'),
-(3, 'R203', 'Room 203', 'Main Building', '2nd Floor', 'CLASSROOM', 45, NULL, 'AVAILABLE', '2026-09-25 09:07:00'),
-(4, 'LAB01', 'Computer Laboratory 1', 'Laboratory Building', '1st Floor', 'LABORATORY', 40, NULL, 'AVAILABLE', '2026-09-25 09:07:00'),
-(5, 'LAB02', 'Computer Laboratory 2', 'Laboratory Building', '1st Floor', 'LABORATORY', 40, NULL, 'AVAILABLE', '2026-09-25 09:07:00');
+(1, '101', 'Room 101', 'Main Building', 'Ground Floor', 'CLASSROOM', 40, NULL, 'AVAILABLE', '2026-09-25 09:07:00'),
+(2, '102', 'Room 102', 'Main Building', 'Ground Floor', 'CLASSROOM', 40, NULL, 'AVAILABLE', '2026-09-25 09:07:00'),
+(3, '203', 'Room 203', 'Main Building', 'Second Floor', 'CLASSROOM', 45, NULL, 'AVAILABLE', '2026-09-25 09:07:00'),
+(4, 'LAB A', 'Lab A', 'Main Building', 'Ground Floor', 'LABORATORY', 40, NULL, 'AVAILABLE', '2026-09-25 09:07:00'),
+(5, 'LAB B', 'Lab B', 'Main Building', 'Ground Floor', 'LABORATORY', 40, NULL, 'AVAILABLE', '2026-09-25 09:07:00');
 
 CREATE TABLE `room_availability` (
   `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT,

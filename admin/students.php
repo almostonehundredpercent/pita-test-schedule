@@ -2,6 +2,7 @@
 require_once __DIR__ . '/../config/session.php';
 startApplicationSession();
 require_once __DIR__ . '/includes/require-admin.php';
+require_once __DIR__ . '/../config/student-number.php';
 
 if (!isset($_SESSION['user_id'])) {
     header('Location: ../login.php');
@@ -119,8 +120,8 @@ try {
             if ($action === 'add' || $action === 'edit') {
                 $id = (int)($_POST['id'] ?? 0);
 
-                // Always normalize student number and names before saving.
-                $studentNumber = studentUpper(
+                // Accept six digits for convenience, then store the site-wide format.
+                $studentNumber = normalizeStudentNumber(
                     studentPostString('student_number')
                 );
 
@@ -160,6 +161,12 @@ try {
                 if ($studentNumber === '') {
                     throw new InvalidArgumentException(
                         'Student number is required.'
+                    );
+                }
+
+                if (!hasValidStudentNumberFormat($studentNumber)) {
+                    throw new InvalidArgumentException(
+                        'Student number must use the format 00-0000.'
                     );
                 }
 
@@ -488,7 +495,7 @@ try {
 
 
     foreach ($students as &$studentRow) {
-        $studentRow['student_number'] = studentUpper(
+        $studentRow['student_number'] = normalizeStudentNumber(
             (string)($studentRow['student_number'] ?? '')
         );
 
@@ -1266,8 +1273,10 @@ try {
                     <div class="col-md-6">
                         <label class="form-label" for="studentNumber">Student Number</label>
                         <input type="text" id="studentNumber" name="student_number"
-                            class="form-control text-uppercase"
-                            placeholder="e.g. 2026-0001" maxlength="50" required>
+                            class="form-control"
+                            placeholder="00-0000" inputmode="numeric" autocomplete="off"
+                            pattern="[0-9]{2}-[0-9]{4}" title="Enter two digits, a hyphen, then four digits."
+                            maxlength="7" required>
                     </div>
 
                     <div class="col-md-6">
@@ -1519,11 +1528,18 @@ let studentToDelete = null;
 
 
 const uppercaseStudentFields = [
-    document.getElementById('studentNumber'),
     document.getElementById('firstName'),
     document.getElementById('middleName'),
     document.getElementById('lastName')
 ];
+
+const studentNumberInput = document.getElementById('studentNumber');
+studentNumberInput?.addEventListener('input', function () {
+    const digits = this.value.replace(/\D/g, '').slice(0, 6);
+    this.value = digits.length > 2
+        ? digits.slice(0, 2) + '-' + digits.slice(2)
+        : digits;
+});
 
 uppercaseStudentFields.forEach(field => {
     if (!field) return;

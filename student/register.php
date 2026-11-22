@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/../config/session.php';
+require_once __DIR__ . '/../config/student-number.php';
 
 startApplicationSession();
 
@@ -100,7 +101,7 @@ try {
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
-    $studentNumber = trim($_POST['student_number'] ?? '');
+    $studentNumber = normalizeStudentNumber(trim($_POST['student_number'] ?? ''));
     $firstName     = trim($_POST['first_name'] ?? '');
     $middleName    = trim($_POST['middle_name'] ?? '');
     $lastName      = trim($_POST['last_name'] ?? '');
@@ -130,8 +131,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     if ($studentNumber === '') {
         $setFieldError('student_number', 'Enter your official student number.');
-    } elseif (strlen($studentNumber) > 50) {
-        $setFieldError('student_number', 'Student number must be 50 characters or fewer.');
+    } elseif (!hasValidStudentNumberFormat($studentNumber)) {
+        $setFieldError('student_number', 'Use the format 00-0000: two digits, a hyphen, then four digits.');
     }
 
     if ($firstName === '') {
@@ -1324,8 +1325,12 @@ foreach ($fieldErrors as $field => $message) {
                                 id="student_number"
                                 name="student_number"
                                 value="<?= htmlspecialchars($studentNumber ?? '') ?>"
-                                maxlength="50"
-                                placeholder="School-issued student number"
+                                inputmode="numeric"
+                                autocomplete="off"
+                                pattern="[0-9]{2}-[0-9]{4}"
+                                title="Enter two digits, a hyphen, then four digits."
+                                maxlength="7"
+                                placeholder="00-0000"
                                 required
                             >
 
@@ -1879,6 +1884,14 @@ foreach ($fieldErrors as $field => $message) {
 <script>
 
 document.addEventListener('DOMContentLoaded', function () {
+    const studentNumberInput = document.getElementById('student_number');
+    studentNumberInput?.addEventListener('input', function () {
+        const digits = this.value.replace(/\D/g, '').slice(0, 6);
+        this.value = digits.length > 2
+            ? digits.slice(0, 2) + '-' + digits.slice(2)
+            : digits;
+    });
+
     const programSelect = document.getElementById('program_id');
     const yearLevelSelect = document.getElementById('year_level_id');
     const sectionSelect = document.getElementById('section_id');

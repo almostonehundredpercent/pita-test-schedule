@@ -3,6 +3,7 @@ require_once __DIR__ . '/../config/session.php';
 
 startApplicationSession();
 require_once __DIR__ . '/includes/require-admin.php';
+require_once __DIR__ . '/../config/room-code.php';
 
 // =====================================================
 // AUTHENTICATION CHECK
@@ -102,8 +103,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         if ($action === 'add') {
 
-            $roomCode = strtoupper(
-                trim($_POST['room_code'] ?? '')
+            $roomCode = normalizeRoomCode(
+                (string)($_POST['room_code'] ?? '')
             );
 
             $roomName = trim(
@@ -275,8 +276,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $_POST['id'] ?? 0
             );
 
-            $roomCode = strtoupper(
-                trim($_POST['room_code'] ?? '')
+            $roomCode = normalizeRoomCode(
+                (string)($_POST['room_code'] ?? '')
             );
 
             $roomName = trim(
@@ -2377,7 +2378,7 @@ include __DIR__ . '/includes/sidebar.php';
                             id="roomCode"
                             name="room_code"
                             class="form-control"
-                            placeholder="e.g. LAB-101"
+                            placeholder="e.g. 101, 203, LAB A"
                             maxlength="50"
                             required
                         >
@@ -2399,7 +2400,7 @@ include __DIR__ . '/includes/sidebar.php';
                             id="roomName"
                             name="room_name"
                             class="form-control"
-                            placeholder="e.g. Computer Laboratory 1"
+                            placeholder="e.g. Lab A"
                             maxlength="150"
                             required
                         >
