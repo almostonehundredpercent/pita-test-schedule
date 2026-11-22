@@ -730,8 +730,8 @@ html[data-theme="dark"] body #sidebar ~ #main :is(
     .text-dark, .text-body,
     [class*="-title"], [class*="-name"], [class*="-label"],
     [class*="-value"], [class*="-count"], [class*="-number"],
-    [class*="-heading"], [class*="-code"]
-):not([class*="badge"]):not([class*="status"]):not([class*="icon"]):not([class*="action"]):not(.program-code):not(.subject-code):not(.academic-year-value):not(.workflow-number) {
+    [class*="-heading"]
+):not([class*="badge"]):not([class*="status"]):not([class*="icon"]):not([class*="action"]):not(.academic-year-value):not(.workflow-number) {
     color: var(--theme-text) !important;
 }
 
@@ -785,6 +785,31 @@ html[data-theme="dark"] body #sidebar ~ #main :is(
     border-color: var(--theme-border) !important;
 }
 
-html[data-theme="dark"] body #sidebar ~ #main .program-table tbody tr:hover {
+html[data-theme="dark"] body #sidebar ~ #main :is(table, .table) tbody tr:hover > * {
+    color: var(--theme-text) !important;
     background-color: var(--theme-hover) !important;
+    border-color: var(--theme-border) !important;
+}
+
+/* Restore readable foregrounds when legacy admin tables set light-theme colors. */
+html[data-theme="dark"] body #sidebar ~ #main :is(table, .table) tbody td :is(
+    span, div, small, p
+):not([class*="badge"]):not([class*="status"]):not([class*="icon"]):not([class*="action"]) {
+    color: var(--theme-text) !important;
+}
+
+html[data-theme="dark"] body #sidebar ~ #main :is(table, .table) tbody td :is(
+    [class*="-location"], [class*="-description"], [class*="-hint"],
+    [class*="-meta"], [class*="-text"], [class*="-hours"]
+):not([class*="badge"]):not([class*="status"]):not([class*="icon"]):not([class*="action"]) {
+    color: var(--theme-muted) !important;
+}
+
+html[data-theme="dark"] body #sidebar ~ #main :is(
+    .room-code, .program-code, .section-code, .subject-code-badge,
+    span.subject-code, div.subject-code
+) {
+    color: #e6f0ff !important;
+    background-color: #1b3554 !important;
+    border: 1px solid #6689b3 !important;
 }
