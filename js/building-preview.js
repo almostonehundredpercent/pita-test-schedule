@@ -224,7 +224,14 @@
             floorDepth=f*10000;
             const z=activeFloor==='all'?f*(separated?225:66):0;
             // Floor plates leave the stairwell open on the upper levels.
-            if(rearFloorY < -10)box(-10,rearFloorY,z-8,400,-10-rearFloorY,8,'#b3c5d9',.95);
+            const rearRooms=rooms.filter(room=>room.floor===f&&room.databaseRoomId);
+            const floorRearY=rearRooms.length?Math.min(-10,...rearRooms.map(room=>room.y-10)):-10;
+            if(rearRooms.length){
+                // Extend only the hallway and the occupied room bays. A single
+                // full-width slab made added rooms look like long empty wings.
+                box(144,floorRearY,z-8,92,-10-floorRearY,8,'#b3c5d9',.95);
+                rearRooms.forEach(room=>box(room.side==='left'?-10:236,room.y-10,z-8,154,room.d+20,8,'#b3c5d9',.95));
+            }
             if(f===0)box(-10,-10,z-8,400,360,8,'#b3c5d9',.95);
             else {
                 box(-10,-10,z-8,400,170,8,'#b3c5d9',.95);
@@ -233,11 +240,11 @@
                 box(140,160,z-8,250,58,8,'#b3c5d9',.95);
             }
             if(f===0) {
-                if(rearFloorY < -10)face([[144,rearFloorY,z+1],[236,rearFloorY,z+1],[236,-8,z+1],[144,-8,z+1]],'#e7edf3',1);
+                if(floorRearY < -10)face([[144,floorRearY,z+1],[236,floorRearY,z+1],[236,-8,z+1],[144,-8,z+1]],'#e7edf3',1);
                 face([[144,-8,z+1],[236,-8,z+1],[236,348,z+1],[144,348,z+1]],'#e7edf3',1);
                 labels.push({p:[190,40,z+2],text:'HALLWAY',small:true});
             } else {
-                if(rearFloorY < -10)face([[144,rearFloorY,z+1],[236,rearFloorY,z+1],[236,-8,z+1],[144,-8,z+1]],'#e7edf3',1);
+                if(floorRearY < -10)face([[144,floorRearY,z+1],[236,floorRearY,z+1],[236,-8,z+1],[144,-8,z+1]],'#e7edf3',1);
                 face([[144,-8,z+1],[236,-8,z+1],[236,320,z+1],[144,320,z+1]],'#e7edf3',1);
                 labels.push({p:[190,40,z+2],text:'HALLWAY',small:true});
                 face([[0,318,z+1],[380,318,z+1],[380,346,z+1],[0,346,z+1]],'#dae5ee',1);
@@ -247,7 +254,13 @@
                 labels.push({p:[306,336,z+3],text:'BALCONY',small:true});
             }
             const supports=[[0,0],[374,0],[0,312],[374,312]];
-            if(rearFloorY < -10)supports.push([0,rearFloorY],[374,rearFloorY]);
+            const rearSupports=new Set();
+            rearRooms.forEach(room=>{
+                const outerX=room.side==='left'?0:374;
+                rearSupports.add(`${outerX},${room.y-10}`);
+                rearSupports.add(`${outerX},${room.y+room.d+10}`);
+            });
+            rearSupports.forEach(point=>supports.push(point.split(',').map(Number)));
             supports.forEach(([x,y])=>box(x,y,z,6,6,50,'#7891ac',.75));
             // Two east-west flights switch back at the west landing. The
             // ground-floor flight starts beside the hallway and climbs west;
