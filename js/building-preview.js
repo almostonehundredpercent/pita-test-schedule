@@ -341,13 +341,22 @@
         labels.forEach(l=>{
             if(l.node){svg.append(l.node);return;}
             const [x,y]=project(l.p),g=el('g',l.id?{'data-room':l.id}:{});
+            const overviewLabel=activeFloor==='all'&&Boolean(l.id);
+            const overviewText=overviewLabel?({
+                'TEACHER LOUNGE':'T. LOUNGE',
+                'TEACHER CR':'T. CR',
+                'PRESIDENT':'PRES.',
+                'SO OFFICE':'SO',
+                'ENG LAB':'ENG. LAB'
+            }[l.text]||l.text):l.text;
             const statusWidth=l.occupancy?l.occupancy.length*5.3+18:0;
-            const width=l.compact?l.text.length*3.2+10:Math.max(l.text.length*(l.small?7:9)+18,statusWidth);
-            const labelHeight=l.compact?16:l.occupancy?40:28, labelTop=l.compact?y-8:l.occupancy?y-21:y-17;
+            const width=l.compact?l.text.length*3.2+10:overviewLabel?Math.max(34,overviewText.length*5.5+12,statusWidth):Math.max(l.text.length*(l.small?7:9)+18,statusWidth);
+            const labelHeight=l.compact?16:overviewLabel?(l.occupancy?34:18):l.occupancy?40:28;
+            const labelTop=l.compact?y-8:overviewLabel?(l.occupancy?y-18:y-9):l.occupancy?y-21:y-17;
             const chipFill=l.occupancy==='YOUR CLASS'?'#d7fff6':l.occupancy?'#dff4ff':l.small?'#e5edf5':'#ffffff';
             const chipText=l.occupancy==='YOUR CLASS'?'#005447':l.occupancy?'#073a61':l.small?'#395674':'#153755';
             g.append(el('rect',{x:x-width/2,y:labelTop,width,height:labelHeight,rx:5,fill:chipFill,'fill-opacity':.98,stroke:l.occupancy==='YOUR CLASS'?'#00bda5':l.occupancy?'#2589e8':l.color||'#b3c5d9','stroke-width':selected===l.id?2:1}));
-            g.append(el('text',{x,y:l.occupancy?y-5:y+2,'text-anchor':'middle',fill:chipText,'font-size':l.compact?7.5:l.small?12:15,'font-weight':700},l.text));
+            g.append(el('text',{x,y:l.occupancy?y-5:y+(overviewLabel?3:2),'text-anchor':'middle',fill:chipText,'font-size':l.compact?7.5:overviewLabel?9:l.small?12:15,'font-weight':700},overviewText));
             if(l.occupancy)g.append(el('text',{x,y:y+11,'text-anchor':'middle',fill:chipText,'font-size':8.5,'font-weight':800},l.occupancy));
             if(l.id)g.style.cursor='pointer';svg.append(g);
         });
