@@ -359,6 +359,6 @@ foreach ($schedules as $schedule) {
 </main>
 <script src="/js/theme-mode.min.js?v=21"></script>
 <script id="buildingOccupancyData" type="application/json"><?= $buildingPreviewJson === false ? '{}' : $buildingPreviewJson ?></script>
-<script src="/js/building-preview.js?v=11"></script>
+<script src="/js/building-preview.js?v=12"></script>
 </body>
 </html>

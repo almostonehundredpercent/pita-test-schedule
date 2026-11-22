@@ -23,10 +23,11 @@
     const NS = 'http://www.w3.org/2000/svg';
     const floors = ['Ground floor', 'Second floor', 'Third floor', 'Fourth floor'];
     // The front is +Y. The two wings follow the supplied sketches, back to front.
+    const roomColors = {'Classroom':'#347bd5','Laboratory':'#00a6bb','Office':'#c48b29','AVR':'#8c65d3','Library':'#16a17b','Staff space':'#b46d98'};
     const space = (id,name,short,floor,side,y,d,type='Classroom') => ({
         id,name,short,floor,code:id==='lab-a'?'LAB A':id==='lab-b'?'LAB B':/^\d+$/.test(String(id))?String(id):null,
         x:side==='left'?8:240,y,w:132,d,type,
-        color:({'Classroom':'#347bd5','Laboratory':'#00a6bb','Office':'#c48b29','AVR':'#8c65d3','Library':'#16a17b','Staff space':'#b46d98'})[type],
+        color:roomColors[type]||roomColors.Classroom,
         side
     });
     const rooms = [
@@ -92,31 +93,59 @@
         return type.includes('LAB')?'Laboratory':type.includes('AVR')?'AVR':type.includes('LIBRARY')?'Library':type.includes('OFFICE')?'Office':type.includes('STAFF')?'Staff space':'Classroom';
     };
     if (hasOccupancyData) {
-        const modelRoomCodes = new Set(rooms.map(room=>normalizeRoomCode(room.code)).filter(Boolean));
-        const missingRooms = [];
-        occupancyData.rooms.forEach(room=>{
-            const code=normalizeRoomCode(room.room_code);
-            if(!code||modelRoomCodes.has(code))return;
-            const floor=floorIndex(room);
-            if(floor===null){unmappedRoomNames.push(String(room.room_code||room.room_name||'Unknown room'));return;}
-            modelRoomCodes.add(code);
-            missingRooms.push({...room,code,floor});
+        const baseRooms=rooms.slice();
+        const inventory=occupancyData.rooms.map(room=>({
+            ...room,
+            code:normalizeRoomCode(room.room_code),
+            floor:floorIndex(room),
+            nameKey:String(room.room_name||'').toUpperCase().replace(/[^A-Z0-9]/g,'')
+        })).sort((a,b)=>(a.floor??99)-(b.floor??99)||a.code.localeCompare(b.code,undefined,{numeric:true}));
+        const reservedCodes=new Set(inventory.map(room=>room.code).filter(Boolean));
+        const usedSlots=new Set();
+        const usedCodes=new Set();
+        const modeledRooms=[];
+
+        inventory.forEach(room=>{
+            if(!room.code){unmappedRoomNames.push(String(room.room_name||'Unknown room'));return;}
+            if(usedCodes.has(room.code)){unmappedRoomNames.push(String(room.room_code||room.room_name));return;}
+
+            let slot=baseRooms.find(candidate=>normalizeRoomCode(candidate.code)===room.code&&!usedSlots.has(candidate.id));
+            if(!slot&&room.floor!==null){
+                const namedSlot=baseRooms.find(candidate=>candidate.floor===room.floor&&!usedSlots.has(candidate.id)
+                    &&(!candidate.code||!reservedCodes.has(normalizeRoomCode(candidate.code)))
+                    &&String(candidate.name||'').toUpperCase().replace(/[^A-Z0-9]/g,'')===room.nameKey);
+                slot=namedSlot||null;
+            }
+            if(!slot&&room.floor!==null){
+                const available=baseRooms.filter(candidate=>candidate.floor===room.floor&&!usedSlots.has(candidate.id)
+                    &&(!candidate.code||!reservedCodes.has(normalizeRoomCode(candidate.code))));
+                const type=roomType(room.room_type,room.room_name);
+                slot=available.find(candidate=>candidate.type===type)
+                    ||available.find(candidate=>candidate.type==='Classroom')
+                    ||available[0]
+                    ||null;
+            }
+            if(!slot){
+                unmappedRoomNames.push(String(room.room_code||room.room_name||'Unknown room'));
+                usedCodes.add(room.code);
+                return;
+            }
+
+            const type=roomType(room.room_type,room.room_name);
+            slot.code=room.code;
+            slot.name=String(room.room_name||`Room ${room.room_code}`);
+            slot.short=room.code;
+            slot.type=type;
+            slot.color=roomColors[type]||roomColors.Classroom;
+            usedSlots.add(slot.id);
+            usedCodes.add(room.code);
+            modeledRooms.push(slot);
         });
-        missingRooms.sort((a,b)=>a.floor-b.floor||a.code.localeCompare(b.code,undefined,{numeric:true}));
-        const nextExtraIndex=[0,0,0,0];
-        missingRooms.forEach(room=>{
-            const index=nextExtraIndex[room.floor]++;
-            const side=index%2===0?'left':'right';
-            const row=Math.floor(index/2);
-            const y=-78-row*78;
-            const id=`database-room-${room.id}`;
-            const added=space(id,String(room.room_name||`Room ${room.room_code}`),room.code,room.floor,side,y,70,roomType(room.room_type,room.room_name));
-            added.code=room.code;
-            added.databaseRoomId=String(room.id);
-            rooms.push(added);
-        });
+
+        // Keep only real database rooms on the student view. The diagram stays
+        // the same size; rooms without an existing floor-plan slot are reported.
+        rooms.splice(0,rooms.length,...modeledRooms);
     }
-    const rearFloorY = Math.min(-10,...rooms.filter(room=>room.y<0).map(room=>room.y-10));
     const modelRoomByCode = new Map(rooms.filter(room=>room.code).map(room=>[normalizeRoomCode(room.code),room]));
     let angle = -.35, activeFloor = 'all', selected = null, separated = true, topView = false, dragging = null, moved = false;
     let tilt = 33, zoom = 1;
@@ -159,7 +188,7 @@
             const count=occupancyByRoom.size;
             const mappedText=count?`${count} room${count===1?'':'s'} in class now`:'';
             const unmappedCount=activeUnmappedRooms.size;
-            const unmappedText=unmappedCount?`${unmappedCount} active room${unmappedCount===1?'':'s'} not placed (floor missing)`:'';
+            const unmappedText=unmappedCount?`${unmappedCount} active room${unmappedCount===1?'':'s'} not shown in model`:'';
             summary.textContent=[mappedText,unmappedText].filter(Boolean).join(' · ')||'No classes in session';
         }
         const clockNode=document.getElementById('buildingPhtClock');
@@ -182,7 +211,7 @@
         const minZ=activeFloor==='3'?-66:-8;
         // A fixed enclosing cylinder fits every rotation and allowed tilt. Never
         // refit the camera to the current silhouette: that makes rotation zoom.
-        const minX=-10,maxX=390,minY=rearFloorY,maxY=350;
+        const minX=-10,maxX=390,minY=-10,maxY=350;
         const centerX=(minX+maxX)/2,centerY=(minY+maxY)/2;
         const radiusX=Math.max(206,(maxX-minX)/2),radiusY=Math.max(190,(maxY-minY)/2);
         const diameter=2*Math.hypot(radiusX,radiusY);
@@ -224,14 +253,6 @@
             floorDepth=f*10000;
             const z=activeFloor==='all'?f*(separated?225:66):0;
             // Floor plates leave the stairwell open on the upper levels.
-            const rearRooms=rooms.filter(room=>room.floor===f&&room.databaseRoomId);
-            const floorRearY=rearRooms.length?Math.min(-10,...rearRooms.map(room=>room.y-10)):-10;
-            if(rearRooms.length){
-                // Extend only the hallway and the occupied room bays. A single
-                // full-width slab made added rooms look like long empty wings.
-                box(144,floorRearY,z-8,92,-10-floorRearY,8,'#b3c5d9',.95);
-                rearRooms.forEach(room=>box(room.side==='left'?-10:236,room.y-10,z-8,154,room.d+20,8,'#b3c5d9',.95));
-            }
             if(f===0)box(-10,-10,z-8,400,360,8,'#b3c5d9',.95);
             else {
                 box(-10,-10,z-8,400,170,8,'#b3c5d9',.95);
@@ -240,11 +261,9 @@
                 box(140,160,z-8,250,58,8,'#b3c5d9',.95);
             }
             if(f===0) {
-                if(floorRearY < -10)face([[144,floorRearY,z+1],[236,floorRearY,z+1],[236,-8,z+1],[144,-8,z+1]],'#e7edf3',1);
                 face([[144,-8,z+1],[236,-8,z+1],[236,348,z+1],[144,348,z+1]],'#e7edf3',1);
                 labels.push({p:[190,40,z+2],text:'HALLWAY',small:true});
             } else {
-                if(floorRearY < -10)face([[144,floorRearY,z+1],[236,floorRearY,z+1],[236,-8,z+1],[144,-8,z+1]],'#e7edf3',1);
                 face([[144,-8,z+1],[236,-8,z+1],[236,320,z+1],[144,320,z+1]],'#e7edf3',1);
                 labels.push({p:[190,40,z+2],text:'HALLWAY',small:true});
                 face([[0,318,z+1],[380,318,z+1],[380,346,z+1],[0,346,z+1]],'#dae5ee',1);
@@ -254,13 +273,6 @@
                 labels.push({p:[306,336,z+3],text:'BALCONY',small:true});
             }
             const supports=[[0,0],[374,0],[0,312],[374,312]];
-            const rearSupports=new Set();
-            rearRooms.forEach(room=>{
-                const outerX=room.side==='left'?0:374;
-                rearSupports.add(`${outerX},${room.y-10}`);
-                rearSupports.add(`${outerX},${room.y+room.d+10}`);
-            });
-            rearSupports.forEach(point=>supports.push(point.split(',').map(Number)));
             supports.forEach(([x,y])=>box(x,y,z,6,6,50,'#7891ac',.75));
             // Two east-west flights switch back at the west landing. The
             // ground-floor flight starts beside the hallway and climbs west;
@@ -315,7 +327,7 @@
                 box(r.x,r.y,z+2,r.w,r.d,44,roomFill,roomOpacity,r.id,roomStroke);
                 face([[r.x,r.y,z+3],[r.x+r.w,r.y,z+3],[r.x+r.w,r.y+r.d,z+3],[r.x,r.y+r.d,z+3]],roomFill,ownClass?0.83:activeClass?0.72:chosen?0.8:0.35,r.id,roomStroke);
                 // The Cashier door opens from its north wall into the stairwell.
-                if(r.id==='cashier'&&f===0) {
+                if(r.id==='cashier'&&f===0&&/CASHIER/i.test(r.name)) {
                     box(r.x+r.w*.68,r.y,z+(topView?47:3),15,2,23,'#f5e1b1',.95,r.id);
                 } else {
                     // Other doors face the central hallway.
@@ -370,9 +382,9 @@
         document.getElementById('buildingZoomOut').disabled=zoom<=.65;
         const occupancyDescription=hasOccupancyData?[
             occupancyByRoom.size?`${occupancyByRoom.size} mapped room${occupancyByRoom.size===1?' is':'s are'} in class now${[...occupancyByRoom.values()].some(entries=>entries.some(entry=>entry.isOwnClass))?'; your class is highlighted':''}.`:'',
-            activeUnmappedRooms.size?`${activeUnmappedRooms.size} active scheduled room${activeUnmappedRooms.size===1?' has':'s have'} no usable floor assignment and cannot be shown.`:'',
+            activeUnmappedRooms.size?`${activeUnmappedRooms.size} active scheduled room${activeUnmappedRooms.size===1?' has':'s have'} no matching floor-plan slot and cannot be shown.`:'',
         ].filter(Boolean).join(' ')||'No classes are in session right now.':'';
-        svg.setAttribute('aria-label',`${topView?'Floor plan':'Four-storey building model'} based on the supplied layout. ${topView?'Front entrance is at the bottom.':'Drag sideways to rotate and vertically to tilt.'} ${occupancyDescription} Select rooms using the room list. The ground-floor stairs run west from the hallway side to a landing, then return east to Floor 2; the Cashier door opens north into the stairwell.`);
+        svg.setAttribute('aria-label',`${topView?'Floor plan':'Four-storey building model'} based on the supplied layout. ${topView?'Front entrance is at the bottom.':'Drag sideways to rotate and vertically to tilt.'} ${occupancyDescription} Select rooms using the room list. The ground-floor stairs run west from the hallway side to a landing, then return east to Floor 2. Room doors face the central hallway.`);
         document.querySelectorAll('[data-room-button]').forEach(b=>{
             const room=rooms.find(item=>item.id===b.dataset.roomButton);
             const entries=getRoomOccupancy(b.dataset.roomButton);
@@ -392,7 +404,7 @@
     function buildingNote() {
         const notes=['Position follows the supplied sketch; dimensions are approximate. Live classes are based on published schedules and Philippine time.'];
         const unknown=[...new Set([...unmappedRoomNames,...activeUnmappedRooms])];
-        if(unknown.length)notes.push(`Rooms without a usable floor assignment are not placed in the model: ${unknown.join(', ')}. Correct their floor in room management.`);
+        if(unknown.length)notes.push(`Rooms that could not be matched to an existing floor-plan slot are not shown in the model: ${unknown.join(', ')}. Check their room codes and floor assignments in room management.`);
         return notes.join(' ');
     }
     function updateSelectedRoomDetails() {
