@@ -593,6 +593,56 @@ body.student-portal {
     background: radial-gradient(ellipse at 45% 45%, #e9f2fc, #f8fafc);
 }
 
+.student-building-section .building-scene-caption {
+    right: 16px;
+    max-width: calc(100% - 32px);
+    flex-wrap: wrap;
+    gap: 4px 12px;
+}
+
+.student-building-section #buildingOccupancySummary {
+    color: var(--student-text);
+}
+
+.student-building-section #buildingPhtClock {
+    color: var(--student-muted);
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+}
+
+.student-building-section .building-live-classes {
+    display: grid;
+    gap: 8px;
+    margin-top: 14px;
+}
+
+.student-building-section .building-live-classes[hidden] {
+    display: none;
+}
+
+.student-building-section .building-live-class {
+    display: grid;
+    gap: 3px;
+    padding: 10px 12px;
+    overflow-wrap: anywhere;
+    border: 1px solid var(--student-border);
+    border-left: 4px solid #2589e8;
+    border-radius: 8px;
+    background: var(--student-surface-raised);
+    color: var(--student-muted);
+    font-size: 12px;
+    line-height: 1.45;
+}
+
+.student-building-section .building-live-class strong {
+    color: var(--student-text);
+    font-size: 13px;
+}
+
+.student-building-section .building-live-class.is-own-class {
+    border-left-color: #00a58e;
+}
+
 .student-building-section #buildingModel {
     height: clamp(360px, 44vw, 560px);
 }

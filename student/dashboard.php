@@ -109,6 +109,60 @@ $scheduleStmt = $pdo->prepare($scheduleSql);
 $scheduleStmt->execute($scheduleParams);
 $schedules = $scheduleStmt->fetchAll(PDO::FETCH_ASSOC);
 
+$buildingRooms = $pdo->query("SELECT id, room_code, room_name, floor, room_type FROM rooms ORDER BY room_code")
+    ->fetchAll(PDO::FETCH_ASSOC);
+$campusSchedules = [];
+$activeYearId = (int)($currentPeriod['year_id'] ?? 0);
+$activeSemesterId = (int)($currentPeriod['semester_id'] ?? 0);
+if ($activeYearId > 0 && $activeSemesterId > 0) {
+    $campusScheduleStmt = $pdo->prepare(<<<'SQL'
+        SELECT s.id AS schedule_id, r.room_code, r.room_name, r.floor, r.room_type,
+               sec.section_code, sub.subject_code, sub.subject_name,
+               CONCAT(i.first_name, ' ', CONCAT(COALESCE(i.middle_name, ''), ' '), i.last_name) AS instructor_name,
+               ts.day_of_week, ts.start_time, ts.end_time
+        FROM schedules s
+        INNER JOIN sections sec ON sec.id = s.section_id
+        INNER JOIN subjects sub ON sub.id = s.subject_id
+        INNER JOIN instructors i ON i.id = s.instructor_id
+        INNER JOIN rooms r ON r.id = s.room_id
+        INNER JOIN time_slots ts ON ts.id = s.time_slot_id
+        WHERE s.status = 'PUBLISHED' AND s.academic_year_id = ? AND s.semester_id = ?
+        ORDER BY ts.day_of_week, ts.start_time, r.room_code, sub.subject_code
+    SQL);
+    $campusScheduleStmt->execute([$activeYearId, $activeSemesterId]);
+    $campusSchedules = $campusScheduleStmt->fetchAll(PDO::FETCH_ASSOC);
+}
+$ownScheduleIds = array_fill_keys(array_map(
+    static fn(array $schedule): string => (string)$schedule['id'],
+    $schedules
+), true);
+$buildingPreviewPayload = [
+    'serverEpochMs' => (int)floor(microtime(true) * 1000),
+    'rooms' => array_map(static fn(array $room): array => [
+        'id' => (int)$room['id'],
+        'room_code' => (string)$room['room_code'],
+        'room_name' => (string)$room['room_name'],
+        'floor' => (string)($room['floor'] ?? ''),
+        'room_type' => (string)($room['room_type'] ?? 'CLASSROOM'),
+    ], $buildingRooms),
+    'schedules' => array_map(static fn(array $schedule): array => [
+        'schedule_id' => (string)$schedule['schedule_id'],
+        'room_code' => (string)$schedule['room_code'],
+        'section_code' => (string)($schedule['section_code'] ?? ''),
+        'subject_code' => (string)($schedule['subject_code'] ?? ''),
+        'subject_name' => (string)($schedule['subject_name'] ?? ''),
+        'instructor_name' => (string)($schedule['instructor_name'] ?? ''),
+        'day_of_week' => (string)$schedule['day_of_week'],
+        'start_time' => (string)$schedule['start_time'],
+        'end_time' => (string)$schedule['end_time'],
+    ], $campusSchedules),
+    'ownScheduleIds' => array_keys($ownScheduleIds),
+];
+$buildingPreviewJson = json_encode(
+    $buildingPreviewPayload,
+    JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE
+);
+
 $fullName = trim($student['first_name'] . ' ' . ($student['middle_name'] ?? '') . ' ' . $student['last_name']);
 $periodLabel = '';
 if ($schedules) {
@@ -152,7 +206,7 @@ foreach ($schedules as $schedule) {
 <link rel="stylesheet" href="/bootstrap-icons/bootstrap-icons.css">
 <link rel="stylesheet" href="/css/style.min.css">
 <link rel="stylesheet" href="/css/building-preview.css?v=7">
-<link rel="stylesheet" href="/css/student-dashboard.css?v=5">
+<link rel="stylesheet" href="/css/student-dashboard.css?v=6">
 </head>
 <body class="student-portal">
 <div class="student-ambient" aria-hidden="true"></div>
@@ -268,7 +322,7 @@ foreach ($schedules as $schedule) {
           </div>
           <div class="building-scene" id="buildingScene">
             <svg id="buildingModel" viewBox="0 0 880 720" role="img" aria-label="Four-storey school building model. Drag to rotate and select a room for details."></svg>
-            <div class="building-scene-caption"><span class="building-dot"></span><span id="buildingViewLabel">Four floors · 24 spaces</span></div>
+            <div class="building-scene-caption"><span class="building-dot"></span><span id="buildingViewLabel">Four floors · 24 spaces</span><span id="buildingOccupancySummary" aria-live="polite">Checking classes…</span><time id="buildingPhtClock">Philippine time…</time></div>
           </div>
           <div class="building-controls">
             <div class="building-orbit" role="group" aria-label="Building view controls">
@@ -289,11 +343,12 @@ foreach ($schedules as $schedule) {
           <div class="building-footnote"><span>Drag to rotate · Ctrl + mouse wheel to zoom · Tap a room for details</span><span>Sketch-based layout · Approximate dimensions</span></div>
         </section>
         <aside class="building-info" aria-label="Building details">
-          <div class="building-detail" aria-live="polite">
+            <div class="building-detail" aria-live="polite">
             <span class="building-eyebrow" id="buildingDetailFloor">THE BUILDING</span>
             <h2 id="buildingDetailTitle">Four levels. One clear view.</h2>
             <p id="buildingDetailText">Choose a floor to see its room labels, central hallway, front balconies, and stairs.</p>
-            <div class="building-detail-note" id="buildingDetailNote">This preview shows the building layout only; it is not connected to live class information.</div>
+              <div id="buildingRoomClasses" class="building-live-classes" hidden></div>
+              <div class="building-detail-note" id="buildingDetailNote">Live class status follows published schedules and Philippine time.</div>
           </div>
           <div class="building-room-panel" hidden><h2>Rooms on this floor</h2><div id="buildingRoomList"></div></div>
           <div class="building-drive-note"><i class="bi bi-signpost-split" aria-hidden="true"></i><div><strong>Central hallway</strong><p>A hallway connects the rooms in both wings on every floor. The upper-floor balconies mark the front of the building.</p></div></div>
@@ -303,6 +358,7 @@ foreach ($schedules as $schedule) {
   </section>
 </main>
 <script src="/js/theme-mode.min.js?v=21"></script>
-<script src="/js/building-preview.min.js?v=9"></script>
+<script id="buildingOccupancyData" type="application/json"><?= $buildingPreviewJson === false ? '{}' : $buildingPreviewJson ?></script>
+<script src="/js/building-preview.js?v=10"></script>
 </body>
 </html>

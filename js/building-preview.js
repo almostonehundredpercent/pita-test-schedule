@@ -24,7 +24,8 @@
     const floors = ['Ground floor', 'Second floor', 'Third floor', 'Fourth floor'];
     // The front is +Y. The two wings follow the supplied sketches, back to front.
     const space = (id,name,short,floor,side,y,d,type='Classroom') => ({
-        id,name,short,floor,x:side==='left'?8:240,y,w:132,d,type,
+        id,name,short,floor,code:id==='lab-a'?'LAB A':id==='lab-b'?'LAB B':/^\d+$/.test(String(id))?String(id):null,
+        x:side==='left'?8:240,y,w:132,d,type,
         color:({'Classroom':'#347bd5','Laboratory':'#00a6bb','Office':'#c48b29','AVR':'#8c65d3','Library':'#16a17b','Staff space':'#b46d98'})[type],
         side
     });
@@ -54,12 +55,119 @@
         space('502','Room 502','502',3,'right',160,74),
         space('501','Room 501','501',3,'right',238,74)
     ];
+    let occupancyData = null;
+    const occupancyNode = document.getElementById('buildingOccupancyData');
+    if (occupancyNode) {
+        try { occupancyData = JSON.parse(occupancyNode.textContent); }
+        catch (error) { console.error('Building occupancy data could not be read.', error); }
+    }
+    const hasOccupancyData = Boolean(occupancyData && Array.isArray(occupancyData.rooms) && Array.isArray(occupancyData.schedules));
+    const ownScheduleIds = new Set((occupancyData?.ownScheduleIds || []).map(String));
+    const occupancyByRoom = new Map();
+    const activeUnmappedRooms = new Set();
+    const unmappedRoomNames = [];
+    const normalizeRoomCode = value => {
+        const code=String(value||'').trim().toUpperCase();
+        const numeric=code.match(/^R(\d{3})$/);
+        if(numeric)return numeric[1];
+        if(['LAB01','LAB-01','LAB 01'].includes(code))return 'LAB A';
+        if(['LAB02','LAB-02','LAB 02'].includes(code))return 'LAB B';
+        return code;
+    };
+    const floorIndex = room => {
+        const value=String(room.floor||'').trim().toUpperCase();
+        if(/GROUND|FIRST|1ST|LEVEL\s*1|FLOOR\s*0/.test(value))return 0;
+        if(/SECOND|2ND|LEVEL\s*2/.test(value))return 1;
+        if(/THIRD|3RD|LEVEL\s*3/.test(value))return 2;
+        if(/FOURTH|4TH|LEVEL\s*4/.test(value))return 3;
+        if(value==='0')return 0;
+        if(/^(?:FLOOR\s*)?1$/.test(value))return 0;
+        if(/^(?:FLOOR\s*)?2$/.test(value))return 1;
+        if(/^(?:FLOOR\s*)?3$/.test(value))return 2;
+        if(/^(?:FLOOR\s*)?4$/.test(value))return 3;
+        return null;
+    };
+    const roomType = (value,name) => {
+        const type=`${String(value||'')} ${String(name||'')}`.toUpperCase();
+        return type.includes('LAB')?'Laboratory':type.includes('AVR')?'AVR':type.includes('LIBRARY')?'Library':type.includes('OFFICE')?'Office':type.includes('STAFF')?'Staff space':'Classroom';
+    };
+    if (hasOccupancyData) {
+        const modelRoomCodes = new Set(rooms.map(room=>normalizeRoomCode(room.code)).filter(Boolean));
+        const missingRooms = [];
+        occupancyData.rooms.forEach(room=>{
+            const code=normalizeRoomCode(room.room_code);
+            if(!code||modelRoomCodes.has(code))return;
+            const floor=floorIndex(room);
+            if(floor===null){unmappedRoomNames.push(String(room.room_code||room.room_name||'Unknown room'));return;}
+            modelRoomCodes.add(code);
+            missingRooms.push({...room,code,floor});
+        });
+        missingRooms.sort((a,b)=>a.floor-b.floor||a.code.localeCompare(b.code,undefined,{numeric:true}));
+        const nextExtraIndex=[0,0,0,0];
+        missingRooms.forEach(room=>{
+            const index=nextExtraIndex[room.floor]++;
+            const side=index%2===0?'left':'right';
+            const row=Math.floor(index/2);
+            const y=-78-row*78;
+            const id=`database-room-${room.id}`;
+            const added=space(id,String(room.room_name||`Room ${room.room_code}`),room.code,room.floor,side,y,70,roomType(room.room_type,room.room_name));
+            added.code=room.code;
+            added.databaseRoomId=String(room.id);
+            rooms.push(added);
+        });
+    }
+    const rearFloorY = Math.min(-10,...rooms.filter(room=>room.y<0).map(room=>room.y-10));
+    const modelRoomByCode = new Map(rooms.filter(room=>room.code).map(room=>[normalizeRoomCode(room.code),room]));
     let angle = -.35, activeFloor = 'all', selected = null, separated = true, topView = false, dragging = null, moved = false;
     let tilt = 33, zoom = 1;
     const clamp = (value,min,max) => Math.min(max,Math.max(min,value));
     let projection = {scale:1,cx:0,cy:0};
     const el = (tag,attrs,text) => {const n=document.createElementNS(NS,tag);Object.entries(attrs||{}).forEach(([k,v])=>n.setAttribute(k,String(v)));if(text)n.textContent=text;return n;};
     const visibleRooms = () => rooms.filter(r=>activeFloor==='all'||r.floor===Number(activeFloor));
+    const scheduleTimeMinutes = value => {
+        const match=String(value||'').match(/^(\d{1,2}):(\d{2})/);
+        return match ? Number(match[1])*60+Number(match[2]) : null;
+    };
+    const scheduleDayKey = value => String(value||'').trim().toUpperCase().slice(0,3);
+    const phtParts = new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Manila',weekday:'short',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+    const phtDisplay = new Intl.DateTimeFormat('en-PH',{timeZone:'Asia/Manila',dateStyle:'medium',timeStyle:'short'});
+    const serverEpochMs = Number(occupancyData?.serverEpochMs)||Date.now();
+    const occupancyStartedAt = performance.now();
+    const occupancyNow = () => new Date(serverEpochMs+performance.now()-occupancyStartedAt);
+    const getRoomOccupancy = id => occupancyByRoom.get(id)||[];
+    function refreshOccupancy() {
+        if(!hasOccupancyData)return;
+        const now=occupancyNow();
+        const parts=Object.fromEntries(phtParts.formatToParts(now).map(part=>[part.type,part.value]));
+        const currentDay=String(parts.weekday||'').toUpperCase();
+        const currentMinute=Number(parts.hour)*60+Number(parts.minute);
+        occupancyByRoom.clear();
+        activeUnmappedRooms.clear();
+        occupancyData.schedules.forEach(schedule=>{
+            const start=scheduleTimeMinutes(schedule.start_time),end=scheduleTimeMinutes(schedule.end_time);
+            if(scheduleDayKey(schedule.day_of_week)!==currentDay||start===null||end===null||currentMinute<start||currentMinute>=end)return;
+            const code=normalizeRoomCode(schedule.room_code);
+            const room=modelRoomByCode.get(code);
+            if(!room){activeUnmappedRooms.add(String(schedule.room_code||'Unknown room'));return;}
+            const activeEntry={...schedule,isOwnClass:ownScheduleIds.has(String(schedule.schedule_id))};
+            const entries=occupancyByRoom.get(room.id)||[];
+            entries.push(activeEntry);
+            occupancyByRoom.set(room.id,entries);
+        });
+        const summary=document.getElementById('buildingOccupancySummary');
+        if(summary){
+            const count=occupancyByRoom.size;
+            const mappedText=count?`${count} room${count===1?'':'s'} in class now`:'';
+            const unmappedCount=activeUnmappedRooms.size;
+            const unmappedText=unmappedCount?`${unmappedCount} active room${unmappedCount===1?'':'s'} not placed (floor missing)`:'';
+            summary.textContent=[mappedText,unmappedText].filter(Boolean).join(' · ')||'No classes in session';
+        }
+        const clockNode=document.getElementById('buildingPhtClock');
+        if(clockNode){clockNode.textContent=`Philippine time · ${phtDisplay.format(now)}`;clockNode.dateTime=now.toISOString();}
+        if(selected)updateSelectedRoomDetails();
+        else document.getElementById('buildingDetailNote').textContent=buildingNote();
+        render();
+    }
     function rawProject(p) {
         const x=p[0]-190,y=p[1]-170,a=topView?0:angle;
         const elevation=tilt*Math.PI/180;
@@ -74,9 +182,16 @@
         const minZ=activeFloor==='3'?-66:-8;
         // A fixed enclosing cylinder fits every rotation and allowed tilt. Never
         // refit the camera to the current silhouette: that makes rotation zoom.
-        const diameter=2*Math.hypot(206,190);
-        const scale=topView?Math.min(720/412,550/380):Math.min(720/diameter,550/Math.hypot(diameter,maxZ-minZ));
-        projection={scale:scale*zoom,cx:0,cy:topView?0:-(maxZ+minZ)/2*Math.cos(tilt*Math.PI/180)};
+        const minX=-10,maxX=390,minY=rearFloorY,maxY=350;
+        const centerX=(minX+maxX)/2,centerY=(minY+maxY)/2;
+        const radiusX=Math.max(206,(maxX-minX)/2),radiusY=Math.max(190,(maxY-minY)/2);
+        const diameter=2*Math.hypot(radiusX,radiusY);
+        const scale=topView?Math.min(720/(radiusX*2),550/(radiusY*2)):Math.min(720/diameter,550/Math.hypot(diameter,maxZ-minZ));
+        const viewAngle=topView?0:angle,elevation=tilt*Math.PI/180;
+        const centerXRot=(centerX-190)*Math.cos(viewAngle)-(centerY-170)*Math.sin(viewAngle);
+        const centerYRot=((centerX-190)*Math.sin(viewAngle)+(centerY-170)*Math.cos(viewAngle))*(topView?1:Math.sin(elevation));
+        const centerZ=(maxZ+minZ)/2;
+        projection={scale:scale*zoom,cx:centerXRot,cy:topView?centerYRot:centerYRot-centerZ*Math.cos(elevation)};
     }
     function render() {
         fitView();
@@ -88,12 +203,12 @@
         function face(points,fill,opacity=1,id=null,stroke='#597899') {
             shapes.push({points,fill,opacity,id,stroke,depth:floorDepth+points.reduce((sum,p)=>sum+depth(p),0)/points.length});
         }
-        function box(x,y,z,w,d,h,color,opacity=1,id=null) {
+        function box(x,y,z,w,d,h,color,opacity=1,id=null,stroke='#597899') {
             const a=[x,y,z],b=[x+w,y,z],c=[x+w,y+d,z],e=[x,y+d,z];
             const A=[x,y,z+h],B=[x+w,y,z+h],C=[x+w,y+d,z+h],E=[x,y+d,z+h];
-            face([a,b,B,A],color,opacity*.65,id); face([b,c,C,B],color,opacity*.8,id);
-            face([c,e,E,C],color,opacity,id); face([e,a,A,E],color,opacity*.75,id);
-            face([A,B,C,E],color,opacity*.72,id);
+            face([a,b,B,A],color,opacity*.65,id,stroke); face([b,c,C,B],color,opacity*.8,id,stroke);
+            face([c,e,E,C],color,opacity,id,stroke); face([e,a,A,E],color,opacity*.75,id,stroke);
+            face([A,B,C,E],color,opacity*.72,id,stroke);
         }
         function slopedRail(x1,z1,x2,z2,y,color='#637d99') {
             const width=2, thickness=2;
@@ -109,6 +224,7 @@
             floorDepth=f*10000;
             const z=activeFloor==='all'?f*(separated?225:66):0;
             // Floor plates leave the stairwell open on the upper levels.
+            if(rearFloorY < -10)box(-10,rearFloorY,z-8,400,-10-rearFloorY,8,'#b3c5d9',.95);
             if(f===0)box(-10,-10,z-8,400,360,8,'#b3c5d9',.95);
             else {
                 box(-10,-10,z-8,400,170,8,'#b3c5d9',.95);
@@ -117,9 +233,11 @@
                 box(140,160,z-8,250,58,8,'#b3c5d9',.95);
             }
             if(f===0) {
+                if(rearFloorY < -10)face([[144,rearFloorY,z+1],[236,rearFloorY,z+1],[236,-8,z+1],[144,-8,z+1]],'#e7edf3',1);
                 face([[144,-8,z+1],[236,-8,z+1],[236,348,z+1],[144,348,z+1]],'#e7edf3',1);
                 labels.push({p:[190,40,z+2],text:'HALLWAY',small:true});
             } else {
+                if(rearFloorY < -10)face([[144,rearFloorY,z+1],[236,rearFloorY,z+1],[236,-8,z+1],[144,-8,z+1]],'#e7edf3',1);
                 face([[144,-8,z+1],[236,-8,z+1],[236,320,z+1],[144,320,z+1]],'#e7edf3',1);
                 labels.push({p:[190,40,z+2],text:'HALLWAY',small:true});
                 face([[0,318,z+1],[380,318,z+1],[380,346,z+1],[0,346,z+1]],'#dae5ee',1);
@@ -128,7 +246,9 @@
                 labels.push({p:[74,336,z+3],text:'BALCONY',small:true});
                 labels.push({p:[306,336,z+3],text:'BALCONY',small:true});
             }
-            [[0,0],[374,0],[0,312],[374,312]].forEach(([x,y])=>box(x,y,z,6,6,50,'#7891ac',.75));
+            const supports=[[0,0],[374,0],[0,312],[374,312]];
+            if(rearFloorY < -10)supports.push([0,rearFloorY],[374,rearFloorY]);
+            supports.forEach(([x,y])=>box(x,y,z,6,6,50,'#7891ac',.75));
             // Two east-west flights switch back at the west landing. The
             // ground-floor flight starts beside the hallway and climbs west;
             // the return flight climbs east to the Floor 2 level.
@@ -173,8 +293,14 @@
             }
             visibleRooms().filter(r=>r.floor===f).forEach(r=>{
                 const chosen=selected===r.id;
-                box(r.x,r.y,z+2,r.w,r.d,44,r.color,chosen ? 0.85 : 0.35,r.id);
-                face([[r.x,r.y,z+3],[r.x+r.w,r.y,z+3],[r.x+r.w,r.y+r.d,z+3],[r.x,r.y+r.d,z+3]],r.color,chosen ? 0.8 : 0.35,r.id);
+                const entries=getRoomOccupancy(r.id);
+                const ownClass=entries.some(entry=>entry.isOwnClass);
+                const activeClass=entries.length>0;
+                const roomFill=ownClass?'#00bda5':activeClass?'#2589e8':r.color;
+                const roomStroke=ownClass?'#c7fff4':activeClass?'#b9e5ff':'#597899';
+                const roomOpacity=ownClass?0.88:activeClass?0.78:chosen?0.85:0.35;
+                box(r.x,r.y,z+2,r.w,r.d,44,roomFill,roomOpacity,r.id,roomStroke);
+                face([[r.x,r.y,z+3],[r.x+r.w,r.y,z+3],[r.x+r.w,r.y+r.d,z+3],[r.x,r.y+r.d,z+3]],roomFill,ownClass?0.83:activeClass?0.72:chosen?0.8:0.35,r.id,roomStroke);
                 // The Cashier door opens from its north wall into the stairwell.
                 if(r.id==='cashier'&&f===0) {
                     box(r.x+r.w*.68,r.y,z+(topView?47:3),15,2,23,'#f5e1b1',.95,r.id);
@@ -183,12 +309,14 @@
                     const doorX=r.side==='left'?r.x+r.w-2:r.x;
                     box(doorX,r.y+r.d*.55,z+(topView?47:3),2,15,23,'#f5e1b1',.95,r.id);
                 }
-                labels.push({p:[r.x+r.w/2,r.y+r.d/2,z+47],text:r.short,id:r.id,color:r.color});
+                labels.push({p:[r.x+r.w/2,r.y+r.d/2,z+47],text:r.short,id:r.id,color:r.color,occupancy:ownClass?'YOUR CLASS':activeClass?'IN CLASS NOW':''});
             });
             if(activeFloor==='all')labels.push({node:el('text',{x:16,y:project([0,170,z+25])[1],'font-size':13,'font-weight':700,fill:'#64809f'},f===0?'GROUND':`${f+1} / FLOOR`)});
         });
         shapes.sort((a,b)=>a.depth-b.depth).forEach(s=>{
-            const n=el('polygon',{points:s.points.map(p=>project(p).join(',')).join(' '),fill:s.fill,'fill-opacity':s.opacity,stroke:s.stroke,'stroke-width':.65,'stroke-opacity':.5});
+            const entries=s.id?getRoomOccupancy(s.id):[];
+            const ownClass=entries.some(entry=>entry.isOwnClass),activeClass=entries.length>0;
+            const n=el('polygon',{points:s.points.map(p=>project(p).join(',')).join(' '),fill:s.fill,'fill-opacity':s.opacity,stroke:s.stroke,'stroke-width':ownClass?2.8:activeClass?2: selected===s.id?1.4:.65,'stroke-opacity':activeClass?1:.5});
             if(s.id){n.dataset.room=s.id;n.style.cursor='pointer';}svg.append(n);
         });
         annotations.forEach(a=>{
@@ -205,12 +333,16 @@
         });
         labels.forEach(l=>{
             if(l.node){svg.append(l.node);return;}
-            if(activeFloor==='all'&&l.id!==selected)return;
+            if(activeFloor==='all'&&l.id!==selected&&!l.occupancy)return;
             const [x,y]=project(l.p),g=el('g',l.id?{'data-room':l.id}:{});
-            const width=l.compact?l.text.length*3.2+10:l.text.length*(l.small?7:9)+18;
-            const labelHeight=l.compact?16:28, labelTop=l.compact?y-8:y-17;
-            g.append(el('rect',{x:x-width/2,y:labelTop,width,height:labelHeight,rx:5,fill:l.small?'#e5edf5':'#ffffff','fill-opacity':.96,stroke:l.color||'#b3c5d9','stroke-width':selected===l.id?2:1}));
-            g.append(el('text',{x,y:y+2,'text-anchor':'middle',fill:l.small?'#395674':'#153755','font-size':l.compact?7.5:l.small?12:15,'font-weight':700},l.text));
+            const statusWidth=l.occupancy?l.occupancy.length*5.3+18:0;
+            const width=l.compact?l.text.length*3.2+10:Math.max(l.text.length*(l.small?7:9)+18,statusWidth);
+            const labelHeight=l.compact?16:l.occupancy?40:28, labelTop=l.compact?y-8:l.occupancy?y-21:y-17;
+            const chipFill=l.occupancy==='YOUR CLASS'?'#d7fff6':l.occupancy?'#dff4ff':l.small?'#e5edf5':'#ffffff';
+            const chipText=l.occupancy==='YOUR CLASS'?'#005447':l.occupancy?'#073a61':l.small?'#395674':'#153755';
+            g.append(el('rect',{x:x-width/2,y:labelTop,width,height:labelHeight,rx:5,fill:chipFill,'fill-opacity':.98,stroke:l.occupancy==='YOUR CLASS'?'#00bda5':l.occupancy?'#2589e8':l.color||'#b3c5d9','stroke-width':selected===l.id?2:1}));
+            g.append(el('text',{x,y:l.occupancy?y-5:y+2,'text-anchor':'middle',fill:chipText,'font-size':l.compact?7.5:l.small?12:15,'font-weight':700},l.text));
+            if(l.occupancy)g.append(el('text',{x,y:y+11,'text-anchor':'middle',fill:chipText,'font-size':8.5,'font-weight':800},l.occupancy));
             if(l.id)g.style.cursor='pointer';svg.append(g);
         });
         document.getElementById('buildingViewLabel').textContent=activeFloor==='all'?`Four floors · ${rooms.length} spaces`:`${floors[Number(activeFloor)]} · ${visibleRooms().length} spaces${topView?' · Top view':''}`;
@@ -223,15 +355,67 @@
         document.getElementById('buildingZoomValue').textContent=`${Math.round(zoom*100)}%`;
         document.getElementById('buildingZoomIn').disabled=zoom>=2.5;
         document.getElementById('buildingZoomOut').disabled=zoom<=.65;
-        svg.setAttribute('aria-label',`${topView?'Floor plan':'Four-storey building model'} based on the supplied layout. ${topView?'Front entrance is at the bottom.':'Drag sideways to rotate and vertically to tilt.'} Select rooms using the room list. The ground-floor stairs run west from the hallway side to a landing, then return east to Floor 2; the Cashier door opens north into the stairwell.`);
-        document.querySelectorAll('[data-room-button]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.roomButton===selected)));
+        const occupancyDescription=hasOccupancyData?[
+            occupancyByRoom.size?`${occupancyByRoom.size} mapped room${occupancyByRoom.size===1?' is':'s are'} in class now${[...occupancyByRoom.values()].some(entries=>entries.some(entry=>entry.isOwnClass))?'; your class is highlighted':''}.`:'',
+            activeUnmappedRooms.size?`${activeUnmappedRooms.size} active scheduled room${activeUnmappedRooms.size===1?' has':'s have'} no usable floor assignment and cannot be shown.`:'',
+        ].filter(Boolean).join(' ')||'No classes are in session right now.':'';
+        svg.setAttribute('aria-label',`${topView?'Floor plan':'Four-storey building model'} based on the supplied layout. ${topView?'Front entrance is at the bottom.':'Drag sideways to rotate and vertically to tilt.'} ${occupancyDescription} Select rooms using the room list. The ground-floor stairs run west from the hallway side to a landing, then return east to Floor 2; the Cashier door opens north into the stairwell.`);
+        document.querySelectorAll('[data-room-button]').forEach(b=>{
+            const room=rooms.find(item=>item.id===b.dataset.roomButton);
+            const entries=getRoomOccupancy(b.dataset.roomButton);
+            const ownClass=entries.some(entry=>entry.isOwnClass);
+            const activeClass=entries.length>0;
+            b.textContent=`${room?.short||b.textContent}${ownClass?' · YOUR CLASS':activeClass?' · IN CLASS':''}`;
+            b.setAttribute('aria-label',`${room?.name||'Room'}${ownClass?', your class is in session':activeClass?', class in session':''}`);
+            b.setAttribute('aria-pressed',String(b.dataset.roomButton===selected));
+        });
+    }
+    const displayScheduleTime = value => {
+        const minute=scheduleTimeMinutes(value);
+        if(minute===null)return String(value||'');
+        const hour=Math.floor(minute/60),minutes=String(minute%60).padStart(2,'0');
+        return `${hour%12||12}:${minutes} ${hour>=12?'PM':'AM'}`;
+    };
+    function buildingNote() {
+        const notes=['Position follows the supplied sketch; dimensions are approximate. Live classes are based on published schedules and Philippine time.'];
+        const unknown=[...new Set([...unmappedRoomNames,...activeUnmappedRooms])];
+        if(unknown.length)notes.push(`Rooms without a usable floor assignment are not placed in the model: ${unknown.join(', ')}. Correct their floor in room management.`);
+        return notes.join(' ');
+    }
+    function updateSelectedRoomDetails() {
+        const room=rooms.find(item=>item.id===selected);if(!room)return;
+        const entries=getRoomOccupancy(room.id);
+        const livePanel=document.getElementById('buildingRoomClasses');
+        if(livePanel){
+            livePanel.replaceChildren();
+            livePanel.hidden=entries.length===0;
+            entries.forEach(entry=>{
+                const card=document.createElement('article');
+                card.className=`building-live-class${entry.isOwnClass?' is-own-class':''}`;
+                const label=document.createElement('strong');
+                label.textContent=`${entry.isOwnClass?'Your class':'In class now'} · ${entry.subject_code}${entry.subject_name?` · ${entry.subject_name}`:''}`;
+                const section=document.createElement('span');
+                section.textContent=`Section: ${entry.section_code||'Not specified'}`;
+                const instructor=document.createElement('span');
+                instructor.textContent=`Instructor: ${entry.instructor_name||'Not specified'}`;
+                const time=document.createElement('span');
+                const day=String(entry.day_of_week||'').toLowerCase().replace(/^./,first=>first.toUpperCase());
+                time.textContent=`${day} · ${displayScheduleTime(entry.start_time)}–${displayScheduleTime(entry.end_time)} PHT · Room ${room.code||room.short}`;
+                card.append(label,section,instructor,time);
+                livePanel.append(card);
+            });
+        }
+        document.getElementById('buildingDetailFloor').textContent=floors[room.floor].toUpperCase();
+        document.getElementById('buildingDetailTitle').textContent=room.name;
+        document.getElementById('buildingDetailText').textContent=entries.length
+            ? entries.some(entry=>entry.isOwnClass)?'Your published class is in session at this room.':'A published class is in session at this room.'
+            :`${room.type} in the ${room.side} wing, off the central hallway.`;
+        document.getElementById('buildingDetailNote').textContent=buildingNote();
     }
     function selectRoom(id) {
-        const r=rooms.find(r=>r.id===id);if(!r)return;selected=id;
-        document.getElementById('buildingDetailFloor').textContent=floors[r.floor].toUpperCase();
-        document.getElementById('buildingDetailTitle').textContent=r.name;
-        document.getElementById('buildingDetailText').textContent=`${r.type} in the ${r.side} wing, off the central hallway.`;
-        document.getElementById('buildingDetailNote').textContent='Position follows the supplied sketch; dimensions are approximate. Class schedules are not connected yet.';
+        const room=rooms.find(item=>item.id===id);if(!room)return;
+        selected=id;
+        updateSelectedRoomDetails();
         render();
     }
     function roomList() {
@@ -249,11 +433,13 @@
     }
     function changeFloor(floor) {
         activeFloor=floor;selected=null;if(floor==='all')topView=false;
+        const livePanel=document.getElementById('buildingRoomClasses');
+        if(livePanel){livePanel.replaceChildren();livePanel.hidden=true;}
         document.querySelectorAll('[data-floor]').forEach(t=>t.setAttribute('aria-pressed',String(t.dataset.floor===floor)));
         document.getElementById('buildingDetailFloor').textContent=floor==='all'?'THE BUILDING':floors[Number(floor)].toUpperCase();
         document.getElementById('buildingDetailTitle').textContent='Choose a room to explore';
         document.getElementById('buildingDetailText').textContent='The front balconies face the entrance. Rooms sit on either side of the central hallway.';
-        document.getElementById('buildingDetailNote').textContent='Based on your sketches, with approximate dimensions. This preview does not show live classes.';
+        document.getElementById('buildingDetailNote').textContent=buildingNote();
         document.getElementById('buildingExplode').disabled=activeFloor!=='all';roomList();render();
     }
     document.querySelectorAll('[data-floor]').forEach(b=>b.addEventListener('click',()=>changeFloor(b.dataset.floor)));
@@ -276,5 +462,11 @@
     const finish=()=>{dragging=null;svg.classList.remove('dragging');};
     svg.addEventListener('pointerup',e=>{if(!moved){const hit=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-room]');if(hit)selectRoom(hit.dataset.room);}finish();});
     svg.addEventListener('pointercancel',finish);svg.addEventListener('lostpointercapture',finish);
-    roomList();render();
+    roomList();
+    if(hasOccupancyData){
+        refreshOccupancy();
+        const firstMinuteDelay=60000-(occupancyNow().getTime()%60000);
+        setTimeout(()=>{refreshOccupancy();setInterval(refreshOccupancy,60000);},firstMinuteDelay);
+        document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshOccupancy();});
+    }else render();
 })();
