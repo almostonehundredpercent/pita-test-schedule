@@ -96,7 +96,9 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
 
             --pita-deep-blue: #00005B;
 
-            --pita-yellow: #EFF100;
+            --pita-highlight: #EFF100;
+
+            --pita-highlight-rgb: 239, 241, 0;
 
             --text-dark: #243447;
 
@@ -108,6 +110,11 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
 
             --site-header-height: 83px;
 
+        }
+
+        html[data-theme="dark"] body {
+            --pita-highlight: #62c6f2;
+            --pita-highlight-rgb: 98, 198, 242;
         }
 
 
@@ -150,7 +157,7 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
 
             background: linear-gradient(100deg, #f5f8ff 0%, #ffffff 42%, #ffffff 100%);
 
-            border-bottom: 4px solid var(--pita-yellow);
+            border-bottom: 4px solid var(--pita-highlight);
 
             position: sticky;
 
@@ -347,7 +354,7 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
         .hero :where(a, button):focus-visible,
         .welcome-section :where(a, button):focus-visible,
         .site-footer :where(a, button):focus-visible {
-            outline-color: #EFF100;
+            outline-color: var(--pita-highlight);
         }
 
 
@@ -448,7 +455,7 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
             color: #ffffff;
 
             border-bottom:
-                5px solid #EFF100;
+                5px solid var(--pita-highlight);
 
             overflow: hidden;
 
@@ -567,9 +574,9 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
 
             height: 3px;
 
-            background: #EFF100;
+            background: var(--pita-highlight);
 
-            box-shadow: 0 0 10px rgba(239, 241, 0, 0.72);
+            box-shadow: 0 0 10px rgba(var(--pita-highlight-rgb), 0.72);
 
         }
 
@@ -758,7 +765,7 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
 
             margin: 0 0 22px;
 
-            color: #EFF100;
+            color: var(--pita-highlight);
 
             font-size:
                 clamp(38px, 4.1vw, 56px);
@@ -821,7 +828,7 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
         }
 
         .hero-help a {
-            color: #EFF100;
+            color: var(--pita-highlight);
             font-weight: 600;
             text-decoration: underline;
             text-underline-offset: 2px;
@@ -938,7 +945,7 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
         .primary-button:focus-visible,
         .secondary-button:focus-visible {
 
-            outline: 3px solid #EFF100;
+            outline: 3px solid var(--pita-highlight);
 
             outline-offset: 3px;
 
@@ -1328,7 +1335,7 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
             margin:
                 0 0 12px;
 
-            color: #EFF100;
+            color: var(--pita-highlight);
 
             font-size: clamp(32px, 2.6vw, 36px);
 
@@ -1395,7 +1402,7 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
 
             background: rgba(255, 255, 255, 0.11);
 
-            border-color: rgba(239, 241, 0, 0.48);
+            border-color: rgba(var(--pita-highlight-rgb), 0.48);
 
             box-shadow: 0 20px 34px rgba(0, 0, 40, 0.24);
 
@@ -1416,13 +1423,13 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
 
             justify-content: center;
 
-            border: 1px solid rgba(239, 241, 0, 0.32);
+            border: 1px solid rgba(var(--pita-highlight-rgb), 0.32);
 
             border-radius: 13px;
 
-            background: rgba(239, 241, 0, 0.1);
+            background: rgba(var(--pita-highlight-rgb), 0.1);
 
-            color: #EFF100;
+            color: var(--pita-highlight);
 
             font-size: 23px;
 
@@ -1502,9 +1509,9 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
 
             border-radius: 50%;
 
-            background: #EFF100;
+            background: var(--pita-highlight);
 
-            box-shadow: 0 0 8px rgba(239, 241, 0, 0.6);
+            box-shadow: 0 0 8px rgba(var(--pita-highlight-rgb), 0.6);
 
         }
 
@@ -1867,7 +1874,7 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
 
             background: linear-gradient(118deg, #00005B 0%, #08277e 55%, #073f9f 100%);
 
-            border-top: 5px solid #EFF100;
+            border-top: 5px solid var(--pita-highlight);
 
         }
 
@@ -2699,13 +2706,28 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
         }
 
         html[data-theme="dark"] body .site-header .main-navigation a.is-active:not(.login-badge) {
-            box-shadow: inset 0 -3px #eff100;
+            box-shadow: inset 0 -3px var(--pita-highlight);
+        }
+
+        html[data-theme="dark"] body .site-header.site-header {
+            border-bottom-color: var(--pita-highlight) !important;
+        }
+
+        html[data-theme="dark"] body .hero .hero-title {
+            color: var(--pita-highlight) !important;
         }
 
         html[data-theme="dark"] body .site-header .navigation-toggle {
             border-color: #8fb8e7;
             background: var(--theme-surface, #0b0e13);
             color: var(--theme-text, #f1f4f8);
+        }
+
+        html[data-theme="dark"] body .site-header :where(a, button, [role="button"], input, select, textarea):focus-visible,
+        html[data-theme="dark"] body .hero :where(a, button, [role="button"], input, select, textarea):focus-visible,
+        html[data-theme="dark"] body .welcome-section :where(a, button, [role="button"], input, select, textarea):focus-visible,
+        html[data-theme="dark"] body .site-footer :where(a, button, [role="button"], input, select, textarea):focus-visible {
+            outline-color: var(--pita-highlight) !important;
         }
 
         .login-badge {
@@ -2758,7 +2780,12 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
         }
 
         html[data-theme="dark"] body .site-header .pita-theme-switch {
-            border-color: #8fb8e7 !important;
+            border-color: var(--pita-highlight) !important;
+        }
+
+        html[data-theme="dark"] body .site-header .pita-theme-star {
+            background: #b8e9ff !important;
+            box-shadow: 0 0 5px rgba(var(--pita-highlight-rgb), 0.85) !important;
         }
 
         .hero {
@@ -2931,8 +2958,8 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
         html[data-theme="dark"] body .schedule-preview {
             --schedule-class-background: #2f67b5;
             --schedule-class-color: #f7faff;
-            --schedule-lab-background: #806700;
-            --schedule-lab-color: #fff7d6;
+            --schedule-lab-background: #137786;
+            --schedule-lab-color: #effbff;
             --schedule-cell-outline: #596574;
         }
 
@@ -3139,7 +3166,7 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
             }
 
             html[data-theme="dark"] body .site-header.has-mobile-nav .main-navigation.is-open a.is-active:not(.login-badge) {
-                box-shadow: inset 3px 0 #eff100;
+                box-shadow: inset 3px 0 var(--pita-highlight);
             }
 
             .hero {
