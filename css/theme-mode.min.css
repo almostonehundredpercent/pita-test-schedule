@@ -3,3 +3,6 @@
 html[data-theme="dark"] body #sidebar ~ #main :is(table, .table) tbody td :is(span, div, small, p):not([class*="badge"]):not([class*="status"]):not([class*="icon"]):not([class*="action"]) { color: var(--theme-text) !important; }
 html[data-theme="dark"] body #sidebar ~ #main :is(table, .table) tbody td :is([class*="-location"], [class*="-description"], [class*="-hint"], [class*="-meta"], [class*="-text"], [class*="-hours"]):not([class*="badge"]):not([class*="status"]):not([class*="icon"]):not([class*="action"]) { color: var(--theme-muted) !important; }
 html[data-theme="dark"] body #sidebar ~ #main :is(.room-code, .program-code, .section-code, .subject-code-badge, span.subject-code, div.subject-code) { color: #e6f0ff !important; background-color: #1b3554 !important; border: 1px solid #6689b3 !important; }
+/* Keep the room-availability panels and notices in the dark palette. */
+html[data-theme="dark"] body #sidebar ~ #main .availability-card { color: var(--theme-text) !important; background-color: var(--theme-surface) !important; border-color: var(--theme-border) !important; box-shadow: 0 8px 24px rgba(0, 0, 0, .24) !important; }
+html[data-theme="dark"] body #sidebar ~ #main .availability-card .alert-info { color: #d7f1ff !important; background-color: #123344 !important; border-color: #39738d !important; }

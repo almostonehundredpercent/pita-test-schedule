@@ -813,3 +813,17 @@ html[data-theme="dark"] body #sidebar ~ #main :is(
     background-color: #1b3554 !important;
     border: 1px solid #6689b3 !important;
 }
+
+/* The room-availability screen declares white panels in its page-local CSS. */
+html[data-theme="dark"] body #sidebar ~ #main .availability-card {
+    color: var(--theme-text) !important;
+    background-color: var(--theme-surface) !important;
+    border-color: var(--theme-border) !important;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, .24) !important;
+}
+
+html[data-theme="dark"] body #sidebar ~ #main .availability-card .alert-info {
+    color: #d7f1ff !important;
+    background-color: #123344 !important;
+    border-color: #39738d !important;
+}
