@@ -29,7 +29,6 @@
         control.className = 'pita-theme-control';
         control.dataset.mode = mode;
         control.innerHTML = `
-            <span class="pita-theme-label" data-theme-label="light">Day</span>
             <button class="pita-theme-switch" type="button" role="switch"
                 aria-checked="${mode === 'dark'}" aria-label="Switch to dark mode">
                 <span class="pita-theme-scene pita-theme-scene--day" aria-hidden="true">
@@ -51,7 +50,6 @@
                     </svg>
                 </span>
             </button>
-            <span class="pita-theme-label" data-theme-label="dark">Night</span>
         `;
 
         const switchButton = control.querySelector('.pita-theme-switch');

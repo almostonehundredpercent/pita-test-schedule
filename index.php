@@ -2771,8 +2771,10 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
         }
 
         .hero-title {
-            max-width: 18ch;
-            font-size: clamp(2.25rem, 4vw, 3.5rem);
+            max-width: 100%;
+            font-size: clamp(2.5rem, 4.15vw, 3.625rem);
+            letter-spacing: -0.03em;
+            text-align: left;
             text-wrap: balance;
         }
 
@@ -3155,7 +3157,7 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
             }
 
             .hero-title {
-                font-size: clamp(2.25rem, 4vw, 3.5rem);
+                font-size: clamp(2.375rem, 8vw, 2.625rem);
             }
 
             .hero-buttons {
@@ -4446,7 +4448,7 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
     })();
 </script>
 
-<script src="/js/theme-mode.min.js?v=14"></script>
+<script src="/js/theme-mode.min.js?v=15"></script>
 <script src="/js/loading.min.js?v=1" defer></script>
 </body>
 
