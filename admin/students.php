@@ -1069,6 +1069,9 @@ try {
                             <button type="button" class="btn btn-primary btn-add-student" id="addStudentBtn">
                                 <i class="bi bi-plus-lg"></i> Add Student
                             </button>
+                            <a class="btn btn-outline-primary" href="import-data.php?type=students">
+                                <i class="bi bi-upload" aria-hidden="true"></i> Import Data
+                            </a>
                         </div>
 
                         <div class="student-table-wrapper">
