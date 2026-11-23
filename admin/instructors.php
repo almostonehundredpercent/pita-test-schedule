@@ -1711,6 +1711,14 @@ include __DIR__ . '/includes/sidebar.php';
 
                             </button>
 
+                            <a
+                                class="btn btn-outline-primary"
+                                href="import-data.php?type=instructors"
+                            >
+                                <i class="bi bi-upload" aria-hidden="true"></i>
+                                Import Data
+                            </a>
+
                         </div>
 
 
