@@ -66,7 +66,7 @@ BEGIN
         VALUES ('2026-11-23-demo-instructor-placeholders')
         ON CONFLICT (migration_key) DO NOTHING;
     END IF;
-END
-$$;
+END;
+$;
 
 COMMIT;
