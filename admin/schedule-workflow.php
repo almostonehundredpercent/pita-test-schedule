@@ -558,11 +558,34 @@ $scheduleStmt = $pdo->prepare("
 ");
 $scheduleStmt->execute([$selectedYearId, $selectedSemesterId]);
 $schedules = $scheduleStmt->fetchAll(PDO::FETCH_ASSOC);
-$calendarRooms = adminPreparedQuery($pdo, "
-    SELECT room_code, room_name, building, floor, room_type, capacity, status
-    FROM rooms
-    ORDER BY room_code
-")->fetchAll(PDO::FETCH_ASSOC);
+$calendarRoomStmt = $pdo->prepare("
+    SELECT room.room_code, room.room_name, room.building, room.floor, room.room_type, room.capacity, room.status
+    FROM rooms AS room
+    WHERE room.room_code IN (
+        'LAB A', 'LAB B', 'EE LAB', '101', 'NR101', 'NR102',
+        '201', '202', '203', '204', '205', 'CHEM LAB', 'PHYSICS LAB',
+        'AVR', '501', '502', '503', '504', '505', '506'
+    )
+    OR EXISTS (
+        SELECT 1
+        FROM schedules AS current_schedule
+        WHERE current_schedule.room_id = room.id
+          AND current_schedule.academic_year_id = ?
+          AND current_schedule.semester_id = ?
+    )
+    ORDER BY CASE room.room_code
+        WHEN 'LAB A' THEN 1 WHEN 'LAB B' THEN 2 WHEN 'EE LAB' THEN 3
+        WHEN '101' THEN 4 WHEN 'NR101' THEN 5 WHEN 'NR102' THEN 6
+        WHEN '201' THEN 7 WHEN '202' THEN 8 WHEN '203' THEN 9
+        WHEN '204' THEN 10 WHEN '205' THEN 11 WHEN 'CHEM LAB' THEN 12
+        WHEN 'PHYSICS LAB' THEN 13 WHEN 'AVR' THEN 14
+        WHEN '501' THEN 15 WHEN '502' THEN 16 WHEN '503' THEN 17
+        WHEN '504' THEN 18 WHEN '505' THEN 19 WHEN '506' THEN 20
+        ELSE 99
+    END, room.room_code
+");
+$calendarRoomStmt->execute([$selectedYearId, $selectedSemesterId]);
+$calendarRooms = $calendarRoomStmt->fetchAll(PDO::FETCH_ASSOC);
 $calendarRoomByCode = [];
 foreach ($calendarRooms as $calendarRoom) {
     $calendarRoomByCode[(string)$calendarRoom['room_code']] = $calendarRoom;
@@ -595,7 +618,6 @@ foreach ($schedules as $schedule) {
     $calendarCohorts[$cohort['label']] = $cohort;
 }
 foreach ($weekDays as &$dayRooms) {
-    uksort($dayRooms, 'strnatcasecmp');
     foreach ($dayRooms as &$roomSchedules) {
         usort($roomSchedules, static function (array $left, array $right): int {
             return strcmp((string)$left['start_time'], (string)$right['start_time'])
