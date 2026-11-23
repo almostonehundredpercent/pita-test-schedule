@@ -49,6 +49,7 @@ psql --no-psqlrc --set=ON_ERROR_STOP=on --file=/var/www/html/database/migrations
 psql --no-psqlrc --set=ON_ERROR_STOP=on --file=/var/www/html/database/migrations/2026-11-17-admin-performance.sql
 psql --no-psqlrc --set=ON_ERROR_STOP=on --file=/var/www/html/database/migrations/2026-11-18-persistent-php-sessions.sql
 psql --no-psqlrc --set=ON_ERROR_STOP=on --file=/var/www/html/database/migrations/2026-11-23-instructor-teaching-assignments.sql
+psql --no-psqlrc --set=ON_ERROR_STOP=on --file=/var/www/html/database/migrations/2026-11-23-demo-instructor-placeholders.sql
 
 # Add BSEE to the catalog while preserving existing program records.
 psql --no-psqlrc --set=ON_ERROR_STOP=on <<'SQL'
