@@ -1,4 +1,7 @@
 <?php
+if (PHP_SAPI !== 'cli' && getenv('PITA_PROFILE_REQUESTS') === '1') {
+    require_once __DIR__ . '/config/request-timing.php';
+}
 $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
 ?>
 <!DOCTYPE html>

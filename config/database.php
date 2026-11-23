@@ -1,6 +1,13 @@
 <?php
 
 $driver = strtolower(getenv('DB_DRIVER') ?: 'mysql');
+$profileRequests = PHP_SAPI !== 'cli' && getenv('PITA_PROFILE_REQUESTS') === '1';
+if ($profileRequests) {
+    require_once __DIR__ . '/request-timing.php';
+}
+$pdoClass = $profileRequests ? PitaTimedPDO::class : PDO::class;
+$pdoConnectStartedAt = $profileRequests ? hrtime(true) : 0;
+$pdoConnectionRecorded = false;
 
 try {
     if ($driver === 'pgsql') {
@@ -21,7 +28,7 @@ try {
         }
 
         $dsn = "pgsql:host={$host};port={$dbport};dbname={$dbname};sslmode={$sslmode};sslrootcert={$sslrootcert}";
-        $pdo = new PDO($dsn, $dbuser, $dbpass, [
+        $pdo = new $pdoClass($dsn, $dbuser, $dbpass, [
             PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
             PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
             PDO::ATTR_EMULATE_PREPARES => false
@@ -33,7 +40,7 @@ try {
         $dbpass = getenv('DB_PASSWORD') ?: '';
         $dbport = getenv('DB_PORT') ?: '3306';
 
-        $pdo = new PDO(
+        $pdo = new $pdoClass(
             "mysql:host={$host};port={$dbport};dbname={$dbname};charset=utf8mb4",
             $dbuser,
             $dbpass,
@@ -44,7 +51,20 @@ try {
             ]
         );
     }
+    if ($profileRequests) {
+        $GLOBALS['pita_perf_db_ns'] += hrtime(true) - $pdoConnectStartedAt;
+        $pdoConnectionRecorded = true;
+        try {
+            $pdo->setAttribute(PDO::ATTR_STATEMENT_CLASS, [PitaTimedPDOStatement::class]);
+        } catch (Throwable $timingError) {
+            $GLOBALS['pita_perf_available'] = false;
+            error_log('[perf] query instrumentation unavailable');
+        }
+    }
 } catch (Throwable $e) {
+    if ($profileRequests && !$pdoConnectionRecorded) {
+        $GLOBALS['pita_perf_db_ns'] += hrtime(true) - $pdoConnectStartedAt;
+    }
     error_log('Database connection failed: ' . $e->getMessage());
 
     http_response_code(500);

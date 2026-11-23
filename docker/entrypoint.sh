@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
+STARTUP_T0=$(date +%s)
+startup_log() { echo "[startup] $1 done at +$(( $(date +%s) - STARTUP_T0 ))s"; }
 
 : "${PORT:=10000}"
 : "${PGHOST:?Set PGHOST to the Supabase session-pooler hostname}"
@@ -37,6 +39,7 @@ for attempt in $(seq 1 40); do
     fi
     sleep 2
 done
+startup_log "database reachable"
 
 has_users="$(psql --no-psqlrc --tuples-only --no-align --command "SELECT to_regclass('public.users') IS NOT NULL" | tr -d '[:space:]')"
 if [ "$has_users" != "t" ]; then
@@ -44,14 +47,22 @@ if [ "$has_users" != "t" ]; then
     psql --no-psqlrc --set=ON_ERROR_STOP=on --file=/var/www/html/database/supabase.sql
     psql --no-psqlrc --set=ON_ERROR_STOP=on --command "TRUNCATE TABLE public.activity_logs RESTART IDENTITY"
 fi
+startup_log "initial schema check"
 
 psql --no-psqlrc --set=ON_ERROR_STOP=on --file=/var/www/html/database/migrations/2026-11-17-scheduling-inputs.sql
+startup_log "2026-11-17-scheduling-inputs.sql"
 psql --no-psqlrc --set=ON_ERROR_STOP=on --file=/var/www/html/database/migrations/2026-11-17-admin-performance.sql
+startup_log "2026-11-17-admin-performance.sql"
 psql --no-psqlrc --set=ON_ERROR_STOP=on --file=/var/www/html/database/migrations/2026-11-18-persistent-php-sessions.sql
+startup_log "2026-11-18-persistent-php-sessions.sql"
 psql --no-psqlrc --set=ON_ERROR_STOP=on --file=/var/www/html/database/migrations/2026-11-23-instructor-teaching-assignments.sql
+startup_log "2026-11-23-instructor-teaching-assignments.sql"
 psql --no-psqlrc --set=ON_ERROR_STOP=on --file=/var/www/html/database/migrations/2026-11-23-demo-instructor-placeholders.sql
+startup_log "2026-11-23-demo-instructor-placeholders.sql"
 psql --no-psqlrc --set=ON_ERROR_STOP=on --file=/var/www/html/database/migrations/2026-11-23-demo-instructor-availability.sql
+startup_log "2026-11-23-demo-instructor-availability.sql"
 psql --no-psqlrc --set=ON_ERROR_STOP=on --file=/var/www/html/database/migrations/2026-11-23-official-room-roster.sql
+startup_log "2026-11-23-official-room-roster.sql"
 
 # Add BSEE to the catalog while preserving existing program records.
 psql --no-psqlrc --set=ON_ERROR_STOP=on <<'SQL'
@@ -110,6 +121,7 @@ ON CONFLICT (section_code) DO NOTHING;
 SQL
 
 # Keep the demo admin password synchronized on every startup.
+startup_log "seeding"
 DEMO_ADMIN_PASSWORD="$DEMO_ADMIN_PASSWORD" php <<'PHP'
 <?php
 require '/var/www/html/config/database.php';
@@ -120,5 +132,7 @@ if ($statement->rowCount() === 0) {
     throw new RuntimeException('The demo administrator row was not found.');
 }
 PHP
+startup_log "demo password hash"
 
+startup_log "before Apache starts"
 exec apache2-foreground
