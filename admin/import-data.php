@@ -910,7 +910,7 @@ $example = $type === 'students'
     <link rel="stylesheet" href="../bootstrap/css/bootstrap.min.css">
     <link rel="stylesheet" href="../bootstrap-icons/bootstrap-icons.css">
     <link rel="stylesheet" href="../css/style.min.css">
-    <link rel="stylesheet" href="../css/admin-theme.min.css?v=1">
+    <link rel="stylesheet" href="../css/admin-theme.min.css?v=2">
     <style>
         .import-shell{max-width:1180px;margin:0 auto;padding:26px 18px 50px}
         .import-head{display:flex;align-items:flex-end;justify-content:space-between;gap:18px;margin-bottom:22px}

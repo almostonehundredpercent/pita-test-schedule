@@ -241,7 +241,7 @@ try {
 
     <link rel="preload" as="image" href="/assets/img/pita-optimized.png">
     <link rel="preload" as="style" href="../assets/css/style.min.css">
-    <link href="../css/admin-theme.min.css?v=1" rel="stylesheet">
+    <link href="../css/admin-theme.min.css?v=2" rel="stylesheet">
 
 
     <!-- =====================================================

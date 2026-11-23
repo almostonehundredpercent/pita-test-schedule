@@ -307,6 +307,21 @@ html[data-theme="dark"] {
 .pita-loading-button-state { display: inline-flex; align-items: center; gap: 3px; }
 .pita-loading-progress-track { width: min(100%, 260px); height: 5px; overflow: hidden; border-radius: 99px; background: var(--pita-loading-border); }
 .pita-loading-progress-track span { display: block; width: 40%; height: 100%; border-radius: inherit; background: var(--pita-loading-accent); animation: pita-loading-progress 1.4s ease-in-out infinite; }
+.pita-loading-card--schedule { gap: 13px; animation: pita-loading-card-in .32s cubic-bezier(.2,.8,.2,1) both; }
+.pita-loading-card--schedule .pita-loading-logo { animation: pita-loading-logo-in .5s ease-out both; }
+.pita-loading-message.is-changing { animation: pita-loading-message-in .24s ease-out both; }
+.pita-loading-stages { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); width: min(100%, 280px); margin: 0; padding: 0; list-style: none; }
+.pita-loading-stages li { position: relative; display: grid; justify-items: center; gap: 5px; color: var(--pita-loading-muted); font-size: 11px; font-weight: 600; transition: color .2s ease; }
+.pita-loading-stages li:not(:last-child)::after { position: absolute; top: 10px; left: calc(50% + 13px); width: calc(100% - 26px); height: 2px; background: var(--pita-loading-border); content: ""; }
+.pita-loading-stage-number { z-index: 1; display: grid; width: 21px; height: 21px; place-items: center; border: 1px solid var(--pita-loading-border); border-radius: 50%; background: var(--pita-loading-surface); color: var(--pita-loading-muted); font-size: 11px; transition: background-color .2s ease, border-color .2s ease, color .2s ease, transform .2s ease; }
+.pita-loading-stages li.is-complete .pita-loading-stage-number,
+.pita-loading-stages li.is-current .pita-loading-stage-number { border-color: var(--pita-loading-accent); background: var(--pita-loading-accent); color: var(--pita-loading-surface); }
+.pita-loading-stages li.is-complete::after { background: var(--pita-loading-accent); }
+.pita-loading-stages li.is-current { color: var(--pita-loading-text); }
+.pita-loading-stages li.is-current .pita-loading-stage-number { transform: scale(1.1); }
+.pita-loading-card--schedule .pita-loading-progress-track { width: min(100%, 280px); height: 6px; }
+.pita-loading-card--schedule .pita-loading-progress-track span { width: 38%; background: linear-gradient(90deg, transparent, var(--pita-loading-accent), transparent); }
+.pita-loading-card--schedule .pita-loading-note { max-width: 38ch; line-height: 1.45; }
 .pita-navigation-progress { position: fixed; top: 0; left: 0; z-index: 2000001; width: 0; height: 3px; opacity: 0; background: var(--pita-loading-accent); transition: width .25s ease, opacity .2s ease; pointer-events: none; }
 .pita-navigation-progress.is-active { width: 72%; opacity: 1; }
 .pita-navigation-progress.is-complete { width: 100%; opacity: 1; }
@@ -321,10 +336,18 @@ html[data-theme="dark"] {
 
 @keyframes pita-loading-spin { to { transform: rotate(360deg); } }
 @keyframes pita-loading-progress { 0% { transform: translateX(-120%); } 100% { transform: translateX(260%); } }
+@keyframes pita-loading-card-in { from { opacity: 0; transform: translateY(8px) scale(.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
+@keyframes pita-loading-logo-in { 0% { opacity: .65; transform: scale(.88); } 70% { opacity: 1; transform: scale(1.05); } 100% { transform: scale(1); } }
+@keyframes pita-loading-message-in { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
 
 @media (prefers-reduced-motion: reduce) {
-    .pita-loading-spinner, .pita-loading-progress-track span { animation: none !important; }
+    .pita-loading-spinner, .pita-loading-progress-track span,
+    .pita-loading-card--schedule, .pita-loading-card--schedule .pita-loading-logo,
+    .pita-loading-message.is-changing { animation: none !important; }
     .pita-loading-spinner { border-top-color: var(--pita-loading-accent); }
     .pita-loading-progress-track span { width: 50%; transform: none; }
+    .pita-loading-card--schedule .pita-loading-progress-track span { width: 50%; background: var(--pita-loading-accent); }
+    .pita-loading-stages li, .pita-loading-stage-number { transition: none; }
+    .pita-loading-stages li.is-current .pita-loading-stage-number { transform: none; }
     .pita-navigation-progress { transition: none; }
 }

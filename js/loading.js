@@ -4,7 +4,77 @@
     const navigationStatus = document.getElementById('pita-navigation-status');
     const actionLoader = document.getElementById('pita-action-loader');
     const actionMessage = document.getElementById('pita-action-message');
+    const actionNote = document.getElementById('pita-action-note');
+    const actionStages = actionLoader ? Array.from(actionLoader.querySelectorAll('.pita-loading-stages li')) : [];
+    const actionProgress = actionLoader?.querySelector('.pita-loading-progress-track');
     const pageLoadStartedAt = performance.now();
+    const scheduleStages = [
+        'Checking classes and available times…',
+        'Matching instructors and rooms…',
+        'Checking the schedule for conflicts…',
+        'Preparing your draft schedule…'
+    ];
+    let scheduleStageTimer = 0;
+    let scheduleSlowTimer = 0;
+
+    const showScheduleStage = (stageIndex) => {
+        const stage = Math.min(stageIndex, scheduleStages.length - 1);
+        actionStages.forEach((item, index) => {
+            item.classList.toggle('is-complete', index < stage);
+            item.classList.toggle('is-current', index === stage);
+        });
+        if (actionMessage) {
+            actionMessage.classList.remove('is-changing');
+            actionMessage.textContent = scheduleStages[stage];
+            void actionMessage.offsetWidth;
+            actionMessage.classList.add('is-changing');
+        }
+        if (actionProgress) actionProgress.setAttribute('aria-valuetext', scheduleStages[stage].replace('…', ''));
+    };
+
+    const resetScheduleStages = () => {
+        window.clearInterval(scheduleStageTimer);
+        window.clearTimeout(scheduleSlowTimer);
+        scheduleStageTimer = 0;
+        scheduleSlowTimer = 0;
+        actionStages.forEach((item, index) => {
+            item.classList.toggle('is-complete', false);
+            item.classList.toggle('is-current', index === 0);
+        });
+        if (actionMessage) {
+            actionMessage.classList.remove('is-changing');
+            actionMessage.textContent = 'Working…';
+        }
+        if (actionNote) {
+            actionNote.textContent = '';
+            actionNote.hidden = true;
+        }
+        if (actionProgress) actionProgress.setAttribute('aria-valuetext', 'In progress');
+    };
+
+    const startScheduleStages = () => {
+        resetScheduleStages();
+        let stageIndex = 0;
+        showScheduleStage(stageIndex);
+        scheduleStageTimer = window.setInterval(() => {
+            if (stageIndex >= scheduleStages.length - 1) {
+                window.clearInterval(scheduleStageTimer);
+                scheduleStageTimer = 0;
+                return;
+            }
+            showScheduleStage(++stageIndex);
+        }, 2400);
+        scheduleSlowTimer = window.setTimeout(() => {
+            window.clearInterval(scheduleStageTimer);
+            scheduleStageTimer = 0;
+            if (actionMessage) actionMessage.textContent = 'Still working on your schedule…';
+            if (actionNote) {
+                actionNote.textContent = 'This is taking longer than usual. Keep this page open; the result will appear when the server responds. Retrying can create a duplicate draft.';
+                actionNote.hidden = false;
+            }
+            if (actionProgress) actionProgress.setAttribute('aria-valuetext', 'Still working on the schedule');
+        }, 30000);
+    };
 
     const setActionBackgroundInert = (inert) => {
         if (!actionLoader || !document.body) return;
@@ -115,6 +185,7 @@
             actionLoader.hidden = true;
             actionLoader.setAttribute('aria-busy', 'false');
             setActionBackgroundInert(false);
+            resetScheduleStages();
         }
     });
 
@@ -204,14 +275,8 @@
                 actionLoader.hidden = false;
                 actionLoader.setAttribute('aria-busy', 'true');
                 setActionBackgroundInert(true);
-                if (actionMessage) actionMessage.textContent = 'Finding times, teachers, and rooms…';
+                startScheduleStages();
                 actionLoader.focus();
-                window.setTimeout(() => {
-                    if (actionLoader.hidden) return;
-                    if (actionMessage) {
-                        actionMessage.textContent = 'This is taking longer than usual. Keep this page open; the result will appear when the server responds. Retrying can create a duplicate draft.';
-                    }
-                }, 30000);
             }
         });
     });

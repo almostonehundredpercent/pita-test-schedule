@@ -15,13 +15,20 @@ $currentPage = basename($_SERVER['PHP_SELF']);
 <div id="pita-navigation-progress" class="pita-navigation-progress" aria-hidden="true"></div>
 <p id="pita-navigation-status" class="pita-navigation-status" role="status" aria-live="polite"></p>
 <div id="pita-action-loader" class="pita-action-loader" role="status" aria-live="polite" aria-busy="false" tabindex="-1" hidden>
-    <div class="pita-loading-card">
+    <div class="pita-loading-card pita-loading-card--schedule">
         <img class="pita-loading-logo" src="/assets/img/pita-optimized.png" width="56" height="56" alt="">
         <span class="pita-loading-spinner" aria-hidden="true"></span>
         <p id="pita-action-message" class="pita-loading-message">Working…</p>
+        <ol class="pita-loading-stages" aria-hidden="true">
+            <li class="is-current"><span class="pita-loading-stage-number">1</span><span>Check</span></li>
+            <li><span class="pita-loading-stage-number">2</span><span>Match</span></li>
+            <li><span class="pita-loading-stage-number">3</span><span>Check fit</span></li>
+            <li><span class="pita-loading-stage-number">4</span><span>Prepare</span></li>
+        </ol>
         <div class="pita-loading-progress-track" role="progressbar" aria-label="Schedule generation in progress" aria-valuetext="In progress">
             <span aria-hidden="true"></span>
         </div>
+        <p id="pita-action-note" class="pita-loading-note" hidden></p>
     </div>
 </div>
 
@@ -662,4 +669,4 @@ $currentPage = basename($_SERVER['PHP_SELF']);
 
 </aside>
 <script src="../js/theme-mode.min.js?v=21"></script>
-<script src="../js/loading.min.js?v=1" defer></script>
+<script src="../js/loading.js?v=2" defer></script>

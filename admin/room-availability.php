@@ -99,7 +99,7 @@ foreach ($rooms as $room) {
 <link href="../bootstrap/css/bootstrap.min.css" rel="stylesheet">
 <link href="../bootstrap-icons/bootstrap-icons.css" rel="stylesheet">
 <link href="../css/style.min.css" rel="stylesheet">
-<link href="../css/admin-theme.min.css?v=1" rel="stylesheet">
+<link href="../css/admin-theme.min.css?v=2" rel="stylesheet">
 <style>
 .availability-layout{display:grid;grid-template-columns:minmax(280px,360px) minmax(0,1fr);gap:20px}.availability-card{background:#fff;border:1px solid #dce5f2;border-radius:16px;box-shadow:0 8px 24px rgba(1,41,112,.05)}.availability-card .card-body{padding:22px}.availability-note{color:#62718a;font-size:.9rem}.availability-chip{display:inline-flex;padding:5px 10px;border-radius:999px;font-size:.78rem;font-weight:700}.availability-chip.available{background:#e8f7ef;color:#167244}.availability-chip.unavailable{background:#fff0ee;color:#b42318}@media(max-width:850px){.availability-layout{grid-template-columns:1fr}}
 </style>

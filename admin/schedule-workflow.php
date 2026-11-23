@@ -971,7 +971,7 @@ html[data-theme="dark"] body .schedule-workflow .schedule-list summary {
     <link href="../css/style.min.css" rel="stylesheet">
     <link rel="preload" as="image" href="/assets/img/pita-optimized.png">
     <link rel="preload" as="style" href="../css/style.min.css">
-    <link href="../css/admin-theme.min.css?v=1" rel="stylesheet">
+    <link href="../css/admin-theme.min.css?v=2" rel="stylesheet">
 </head>
 <body>
 <?php include __DIR__ . '/includes/admin-header.php'; ?>
