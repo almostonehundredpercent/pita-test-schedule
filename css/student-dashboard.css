@@ -814,6 +814,74 @@ html[data-theme="dark"] body.student-portal :where(a, button, input, [role="butt
     outline-color: var(--student-highlight) !important;
 }
 
+@media (min-width: 1200px) {
+    .student-container {
+        width: min(1320px, calc(100% - 64px));
+    }
+
+    .student-hero {
+        padding-block: clamp(88px, 7vw, 112px);
+    }
+
+    .student-hero-inner {
+        grid-template-columns: minmax(0, .88fr) minmax(0, 1.12fr);
+        gap: clamp(48px, 5vw, 72px);
+    }
+
+    .student-schedule-heading {
+        padding: 24px 28px 20px;
+    }
+
+    .student-schedule-heading h2 {
+        font-size: 20px;
+    }
+
+    .student-calendar {
+        gap: 14px;
+        padding: 16px 24px 14px;
+    }
+
+    .student-calendar-day h3 {
+        padding-block: 10px 12px;
+        font-size: 15px;
+    }
+
+    .student-calendar-events {
+        gap: 10px;
+        padding-top: 10px;
+    }
+
+    .student-calendar-event {
+        padding: 9px;
+        border-radius: 9px;
+        font-size: 13px;
+        line-height: 1.25;
+    }
+
+    .student-calendar-event-time {
+        margin-bottom: 3px;
+        font-size: 12px;
+    }
+
+    .student-calendar-event strong {
+        font-size: 14px;
+    }
+
+    .student-calendar-event-name {
+        font-size: 13px;
+    }
+
+    .student-calendar-event small {
+        margin-top: 4px;
+        font-size: 12px;
+    }
+
+    .student-calendar-empty {
+        padding-block: 18px;
+        font-size: 13px;
+    }
+}
+
 @media (max-width: 1000px) {
     .student-hero-inner {
         grid-template-columns: minmax(0, 1fr);
