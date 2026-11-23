@@ -979,29 +979,47 @@ foreach ($instructors as $instructor) {
         }
 
         .instructor-pagination-wrapper {
-            display: flex;
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
             align-items: center;
-            justify-content: space-between;
             gap: 15px;
-            flex-wrap: wrap;
             margin-top: 20px;
             padding-top: 15px;
             border-top: 1px solid #edf1f6;
         }
 
         .instructor-pagination-info {
+            grid-column: 1;
             color: #899bbd;
             font-size: 12px;
             font-weight: 600;
         }
 
         .instructor-pagination {
+            grid-column: 2;
+            justify-self: center;
             display: flex;
             align-items: center;
             gap: 5px;
             margin: 0;
             padding: 0;
             list-style: none;
+        }
+
+        @media (max-width: 767px) {
+            .instructor-pagination-wrapper {
+                grid-template-columns: minmax(0, 1fr);
+                justify-items: center;
+            }
+
+            .instructor-pagination-info,
+            .instructor-pagination {
+                grid-column: 1;
+            }
+
+            .instructor-pagination-info {
+                text-align: center;
+            }
         }
 
         .instructor-page-btn {
