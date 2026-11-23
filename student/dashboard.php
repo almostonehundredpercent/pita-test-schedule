@@ -323,7 +323,7 @@ foreach ($schedules as $schedule) {
           </div>
           <div class="building-scene" id="buildingScene">
             <svg id="buildingModel" viewBox="0 0 880 720" role="img" aria-label="Four-storey school building model. Drag to rotate and select a room for details."></svg>
-            <div class="building-scene-caption"><span class="building-dot"></span><span id="buildingViewLabel">Four floors · 24 spaces</span><span id="buildingOccupancySummary" aria-live="polite">Checking classes…</span><time id="buildingPhtClock">Philippine time…</time></div>
+            <div class="building-scene-caption"><span class="building-dot"></span><span id="buildingViewLabel">Four floors · 20 rooms</span><span id="buildingOccupancySummary" aria-live="polite">Checking classes…</span><time id="buildingPhtClock">Philippine time…</time></div>
           </div>
           <div class="building-controls">
             <div class="building-orbit" role="group" aria-label="Building view controls">
@@ -360,6 +360,6 @@ foreach ($schedules as $schedule) {
 </main>
 <script src="/js/theme-mode.min.js?v=21"></script>
 <script id="buildingOccupancyData" type="application/json"><?= $buildingPreviewJson === false ? '{}' : $buildingPreviewJson ?></script>
-<script src="/js/building-preview.js?v=16"></script>
+<script src="/js/building-preview.js?v=17"></script>
 </body>
 </html>
