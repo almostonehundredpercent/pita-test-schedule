@@ -166,7 +166,7 @@ BEGIN
         VALUES ('2026-11-23-demo-instructor-availability')
         ON CONFLICT (migration_key) DO NOTHING;
     END IF;
-END
+END;
 $availability_seed$;
 
 COMMIT;
