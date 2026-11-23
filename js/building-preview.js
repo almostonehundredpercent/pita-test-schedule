@@ -56,6 +56,26 @@
         space('502','Room 502','502',3,'right',160,74),
         space('501','Room 501','501',3,'right',238,74)
     ];
+    const officialRoomData = {
+        '101': {name:'Room 101',short:'101',code:'101',capacity:49},
+        'lab-a': {name:'Lab A',short:'LAB A',code:'LAB A',capacity:41,type:'Laboratory'},
+        'lab-b': {name:'Lab B',short:'LAB B',code:'LAB B',capacity:28,type:'Laboratory'},
+        '201': {name:'Room 201',short:'201',code:'201',capacity:59},
+        '202': {name:'Room 202',short:'202',code:'202',capacity:50},
+        '203': {name:'Room 203',short:'203',code:'203',capacity:53},
+        engineering: {name:'Chem Lab',short:'CHEM LAB',code:'CHEM LAB',capacity:47,type:'Laboratory'},
+        '204': {name:'Physics Lab',short:'PHYSICS LAB',code:'PHYSICS LAB',capacity:27,type:'Laboratory'},
+        '205': {name:'Room 204',short:'204',code:'204',capacity:50},
+        '206': {name:'Room 205',short:'205',code:'205',capacity:51},
+        avr: {name:'Audio-Visual Room',short:'AVR',code:'AVR',capacity:80,type:'AVR'},
+        '501': {name:'Room 501',short:'501',code:'501',capacity:60},
+        '502': {name:'Room 502',short:'502',code:'502',capacity:60},
+        '503': {name:'Room 503',short:'503',code:'503',capacity:60},
+        '504': {name:'Room 504',short:'504',code:'504',capacity:71},
+        '505': {name:'Room 505',short:'505',code:'505',capacity:51},
+        '506': {name:'Room 506',short:'506',code:'506',capacity:60}
+    };
+    rooms.forEach(room=>Object.assign(room,officialRoomData[room.id]||{}));
     let occupancyData = null;
     const occupancyNode = document.getElementById('buildingOccupancyData');
     if (occupancyNode) {
@@ -92,6 +112,8 @@
         const type=`${String(value||'')} ${String(name||'')}`.toUpperCase();
         return type.includes('LAB')?'Laboratory':type.includes('AVR')?'AVR':type.includes('LIBRARY')?'Library':type.includes('OFFICE')?'Office':type.includes('STAFF')?'Staff space':'Classroom';
     };
+    const modelRoomByDatabaseId = new Map();
+    const inventoryRoomByCode = new Map();
     if (hasOccupancyData) {
         const inventory=occupancyData.rooms.map(room=>({
             ...room,
@@ -101,34 +123,58 @@
         })).sort((a,b)=>(a.floor??99)-(b.floor??99)||a.code.localeCompare(b.code,undefined,{numeric:true}));
         const usedSlots=new Set();
         const usedCodes=new Set();
+        const canonicalSecondFloor=inventory.some(room=>room.floor===1
+            &&(room.nameKey.includes('PHYSICSLAB')||['PHYSICS LAB','PHY LAB','PHYS LAB'].includes(room.code)));
 
         inventory.forEach(room=>{
             if(!room.code){unmappedRoomNames.push(String(room.room_name||'Unknown room'));return;}
             if(usedCodes.has(room.code)){unmappedRoomNames.push(String(room.room_code||room.room_name));return;}
 
-            let slot=rooms.find(candidate=>normalizeRoomCode(candidate.code)===room.code&&!usedSlots.has(candidate.id));
+            let slot=null;
+            if(room.floor===1) {
+                const physicsRoom=room.nameKey.includes('PHYSICSLAB')||['PHYSICS LAB','PHY LAB','PHYS LAB'].includes(room.code);
+                const chemistryRoom=room.nameKey.includes('CHEMLAB')||room.nameKey.includes('ENGINEERINGLAB')
+                    ||['CHEM LAB','ENG LAB','ENGINEERING LAB'].includes(room.code);
+                if(physicsRoom) slot=rooms.find(candidate=>candidate.id==='204');
+                else if(chemistryRoom) slot=rooms.find(candidate=>candidate.id==='engineering');
+                else if(['204','205','206'].includes(room.code)) {
+                    const targetId=canonicalSecondFloor
+                        ? ({'204':'205','205':'206'}[room.code]||null)
+                        : room.code;
+                    slot=targetId?rooms.find(candidate=>candidate.id===targetId):null;
+                }
+            }
+            if(!slot)slot=rooms.find(candidate=>candidate.floor===room.floor
+                &&normalizeRoomCode(candidate.code)===room.code&&!usedSlots.has(candidate.id));
             if(!slot&&room.floor!==null){
                 const namedSlot=rooms.find(candidate=>candidate.floor===room.floor&&!usedSlots.has(candidate.id)
-                    &&String(candidate.name||'').toUpperCase().replace(/[^A-Z0-9]/g,'')===room.nameKey);
+                    &&[candidate.name,officialRoomData[candidate.id]?.name].filter(Boolean)
+                        .some(name=>String(name).toUpperCase().replace(/[^A-Z0-9]/g,'')===room.nameKey));
                 slot=namedSlot||null;
             }
-            if(!slot){
+            if(!slot||usedSlots.has(slot.id)){
                 unmappedRoomNames.push(String(room.room_code||room.room_name||'Unknown room'));
                 usedCodes.add(room.code);
                 return;
             }
 
             const type=roomType(room.room_type,room.room_name);
-            slot.code=room.code;
-            slot.name=String(room.room_name||`Room ${room.room_code}`);
-            slot.short=room.code;
-            slot.type=type;
-            slot.color=roomColors[type]||roomColors.Classroom;
+            slot.databaseCode=room.code;
+            if(room.id!==undefined&&room.id!==null)modelRoomByDatabaseId.set(String(room.id),slot);
+            inventoryRoomByCode.set(room.code,slot);
+            if(!officialRoomData[slot.id]){
+                slot.code=room.code;
+                slot.name=String(room.room_name||'Room '+room.room_code);
+                slot.short=room.code;
+                slot.type=type;
+                slot.color=roomColors[type]||roomColors.Classroom;
+            }
             usedSlots.add(slot.id);
             usedCodes.add(room.code);
         });
     }
     const modelRoomByCode = new Map(rooms.filter(room=>room.code).map(room=>[normalizeRoomCode(room.code),room]));
+    inventoryRoomByCode.forEach((room,code)=>modelRoomByCode.set(code,room));
     let angle = -.35, activeFloor = 'all', selected = null, separated = true, topView = false, dragging = null, moved = false;
     let tilt = 33, zoom = 1;
     const clamp = (value,min,max) => Math.min(max,Math.max(min,value));
@@ -158,7 +204,7 @@
             const start=scheduleTimeMinutes(schedule.start_time),end=scheduleTimeMinutes(schedule.end_time);
             if(scheduleDayKey(schedule.day_of_week)!==currentDay||start===null||end===null||currentMinute<start||currentMinute>=end)return;
             const code=normalizeRoomCode(schedule.room_code);
-            const room=modelRoomByCode.get(code);
+            const room=(schedule.room_id!==undefined?modelRoomByDatabaseId.get(String(schedule.room_id)):null)||modelRoomByCode.get(code);
             if(!room){activeUnmappedRooms.add(String(schedule.room_code||'Unknown room'));return;}
             const activeEntry={...schedule,isOwnClass:ownScheduleIds.has(String(schedule.schedule_id))};
             const entries=occupancyByRoom.get(room.id)||[];
@@ -381,7 +427,7 @@
             const ownClass=entries.some(entry=>entry.isOwnClass);
             const activeClass=entries.length>0;
             b.textContent=`${room?.short||b.textContent}${ownClass?' · YOUR CLASS':activeClass?' · IN CLASS':''}`;
-            b.setAttribute('aria-label',`${room?.name||'Room'}${ownClass?', your class is in session':activeClass?', class in session':''}`);
+            b.setAttribute('aria-label',(room?.name||'Room')+(room?.capacity?', capacity '+room.capacity+' students':'')+(ownClass?', your class is in session':activeClass?', class in session':''));
             b.setAttribute('aria-pressed',String(b.dataset.roomButton===selected));
         });
     }
@@ -422,9 +468,11 @@
         }
         document.getElementById('buildingDetailFloor').textContent=floors[room.floor].toUpperCase();
         document.getElementById('buildingDetailTitle').textContent=room.name;
-        document.getElementById('buildingDetailText').textContent=entries.length
+        const capacityNote=Number.isFinite(Number(room.capacity))?' Capacity: '+room.capacity+' students.':'';
+        const roomDescription=entries.length
             ? entries.some(entry=>entry.isOwnClass)?'Your published class is in session at this room.':'A published class is in session at this room.'
-            :`${room.type} in the ${room.side} wing, off the central hallway.`;
+            :room.type+' in the '+room.side+' wing, off the central hallway.';
+        document.getElementById('buildingDetailText').textContent=roomDescription+capacityNote;
         document.getElementById('buildingDetailNote').textContent=buildingNote();
     }
     function selectRoom(id) {
@@ -443,7 +491,7 @@
             const group=document.createElement('section');group.className='building-room-group';
             const title=document.createElement('h3');title.textContent=name;group.append(title);
             const buttons=document.createElement('div');buttons.className='building-room-buttons';
-            rooms.filter(r=>r.floor===f).forEach(r=>{const b=document.createElement('button');b.type='button';b.textContent=r.short;b.setAttribute('aria-label',r.name);b.dataset.roomButton=r.id;b.style.setProperty('--room-color',r.color);b.addEventListener('click',()=>selectRoom(r.id));buttons.append(b);});group.append(buttons);list.append(group);
+            rooms.filter(r=>r.floor===f).forEach(r=>{const b=document.createElement('button');b.type='button';b.textContent=r.short;b.title=r.capacity?r.name+' · Capacity: '+r.capacity+' students':r.name;b.setAttribute('aria-label',r.name+(r.capacity?', capacity '+r.capacity+' students':''));b.dataset.roomButton=r.id;b.style.setProperty('--room-color',r.color);b.addEventListener('click',()=>selectRoom(r.id));buttons.append(b);});group.append(buttons);list.append(group);
         });
     }
     function changeFloor(floor) {

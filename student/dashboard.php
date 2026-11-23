@@ -116,7 +116,7 @@ $activeYearId = (int)($currentPeriod['year_id'] ?? 0);
 $activeSemesterId = (int)($currentPeriod['semester_id'] ?? 0);
 if ($activeYearId > 0 && $activeSemesterId > 0) {
     $campusScheduleStmt = $pdo->prepare(<<<'SQL'
-        SELECT s.id AS schedule_id, r.room_code, r.room_name, r.floor, r.room_type,
+        SELECT s.id AS schedule_id, r.id AS room_id, r.room_code, r.room_name, r.floor, r.room_type,
                sec.section_code, sub.subject_code, sub.subject_name,
                CONCAT(i.first_name, ' ', CONCAT(COALESCE(i.middle_name, ''), ' '), i.last_name) AS instructor_name,
                ts.day_of_week, ts.start_time, ts.end_time
@@ -147,6 +147,7 @@ $buildingPreviewPayload = [
     ], $buildingRooms),
     'schedules' => array_map(static fn(array $schedule): array => [
         'schedule_id' => (string)$schedule['schedule_id'],
+        'room_id' => (string)$schedule['room_id'],
         'room_code' => (string)$schedule['room_code'],
         'section_code' => (string)($schedule['section_code'] ?? ''),
         'subject_code' => (string)($schedule['subject_code'] ?? ''),
@@ -359,6 +360,6 @@ foreach ($schedules as $schedule) {
 </main>
 <script src="/js/theme-mode.min.js?v=21"></script>
 <script id="buildingOccupancyData" type="application/json"><?= $buildingPreviewJson === false ? '{}' : $buildingPreviewJson ?></script>
-<script src="/js/building-preview.js?v=15"></script>
+<script src="/js/building-preview.js?v=16"></script>
 </body>
 </html>
