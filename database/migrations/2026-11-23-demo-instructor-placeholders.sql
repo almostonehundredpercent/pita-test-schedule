@@ -7,7 +7,7 @@ CREATE TABLE IF NOT EXISTS public.app_data_migrations (
     applied_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
-DO $$
+DO $demo_seed$
 DECLARE
     active_count INTEGER;
     remaining_count INTEGER;
@@ -67,6 +67,6 @@ BEGIN
         ON CONFLICT (migration_key) DO NOTHING;
     END IF;
 END;
-$;
+$demo_seed$;
 
 COMMIT;
