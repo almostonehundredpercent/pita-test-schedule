@@ -184,6 +184,13 @@ function recordWorkflowHistory(PDO $pdo, int $scheduleId, string $action, int $u
     ]);
 }
 
+$officialRoomCodeOrder = [
+    'LAB A', 'LAB B', 'EE LAB', '101', 'NR101', 'NR102',
+    '201', '202', '203', '204', '205', 'CHEM LAB', 'PHYSICS LAB',
+    'AVR', '501', '502', '503', '504', '505', '506'
+];
+$officialRoomCodeSet = array_fill_keys($officialRoomCodeOrder, true);
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     try {
         requireCsrf();
@@ -321,6 +328,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $conflicts->execute([$yearId, $semesterId]);
             if ((int)$conflicts->fetchColumn() > 0) {
                 throw new RuntimeException('Resolve every open conflict for this period before approving or publishing it.');
+            }
+
+            $unlistedRoomPlaceholders = implode(',', array_fill(0, count($officialRoomCodeOrder), '?'));
+            $unlistedScheduleStmt = $pdo->prepare("
+                SELECT COUNT(*)
+                FROM schedules AS schedule
+                INNER JOIN rooms AS room ON room.id = schedule.room_id
+                WHERE schedule.academic_year_id = ? AND schedule.semester_id = ?
+                  AND UPPER(schedule.status) <> 'REJECTED'
+                  AND UPPER(TRIM(room.room_code)) NOT IN ($unlistedRoomPlaceholders)
+            ");
+            $unlistedScheduleStmt->execute(array_merge([$yearId, $semesterId], $officialRoomCodeOrder));
+            if ((int)$unlistedScheduleStmt->fetchColumn() > 0) {
+                throw new RuntimeException('Reassign every class using an unlisted room before approving or publishing this period.');
             }
 
             $currentStatus = $action === 'approve' ? 'DRAFT' : 'APPROVED';
@@ -558,6 +579,19 @@ $scheduleStmt = $pdo->prepare("
 ");
 $scheduleStmt->execute([$selectedYearId, $selectedSemesterId]);
 $schedules = $scheduleStmt->fetchAll(PDO::FETCH_ASSOC);
+$unlistedRoomCodes = [];
+$unlistedScheduleCount = 0;
+foreach ($schedules as $schedule) {
+    if (strtoupper((string)$schedule['status']) === 'REJECTED') {
+        continue;
+    }
+    $scheduleRoomCode = strtoupper(trim((string)$schedule['room_code']));
+    if (!isset($officialRoomCodeSet[$scheduleRoomCode])) {
+        $unlistedScheduleCount++;
+        $unlistedRoomCodes[$scheduleRoomCode] = true;
+    }
+}
+$unlistedRoomCodes = array_keys($unlistedRoomCodes);
 $calendarRoomStmt = $pdo->prepare("
     SELECT room.room_code, room.room_name, room.building, room.floor, room.room_type, room.capacity, room.status
     FROM rooms AS room
@@ -565,13 +599,6 @@ $calendarRoomStmt = $pdo->prepare("
         'LAB A', 'LAB B', 'EE LAB', '101', 'NR101', 'NR102',
         '201', '202', '203', '204', '205', 'CHEM LAB', 'PHYSICS LAB',
         'AVR', '501', '502', '503', '504', '505', '506'
-    )
-    OR EXISTS (
-        SELECT 1
-        FROM schedules AS current_schedule
-        WHERE current_schedule.room_id = room.id
-          AND current_schedule.academic_year_id = ?
-          AND current_schedule.semester_id = ?
     )
     ORDER BY CASE room.room_code
         WHEN 'LAB A' THEN 1 WHEN 'LAB B' THEN 2 WHEN 'EE LAB' THEN 3
@@ -584,7 +611,7 @@ $calendarRoomStmt = $pdo->prepare("
         ELSE 99
     END, room.room_code
 ");
-$calendarRoomStmt->execute([$selectedYearId, $selectedSemesterId]);
+$calendarRoomStmt->execute();
 $calendarRooms = $calendarRoomStmt->fetchAll(PDO::FETCH_ASSOC);
 $calendarRoomByCode = [];
 foreach ($calendarRooms as $calendarRoom) {
@@ -609,7 +636,8 @@ $calendarSlotCount = max(2, ($calendarEndHour - $calendarStartHour) * 2);
 $calendarCohorts = [];
 foreach ($schedules as $schedule) {
     $day = strtoupper((string)$schedule['day_of_week']);
-    if (!isset($weekDays[$day])) {
+    $scheduleRoomCode = strtoupper(trim((string)$schedule['room_code']));
+    if (!isset($weekDays[$day]) || !isset($officialRoomCodeSet[$scheduleRoomCode])) {
         continue;
     }
     $cohort = scheduleCohort((string)$schedule['section_code']);
@@ -1020,18 +1048,19 @@ html[data-theme="dark"] body .schedule-workflow .schedule-list summary {
       <form method="post">
         <input type="hidden" name="csrf_token" value="<?= $csrf ?>"><input type="hidden" name="action" value="approve">
         <input type="hidden" name="academic_year_id" value="<?= $selectedYearId ?>"><input type="hidden" name="semester_id" value="<?= $selectedSemesterId ?>">
-        <button class="button" type="submit" <?= $openConflicts > 0 || $counts['DRAFT'] === 0 ? 'disabled' : '' ?>>Approve draft</button>
+        <button class="button" type="submit" <?= $openConflicts > 0 || $unlistedScheduleCount > 0 || $counts['DRAFT'] === 0 ? 'disabled' : '' ?>>Approve draft</button>
       </form>
       <form method="post">
         <input type="hidden" name="csrf_token" value="<?= $csrf ?>"><input type="hidden" name="action" value="publish">
         <input type="hidden" name="academic_year_id" value="<?= $selectedYearId ?>"><input type="hidden" name="semester_id" value="<?= $selectedSemesterId ?>">
-        <button class="button secondary" type="submit" <?= $openConflicts > 0 || $counts['APPROVED'] === 0 ? 'disabled' : '' ?>>Publish schedule</button>
+        <button class="button secondary" type="submit" <?= $openConflicts > 0 || $unlistedScheduleCount > 0 || $counts['APPROVED'] === 0 ? 'disabled' : '' ?>>Publish schedule</button>
       </form>
       <a class="button secondary" href="conflicts.php">Check clashes</a>
       <a class="button secondary" href="schedules.php">Edit classes</a>
       </div>
     </div>
     <?php if ($openConflicts > 0): ?><div class="notice error"><?= $openConflicts ?> clashes need fixing before you can approve or publish. <a href="conflicts.php">See the clashes</a>.</div><?php endif; ?>
+    <?php if ($unlistedScheduleCount > 0): ?><div class="notice error" role="alert"><?= $unlistedScheduleCount ?> class meetings still use unlisted room codes: <strong><?= e(implode(', ', $unlistedRoomCodes)) ?></strong>. They are hidden from the room grid and must be reassigned in <a href="schedules.php">Edit classes</a> before approval or publishing.</div><?php endif; ?>
     <?php if ($schedules): ?>
       <div class="cohort-legend" aria-label="Year and block colors" id="cohort-legend">
         <p class="cohort-legend-hint cohort-filter-status" id="cohort-filter-status" aria-live="polite">Choose a block to highlight its classes. Choose it again to show all classes.</p>
