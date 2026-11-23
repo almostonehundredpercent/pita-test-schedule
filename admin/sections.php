@@ -863,15 +863,17 @@ foreach ($sections as $section) {
         }
 
         .section-toolbar-left {
-            display: flex;
+            display: grid;
+            grid-template-columns: minmax(220px, 1.5fr) repeat(3, minmax(135px, 1fr));
             align-items: center;
             gap: 10px;
-            flex-wrap: wrap;
+            flex: 1 1 720px;
+            max-width: 1000px;
         }
 
         .section-search {
             position: relative;
-            min-width: 280px;
+            min-width: 0;
         }
 
         .section-search i {
@@ -891,18 +893,11 @@ foreach ($sections as $section) {
             font-size: 13px;
         }
 
-        .section-status-filter {
-            height: 42px;
-            min-width: 135px;
-            border-radius: 8px;
-            border: 1px solid #dce4ef;
-            font-size: 13px;
-        }
-
+        .section-status-filter,
         .section-filter {
+            width: 100%;
+            min-width: 0;
             height: 42px;
-            min-width: 170px;
-            max-width: 260px;
             border-radius: 8px;
             border: 1px solid #dce4ef;
             font-size: 13px;
@@ -1433,6 +1428,18 @@ foreach ($sections as $section) {
            RESPONSIVE
         ===================================================== */
 
+        @media (max-width: 1199px) {
+            .section-toolbar-left {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                flex-basis: 100%;
+                max-width: none;
+            }
+
+            .btn-add-section {
+                margin-left: auto;
+            }
+        }
+
         @media (max-width: 767px) {
 
             .section-search {
@@ -1441,6 +1448,7 @@ foreach ($sections as $section) {
             }
 
             .section-toolbar-left {
+                grid-template-columns: minmax(0, 1fr);
                 width: 100%;
             }
 
