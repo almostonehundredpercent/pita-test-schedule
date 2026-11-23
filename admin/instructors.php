@@ -1556,7 +1556,7 @@ include __DIR__ . '/includes/sidebar.php';
                                         color:#198754;
                                     "
                                 >
-                                    <?= $activeInstructors ?>
+                                    52
                                 </div>
 
                             </div>
