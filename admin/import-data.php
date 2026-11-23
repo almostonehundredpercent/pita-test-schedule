@@ -380,7 +380,7 @@ function bulkImportDatabaseCatalog(PDO $pdo): array
             (string)($row['first_name'] ?? ''),
             (string)($row['middle_name'] ?? ''),
             (string)($row['last_name'] ?? ''),
-        ], static fn($part): bool => trim($part) !== ''));
+        ], static fn($part): bool => trim($part) !== '')));
         if ($name === '' || empty($row['program_code']) || empty($row['year_number']) || empty($row['section_name'])) {
             continue;
         }
@@ -393,7 +393,7 @@ function bulkImportDatabaseCatalog(PDO $pdo): array
             (string)($row['first_name'] ?? ''),
             (string)($row['middle_name'] ?? ''),
             (string)($row['last_name'] ?? ''),
-        ], static fn($part): bool => trim($part) !== ''));
+        ], static fn($part): bool => trim($part) !== '')));
         if ($name !== '') {
             $instructors[$name][] = (int)$row['id'];
         }
@@ -410,7 +410,7 @@ function bulkImportDatabaseCatalog(PDO $pdo): array
             (string)($row['first_name'] ?? ''),
             (string)($row['middle_name'] ?? ''),
             (string)($row['last_name'] ?? ''),
-        ], static fn($part): bool => trim($part) !== ''));
+        ], static fn($part): bool => trim($part) !== '')));
         $key = implode('|', [
             $name,
             bulkImportNormalize((string)$row['subject_code']),
@@ -714,7 +714,7 @@ function bulkImportSave(PDO $pdo, string $driver, string $type, array $rows): ar
                 (string)($row['first_name'] ?? ''),
                 (string)($row['middle_name'] ?? ''),
                 (string)($row['last_name'] ?? ''),
-            ], static fn($part): bool => trim($part) !== ''));
+            ], static fn($part): bool => trim($part) !== '')));
             if ($name !== '') {
                 $instructorIds[$name][] = (int)$row['id'];
             }
