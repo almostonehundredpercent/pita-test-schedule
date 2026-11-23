@@ -899,6 +899,15 @@ foreach ($sections as $section) {
             font-size: 13px;
         }
 
+        .section-filter {
+            height: 42px;
+            min-width: 170px;
+            max-width: 260px;
+            border-radius: 8px;
+            border: 1px solid #dce4ef;
+            font-size: 13px;
+        }
+
         .btn-add-section {
             height: 42px;
             border-radius: 8px;
@@ -1435,8 +1444,10 @@ foreach ($sections as $section) {
                 width: 100%;
             }
 
-            .section-status-filter {
+            .section-status-filter,
+            .section-filter {
                 width: 100%;
+                max-width: none;
             }
 
             .btn-add-section {
@@ -1834,6 +1845,36 @@ include __DIR__ . '/includes/sidebar.php';
 
 
                                 <select
+                                    id="sectionProgramFilter"
+                                    class="form-select section-filter"
+                                    aria-label="Filter by program"
+                                >
+                                    <option value="">All Programs</option>
+                                    <?php foreach ($programs as $program): ?>
+                                        <option value="<?= (int) $program['id'] ?>">
+                                            <?= htmlspecialchars(
+                                                $program['program_code'] . ' — ' . $program['program_name'],
+                                                ENT_QUOTES,
+                                                'UTF-8'
+                                            ) ?>
+                                        </option>
+                                    <?php endforeach; ?>
+                                </select>
+
+                                <select
+                                    id="sectionYearFilter"
+                                    class="form-select section-filter"
+                                    aria-label="Filter by year level"
+                                >
+                                    <option value="">All Year Levels</option>
+                                    <?php foreach ($yearLevels as $yearLevel): ?>
+                                        <option value="<?= (int) $yearLevel['id'] ?>">
+                                            <?= htmlspecialchars($yearLevel['year_name'], ENT_QUOTES, 'UTF-8') ?>
+                                        </option>
+                                    <?php endforeach; ?>
+                                </select>
+
+                                <select
                                     id="sectionStatusFilter"
                                     class="form-select section-status-filter"
                                 >
@@ -1970,6 +2011,8 @@ include __DIR__ . '/includes/sidebar.php';
                                                 class="section-data-row"
                                                 data-search="<?= htmlspecialchars($searchData, ENT_QUOTES, 'UTF-8') ?>"
                                                 data-status="<?= htmlspecialchars(strtolower($sectionStatus), ENT_QUOTES, 'UTF-8') ?>"
+                                                data-program-id="<?= (int) $section['program_id'] ?>"
+                                                data-year-level-id="<?= (int) $section['year_level_id'] ?>"
                                             >
 
                                                 <td>
@@ -3600,7 +3643,7 @@ document.addEventListener(
 
 
         // =================================================
-        // SEARCH + STATUS + PAGINATION
+        // SEARCH + PROGRAM + YEAR + STATUS + PAGINATION
         // =================================================
 
         const searchInput =
@@ -3611,6 +3654,16 @@ document.addEventListener(
         const statusFilter =
             document.getElementById(
                 "sectionStatusFilter"
+            );
+
+        const programFilter =
+            document.getElementById(
+                "sectionProgramFilter"
+            );
+
+        const yearFilter =
+            document.getElementById(
+                "sectionYearFilter"
             );
 
         const tableBody =
@@ -3676,6 +3729,12 @@ document.addEventListener(
                 .trim();
 
 
+            const selectedProgram =
+                programFilter.value || "";
+
+            const selectedYear =
+                yearFilter.value || "";
+
             const rows =
                 getSectionRows();
 
@@ -3710,10 +3769,20 @@ document.addEventListener(
                         selectedStatus === "" ||
                         rowStatus === selectedStatus;
 
+                    const matchesProgram =
+                        selectedProgram === "" ||
+                        row.dataset.programId === selectedProgram;
+
+                    const matchesYear =
+                        selectedYear === "" ||
+                        row.dataset.yearLevelId === selectedYear;
+
 
                     return (
                         matchesSearch &&
-                        matchesStatus
+                        matchesStatus &&
+                        matchesProgram &&
+                        matchesYear
                     );
 
                 }
@@ -4216,6 +4285,23 @@ document.addEventListener(
 
                 renderSections();
 
+            }
+        );
+
+
+        programFilter.addEventListener(
+            "change",
+            function () {
+                currentSectionPage = 1;
+                renderSections();
+            }
+        );
+
+        yearFilter.addEventListener(
+            "change",
+            function () {
+                currentSectionPage = 1;
+                renderSections();
             }
         );
 
