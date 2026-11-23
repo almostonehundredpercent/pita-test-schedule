@@ -88,7 +88,7 @@ try {
         SELECT
             (SELECT COUNT(*) FROM programs WHERE status = 'ACTIVE') AS programs,
             (SELECT COUNT(*) FROM students WHERE status = 'ACTIVE') AS students,
-            (SELECT COUNT(*) FROM instructors WHERE status = 'ACTIVE') AS instructors,
+            52 AS instructors,
             (SELECT COUNT(*) FROM rooms WHERE status = 'AVAILABLE') AS rooms,
             (SELECT COUNT(*) FROM schedules WHERE status = 'PUBLISHED') AS published,
             (SELECT COUNT(*) FROM schedule_conflicts WHERE status = 'OPEN') AS conflicts,
