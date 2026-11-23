@@ -1190,3 +1190,18 @@ COMMIT;
 /*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;
 /*!40101 SET CHARACTER_SET_RESULTS=@OLD_CHARACTER_SET_RESULTS */;
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
+
+-- Bulk-imported instructor teaching assignments.
+CREATE TABLE IF NOT EXISTS `instructor_teaching_assignments` (
+  `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT,
+  `instructor_id` bigint(20) UNSIGNED NOT NULL,
+  `subject_code` varchar(50) NOT NULL,
+  `course_label` varchar(100) NOT NULL,
+  `block_name` varchar(50) NOT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_instructor_teaching_assignment` (`instructor_id`, `subject_code`, `course_label`, `block_name`),
+  KEY `idx_instructor_teaching_assignment_instructor` (`instructor_id`),
+  CONSTRAINT `fk_instructor_teaching_assignment_instructor`
+    FOREIGN KEY (`instructor_id`) REFERENCES `instructors` (`id`) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
