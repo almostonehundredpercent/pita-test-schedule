@@ -975,6 +975,16 @@ foreach ($sections as $section) {
             font-size: 11px;
         }
 
+        html[data-theme="dark"] body #sidebar ~ #main .section-table .program-code {
+            display: inline-block;
+            width: fit-content;
+            max-width: 100%;
+            box-sizing: border-box;
+            margin-top: 4px;
+            padding: 2px 6px;
+            border-radius: 4px;
+        }
+
         .year-level {
             color: #495057;
             font-weight: 600;
