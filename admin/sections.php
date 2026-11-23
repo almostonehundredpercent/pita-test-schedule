@@ -976,9 +976,9 @@ foreach ($sections as $section) {
         }
 
         html[data-theme="dark"] body #sidebar ~ #main .section-table .program-code {
-            display: inline-block;
-            width: fit-content;
-            max-width: 100%;
+            display: inline-block !important;
+            width: max-content !important;
+            max-width: 100% !important;
             box-sizing: border-box;
             margin-top: 4px;
             padding: 2px 6px;
