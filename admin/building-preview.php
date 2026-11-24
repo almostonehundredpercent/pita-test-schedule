@@ -76,6 +76,6 @@ require_once __DIR__ . '/includes/require-admin.php';
 </main>
 <script src="../bootstrap/js/bootstrap.bundle.min.js"></script>
 <script src="../js/main.min.js?v=2"></script>
-<script src="../js/building-preview.js?v=21"></script>
+<script src="../js/building-preview.js?v=22"></script>
 </body>
 </html>
