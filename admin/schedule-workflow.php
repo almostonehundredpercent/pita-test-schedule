@@ -232,8 +232,25 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if (!$input['demands']) {
                 throw new RuntimeException('No active curriculum subjects are mapped to active sections for this semester. Add the program subjects first.');
             }
-            if (!$input['instructors'] || !$input['rooms'] || !$input['slots']) {
-                throw new RuntimeException('Add active instructors, available rooms, and available time slots before generating a timetable.');
+            if (!$input['instructors']) {
+                throw new RuntimeException('Add active instructors before generating a timetable.');
+            }
+
+            $hasInstructorHours = false;
+            foreach ($input['instructors'] as $instructor) {
+                foreach (($instructor['availability'] ?? []) as $availability) {
+                    if (strtoupper(trim((string)($availability['availability'] ?? 'AVAILABLE'))) === 'AVAILABLE') {
+                        $hasInstructorHours = true;
+                        break 2;
+                    }
+                }
+            }
+            if (!$hasInstructorHours) {
+                throw new RuntimeException('Set the instructors hours first.');
+            }
+
+            if (!$input['rooms'] || !$input['slots']) {
+                throw new RuntimeException('Add available rooms and available time slots before generating a timetable.');
             }
 
             $result = optimizeSchedule($input, 10000);
