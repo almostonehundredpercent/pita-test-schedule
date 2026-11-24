@@ -25,7 +25,12 @@ INSERT INTO official_room_roster (room_code, room_name, floor, room_type, capaci
     ('CHEM LAB', 'Chemistry Lab', 'Second Floor', 'LABORATORY', 47),
     ('PHYSICS LAB', 'Physics Lab', 'Second Floor', 'LABORATORY', 27),
     ('AVR', 'Audio-Visual Room', 'Third Floor', 'SPECIAL', 80),
+    ('TEACHERS LOUNGE', 'Teachers Lounge', 'Third Floor', 'STAFF SPACE', 0),
+    ('STAFF RESTROOM', 'Staff Restroom', 'Third Floor', 'RESTROOM', 0),
+    ('LIBRARY', 'Library', 'Third Floor', 'LIBRARY', 40),
+    ('PRESIDENT OFFICE', 'President Office', 'Third Floor', 'OFFICE', 0),
     ('501', 'Room 501', 'Fourth Floor', 'CLASSROOM', 60),
+    ('SCO OFFICE', 'SCO Office', 'Fourth Floor', 'OFFICE', 0),
     ('502', 'Room 502', 'Fourth Floor', 'CLASSROOM', 60),
     ('503', 'Room 503', 'Fourth Floor', 'CLASSROOM', 60),
     ('504', 'Room 504', 'Fourth Floor', 'CLASSROOM', 71),
@@ -50,6 +55,9 @@ JOIN official_room_roster AS roster
       WHEN UPPER(BTRIM(source.room_code)) IN ('LAB B', 'LABORATORY B', 'LAB02', 'LAB-02', 'LAB 02') THEN 'LAB A'
       WHEN UPPER(BTRIM(source.room_code)) IN ('EE LAB', 'EELAB', 'ELECTRICAL ENGINEERING LAB', 'ELECTRICAL LAB') THEN 'MAIN OFFICE'
       WHEN UPPER(BTRIM(source.room_code)) IN ('CASHIER', 'CASHIER OFFICE') THEN 'NR102'
+      WHEN UPPER(BTRIM(source.room_code)) IN ('SCO', 'STUDENT COUNCIL OFFICE') THEN 'SCO OFFICE'
+      WHEN UPPER(BTRIM(source.room_code)) IN ('TEACHER LOUNGE', 'TEACHERS LOUNGE') THEN 'TEACHERS LOUNGE'
+      WHEN UPPER(BTRIM(source.room_code)) IN ('PRESIDENT', 'PRESIDENT OFFICE') THEN 'PRESIDENT OFFICE'
       WHEN UPPER(BTRIM(source.room_code)) IN ('LAB01', 'LAB-01', 'LAB 01') THEN 'LAB A'
       WHEN UPPER(BTRIM(source.room_code)) IN (SELECT room_code FROM official_room_roster)
           THEN UPPER(BTRIM(source.room_code))
@@ -87,7 +95,14 @@ WHERE room.room_code = roster.room_code;
 
 UPDATE public.rooms
 SET status = 'UNAVAILABLE'
-WHERE room_code IN ('MAIN OFFICE', 'NR102');
+WHERE room_code IN (
+    'MAIN OFFICE',
+    'NR102',
+    'TEACHERS LOUNGE',
+    'STAFF RESTROOM',
+    'PRESIDENT OFFICE',
+    'SCO OFFICE'
+);
 
 -- Retire unlisted rooms. Unreferenced rows can be removed; rows used by saved
 -- schedules remain for history but are no longer available for new schedules.

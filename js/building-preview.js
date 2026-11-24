@@ -23,10 +23,10 @@
     const NS = 'http://www.w3.org/2000/svg';
     const floors = ['Ground floor', 'Second floor', 'Third floor', 'Fourth floor'];
     // The front is +Y. The two wings follow the supplied sketches, back to front.
-    const roomColors = {'Classroom':'#347bd5','Laboratory':'#00a6bb','Office':'#c48b29','AVR':'#8c65d3','Library':'#16a17b','Staff space':'#b46d98'};
+    const roomColors = {'Classroom':'#347bd5','Laboratory':'#00a6bb','Office':'#c48b29','AVR':'#8c65d3','Library':'#16a17b','Staff space':'#b46d98','Restroom':'#7c9aab'};
     const space = (id,name,short,floor,side,y,d,type='Classroom',capacity=0) => ({
         id,name,short,floor,code:id,capacity,
-        x:side==='left'?8:240,y,w:132,d,type,
+        x:side==='left'?8:side==='center'?140:240,y,w:side==='center'?100:132,d,type,
         color:roomColors[type]||roomColors.Classroom,
         side
     });
@@ -45,10 +45,15 @@
         space('205','Room 205','205',1,'right',238,74,'Classroom',51),
         space('CHEM LAB','Chemistry Lab','CHEM LAB',1,'right',8,70,'Laboratory',47),
         space('PHYSICS LAB','Physics Lab','PHYSICS LAB',1,'right',82,74,'Laboratory',27),
-        // Third floor: the AVR is the only listed room on this level.
+        // Third floor: AVR and staff spaces on the left; restroom and library on the right.
         space('AVR','Audio-Visual Room','AVR',2,'left',8,148,'AVR',80),
-        // Fourth floor: preserve the 501–506 numbering shown in the roster.
-        space('501','Room 501','501',3,'left',222,90,'Classroom',60),
+        space('TEACHERS LOUNGE','Teachers Lounge','TEACHERS LOUNGE',2,'left',160,74,'Staff space',0),
+        space('PRESIDENT OFFICE','President Office','PRESIDENT OFFICE',2,'left',238,74,'Office',0),
+        space('STAFF RESTROOM','Staff Restroom','STAFF RESTROOM',2,'right',8,70,'Restroom',0),
+        space('LIBRARY','Library','LIBRARY',2,'right',82,148,'Library',40),
+        // Fourth floor: SCO Office uses the former 501 footprint; 501 is front-center.
+        space('SCO OFFICE','SCO Office','SCO OFFICE',3,'left',222,90,'Office',0),
+        space('501','Room 501','501',3,'center',222,90,'Classroom',60),
         space('502','Room 502','502',3,'right',160,74,'Classroom',60),
         space('503','Room 503','503',3,'right',82,74,'Classroom',60),
         space('504','Room 504','504',3,'right',8,70,'Classroom',71),

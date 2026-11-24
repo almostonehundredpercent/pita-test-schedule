@@ -41,8 +41,8 @@ require_once __DIR__ . '/includes/require-admin.php';
                 <label class="building-explode"><input id="buildingExplode" type="checkbox" checked> Separate floors</label>
             </div>
             <div class="building-scene" id="buildingScene">
-                <svg id="buildingModel" viewBox="0 0 880 720" role="img" aria-label="Four-storey school with classrooms, laboratories, offices, and an AVR. Drag to rotate."></svg>
-                <div class="building-scene-caption"><span class="building-dot"></span><span id="buildingViewLabel">Four floors · 19 spaces</span></div>
+                <svg id="buildingModel" viewBox="0 0 880 720" role="img" aria-label="Four-storey school with classrooms, laboratories, offices, a library, staff spaces, and an AVR. Drag to rotate."></svg>
+                <div class="building-scene-caption"><span class="building-dot"></span><span id="buildingViewLabel">Four floors · 24 spaces</span></div>
             </div>
             <div class="building-controls">
                 <div class="building-orbit" role="group" aria-label="Building view controls">
@@ -76,6 +76,6 @@ require_once __DIR__ . '/includes/require-admin.php';
 </main>
 <script src="../bootstrap/js/bootstrap.bundle.min.js"></script>
 <script src="../js/main.min.js?v=2"></script>
-<script src="../js/building-preview.js?v=20"></script>
+<script src="../js/building-preview.js?v=21"></script>
 </body>
 </html>
