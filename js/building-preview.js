@@ -38,14 +38,13 @@
         space('101','Room 101','101',0,'left',8,70,'Classroom',49),
         space('NR101','NR101','NR101',0,'left',82,74,'Classroom',62),
         space('NR102','NR102','NR102',0,'left',222,90,'Classroom',63),
-        // Second floor: five rooms and the chemistry and physics laboratories.
+        // Second floor: rooms 201–205; room 204 is the Physics Lab.
         space('201','Room 201','201',1,'left',222,90,'Classroom',59),
         space('202','Room 202','202',1,'left',82,74,'Classroom',50),
         space('203','Room 203','203',1,'left',8,70,'Classroom',53),
-        space('204','Room 204','204',1,'right',82,74,'Classroom',50),
+        space('204','Physics Lab (Room 204)','204 · PHY LAB',1,'right',82,74,'Laboratory',50),
         space('205','Room 205','205',1,'right',238,74,'Classroom',51),
         space('CHEM LAB','Chemistry Lab','CHEM LAB',1,'right',8,70,'Laboratory',47),
-        space('PHYSICS LAB','Physics Lab','PHYSICS LAB',1,'right',160,74,'Laboratory',27),
         // Third floor: the AVR is the only listed room on this level.
         space('AVR','Audio-Visual Room','AVR',2,'left',8,148,'AVR',80),
         // Fourth floor: preserve the 501–506 numbering shown in the roster.
@@ -77,7 +76,7 @@
         if(/^(?:LAB(?:ORATORY)?[- ]?)(?:B|0?2)$/.test(code))return 'LAB B';
         if(['EE LAB','EELAB','ELECTRICAL ENGINEERING LAB','ELECTRICAL LAB'].includes(code))return 'EE LAB';
         if(['CHEMISTRY LAB','CHEM LAB','ENG LAB','ENGINEERING LAB'].includes(code))return 'CHEM LAB';
-        if(['PHYSICS LAB','PHY LAB','PHYS LAB'].includes(code))return 'PHYSICS LAB';
+        if(['PHYSICS LAB','PHY LAB','PHYS LAB'].includes(code))return '204';
         if(['AUDIO VISUAL ROOM','AUDIO-VISUAL ROOM','AUDIOVISUAL ROOM'].includes(code))return 'AVR';
         return code;
     };

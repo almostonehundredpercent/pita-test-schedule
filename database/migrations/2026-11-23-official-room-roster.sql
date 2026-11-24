@@ -21,10 +21,9 @@ INSERT INTO official_room_roster (room_code, room_name, floor, room_type, capaci
     ('201', 'Room 201', 'Second Floor', 'CLASSROOM', 59),
     ('202', 'Room 202', 'Second Floor', 'CLASSROOM', 50),
     ('203', 'Room 203', 'Second Floor', 'CLASSROOM', 53),
-    ('204', 'Room 204', 'Second Floor', 'CLASSROOM', 50),
+    ('204', 'Physics Lab', 'Second Floor', 'LABORATORY', 50),
     ('205', 'Room 205', 'Second Floor', 'CLASSROOM', 51),
     ('CHEM LAB', 'Chemistry Lab', 'Second Floor', 'LABORATORY', 47),
-    ('PHYSICS LAB', 'Physics Lab', 'Second Floor', 'LABORATORY', 27),
     ('AVR', 'Audio-Visual Room', 'Third Floor', 'SPECIAL', 80),
     ('501', 'Room 501', 'Fourth Floor', 'CLASSROOM', 60),
     ('502', 'Room 502', 'Fourth Floor', 'CLASSROOM', 60),
@@ -47,6 +46,7 @@ JOIN official_room_roster AS roster
   ON roster.room_code = CASE
       WHEN UPPER(BTRIM(source.room_code)) ~ '^R(101|201|202|203|204|205|501|502|503|504|505|506)$'
           THEN SUBSTRING(UPPER(BTRIM(source.room_code)) FROM 2)
+      WHEN UPPER(BTRIM(source.room_code)) IN ('PHYSICS LAB', 'PHY LAB', 'PHYS LAB') THEN '204'
       WHEN UPPER(BTRIM(source.room_code)) IN ('LAB01', 'LAB-01', 'LAB 01') THEN 'LAB A'
       WHEN UPPER(BTRIM(source.room_code)) IN ('LAB02', 'LAB-02', 'LAB 02') THEN 'LAB B'
       WHEN UPPER(BTRIM(source.room_code)) IN (SELECT room_code FROM official_room_roster)
