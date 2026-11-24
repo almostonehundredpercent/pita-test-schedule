@@ -47,8 +47,8 @@
         space('PHYSICS LAB','Physics Lab','PHYSICS LAB',1,'right',82,74,'Laboratory',27),
         // Third floor: AVR and staff spaces on the left; restroom and library on the right.
         space('AVR','Audio-Visual Room','AVR',2,'left',8,148,'AVR',80),
-        space('TEACHERS LOUNGE','Teachers Lounge','TEACHERS LOUNGE',2,'left',160,74,'Staff space',0),
-        space('PRESIDENT OFFICE','President Office','PRESIDENT OFFICE',2,'left',238,74,'Office',0),
+        space('TEACHERS LOUNGE','Teachers Lounge','TEACHERS LOUNGE',2,'left',238,74,'Staff space',0),
+        space('PRESIDENT OFFICE','President Office','PRESIDENT OFFICE',2,'right',238,74,'Office',0),
         space('STAFF RESTROOM','Staff Restroom','STAFF RESTROOM',2,'right',8,70,'Restroom',0),
         space('LIBRARY','Library','LIBRARY',2,'right',82,148,'Library',40),
         // Fourth floor: SCO Office uses the former 501 footprint; 501 is front-center.
