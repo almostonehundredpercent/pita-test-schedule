@@ -31,13 +31,12 @@
         side
     });
     const rooms = [
-        // Ground floor: the three classrooms and three labs in the supplied roster.
-        space('LAB A','Lab A','LAB A',0,'right',8,70,'Laboratory',41),
-        space('LAB B','Lab B','LAB B',0,'right',82,74,'Laboratory',28),
-        space('EE LAB','Electrical Engineering Lab','EE LAB',0,'right',160,74,'Laboratory',35),
+        // Ground floor: one Lab A, the Main Office, Room 101, Lab B, and the Cashier Office.
+        space('LAB A','Lab A','LAB A',0,'right',8,148,'Laboratory',69),
+        space('MAIN OFFICE','Main Office','MAIN OFFICE',0,'right',160,148,'Office',35),
         space('101','Room 101','101',0,'left',8,70,'Classroom',49),
-        space('NR101','NR101','NR101',0,'left',82,74,'Classroom',62),
-        space('NR102','NR102','NR102',0,'left',222,90,'Classroom',63),
+        space('NR101','Lab B','LAB B',0,'left',82,74,'Laboratory',62),
+        space('NR102','Cashier Office','CASHIER OFFICE',0,'left',222,90,'Office',63),
         // Second floor: rooms 201–205; room 204 is the Physics Lab.
         space('201','Room 201','201',1,'left',222,90,'Classroom',59),
         space('202','Room 202','202',1,'left',82,74,'Classroom',50),
@@ -73,8 +72,9 @@
         const roomNumber=code.match(/^ROOM\s+(\d{3})$/);
         if(roomNumber)return roomNumber[1];
         if(/^(?:LAB(?:ORATORY)?[- ]?)(?:A|0?1)$/.test(code))return 'LAB A';
-        if(/^(?:LAB(?:ORATORY)?[- ]?)(?:B|0?2)$/.test(code))return 'LAB B';
-        if(['EE LAB','EELAB','ELECTRICAL ENGINEERING LAB','ELECTRICAL LAB'].includes(code))return 'EE LAB';
+        if(/^(?:LAB(?:ORATORY)?[- ]?)(?:B|0?2)$/.test(code))return 'LAB A';
+        if(['EE LAB','EELAB','ELECTRICAL ENGINEERING LAB','ELECTRICAL LAB'].includes(code))return 'MAIN OFFICE';
+        if(['CASHIER','CASHIER OFFICE'].includes(code))return 'NR102';
         if(['CHEMISTRY LAB','CHEM LAB','ENG LAB','ENGINEERING LAB'].includes(code))return 'CHEM LAB';
         if(['PHYSICS LAB','PHY LAB','PHYS LAB'].includes(code))return '204';
         if(['AUDIO VISUAL ROOM','AUDIO-VISUAL ROOM','AUDIOVISUAL ROOM'].includes(code))return 'AVR';
@@ -109,9 +109,11 @@
             if(!room.code){unmappedRoomNames.push(String(room.room_name||'Unknown room'));return;}
             if(usedCodes.has(room.code)){unmappedRoomNames.push(String(room.room_code||room.room_name));return;}
 
-            const codes=[room.code,room.nameCode].filter(Boolean);
-            const slot=rooms.find(candidate=>candidate.floor===room.floor&&!usedSlots.has(candidate.id)
-                &&codes.includes(normalizeRoomCode(candidate.code)));
+            const availableOnFloor=candidate=>candidate.floor===room.floor&&!usedSlots.has(candidate.id);
+            const slot=rooms.find(candidate=>availableOnFloor(candidate)
+                &&normalizeRoomCode(candidate.code)===room.code)
+                ||rooms.find(candidate=>availableOnFloor(candidate)&&room.nameCode
+                &&normalizeRoomCode(candidate.code)===room.nameCode);
             if(!slot||usedSlots.has(slot.id)){
                 unmappedRoomNames.push(String(room.room_code||room.room_name||'Unknown room'));
                 usedCodes.add(room.code);

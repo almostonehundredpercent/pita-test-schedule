@@ -12,12 +12,11 @@ CREATE TEMP TABLE official_room_roster (
 ) ON COMMIT DROP;
 
 INSERT INTO official_room_roster (room_code, room_name, floor, room_type, capacity) VALUES
-    ('LAB A', 'Lab A', 'Ground Floor', 'LABORATORY', 41),
-    ('LAB B', 'Lab B', 'Ground Floor', 'LABORATORY', 28),
-    ('EE LAB', 'Electrical Engineering Lab', 'Ground Floor', 'LABORATORY', 35),
+    ('LAB A', 'Lab A', 'Ground Floor', 'LABORATORY', 69),
+    ('MAIN OFFICE', 'Main Office', 'Ground Floor', 'OFFICE', 35),
     ('101', 'Room 101', 'Ground Floor', 'CLASSROOM', 49),
-    ('NR101', 'NR101', 'Ground Floor', 'CLASSROOM', 62),
-    ('NR102', 'NR102', 'Ground Floor', 'CLASSROOM', 63),
+    ('NR101', 'Lab B', 'Ground Floor', 'LABORATORY', 62),
+    ('NR102', 'Cashier Office', 'Ground Floor', 'OFFICE', 63),
     ('201', 'Room 201', 'Second Floor', 'CLASSROOM', 59),
     ('202', 'Room 202', 'Second Floor', 'CLASSROOM', 50),
     ('203', 'Room 203', 'Second Floor', 'CLASSROOM', 53),
@@ -47,8 +46,10 @@ JOIN official_room_roster AS roster
       WHEN UPPER(BTRIM(source.room_code)) ~ '^R(101|201|202|203|204|205|501|502|503|504|505|506)$'
           THEN SUBSTRING(UPPER(BTRIM(source.room_code)) FROM 2)
       WHEN UPPER(BTRIM(source.room_code)) IN ('PHYSICS LAB', 'PHY LAB', 'PHYS LAB') THEN '204'
+      WHEN UPPER(BTRIM(source.room_code)) IN ('LAB B', 'LABORATORY B', 'LAB02', 'LAB-02', 'LAB 02') THEN 'LAB A'
+      WHEN UPPER(BTRIM(source.room_code)) IN ('EE LAB', 'EELAB', 'ELECTRICAL ENGINEERING LAB', 'ELECTRICAL LAB') THEN 'MAIN OFFICE'
+      WHEN UPPER(BTRIM(source.room_code)) IN ('CASHIER', 'CASHIER OFFICE') THEN 'NR102'
       WHEN UPPER(BTRIM(source.room_code)) IN ('LAB01', 'LAB-01', 'LAB 01') THEN 'LAB A'
-      WHEN UPPER(BTRIM(source.room_code)) IN ('LAB02', 'LAB-02', 'LAB 02') THEN 'LAB B'
       WHEN UPPER(BTRIM(source.room_code)) IN (SELECT room_code FROM official_room_roster)
           THEN UPPER(BTRIM(source.room_code))
   END
@@ -82,6 +83,10 @@ SET room_name = roster.room_name,
     capacity = roster.capacity
 FROM official_room_roster AS roster
 WHERE room.room_code = roster.room_code;
+
+UPDATE public.rooms
+SET status = 'UNAVAILABLE'
+WHERE room_code IN ('MAIN OFFICE', 'NR102');
 
 -- Retire unlisted rooms. Unreferenced rows can be removed; rows used by saved
 -- schedules remain for history but are no longer available for new schedules.

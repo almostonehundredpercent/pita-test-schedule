@@ -205,12 +205,11 @@ CREATE TABLE "rooms" (
 );
 
 INSERT INTO "rooms" ("id", "room_code", "room_name", "building", "floor", "room_type", "capacity", "equipment", "status", "created_at") VALUES
-(1, 'LAB A', 'Lab A', 'Main Building', 'Ground Floor', 'LABORATORY', 41, NULL, 'AVAILABLE', '2026-09-25 09:07:00'),
-(2, 'LAB B', 'Lab B', 'Main Building', 'Ground Floor', 'LABORATORY', 28, NULL, 'AVAILABLE', '2026-09-25 09:07:00'),
-(3, 'EE LAB', 'Electrical Engineering Lab', 'Main Building', 'Ground Floor', 'LABORATORY', 35, NULL, 'AVAILABLE', '2026-09-25 09:07:00'),
+(1, 'LAB A', 'Lab A', 'Main Building', 'Ground Floor', 'LABORATORY', 69, NULL, 'AVAILABLE', '2026-09-25 09:07:00'),
+(3, 'MAIN OFFICE', 'Main Office', 'Main Building', 'Ground Floor', 'OFFICE', 35, NULL, 'UNAVAILABLE', '2026-09-25 09:07:00'),
 (4, '101', 'Room 101', 'Main Building', 'Ground Floor', 'CLASSROOM', 49, NULL, 'AVAILABLE', '2026-09-25 09:07:00'),
-(5, 'NR101', 'NR101', 'Main Building', 'Ground Floor', 'CLASSROOM', 62, NULL, 'AVAILABLE', '2026-09-25 09:07:00'),
-(6, 'NR102', 'NR102', 'Main Building', 'Ground Floor', 'CLASSROOM', 63, NULL, 'AVAILABLE', '2026-09-25 09:07:00'),
+(5, 'NR101', 'Lab B', 'Main Building', 'Ground Floor', 'LABORATORY', 62, NULL, 'AVAILABLE', '2026-09-25 09:07:00'),
+(6, 'NR102', 'Cashier Office', 'Main Building', 'Ground Floor', 'OFFICE', 63, NULL, 'UNAVAILABLE', '2026-09-25 09:07:00'),
 (7, '201', 'Room 201', 'Main Building', 'Second Floor', 'CLASSROOM', 59, NULL, 'AVAILABLE', '2026-09-25 09:07:00'),
 (8, '202', 'Room 202', 'Main Building', 'Second Floor', 'CLASSROOM', 50, NULL, 'AVAILABLE', '2026-09-25 09:07:00'),
 (9, '203', 'Room 203', 'Main Building', 'Second Floor', 'CLASSROOM', 53, NULL, 'AVAILABLE', '2026-09-25 09:07:00'),
