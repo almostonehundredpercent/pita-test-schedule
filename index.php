@@ -3283,12 +3283,12 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
                 display: grid;
                 grid-template-columns: minmax(0, 1fr) auto;
                 gap: 8px 12px;
-                padding-block: 8px;
+                padding-block: 10px;
             }
 
             .institution {
                 min-width: 0;
-                gap: 8px;
+                gap: 10px;
             }
 
             .institution-logo {
@@ -3313,7 +3313,7 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
 
             .site-header .pita-header-actions {
                 width: auto;
-                gap: 8px;
+                gap: 10px;
                 justify-content: flex-end;
                 margin-inline-start: 0;
             }
@@ -3330,31 +3330,31 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
 
             .hero {
                 min-height: 0;
-                padding-block: 32px 40px;
+                padding-block: 64px;
             }
 
             .hero-inner {
                 min-height: 0;
-                gap: 28px;
+                gap: 48px;
             }
 
             .hero-title {
-                margin-bottom: 12px;
-                font-size: clamp(2rem, 8.5vw, 2.375rem);
-                line-height: 1.08;
+                margin-bottom: 16px;
+                font-size: clamp(2.125rem, 9vw, 2.5rem);
+                line-height: 1.12;
             }
 
             .hero-description {
                 max-width: 46ch;
-                margin-bottom: 20px;
-                font-size: 14px;
-                line-height: 1.55;
+                margin-bottom: 24px;
+                font-size: 15px;
+                line-height: 1.6;
             }
 
             .hero-buttons {
                 flex-direction: column;
                 align-items: flex-start;
-                gap: 10px;
+                gap: 12px;
             }
 
             .hero-buttons > a {
@@ -3368,13 +3368,13 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
             .hero-help {
                 margin-inline: 0;
                 margin-top: 8px;
-                font-size: 13px;
+                font-size: 14px;
             }
 
             .hero-audience {
-                margin: 10px 0 0;
-                font-size: 14px;
-                line-height: 1.5;
+                margin: 16px 0 0;
+                font-size: 15px;
+                line-height: 1.6;
             }
 
             .hero-help a {
