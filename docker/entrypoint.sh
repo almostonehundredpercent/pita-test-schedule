@@ -134,5 +134,7 @@ if ($statement->rowCount() === 0) {
 PHP
 startup_log "demo password hash"
 
+php /var/www/html/docker/schedule-audit.php
+
 startup_log "before Apache starts"
 exec apache2-foreground
