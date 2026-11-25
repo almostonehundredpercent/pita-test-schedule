@@ -26,7 +26,7 @@
     const roomColors = {'Classroom':'#347bd5','Laboratory':'#00a6bb','Office':'#c48b29','AVR':'#8c65d3','Library':'#16a17b','Staff space':'#b46d98','Restroom':'#7c9aab'};
     const space = (id,name,short,floor,side,y,d,type='Classroom',capacity=0) => ({
         id,name,short,floor,code:id,capacity,
-        x:side==='left'?8:side==='center'?140:240,y,w:side==='center'?100:132,d,type,
+        x:side==='left'?8:240,y,w:132,d,type,
         color:roomColors[type]||roomColors.Classroom,
         side
     });
@@ -51,9 +51,9 @@
         space('PRESIDENT OFFICE','President Office','PRESIDENT OFFICE',2,'right',238,74,'Office',0),
         space('STAFF RESTROOM','Staff Restroom','STAFF RESTROOM',2,'right',8,70,'Restroom',0),
         space('LIBRARY','Library','LIBRARY',2,'right',82,148,'Library',40),
-        // Fourth floor: SCO Office uses the former 501 footprint; 501 is front-center.
+        // Fourth floor: 501 is the front room in the right wing, beside the hallway.
         space('SCO OFFICE','SCO Office','SCO OFFICE',3,'left',222,90,'Office',0),
-        space('501','Room 501','501',3,'center',222,90,'Classroom',60),
+        space('501','Room 501','501',3,'right',238,74,'Classroom',60),
         space('502','Room 502','502',3,'right',160,74,'Classroom',60),
         space('503','Room 503','503',3,'right',82,74,'Classroom',60),
         space('504','Room 504','504',3,'right',8,70,'Classroom',71),
