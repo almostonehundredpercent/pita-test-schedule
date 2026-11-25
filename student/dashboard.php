@@ -376,6 +376,6 @@ foreach ($schedules as $schedule) {
 </main>
 <script src="/js/theme-mode.min.js?v=23"></script>
 <script src="/js/mobile-directory.js?v=1" defer></script>
-<script src="/js/student-building-loader.js?v=2" defer></script>
+<script src="/js/student-building-loader.js?v=3" defer></script>
 </body>
 </html>

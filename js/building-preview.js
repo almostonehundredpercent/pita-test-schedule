@@ -153,17 +153,27 @@
     const occupancyStartedAt = performance.now();
     const occupancyNow = () => new Date(serverEpochMs+performance.now()-occupancyStartedAt);
     const getRoomOccupancy = id => occupancyByRoom.get(id)||[];
+    let previousActiveSchedules = null;
     function refreshOccupancy() {
         if(!hasOccupancyData)return;
         const now=occupancyNow();
         const parts=Object.fromEntries(phtParts.formatToParts(now).map(part=>[part.type,part.value]));
         const currentDay=String(parts.weekday||'').toUpperCase();
         const currentMinute=Number(parts.hour)*60+Number(parts.minute);
+        const clockNode=document.getElementById('buildingPhtClock');
+        if(clockNode){clockNode.textContent=`Philippine time · ${phtDisplay.format(now)}`;clockNode.dateTime=now.toISOString();}
+
+        const activeSchedules=occupancyData.schedules.filter(schedule=>{
+            const start=scheduleTimeMinutes(schedule.start_time),end=scheduleTimeMinutes(schedule.end_time);
+            return scheduleDayKey(schedule.day_of_week)===currentDay&&start!==null&&end!==null&&currentMinute>=start&&currentMinute<end;
+        });
+        if(previousActiveSchedules&&activeSchedules.length===previousActiveSchedules.length
+            &&activeSchedules.every((schedule,index)=>schedule===previousActiveSchedules[index]))return;
+        previousActiveSchedules=activeSchedules;
+
         occupancyByRoom.clear();
         activeUnmappedRooms.clear();
-        occupancyData.schedules.forEach(schedule=>{
-            const start=scheduleTimeMinutes(schedule.start_time),end=scheduleTimeMinutes(schedule.end_time);
-            if(scheduleDayKey(schedule.day_of_week)!==currentDay||start===null||end===null||currentMinute<start||currentMinute>=end)return;
+        activeSchedules.forEach(schedule=>{
             const code=normalizeRoomCode(schedule.room_code);
             const room=(schedule.room_id!==undefined?modelRoomByDatabaseId.get(String(schedule.room_id)):null)||modelRoomByCode.get(code);
             if(!room){activeUnmappedRooms.add(String(schedule.room_code||'Unknown room'));return;}
@@ -182,8 +192,6 @@
             const overlapText=overlapCount?`${overlapCount} room${overlapCount===1?'':'s'} with overlapping classes`:'';
             summary.textContent=[mappedText,overlapText,unmappedText].filter(Boolean).join(' · ')||'No classes in session';
         }
-        const clockNode=document.getElementById('buildingPhtClock');
-        if(clockNode){clockNode.textContent=`Philippine time · ${phtDisplay.format(now)}`;clockNode.dateTime=now.toISOString();}
         if(selected)updateSelectedRoomDetails();
         else document.getElementById('buildingDetailNote').textContent=buildingNote();
         render();
