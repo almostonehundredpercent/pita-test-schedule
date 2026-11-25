@@ -417,12 +417,17 @@
         }
         document.getElementById('buildingDetailFloor').textContent=floors[room.floor].toUpperCase();
         document.getElementById('buildingDetailTitle').textContent=room.name;
-        const capacityNote=Number.isFinite(Number(room.capacity))?' Capacity: '+room.capacity+' students.':'';
-        const roomDescription=entries.length
-            ? entries.some(entry=>entry.isOwnClass)?'Your published class is in session at this room.':'A published class is in session at this room.'
-            :room.type+' in the '+room.side+' wing, off the central hallway.';
-        document.getElementById('buildingDetailText').textContent=roomDescription+capacityNote;
-        document.getElementById('buildingDetailNote').textContent=buildingNote();
+        if(hasOccupancyData){
+            const count=entries.length;
+            document.getElementById('buildingDetailText').textContent=count
+                ?`${count} scheduled class${count===1?'':'es'} in session now.`
+                :'No scheduled class in session now.';
+            document.getElementById('buildingDetailNote').textContent='Status is based on published schedules and current Philippine time.';
+        }else{
+            const capacityNote=Number.isFinite(Number(room.capacity))?' Capacity: '+room.capacity+' students.':'';
+            document.getElementById('buildingDetailText').textContent=room.type+' in the '+room.side+' wing, off the central hallway.'+capacityNote;
+            document.getElementById('buildingDetailNote').textContent=buildingNote();
+        }
     }
     function selectRoom(id) {
         const room=rooms.find(item=>item.id===id);if(!room)return;
