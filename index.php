@@ -160,8 +160,6 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
 
             background: linear-gradient(100deg, #f5f8ff 0%, #ffffff 42%, #ffffff 100%);
 
-            border-bottom: 4px solid var(--pita-highlight);
-
             position: sticky;
 
             top: 0;
@@ -2605,10 +2603,6 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
 
         html[data-theme="dark"] body .site-header .main-navigation a.is-active:not(.login-badge) {
             box-shadow: inset 0 -3px var(--pita-highlight);
-        }
-
-        html[data-theme="dark"] body .site-header.site-header {
-            border-bottom-color: var(--pita-highlight) !important;
         }
 
         html[data-theme="dark"] body .hero .hero-title {
