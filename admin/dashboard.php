@@ -52,6 +52,9 @@ $nameParts = preg_split('/\s+/', trim($fullname));
 $firstName = $nameParts[0] ?? $fullname;
 
 require_once __DIR__ . '/../config/database.php';
+$dashboardQueryOptions = $pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'pgsql'
+    ? [PDO::PGSQL_ATTR_DISABLE_PREPARES => true]
+    : [];
 
 function dashboardValue(?int $value): string
 {
@@ -120,7 +123,7 @@ try {
         LEFT JOIN time_slots ts ON ts.id = s.time_slot_id
         ORDER BY s.updated_at DESC, s.id DESC
         LIMIT :limit OFFSET :offset
-    ");
+    ", $dashboardQueryOptions);
     $recentScheduleStmt->bindValue(':limit', $recentSchedulePageSize + 1, PDO::PARAM_INT);
     $recentScheduleStmt->bindValue(':offset', $recentScheduleOffset, PDO::PARAM_INT);
     $recentScheduleStmt->execute();

@@ -15,6 +15,9 @@ if (($_SESSION['role'] ?? '') !== 'STUDENT') {
 
 session_write_close();
 require_once __DIR__ . '/../config/database.php';
+$dashboardQueryOptions = $pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'pgsql'
+    ? [PDO::PGSQL_ATTR_DISABLE_PREPARES => true]
+    : [];
 
 function e(mixed $value): string
 {
@@ -51,7 +54,7 @@ $studentStmt = $pdo->prepare("
     LEFT JOIN year_levels yl ON yl.id = st.year_level_id
     WHERE st.user_id = ? AND st.status = 'ACTIVE'
     LIMIT 1
-");
+", $dashboardQueryOptions);
 $studentStmt->execute([$userId]);
 $student = $studentStmt->fetch(PDO::FETCH_ASSOC);
 
@@ -92,7 +95,7 @@ if ($enrollmentType === 'IRREGULAR' && $registrationId > 0) {
     $scheduleSql = str_replace('    WHERE s.status', '    WHERE s.section_id = ? AND s.status', $scheduleSql);
     array_unshift($scheduleParams, $sectionId);
 }
-$scheduleStmt = $pdo->prepare($scheduleSql);
+$scheduleStmt = $pdo->prepare($scheduleSql, $dashboardQueryOptions);
 $scheduleStmt->execute($scheduleParams);
 $schedules = $scheduleStmt->fetchAll(PDO::FETCH_ASSOC);
 
@@ -116,7 +119,7 @@ if (($_GET['view'] ?? '') === 'building-data') {
             INNER JOIN time_slots ts ON ts.id = s.time_slot_id
             WHERE s.status = 'PUBLISHED' AND s.academic_year_id = ? AND s.semester_id = ?
             ORDER BY ts.day_of_week, ts.start_time, r.room_code, sub.subject_code
-        SQL);
+        SQL, $dashboardQueryOptions);
         $campusScheduleStmt->execute([$activeYearId, $activeSemesterId]);
         $campusSchedules = $campusScheduleStmt->fetchAll(PDO::FETCH_ASSOC);
     }
