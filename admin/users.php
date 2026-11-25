@@ -1,7 +1,4 @@
 <?php
-require_once __DIR__ . '/../config/session.php';
-
-startApplicationSession();
 require_once __DIR__ . '/includes/require-admin.php';
 
 // =====================================================
