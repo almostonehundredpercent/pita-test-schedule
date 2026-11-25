@@ -135,7 +135,10 @@ function getWorkflowReadiness(PDO $pdo, string $semesterName): array
               AND UPPER(COALESCE(ps.semester_number, '')) IN ($marks)
         ) course_assignments
     ";
-    $stmt = $pdo->prepare($sql);
+    $options = $pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'pgsql'
+        ? [PDO::PGSQL_ATTR_DISABLE_PREPARES => true]
+        : [];
+    $stmt = $pdo->prepare($sql, $options);
     $stmt->execute($codes);
     return $stmt->fetch(PDO::FETCH_ASSOC);
 }
@@ -539,12 +542,16 @@ $workflowCsrfToken = (string)$_SESSION['csrf_token'];
 // This is now the read-only GET view; let other requests use the session.
 session_write_close();
 
-$years = adminPreparedQuery($pdo, "
+$workflowQueryOptions = $pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'pgsql'
+    ? [PDO::PGSQL_ATTR_DISABLE_PREPARES => true]
+    : [];
+
+$years = $pdo->query("
     SELECT id, academic_year, status
     FROM academic_years
     ORDER BY CASE WHEN status = 'ACTIVE' THEN 0 ELSE 1 END, academic_year DESC
 ")->fetchAll(PDO::FETCH_ASSOC);
-$semesters = adminPreparedQuery($pdo, "
+$semesters = $pdo->query("
     SELECT id, semester_name, status
     FROM semesters
     ORDER BY CASE WHEN status = 'ACTIVE' THEN 0 ELSE 1 END, id
@@ -601,7 +608,7 @@ $scheduleStmt = $pdo->prepare("
         WHEN 'MONDAY' THEN 1 WHEN 'TUESDAY' THEN 2 WHEN 'WEDNESDAY' THEN 3
         WHEN 'THURSDAY' THEN 4 WHEN 'FRIDAY' THEN 5 WHEN 'SATURDAY' THEN 6 ELSE 7 END,
         ts.start_time, sub.subject_code
-");
+", $workflowQueryOptions);
 $scheduleStmt->execute([$selectedYearId, $selectedSemesterId]);
 $schedules = $scheduleStmt->fetchAll(PDO::FETCH_ASSOC);
 $unlistedRoomCodes = [];
@@ -617,7 +624,7 @@ foreach ($schedules as $schedule) {
     }
 }
 $unlistedRoomCodes = array_keys($unlistedRoomCodes);
-$calendarRoomStmt = $pdo->prepare("
+$calendarRoomStmt = $pdo->query("
     SELECT room.room_code, room.room_name, room.building, room.floor, room.room_type, room.capacity, room.status
     FROM rooms AS room
     WHERE room.room_code IN (
@@ -640,7 +647,6 @@ $calendarRoomStmt = $pdo->prepare("
         ELSE 99
     END, room.room_code
 ");
-$calendarRoomStmt->execute();
 $calendarRooms = $calendarRoomStmt->fetchAll(PDO::FETCH_ASSOC);
 $calendarRoomByCode = [];
 foreach ($calendarRooms as $calendarRoom) {
@@ -694,7 +700,7 @@ foreach ($calendarCohorts as $cohort) {
     }
 }
 
-$pendingRequests = adminPreparedQuery($pdo, "
+$pendingRequests = $pdo->query("
     SELECT cr.id, cr.reason, cr.proposed_room_id, cr.proposed_time_slot_id, cr.created_at,
            s.id AS schedule_id, s.status AS schedule_status, sec.section_code,
            sub.subject_code, sub.subject_name,
@@ -723,7 +729,7 @@ $conflictStmt = $pdo->prepare("
     FROM schedule_conflicts sc
     INNER JOIN schedules s ON s.id = sc.schedule_id
     WHERE s.academic_year_id = ? AND s.semester_id = ? AND sc.status = 'OPEN'
-");
+", $workflowQueryOptions);
 $conflictStmt->execute([$selectedYearId, $selectedSemesterId]);
 $openConflicts = (int)$conflictStmt->fetchColumn();
 
