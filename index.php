@@ -620,42 +620,42 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
 
         .site-header {
 
-            animation: header-arrive 600ms cubic-bezier(0.16, 1, 0.3, 1) both;
+            animation: header-arrive 300ms cubic-bezier(0.16, 1, 0.3, 1) both;
 
         }
 
 
         .hero-title {
 
-            animation: hero-copy-arrive 760ms 90ms cubic-bezier(0.16, 1, 0.3, 1) both;
+            animation: hero-copy-arrive 330ms cubic-bezier(0.16, 1, 0.3, 1) both;
 
         }
 
 
         .hero-description {
 
-            animation: hero-copy-arrive 760ms 210ms cubic-bezier(0.16, 1, 0.3, 1) both;
+            animation: hero-copy-arrive 330ms 40ms cubic-bezier(0.16, 1, 0.3, 1) both;
 
         }
 
 
         .hero-buttons {
 
-            animation: hero-copy-arrive 760ms 330ms cubic-bezier(0.16, 1, 0.3, 1) both;
+            animation: hero-copy-arrive 330ms 75ms cubic-bezier(0.16, 1, 0.3, 1) both;
 
         }
 
 
         .schedule-preview {
 
-            animation: schedule-card-arrive 900ms 180ms cubic-bezier(0.16, 1, 0.3, 1) both;
+            animation: schedule-card-arrive 400ms 60ms cubic-bezier(0.16, 1, 0.3, 1) both;
 
         }
 
 
         @keyframes header-arrive {
 
-            from { opacity: 0; transform: translateY(-12px); }
+            from { transform: translateY(-6px); }
 
             to { opacity: 1; transform: translateY(0); }
 
@@ -664,7 +664,7 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
 
         @keyframes hero-copy-arrive {
 
-            from { opacity: 0; transform: translateY(24px); }
+            from { transform: translateY(8px); }
 
             to { opacity: 1; transform: translateY(0); }
 
@@ -673,7 +673,7 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
 
         @keyframes schedule-card-arrive {
 
-            from { opacity: 0; transform: translate3d(0, 28px, 0) scale(0.97); }
+            from { transform: translate3d(0, 10px, 0) scale(0.99); }
 
             to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
 
@@ -3569,14 +3569,6 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
 
 <body>
 
-<div id="pita-page-loader" class="pita-page-loader" role="status" aria-live="polite" aria-busy="true">
-    <div class="pita-loading-card">
-        <img class="pita-loading-logo" src="/img/pita-optimized.png" width="56" height="56" alt="Polytechnic Institute of Tabaco">
-        <span class="pita-loading-spinner" aria-hidden="true"></span>
-        <p class="pita-loading-message">Loading Smart Class Scheduling…</p>
-        <p class="pita-loading-note">First visits may take up to a minute while the free service starts.</p>
-    </div>
-</div>
 <div id="pita-navigation-progress" class="pita-navigation-progress" aria-hidden="true"></div>
 <p id="pita-navigation-status" class="pita-navigation-status" role="status" aria-live="polite"></p>
 
@@ -3639,7 +3631,7 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
                     <a href="/index.php#home" data-section="home" class="is-active" aria-current="location"><i class="directory-icon bi bi-house-door" aria-hidden="true"></i><span>Home</span></a>
                     <a href="/index.php#about" data-section="about"><i class="directory-icon bi bi-compass" aria-hidden="true"></i><span>About</span></a>
                     <a href="/index.php#benefits" data-section="benefits"><i class="directory-icon bi bi-calendar-check" aria-hidden="true"></i><span>Benefits</span></a>
-                    <a href="/login.php" class="login-badge"><i class="directory-icon bi bi-box-arrow-in-right" aria-hidden="true"></i><span>Login</span></a>
+                    <a href="/login" class="login-badge"><i class="directory-icon bi bi-box-arrow-in-right" aria-hidden="true"></i><span>Login</span></a>
                 </nav>
             </div>
 
@@ -3687,7 +3679,7 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
 
 
                 <div class="hero-buttons">
-                    <a href="/login.php" class="primary-button">
+                    <a href="/login" class="primary-button">
 
                         <i class="bi bi-box-arrow-in-right" aria-hidden="true"></i>
 
@@ -4038,7 +4030,7 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
                     <a href="/index.php#home">Home</a>
                     <a href="/index.php#about">About</a>
                     <a href="/index.php#benefits">Benefits</a>
-                    <a href="/login.php">Login</a>
+                    <a href="/login">Login</a>
                 </nav>
                 <p class="footer-text footer-contact">
                     Contact: <a href="mailto:<?= htmlspecialchars($contactEmail, ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($contactEmail, ENT_QUOTES, 'UTF-8') ?></a>

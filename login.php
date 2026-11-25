@@ -598,11 +598,11 @@ if (session_status() === PHP_SESSION_ACTIVE) {
             border-radius: 22px !important;
             background: rgba(255,255,255,.98);
             box-shadow: 0 24px 70px rgba(0, 8, 48, .32) !important;
-            animation: login-card-arrive .72s cubic-bezier(.16,1,.3,1) both;
+            animation: login-card-arrive .32s cubic-bezier(.16,1,.3,1) both;
         }
 
         @keyframes login-card-arrive {
-            from { opacity: 0; transform: translateY(18px) scale(.985); }
+            from { transform: translateY(8px) scale(.995); }
             to { opacity: 1; transform: translateY(0) scale(1); }
         }
 
@@ -795,14 +795,6 @@ if (session_status() === PHP_SESSION_ACTIVE) {
 
 <body>
 
-<div id="pita-page-loader" class="pita-page-loader" role="status" aria-live="polite" aria-busy="true">
-    <div class="pita-loading-card">
-        <img class="pita-loading-logo" src="/assets/img/pita-optimized.png" width="56" height="56" alt="Polytechnic Institute of Tabaco">
-        <span class="pita-loading-spinner" aria-hidden="true"></span>
-        <p class="pita-loading-message">Loading Smart Class Scheduling…</p>
-        <p class="pita-loading-note">First visits may take up to a minute while the free service starts.</p>
-    </div>
-</div>
 <div id="pita-navigation-progress" class="pita-navigation-progress" aria-hidden="true"></div>
 <p id="pita-navigation-status" class="pita-navigation-status" role="status" aria-live="polite"></p>
 
@@ -829,7 +821,7 @@ if (session_status() === PHP_SESSION_ACTIVE) {
                 <a href="/index.php#home"><i class="directory-icon bi bi-house-door" aria-hidden="true"></i><span>Home</span></a>
                 <a href="/index.php#about"><i class="directory-icon bi bi-compass" aria-hidden="true"></i><span>About</span></a>
                 <a href="/index.php#benefits"><i class="directory-icon bi bi-calendar-check" aria-hidden="true"></i><span>Benefits</span></a>
-                <a class="login-nav-cta active" href="login.php" aria-current="page"><i class="directory-icon bi bi-box-arrow-in-right" aria-hidden="true"></i><span>Login</span></a>
+                <a class="login-nav-cta active" href="/login" aria-current="page"><i class="directory-icon bi bi-box-arrow-in-right" aria-hidden="true"></i><span>Login</span></a>
             </nav>
         </div>
     </div>
