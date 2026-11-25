@@ -686,24 +686,24 @@ body {
 }
 
 .conflict-toolbar {
-    display:flex;
+    display:grid;
+    grid-template-columns:minmax(0,1fr) auto;
     align-items:center;
     justify-content:space-between;
     gap:15px;
-    flex-wrap:wrap;
     margin-bottom:22px;
 }
 
 .conflict-toolbar-left {
-    display:flex;
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(min(100%,155px),1fr));
     align-items:center;
     gap:10px;
-    flex-wrap:wrap;
 }
 
 .conflict-search {
     position:relative;
-    min-width:280px;
+    min-width:0;
 }
 
 .conflict-search i {
@@ -727,7 +727,7 @@ body {
     border-radius:8px;
     border:1px solid #dce4ef;
     font-size:13px;
-    min-width:140px;
+    min-width:0;
 }
 
 .btn-scan {
@@ -749,7 +749,7 @@ body {
 .conflict-table thead th {
     background:#f8faff;
     color:#6c757d;
-    font-size:11px;
+    font-size:12px;
     font-weight:700;
     text-transform:uppercase;
     letter-spacing:.3px;
@@ -769,22 +769,23 @@ body {
     background:#fafcff;
 }
 
-.conflict-type {
+.conflict-type-badge {
     display:inline-flex;
     align-items:center;
     gap:6px;
     padding:6px 9px;
     border-radius:7px;
     background:#eaf2ff;
-    color:#0d6efd;
-    font-size:11px;
+    color:#144589;
+    font-size:12px;
     font-weight:700;
 }
 
 .conflict-description {
     max-width:400px;
     color:#495057;
-    line-height:1.5;
+    line-height:1.55;
+    overflow-wrap:anywhere;
 }
 
 .conflict-subject {
@@ -822,22 +823,22 @@ body {
 
 .severity-badge.critical {
     background:#ffe9e9;
-    color:#dc3545;
+    color:#982537;
 }
 
 .severity-badge.warning {
     background:#fff3cd;
-    color:#b58100;
+    color:#674700;
 }
 
 .conflict-status.open {
     background:#fff3cd;
-    color:#b58100;
+    color:#674700;
 }
 
 .conflict-status.resolved {
     background:#e9f8f0;
-    color:#198754;
+    color:#116342;
 }
 
 .conflict-status.ignored {
@@ -1006,36 +1007,91 @@ body {
     border-left:5px solid #dc3545;
 }
 
+.conflict-results { margin:0 0 10px; color:#49566b; font-size:14px; }
+
+html[data-theme="dark"] body.conflicts-page .conflict-type-badge {
+    background:#1b3554 !important;
+    color:#e6f0ff !important;
+}
+
+html[data-theme="dark"] body.conflicts-page .conflict-action-btn,
+html[data-theme="dark"] body.conflicts-page .modal-close-btn {
+    background:#21324a;
+    color:#e6f0ff;
+    border:1px solid #7389a6;
+}
+
+html[data-theme="dark"] body.conflicts-page .conflict-action-btn:hover,
+html[data-theme="dark"] body.conflicts-page .modal-close-btn:hover { background:#304968; }
+
+.conflicts-page :is(.conflict-action-btn,.modal-close-btn,.btn-scan,.filter-select,.conflict-search input):focus-visible {
+    outline:2px solid #0750c0;
+    outline-offset:2px;
+}
+
+html[data-theme="dark"] body.conflicts-page :is(.conflict-action-btn,.modal-close-btn,.btn-scan,.filter-select,.conflict-search input):focus-visible {
+    outline-color:#9fc7ff;
+}
+
+html[data-theme="dark"] body.conflicts-page :is(.conflict-modal,.view-value) {
+    background:#141f30;
+    color:#edf3fc;
+    border-color:#7389a6;
+}
+
+html[data-theme="dark"] body.conflicts-page :is(.view-label,.conflict-modal-subtitle) { color:#c8d7eb; }
+html[data-theme="dark"] body.conflicts-page :is(.conflict-modal-header,.conflict-modal-footer) { border-color:#52647c; }
+
 @media(max-width:767px) {
 
     .main {
         padding-top:80px;
     }
 
-    .conflict-toolbar-left {
-        width:100%;
+    .conflict-card .card-body { padding:14px; }
+
+    .conflict-toolbar {
+        grid-template-columns:minmax(0,1fr);
+        gap:10px;
+        margin-bottom:16px;
     }
 
-    .conflict-search {
-        width:100%;
+    .conflict-toolbar-left { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    .conflict-search { grid-column:1 / -1; }
+    .btn-scan { width:100%; min-height:44px; }
+
+    .conflict-table, .conflict-table tbody { display:block; }
+    .conflict-table thead { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+
+    .conflict-table tbody tr[data-type] {
+        display:grid;
+        grid-template-columns:repeat(2,minmax(0,1fr));
+        gap:8px 12px;
+        padding:12px;
+        margin-bottom:10px;
+        border:1px solid var(--theme-border,#dce4ef);
+        border-radius:10px;
+    }
+
+    #main .conflict-table tbody tr[data-type] > td {
+        display:block;
+        padding:0;
+        border:0;
         min-width:0;
+        font-size:14px;
     }
 
-    .filter-select {
-        flex:1;
+    .conflict-table tbody tr[data-type] > td:nth-child(-n+4),
+    .conflict-table tbody tr[data-type] > td:last-child { grid-column:1 / -1; }
+    .conflict-table td[data-mobile-label]::before {
+        display:block;
+        content:attr(data-mobile-label);
+        font-size:12px;
+        font-weight:700;
     }
-
-    .btn-scan {
-        width:100%;
-    }
-
-    .conflict-table-wrapper {
-        overflow-x:auto;
-    }
-
-    .conflict-table {
-        min-width:1200px;
-    }
+    .conflict-time { white-space:normal; }
+    .conflict-action-btn { width:44px; height:44px; }
+    .conflict-actions { flex-wrap:wrap; }
 }
 
 </style>
@@ -1046,7 +1102,7 @@ body {
     <link href="../css/admin-theme.min.css?v=2" rel="stylesheet">
 </head>
 
-<body>
+<body class="conflicts-page">
 
 <header
     id="header"
@@ -1314,6 +1370,7 @@ body {
 <input
     type="text"
     id="conflictSearch"
+    aria-label="Search conflicts"
     class="form-control"
     placeholder="Search conflicts..."
     value="<?= h($searchFilter) ?>"
@@ -1323,6 +1380,7 @@ body {
 
 <select
     id="conflictTypeFilter"
+    aria-label="Filter by conflict type"
     class="form-select filter-select"
 >
 
@@ -1360,6 +1418,7 @@ body {
 
 <select
     id="severityFilter"
+    aria-label="Filter by severity"
     class="form-select filter-select"
 >
 
@@ -1385,6 +1444,7 @@ body {
 
 <select
     id="statusFilter"
+    aria-label="Filter by status"
     class="form-select filter-select"
 >
 
@@ -1441,7 +1501,9 @@ Scan Conflicts
 
 <div class="conflict-table-wrapper">
 
-<table class="table conflict-table">
+<p class="conflict-results" id="conflictResults" role="status"><?= count($conflicts) ?> conflicts shown</p>
+
+<table class="table conflict-table" role="table" aria-label="Schedule conflicts">
 
 <thead>
 
@@ -1505,7 +1567,7 @@ $conflictJson = json_encode(
 
 <td>
 
-<span class="conflict-type">
+<span class="conflict-type-badge">
 
 <i
     class="bi <?= h(
@@ -1590,11 +1652,11 @@ Schedule #<?= (int)$conflict['schedule_id'] ?>
 
 </td>
 
-<td>
+<td data-mobile-label="Academic year">
 <?= h($conflict['academic_year']) ?>
 </td>
 
-<td>
+<td data-mobile-label="Semester">
 <?= h($conflict['semester_name']) ?>
 </td>
 
@@ -2431,8 +2493,9 @@ document.addEventListener(
 
         const rows =
             document.querySelectorAll(
-                '#conflictTableBody tr'
+                '#conflictTableBody tr[data-type]'
             );
+        const results = document.getElementById('conflictResults');
 
         function filterConflicts()
         {
@@ -2450,6 +2513,7 @@ document.addEventListener(
             const selectedStatus =
                 status.value;
 
+            let visibleCount = 0;
             rows.forEach(
                 function (row) {
 
@@ -2481,15 +2545,19 @@ document.addEventListener(
                         selectedStatus === 'ALL' ||
                         rowStatus === selectedStatus;
 
-                    row.style.display =
+                    const matches =
                         matchesSearch &&
                         matchesType &&
                         matchesSeverity &&
-                        matchesStatus
-                        ? ''
-                        : 'none';
+                        matchesStatus;
+
+                    row.style.display = matches ? '' : 'none';
+                    if (matches) visibleCount++;
                 }
             );
+            results.textContent = visibleCount === 0
+                ? 'No conflicts match the current filters.'
+                : visibleCount + (visibleCount === 1 ? ' conflict shown' : ' conflicts shown');
         }
 
         search.addEventListener(
