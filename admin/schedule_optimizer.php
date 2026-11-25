@@ -427,9 +427,12 @@ function optimizeSchedule(array $input, int $budgetMs = 2500): array
         usort($available, static fn(array $a, array $b): int => schedulePlacementCost($a, $placements) <=> schedulePlacementCost($b, $placements));
         foreach ($available as $candidate) {
             $placements[] = $candidate;
-            $search($index + 1, $score + schedulePlacementCost($candidate, array_slice($placements, 0, -1)));
+            $complete = $search($index + 1, $score + schedulePlacementCost($candidate, array_slice($placements, 0, -1)));
             array_pop($placements);
-            if ($best !== null && ($nodes >= $nodeLimit || ((microtime(true) - $startedAt) * 1000) >= $budgetMs)) {
+            // Candidate order already favors compact student days, suitable
+            // rooms and teaching matches. Stop once all meetings fit instead
+            // of spending the full budget searching for marginal score gains.
+            if ($complete) {
                 return true;
             }
         }

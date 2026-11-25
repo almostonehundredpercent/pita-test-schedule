@@ -207,6 +207,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             require_once __DIR__ . '/schedule_optimizer_data.php';
             $pdo->beginTransaction();
+            if ($pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'pgsql') {
+                $pdo->exec('LOCK TABLE schedules IN SHARE ROW EXCLUSIVE MODE');
+            }
             $periodStmt = $pdo->prepare("SELECT id, status FROM schedules WHERE academic_year_id = ? AND semester_id = ? FOR UPDATE");
             $periodStmt->execute([$yearId, $semesterId]);
             $existingRows = $periodStmt->fetchAll(PDO::FETCH_ASSOC);
@@ -335,6 +338,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 throw new RuntimeException('Choose an academic year and semester first.');
             }
             $pdo->beginTransaction();
+            if ($pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'pgsql') {
+                $pdo->exec('LOCK TABLE schedules IN SHARE ROW EXCLUSIVE MODE');
+            }
             syncScheduleConflicts($pdo);
             $conflicts = $pdo->prepare("
                 SELECT COUNT(*)
@@ -417,6 +423,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
 
             $pdo->beginTransaction();
+            if ($pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'pgsql') {
+                $pdo->exec('LOCK TABLE schedules IN SHARE ROW EXCLUSIVE MODE');
+            }
             $requestStmt = $pdo->prepare("
                 SELECT cr.*, s.academic_year_id, s.semester_id, s.section_id, s.subject_id,
                        s.instructor_id, s.room_id, s.time_slot_id, s.status AS schedule_status,

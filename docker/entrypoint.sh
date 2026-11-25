@@ -134,8 +134,8 @@ if ($statement->rowCount() === 0) {
 PHP
 startup_log "demo password hash"
 
+php /var/www/html/docker/repair-published-room-clashes.php --apply || echo '[schedule-repair] could not apply; site startup continues' >&2
 php /var/www/html/docker/schedule-audit.php
-php /var/www/html/docker/repair-published-room-clashes.php || echo '[schedule-repair] preview unavailable; site startup continues' >&2
 
 startup_log "before Apache starts"
 exec apache2-foreground

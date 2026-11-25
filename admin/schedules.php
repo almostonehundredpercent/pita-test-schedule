@@ -390,6 +390,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             |--------------------------------------------------------------------------
             */
 
+            // Serialize the final read/check/write so two admins cannot both
+            // save a room or instructor that appeared free to each of them.
+            $pdo->beginTransaction();
+            if ($pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'pgsql') {
+                $pdo->exec('LOCK TABLE schedules IN SHARE ROW EXCLUSIVE MODE');
+            }
+
             $existingSchedule = null;
 
             if ($action === 'edit') {
@@ -548,8 +555,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             | SAVE
             |--------------------------------------------------------------------------
             */
-
-            $pdo->beginTransaction();
 
             try {
 
@@ -759,6 +764,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     } catch (PDOException $e) {
 
+        if ($pdo->inTransaction()) $pdo->rollBack();
+
         setScheduleFlash(
             'Database error: ' . $e->getMessage(),
             'danger'
@@ -767,6 +774,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         redirect('admin/schedules');
 
     } catch (Exception $e) {
+
+        if ($pdo->inTransaction()) $pdo->rollBack();
 
         setScheduleFlash(
             $e->getMessage(),

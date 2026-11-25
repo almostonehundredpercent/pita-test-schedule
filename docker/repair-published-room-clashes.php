@@ -94,7 +94,7 @@ try {
             }
         }
     }
-    syncScheduleConflicts($pdo);
+    if ($changes) syncScheduleConflicts($pdo);
     $pdo->commit();
     echo '[schedule-repair] committed ' . count($changes) . ' moves; zero published overlaps' . PHP_EOL;
 } catch (Throwable $error) {

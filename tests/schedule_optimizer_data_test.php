@@ -3,6 +3,13 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/../admin/schedule_optimizer_data.php';
 
+function adminPreparedQuery(PDO $pdo, string $sql): PDOStatement
+{
+    $statement = $pdo->prepare($sql);
+    $statement->execute();
+    return $statement;
+}
+
 function dataExpect(bool $condition, string $message): void
 {
     if (!$condition) {
