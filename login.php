@@ -104,7 +104,7 @@ if (session_status() === PHP_SESSION_ACTIVE) {
         rel="icon"
     >
 
-    <link rel="preload" as="image" href="/assets/img/pita-optimized.png">
+    <link rel="preload" as="image" href="/img/pita-optimized.webp" type="image/webp">
     <link rel="preload" as="style" href="/assets/css/style.min.css">
     <link rel="stylesheet" href="/css/loading.min.css?v=1">
 
@@ -776,7 +776,7 @@ if (session_status() === PHP_SESSION_ACTIVE) {
 <header class="login-header pita-directory" data-theme-before-nav>
     <div class="container login-header-inner">
         <a class="login-brand" href="/index.php" aria-label="Polytechnic Institute of Tabaco home">
-            <img src="assets/img/pita-optimized.png" alt="" width="50" height="50">
+            <img src="/img/pita-optimized.webp" alt="" width="50" height="50">
             <span><strong>Polytechnic Institute of Tabaco</strong><span>Smart Class Scheduling</span></span>
         </a>
         <div class="pita-header-actions">
@@ -840,7 +840,7 @@ if (session_status() === PHP_SESSION_ACTIVE) {
                             <div class="text-center">
 
                                 <img
-                                    src="assets/img/pita-optimized.png"
+                                    src="/img/pita-optimized.webp"
                                     alt="Polytechnic Institute of Tabaco"
                                     class="institution-logo"
                                     width="82"

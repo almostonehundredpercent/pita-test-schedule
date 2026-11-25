@@ -51,7 +51,7 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
         rel="apple-touch-icon"
     >
 
-    <link rel="preload" as="image" href="/img/pita-optimized.png">
+    <link rel="preload" as="image" href="/img/pita-optimized.webp" type="image/webp">
     <link rel="stylesheet" href="/css/loading.min.css?v=1">
 
 
@@ -3606,7 +3606,7 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
             >
 
                 <img
-                    src="/img/pita-optimized.png"
+                    src="/img/pita-optimized.webp"
                     alt="Polytechnic Institute of Tabaco"
                     class="institution-logo"
                     width="52"
@@ -4011,7 +4011,7 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
             <div class="footer-institution">
 
                 <img
-                    src="/img/pita-optimized.png"
+                    src="/img/pita-optimized.webp"
                     alt="Polytechnic Institute of Tabaco Logo"
                     class="footer-logo"
                     width="48"

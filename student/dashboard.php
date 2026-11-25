@@ -208,7 +208,7 @@ foreach ($schedules as $schedule) {
   <div class="student-container">
     <div class="header-inner">
       <a class="institution" href="/index.php" aria-label="Polytechnic Institute of Tabaco home">
-        <img class="institution-logo" src="/img/pita-optimized.png" width="52" height="52" alt="Polytechnic Institute of Tabaco">
+        <img class="institution-logo" src="/img/pita-optimized.webp" width="52" height="52" alt="Polytechnic Institute of Tabaco">
         <span class="institution-name"><strong>Polytechnic Institute of Tabaco</strong><span>Smart Class Scheduling</span></span>
       </a>
       <div class="pita-header-actions">
