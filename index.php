@@ -2336,29 +2336,6 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
             }
 
 
-            .header-inner {
-
-                min-height: 0;
-
-                flex-wrap: wrap;
-
-                gap: 8px;
-
-                padding: 10px 0;
-
-            }
-
-            .institution {
-
-                width: 100%;
-
-                min-width: 0;
-
-                gap: 8px;
-
-            }
-
-
             .institution-name {
 
                 min-width: 0;
@@ -3278,20 +3255,21 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
         }
 
         @media (max-width: 480px) {
-            .header-inner {
+            html[data-theme] body .site-header .header-inner {
                 min-height: 0;
-                display: flex;
-                flex-wrap: nowrap;
-                justify-content: center;
+                display: grid;
+                grid-template-columns: minmax(0, 1fr) max-content;
                 align-items: center;
-                gap: clamp(8px, 3vw, 14px);
-                padding-block: 10px;
+                width: max-content;
+                max-width: 100%;
+                margin-inline: auto;
+                gap: 12px;
+                padding-block: 10px !important;
             }
 
             .institution {
                 width: auto;
                 min-width: 0;
-                flex: 0 1 auto;
                 gap: 8px;
             }
 
@@ -3315,13 +3293,12 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
                 font-size: 11px;
             }
 
-            .site-header .pita-header-actions {
+            .site-header .header-inner > .pita-header-actions {
                 width: auto;
                 min-width: 0;
                 gap: 8px;
                 justify-content: flex-end;
                 margin-inline-start: 0;
-                flex: 0 0 auto;
             }
 
             .navigation-toggle {
