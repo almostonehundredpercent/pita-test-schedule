@@ -3,6 +3,12 @@ declare(strict_types=1);
 
 try {
     require __DIR__ . '/../config/database.php';
+    function adminPreparedQuery(PDO $pdo, string $sql): PDOStatement
+    {
+        $statement = $pdo->prepare($sql);
+        $statement->execute();
+        return $statement;
+    }
     require __DIR__ . '/../admin/schedule_conflict_helper.php';
 
     $schedules = array_values(array_filter(
