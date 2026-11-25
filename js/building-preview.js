@@ -78,7 +78,7 @@
         const roomNumber=code.match(/^ROOM\s+(\d{3})$/);
         if(roomNumber)return roomNumber[1];
         if(/^(?:LAB(?:ORATORY)?[- ]?)(?:A|0?1)$/.test(code))return 'LAB A';
-        if(/^(?:LAB(?:ORATORY)?[- ]?)(?:B|0?2)$/.test(code))return 'LAB A';
+        if(/^(?:LAB(?:ORATORY)?[- ]?)(?:B|0?2)$/.test(code))return 'NR101';
         if(['EE LAB','EELAB','ELECTRICAL ENGINEERING LAB','ELECTRICAL LAB'].includes(code))return 'MAIN OFFICE';
         if(['CASHIER','CASHIER OFFICE'].includes(code))return 'NR102';
         if(['CHEMISTRY LAB','CHEM LAB','ENG LAB','ENGINEERING LAB'].includes(code))return 'CHEM LAB';
@@ -177,7 +177,9 @@
             const mappedText=count?`${count} room${count===1?'':'s'} in class now`:'';
             const unmappedCount=activeUnmappedRooms.size;
             const unmappedText=unmappedCount?`${unmappedCount} active room${unmappedCount===1?'':'s'} not shown in model`:'';
-            summary.textContent=[mappedText,unmappedText].filter(Boolean).join(' · ')||'No classes in session';
+            const overlapCount=[...occupancyByRoom.values()].filter(entries=>entries.length>1).length;
+            const overlapText=overlapCount?`${overlapCount} room${overlapCount===1?'':'s'} with overlapping classes`:'';
+            summary.textContent=[mappedText,overlapText,unmappedText].filter(Boolean).join(' · ')||'No classes in session';
         }
         const clockNode=document.getElementById('buildingPhtClock');
         if(clockNode){clockNode.textContent=`Philippine time · ${phtDisplay.format(now)}`;clockNode.dateTime=now.toISOString();}
@@ -395,13 +397,14 @@
     function updateSelectedRoomDetails() {
         const room=rooms.find(item=>item.id===selected);if(!room)return;
         const entries=getRoomOccupancy(room.id);
+        const hasRoomConflict=hasOccupancyData&&entries.length>1;
         const livePanel=document.getElementById('buildingRoomClasses');
         if(livePanel){
             livePanel.replaceChildren();
             livePanel.hidden=entries.length===0;
             entries.forEach(entry=>{
                 const card=document.createElement('article');
-                card.className=`building-live-class${entry.isOwnClass?' is-own-class':''}`;
+                card.className=`building-live-class${entry.isOwnClass?' is-own-class':''}${hasRoomConflict?' has-conflict':''}`;
                 const label=document.createElement('strong');
                 label.textContent=`${entry.isOwnClass?'Your class':'In class now'} · ${entry.subject_code}${entry.subject_name?` · ${entry.subject_name}`:''}`;
                 const section=document.createElement('span');
@@ -419,8 +422,10 @@
         document.getElementById('buildingDetailTitle').textContent=room.name;
         if(hasOccupancyData){
             const count=entries.length;
-            document.getElementById('buildingDetailText').textContent=count
-                ?`${count} scheduled class${count===1?'':'es'} in session now.`
+            document.getElementById('buildingDetailText').textContent=hasRoomConflict
+                ?`Schedule conflict: ${count} classes assigned to this room at the same time.`
+                :count
+                ?`${count} scheduled class in session now.`
                 :'No scheduled class in session now.';
             document.getElementById('buildingDetailNote').textContent='Status is based on published schedules and current Philippine time.';
         }else{

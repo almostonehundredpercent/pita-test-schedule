@@ -52,7 +52,7 @@ JOIN official_room_roster AS roster
       WHEN UPPER(BTRIM(source.room_code)) ~ '^R(101|201|202|203|204|205|501|502|503|504|505|506)$'
           THEN SUBSTRING(UPPER(BTRIM(source.room_code)) FROM 2)
       WHEN UPPER(BTRIM(source.room_code)) IN ('PHY LAB', 'PHYS LAB') THEN 'PHYSICS LAB'
-      WHEN UPPER(BTRIM(source.room_code)) IN ('LAB B', 'LABORATORY B', 'LAB02', 'LAB-02', 'LAB 02') THEN 'LAB A'
+      WHEN UPPER(BTRIM(source.room_code)) IN ('LAB B', 'LABORATORY B', 'LAB02', 'LAB-02', 'LAB 02') THEN 'NR101'
       WHEN UPPER(BTRIM(source.room_code)) IN ('EE LAB', 'EELAB', 'ELECTRICAL ENGINEERING LAB', 'ELECTRICAL LAB') THEN 'MAIN OFFICE'
       WHEN UPPER(BTRIM(source.room_code)) IN ('CASHIER', 'CASHIER OFFICE') THEN 'NR102'
       WHEN UPPER(BTRIM(source.room_code)) IN ('SCO', 'STUDENT COUNCIL OFFICE') THEN 'SCO OFFICE'

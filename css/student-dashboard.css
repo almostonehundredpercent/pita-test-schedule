@@ -643,6 +643,15 @@ body.student-portal {
     border-left-color: #00a58e;
 }
 
+.student-building-section .building-live-class.has-conflict {
+    border-left-color: #c53b4d;
+}
+
+.student-building-section .building-detail:has(.building-live-class.has-conflict) #buildingDetailText {
+    color: var(--student-text);
+    font-weight: 700;
+}
+
 .student-building-section #buildingModel {
     height: clamp(360px, 44vw, 560px);
 }

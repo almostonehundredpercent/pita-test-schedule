@@ -207,7 +207,7 @@ foreach ($schedules as $schedule) {
 <link rel="stylesheet" href="/bootstrap-icons/bootstrap-icons.css">
 <link rel="stylesheet" href="/css/style.min.css">
 <link rel="stylesheet" href="/css/building-preview.css?v=7">
-<link rel="stylesheet" href="/css/student-dashboard.css?v=7">
+<link rel="stylesheet" href="/css/student-dashboard.css?v=8">
 </head>
 <body class="student-portal">
 <div class="student-ambient" aria-hidden="true"></div>
@@ -360,6 +360,6 @@ foreach ($schedules as $schedule) {
 </main>
 <script src="/js/theme-mode.min.js?v=22"></script>
 <script id="buildingOccupancyData" type="application/json"><?= $buildingPreviewJson === false ? '{}' : $buildingPreviewJson ?></script>
-<script src="/js/building-preview.js?v=24"></script>
+<script src="/js/building-preview.js?v=25"></script>
 </body>
 </html>

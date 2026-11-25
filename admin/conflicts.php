@@ -296,6 +296,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
+$scanVersion = (string)(getenv('RENDER_GIT_COMMIT') ?: 'local');
+if (
+    $_SERVER['REQUEST_METHOD'] === 'GET'
+    && ($_SESSION['conflicts_scanned_commit'] ?? '') !== $scanVersion
+) {
+    try {
+        syncScheduleConflicts($pdo);
+        $_SESSION['conflicts_scanned_commit'] = $scanVersion;
+    } catch (Throwable $e) {
+        $message = 'Unable to check current schedule conflicts: ' . $e->getMessage();
+        $messageType = 'danger';
+    }
+}
+
 try {
     $statsStmt = adminPreparedQuery($pdo, "
         SELECT
