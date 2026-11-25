@@ -3417,6 +3417,162 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
             }
         }
 
+        #about {
+            --about-ink: #07184b;
+            --about-muted: #374d69;
+            --about-line: #c3d0e2;
+            --about-icon: #0750c0;
+            --about-accent: #eff100;
+            --about-panel: #0a2764;
+            --about-grid: #f4f7ff;
+            --about-grid-ink: #142b4c;
+            --about-grid-line: #d0ddf0;
+            --about-class: #a4cdfb;
+            --about-lab: #ffe78a;
+        }
+
+        html[data-theme="dark"] #about {
+            --about-ink: #f1f5fd;
+            --about-muted: #bdcce0;
+            --about-line: #485c76;
+            --about-icon: #91c8ff;
+            --about-accent: #62c6f2;
+            --about-panel: #122b52;
+            --about-grid: #101d31;
+            --about-grid-ink: #edf4ff;
+            --about-grid-line: #3b506e;
+            --about-class: #4a84c5;
+            --about-lab: #d9b751;
+        }
+
+        .about-intro {
+            margin-bottom: clamp(22px, 4vw, 36px);
+        }
+
+        .about-intro h2 {
+            margin: 0 0 10px;
+            padding-inline-start: 16px;
+            border-inline-start: 4px solid var(--about-accent);
+            color: var(--about-ink);
+            font-size: clamp(1.75rem, 4vw, 2.75rem);
+            line-height: 1.12;
+        }
+
+        .about-intro p,
+        .about-feature p {
+            margin: 0;
+            color: var(--about-muted);
+        }
+
+        .about-layout {
+            display: grid;
+            grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+            gap: clamp(18px, 4vw, 40px);
+        }
+
+        .about-schedules {
+            padding: clamp(16px, 4vw, 32px);
+            border-radius: 14px;
+            background: linear-gradient(225deg, var(--about-accent) 0 24px, transparent 24px)
+                top right / 36px 36px no-repeat, var(--about-panel);
+        }
+
+        .about-feature {
+            display: grid;
+            grid-template-columns: auto minmax(0, 1fr);
+            align-items: start;
+            gap: 14px;
+        }
+
+        .about-feature > i {
+            display: grid;
+            width: 44px;
+            height: 44px;
+            place-items: center;
+            border: 1px solid currentColor;
+            border-radius: 10px;
+            color: var(--about-icon);
+            font-size: 20px;
+        }
+
+        .about-feature h3 {
+            margin: 0 0 4px;
+            color: var(--about-ink);
+            font-size: clamp(1.125rem, 2.1vw, 1.4rem);
+            line-height: 1.2;
+        }
+
+        #about .about-schedules .about-feature :is(h3, i) {
+            color: #fff;
+        }
+
+        .about-schedules .about-feature p {
+            color: #e2edff;
+        }
+
+        .about-feature-list {
+            display: grid;
+        }
+
+        .about-feature-list > .about-feature {
+            align-content: center;
+            padding-block: 16px;
+        }
+
+        .about-feature-list > .about-feature + .about-feature {
+            border-top: 1px solid var(--about-line);
+        }
+
+        .about-timetable {
+            width: 100%;
+            margin-top: 20px;
+            overflow: hidden;
+            border-collapse: separate;
+            border-spacing: 0;
+            border-radius: 8px;
+            table-layout: fixed;
+            background: var(--about-grid);
+            color: var(--about-grid-ink);
+            font-size: clamp(.75rem, 1.8vw, .875rem);
+            text-align: center;
+        }
+
+        .about-timetable :is(th, td) {
+            height: 32px;
+            padding: 3px;
+        }
+
+        .about-timetable tbody :is(th, td) {
+            border-top: 1px solid var(--about-grid-line);
+        }
+
+        .about-timetable tr > * + * {
+            border-inline-start: 1px solid var(--about-grid-line);
+        }
+
+        .about-timetable tbody td::before {
+            display: block;
+            height: 19px;
+            border-radius: 4px;
+            content: "";
+        }
+
+        .about-timetable td.about-class::before { background: var(--about-class); }
+        .about-timetable td.about-lab::before { background: var(--about-lab); }
+
+        @media (max-width: 767px) {
+            .about-layout {
+                grid-template-columns: minmax(0, 1fr);
+                gap: 4px;
+            }
+
+            .about-feature > i {
+                width: 38px;
+                height: 38px;
+                font-size: 18px;
+            }
+        }
+
     </style>
 
 </head>
@@ -3728,184 +3884,48 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
      ABOUT
 ====================================================== -->
 
-<section
-    id="about"
-    class="content-section"
->
-
+<section id="about" class="content-section" aria-labelledby="about-title">
     <div class="container">
-
-
-        <div class="section-heading">
-
-            <h2>
-                About the System
-            </h2>
-
-            <p>
-
-                The system brings schedules and academic resources together in one workspace.
-                Administrators can coordinate classes, instructors, rooms, and sections, then
-                review conflicts before publishing an approved schedule.
-
-            </p>
-
+        <div class="about-intro">
+            <h2 id="about-title">About the System</h2>
+            <p>Plan classes, check for conflicts, and publish an approved timetable from one workspace.</p>
         </div>
 
-
-
-        <div
-            id="about-features"
-            class="row g-3"
-        >
-
-
-            <!-- =================================================
-                 FEATURE 1
-            ================================================== -->
-
-            <div class="col-md-6">
-
-                <div class="feature">
-
-                    <div class="feature-icon">
-
-                        <i class="bi bi-calendar2-week"></i>
-
-                    </div>
-
-                    <h3>
-                        Class Schedules
-                    </h3>
-
-                    <p>
-
-                        Build and review schedules that connect subjects, sections, instructors,
-                        classrooms, and time slots in one clear view.
-
-                    </p>
-
-                    <ul class="feature-details">
-                        <li>Review weekly assignments by section.</li>
-                        <li>Keep class and lab times together.</li>
-                    </ul>
-
+        <div id="about-features" class="about-layout">
+            <div class="about-schedules">
+                <div class="about-feature">
+                    <i class="bi bi-calendar2-week" aria-hidden="true"></i>
+                    <div><h3>Class Schedules</h3><p>Build and review the weekly timetable by section.</p></div>
                 </div>
 
+                <table class="about-timetable" aria-hidden="true">
+                    <thead>
+                        <tr><td></td><th>Mon</th><th>Tue</th><th>Wed</th><th>Thu</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr><th>8:00</th><td class="about-class"></td><td></td><td class="about-lab"></td><td class="about-class"></td></tr>
+                        <tr><th>9:00</th><td></td><td class="about-class"></td><td class="about-class"></td><td></td></tr>
+                        <tr><th>10:00</th><td class="about-lab"></td><td></td><td></td><td class="about-lab"></td></tr>
+                    </tbody>
+                </table>
             </div>
 
-
-
-            <!-- =================================================
-                 FEATURE 2
-            ================================================== -->
-
-            <div class="col-md-6">
-
-                <div class="feature">
-
-                    <div class="feature-icon">
-
-                        <i class="bi bi-exclamation-triangle"></i>
-
-                    </div>
-
-                    <h3>
-                        Conflict Detection
-                    </h3>
-
-                    <p>
-
-                        Check for overlapping instructors, sections, classrooms, subjects, and
-                        time slots before publishing a schedule.
-
-                    </p>
-
-                    <ul class="feature-details">
-                        <li>Catch room or instructor double-bookings early.</li>
-                        <li>Review availability while drafting.</li>
-                    </ul>
-
+            <div class="about-feature-list">
+                <div class="about-feature">
+                    <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
+                    <div><h3>Conflict Detection</h3><p>Catch overlaps before publishing.</p></div>
                 </div>
-
-            </div>
-
-
-
-            <!-- =================================================
-                 FEATURE 3
-            ================================================== -->
-
-            <div class="col-md-6">
-
-                <div class="feature">
-
-                    <div class="feature-icon">
-
-                        <i class="bi bi-people"></i>
-
-                    </div>
-
-                    <h3>
-                        Academic Records
-                    </h3>
-
-                    <p>
-
-                        Keep program, section, subject, and schedule details together for each
-                        academic period.
-
-                    </p>
-
-                    <ul class="feature-details">
-                        <li>Track drafts and published schedules through each cycle.</li>
-                    </ul>
-
+                <div class="about-feature">
+                    <i class="bi bi-people" aria-hidden="true"></i>
+                    <div><h3>Academic Records</h3><p>Keep programs, sections, and subjects together.</p></div>
                 </div>
-
-            </div>
-
-
-
-            <!-- =================================================
-                 FEATURE 4
-            ================================================== -->
-
-            <div class="col-md-6">
-
-                <div class="feature">
-
-                    <div class="feature-icon">
-
-                        <i class="bi bi-person-workspace"></i>
-
-                    </div>
-
-                    <h3>
-                        Instructors and Rooms
-                    </h3>
-
-                    <p>
-
-                        Keep instructor availability and classroom or lab details together when
-                        assigning teaching spaces.
-
-                    </p>
-
-                    <ul class="feature-details">
-                        <li>Match instructors and facilities to each class.</li>
-                    </ul>
-
+                <div class="about-feature">
+                    <i class="bi bi-person-workspace" aria-hidden="true"></i>
+                    <div><h3>Instructors and Rooms</h3><p>Match available instructors and spaces to each class.</p></div>
                 </div>
-
             </div>
-
-
-
         </div>
-
     </div>
-
 </section>
 
 
