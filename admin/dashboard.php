@@ -615,6 +615,25 @@ try {
             .admin-dashboard *::before,
             .admin-dashboard *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
         }
+
+        @media (max-width: 640px) {
+            .admin-dashboard #main .dashboard-hero-actions a { font-size: 15px; }
+            .admin-dashboard #main :is(.period-chip, .dashboard-breadcrumb, .attention-count) { font-size: 14px; }
+            .admin-dashboard #main :is(.metric-label, .workflow-title, .quick-link-title) { font-size: 15px; }
+            .admin-dashboard #main .metric-label { max-width: none; }
+            .admin-dashboard #main :is(.dashboard-heading p, .dashboard-hero p, .section-heading p, .workflow-copy, .panel-heading p, .quick-link-note) {
+                font-size: 16px;
+                line-height: 1.5;
+            }
+
+            html[data-theme="dark"] body.admin-dashboard #main :is(.dashboard-heading p, .dashboard-hero p, .section-heading p, .workflow-copy, .panel-heading p, .quick-link-note) {
+                color: #edf3fc !important;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .admin-dashboard #main .dashboard-hero-actions { grid-template-columns: minmax(0, 1fr); }
+        }
     </style>
 
 </head>
