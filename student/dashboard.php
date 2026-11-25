@@ -192,9 +192,7 @@ foreach ($schedules as $schedule) {
 <meta name="theme-color" content="#00005B">
 <title>Student Schedule | PITA Smart Scheduler</title>
 <link rel="icon" href="/img/pita.ico">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="/css/ibm-plex-sans-v23.css">
 <link rel="stylesheet" href="/bootstrap/css/bootstrap.min.css">
 <link rel="stylesheet" href="/bootstrap-icons/portal-icons.css?v=1">
 <link rel="stylesheet" href="/css/style.min.css">
