@@ -187,6 +187,7 @@ foreach ($schedules as $schedule) {
 <!doctype html>
 <html lang="en">
 <head>
+    <?php require __DIR__ . '/../config/deployment-meta.php'; ?>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#00005B">
@@ -361,7 +362,7 @@ foreach ($schedules as $schedule) {
     </div>
   </section>
 </main>
-<script src="/js/theme-mode.min.js?v=22"></script>
+<script src="/js/theme-mode.min.js?v=23"></script>
 <script src="/js/mobile-directory.js?v=1" defer></script>
 <script src="/js/student-building-loader.js?v=1" defer></script>
 </body>

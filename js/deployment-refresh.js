@@ -1,5 +1,7 @@
 (() => {
-    let currentCommit = null;
+    const commitPattern = /^[a-f0-9]{40}$/i;
+    const renderedCommit = document.querySelector('meta[name="pita-deployment"]')?.content || '';
+    let currentCommit = commitPattern.test(renderedCommit) ? renderedCommit : null;
     let checking = false;
     let formChanged = false;
 
@@ -18,7 +20,7 @@
             if (!response.ok) return;
             const data = await response.json();
             const nextCommit = typeof data.commit === 'string' ? data.commit : '';
-            if (!/^[a-f0-9]{40}$/i.test(nextCommit)) return;
+            if (!commitPattern.test(nextCommit)) return;
             if (currentCommit === null) {
                 currentCommit = nextCommit;
             } else if (nextCommit !== currentCommit && !formChanged) {
@@ -31,7 +33,7 @@
         }
     }
 
-    checkVersion();
+    if (currentCommit === null) checkVersion();
     window.setInterval(checkVersion, 20000);
     document.addEventListener('visibilitychange', () => {
         if (!document.hidden) checkVersion();

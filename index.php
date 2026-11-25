@@ -8,6 +8,7 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
 <html lang="en">
 
 <head>
+    <?php require __DIR__ . '/config/deployment-meta.php'; ?>
 
     <meta charset="utf-8">
 
@@ -4511,7 +4512,7 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
     })();
 </script>
 
-<script src="/js/theme-mode.min.js?v=22"></script>
+<script src="/js/theme-mode.min.js?v=23"></script>
 <script src="/js/loading.min.js?v=1" defer></script>
 </body>
 

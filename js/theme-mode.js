@@ -141,5 +141,5 @@
 })();
 
 const deploymentRefreshScript = document.createElement('script');
-deploymentRefreshScript.src = '/js/deployment-refresh.js?v=1';
+deploymentRefreshScript.src = '/js/deployment-refresh.js?v=2';
 document.head.appendChild(deploymentRefreshScript);
