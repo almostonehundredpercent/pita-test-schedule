@@ -28,7 +28,11 @@ if (empty($_SESSION['admin_csrf_token']) || !is_string($_SESSION['admin_csrf_tok
 if (!function_exists('adminPreparedQuery')) {
     function adminPreparedQuery(PDO $pdo, string $sql): PDOStatement
     {
-        $statement = $pdo->prepare($sql);
+        // These statements are executed once per call.
+        $options = $pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'pgsql'
+            ? [PDO::PGSQL_ATTR_DISABLE_PREPARES => true]
+            : [];
+        $statement = $pdo->prepare($sql, $options);
         if ($statement === false) {
             throw new RuntimeException('Admin database query could not be prepared.');
         }
