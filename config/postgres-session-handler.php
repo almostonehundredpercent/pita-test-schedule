@@ -3,6 +3,9 @@ declare(strict_types=1);
 
 final class PostgresSessionHandler implements SessionHandlerInterface, SessionUpdateTimestampHandlerInterface
 {
+    private ?string $validatedId = null;
+    private ?string $validatedPayload = null;
+
     public function __construct(private readonly PDO $pdo)
     {
     }
@@ -14,15 +17,22 @@ final class PostgresSessionHandler implements SessionHandlerInterface, SessionUp
 
     public function close(): bool
     {
+        $this->validatedId = $this->validatedPayload = null;
         return true;
+    }
+
+    private function fetchPayload(string $id): string|false
+    {
+        $statement = $this->pdo->prepare('SELECT session_data FROM app_sessions WHERE session_id = ?');
+        $statement->execute([$id]);
+        return $statement->fetchColumn();
     }
 
     public function read(string $id): string|false
     {
         try {
-            $statement = $this->pdo->prepare('SELECT session_data FROM app_sessions WHERE session_id = ?');
-            $statement->execute([$id]);
-            $payload = $statement->fetchColumn();
+            $payload = $this->validatedId === $id ? $this->validatedPayload : $this->fetchPayload($id);
+            $this->validatedId = $this->validatedPayload = null;
             if ($payload === false) {
                 return '';
             }
@@ -51,6 +61,9 @@ final class PostgresSessionHandler implements SessionHandlerInterface, SessionUp
 
     public function destroy(string $id): bool
     {
+        if ($this->validatedId === $id) {
+            $this->validatedId = $this->validatedPayload = null;
+        }
         try {
             $statement = $this->pdo->prepare('DELETE FROM app_sessions WHERE session_id = ?');
             return $statement->execute([$id]);
@@ -74,10 +87,16 @@ final class PostgresSessionHandler implements SessionHandlerInterface, SessionUp
 
     public function validateId(string $id): bool
     {
+        $this->validatedId = $this->validatedPayload = null;
         try {
-            $statement = $this->pdo->prepare('SELECT 1 FROM app_sessions WHERE session_id = ?');
-            $statement->execute([$id]);
-            return $statement->fetchColumn() !== false;
+            // Strict mode calls read() immediately after validating an existing ID.
+            $payload = $this->fetchPayload($id);
+            if ($payload === false) {
+                return false;
+            }
+            $this->validatedId = $id;
+            $this->validatedPayload = $payload;
+            return true;
         } catch (Throwable $error) {
             error_log('Persistent session validation failed: ' . $error->getMessage());
             return false;
