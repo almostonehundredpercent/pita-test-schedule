@@ -1512,11 +1512,6 @@ foreach ($programs as $program) {
     >
 
     <link
-        href="../assets/vendor/simple-datatables/style.css"
-        rel="stylesheet"
-    >
-
-    <link
         href="../css/style.min.css"
         rel="stylesheet"
     >
@@ -3803,8 +3798,6 @@ include __DIR__ . '/includes/sidebar.php';
 <script src="../assets/vendor/echarts/echarts.min.js"></script>
 
 <script src="../assets/vendor/quill/quill.js"></script>
-
-<script src="../assets/vendor/simple-datatables/simple-datatables.js"></script>
 
 <script src="../assets/vendor/tinymce/tinymce.min.js"></script>
 
