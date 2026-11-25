@@ -107,7 +107,7 @@ function loadScheduleForConflict(PDO $pdo, int $scheduleId): ?array
 
 function loadAllSchedulesForConflict(PDO $pdo): array
 {
-    $stmt = adminPreparedQuery($pdo, "
+    $stmt = $pdo->query("
         SELECT
             s.id,
             s.academic_year_id,
@@ -1177,7 +1177,7 @@ function syncScheduleConflicts(PDO $pdo): int
         $schedules = loadAllSchedulesForConflict($pdo);
         $availabilityByInstructorAndDay = [];
         if ($schedules) {
-            $availabilityRows = adminPreparedQuery($pdo, "
+            $availabilityRows = $pdo->query("
                 SELECT instructor_id, day_of_week, start_time, end_time, availability, id
                 FROM instructor_availability
                 ORDER BY instructor_id, day_of_week, start_time, id
@@ -1187,7 +1187,7 @@ function syncScheduleConflicts(PDO $pdo): int
             }
         }
 
-        $existingRows = adminPreparedQuery($pdo, "
+        $existingRows = $pdo->query("
             SELECT id, schedule_id, conflict_type, severity, description
             FROM schedule_conflicts ORDER BY id
         ")->fetchAll(PDO::FETCH_ASSOC);

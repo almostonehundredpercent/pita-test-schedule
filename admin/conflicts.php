@@ -308,7 +308,7 @@ if (
 }
 
 try {
-    $statsStmt = adminPreparedQuery($pdo, "
+    $statsStmt = $pdo->query("
         SELECT
             COUNT(*) AS total_conflicts,
             SUM(
@@ -554,8 +554,15 @@ $sql .= "
 ";
 
 try {
-    $stmt = $pdo->prepare($sql);
-    $stmt->execute($params);
+    if ($params === []) {
+        $stmt = $pdo->query($sql);
+    } else {
+        $options = $pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'pgsql'
+            ? [PDO::PGSQL_ATTR_DISABLE_PREPARES => true]
+            : [];
+        $stmt = $pdo->prepare($sql, $options);
+        $stmt->execute($params);
+    }
 
     $conflicts =
         $stmt->fetchAll(PDO::FETCH_ASSOC);
