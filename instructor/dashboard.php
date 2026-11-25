@@ -27,12 +27,17 @@ if (empty($_SESSION['csrf_token'])) {
 $flash = $_SESSION['instructor_flash'] ?? null;
 unset($_SESSION['instructor_flash']);
 
+$queryOptions = $pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'pgsql'
+    ? [PDO::PGSQL_ATTR_DISABLE_PREPARES => true]
+    : [];
 $profileStmt = $pdo->prepare("
-    SELECT id, first_name, middle_name, last_name, department
+    SELECT id, first_name, middle_name, last_name, department,
+           (SELECT id FROM academic_years WHERE status = 'ACTIVE' ORDER BY id DESC LIMIT 1) AS year_id,
+           (SELECT id FROM semesters WHERE status = 'ACTIVE' ORDER BY id LIMIT 1) AS semester_id
     FROM instructors
     WHERE user_id = ? AND status = 'ACTIVE'
     LIMIT 1
-");
+", $queryOptions);
 $profileStmt->execute([(int)($_SESSION['user_id'] ?? 0)]);
 $instructor = $profileStmt->fetch(PDO::FETCH_ASSOC);
 
@@ -117,18 +122,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-$currentStmt = $pdo->query("
-    SELECT
-        (SELECT id FROM academic_years WHERE status = 'ACTIVE' ORDER BY id DESC LIMIT 1) AS year_id,
-        (SELECT id FROM semesters WHERE status = 'ACTIVE' ORDER BY id LIMIT 1) AS semester_id
-");
-$currentPeriod = $currentStmt->fetch(PDO::FETCH_ASSOC) ?: [];
+session_write_close();
+
 $periodFilter = '';
 $params = [(int)$instructor['id']];
-if (!empty($currentPeriod['year_id']) && !empty($currentPeriod['semester_id'])) {
+if (!empty($instructor['year_id']) && !empty($instructor['semester_id'])) {
     $periodFilter = ' AND s.academic_year_id = ? AND s.semester_id = ?';
-    $params[] = (int)$currentPeriod['year_id'];
-    $params[] = (int)$currentPeriod['semester_id'];
+    $params[] = (int)$instructor['year_id'];
+    $params[] = (int)$instructor['semester_id'];
 }
 
 $scheduleStmt = $pdo->prepare("
@@ -148,18 +149,21 @@ $scheduleStmt = $pdo->prepare("
         WHEN 'MONDAY' THEN 1 WHEN 'TUESDAY' THEN 2 WHEN 'WEDNESDAY' THEN 3
         WHEN 'THURSDAY' THEN 4 WHEN 'FRIDAY' THEN 5 WHEN 'SATURDAY' THEN 6 ELSE 7 END,
         ts.start_time, sec.section_code, sub.subject_code
-");
+", $queryOptions);
 $scheduleStmt->execute($params);
 $schedules = $scheduleStmt->fetchAll(PDO::FETCH_ASSOC);
 
-$rooms = $pdo->query("SELECT id, room_code FROM rooms WHERE status = 'AVAILABLE' ORDER BY room_code")->fetchAll(PDO::FETCH_ASSOC);
-$slots = $pdo->query("
-    SELECT id, day_of_week, start_time, end_time
-    FROM time_slots WHERE status = 'AVAILABLE'
-    ORDER BY CASE UPPER(day_of_week)
-        WHEN 'MONDAY' THEN 1 WHEN 'TUESDAY' THEN 2 WHEN 'WEDNESDAY' THEN 3
-        WHEN 'THURSDAY' THEN 4 WHEN 'FRIDAY' THEN 5 WHEN 'SATURDAY' THEN 6 ELSE 7 END, start_time
-")->fetchAll(PDO::FETCH_ASSOC);
+$rooms = $slots = [];
+if ($schedules) {
+    $rooms = $pdo->query("SELECT id, room_code FROM rooms WHERE status = 'AVAILABLE' ORDER BY room_code")->fetchAll(PDO::FETCH_ASSOC);
+    $slots = $pdo->query("
+        SELECT id, day_of_week, start_time, end_time
+        FROM time_slots WHERE status = 'AVAILABLE'
+        ORDER BY CASE UPPER(day_of_week)
+            WHEN 'MONDAY' THEN 1 WHEN 'TUESDAY' THEN 2 WHEN 'WEDNESDAY' THEN 3
+            WHEN 'THURSDAY' THEN 4 WHEN 'FRIDAY' THEN 5 WHEN 'SATURDAY' THEN 6 ELSE 7 END, start_time
+    ")->fetchAll(PDO::FETCH_ASSOC);
+}
 
 $requestStmt = $pdo->prepare("
     SELECT cr.status, cr.reason, cr.review_remarks, cr.created_at, cr.reviewed_at,
@@ -171,7 +175,7 @@ $requestStmt = $pdo->prepare("
     WHERE cr.requested_by = ?
     ORDER BY cr.created_at DESC
     LIMIT 10
-");
+", $queryOptions);
 $requestStmt->execute([(int)($_SESSION['user_id'] ?? 0)]);
 $requests = $requestStmt->fetchAll(PDO::FETCH_ASSOC);
 
