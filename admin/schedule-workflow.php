@@ -1007,9 +1007,7 @@ html[data-theme="dark"] body .schedule-workflow .schedule-list summary {
 }
 @media(prefers-reduced-motion:reduce){html[data-theme="dark"] body .schedule-workflow .week-day-nav button{transition:none}}
 </style>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="/css/ibm-plex-sans-v23.css" rel="stylesheet">
     <link href="../bootstrap/css/bootstrap.min.css" rel="stylesheet">
     <link href="../bootstrap-icons/bootstrap-icons.css" rel="stylesheet">
     <link href="../css/style.min.css" rel="stylesheet">
