@@ -1168,428 +1168,150 @@ function buildInstructorAvailabilityConflictDescription(
  */
 function syncScheduleConflicts(PDO $pdo): int
 {
-    $schedules =
-        loadAllSchedulesForConflict($pdo);
-
-    $availabilityByInstructorAndDay = [];
-    if ($schedules) {
-        $availabilityRows = adminPreparedQuery($pdo, "
-            SELECT instructor_id, day_of_week, start_time, end_time, availability, id
-            FROM instructor_availability
-            ORDER BY instructor_id, day_of_week, start_time, id
-        ")->fetchAll(PDO::FETCH_ASSOC);
-        foreach ($availabilityRows as $availabilityRow) {
-            $availabilityByInstructorAndDay[(int)$availabilityRow['instructor_id']]
-                [strtoupper((string)$availabilityRow['day_of_week'])][] = $availabilityRow;
-        }
-    }
-
-    $validKeys = [];
-
-    $changes = 0;
-
-    /*
-     * FIX:
-     * Do not start a second transaction if the caller
-     * already has one active.
-     */
-    $startedTransaction = false;
-
-    if (!$pdo->inTransaction()) {
-
+    $startedTransaction = !$pdo->inTransaction();
+    if ($startedTransaction) {
         $pdo->beginTransaction();
-
-        $startedTransaction = true;
     }
 
     try {
+        $schedules = loadAllSchedulesForConflict($pdo);
+        $availabilityByInstructorAndDay = [];
+        if ($schedules) {
+            $availabilityRows = adminPreparedQuery($pdo, "
+                SELECT instructor_id, day_of_week, start_time, end_time, availability, id
+                FROM instructor_availability
+                ORDER BY instructor_id, day_of_week, start_time, id
+            ")->fetchAll(PDO::FETCH_ASSOC);
+            foreach ($availabilityRows as $row) {
+                $availabilityByInstructorAndDay[(int)$row['instructor_id']][strtoupper((string)$row['day_of_week'])][] = $row;
+            }
+        }
 
-        $existingStmt = adminPreparedQuery($pdo, "
-            SELECT
-                id,
-                schedule_id,
-                conflict_type,
-                description,
-                status
-            FROM schedule_conflicts
-        ");
+        $existingRows = adminPreparedQuery($pdo, "
+            SELECT id, schedule_id, conflict_type, severity, description
+            FROM schedule_conflicts ORDER BY id
+        ")->fetchAll(PDO::FETCH_ASSOC);
 
-        $existingRows =
-            $existingStmt->fetchAll(
-                PDO::FETCH_ASSOC
-            );
-
-        $duplicateDelete = $pdo->prepare("DELETE FROM schedule_conflicts WHERE id = ?");
-
-        $existingMap = [];
-
+        $existing = [];
+        $deleteIds = [];
         foreach ($existingRows as $row) {
+            $scheduleId = (int)$row['schedule_id'];
+            $type = $row['conflict_type'];
+            $other = 'AVAILABILITY';
 
-            $ids = [];
-
-            /*
-             * FIX:
-             * Correct regex:
-             * /Schedule #(\d+)/
-             */
-            if (
-                preg_match_all(
-                    '/Schedule #(\d+)/',
-                    $row['description'] ?? '',
-                    $matches
-                )
-            ) {
-
-                foreach ($matches[1] as $scheduleId) {
-
-                    $ids[] =
-                        (int)$scheduleId;
+            if ($type !== 'INSTRUCTOR_AVAILABILITY') {
+                preg_match_all('/Schedule #(\d+)/', (string)$row['description'], $matches);
+                $other = null;
+                foreach ($matches[1] as $id) {
+                    if ((int)$id !== $scheduleId) {
+                        $other = (int)$id;
+                        break;
+                    }
+                }
+                if (!$other) {
+                    continue;
                 }
             }
 
-            $ids =
-                array_values(
-                    array_unique($ids)
-                );
-
-            $scheduleId =
-                (int)$row['schedule_id'];
-
-            $otherScheduleId = null;
-
-            foreach ($ids as $candidateId) {
-
-                if (
-                    $candidateId !==
-                    $scheduleId
-                ) {
-
-                    $otherScheduleId =
-                        $candidateId;
-
-                    break;
-                }
-            }
-
-            /*
-             * Instructor availability conflicts
-             * are unique per schedule.
-             */
-            if (
-                $row['conflict_type'] ===
-                'INSTRUCTOR_AVAILABILITY'
-            ) {
-
-                $key =
-                    $scheduleId .
-                    '|INSTRUCTOR_AVAILABILITY|AVAILABILITY';
-
-                if (!isset($existingMap[$key])) {
-
-                    $existingMap[$key] =
-                        $row;
-
-                } else {
-
-                    /*
-                     * Remove duplicate existing
-                     * conflict record.
-                     */
-                    $duplicateDelete->execute([
-                        $row['id']
-                    ]);
-
-                    $changes++;
-                }
-
-                continue;
-            }
-
-            if (!$otherScheduleId) {
-                continue;
-            }
-
-            $key =
-                $scheduleId .
-                '|' .
-                $row['conflict_type'] .
-                '|' .
-                $otherScheduleId;
-
-            if (!isset($existingMap[$key])) {
-
-                $existingMap[$key] =
-                    $row;
-
+            $key = $scheduleId . '|' . $type . '|' . $other;
+            if (isset($existing[$key])) {
+                $deleteIds[] = (int)$row['id'];
             } else {
-
-                /*
-                 * Remove duplicate existing
-                 * conflict record.
-                 */
-                $duplicateDelete->execute([
-                    $row['id']
-                ]);
-
-                $changes++;
+                $existing[$key] = $row;
             }
         }
 
-        /*
-         * Prepared statements used for inserting
-         * and updating conflict records.
-         */
-        $insert = $pdo->prepare("
-            INSERT INTO schedule_conflicts (
-                schedule_id,
-                conflict_type,
-                severity,
-                description,
-                status
-            )
-            VALUES (
-                ?,
-                ?,
-                'CRITICAL',
-                ?,
-                'OPEN'
-            )
-        ");
-
-        $update = $pdo->prepare("
-            UPDATE schedule_conflicts
-            SET
-                severity = 'CRITICAL',
-                description = ?
-            WHERE id = ?
-        ");
-
-        /*
-         * Compare every schedule against every other
-         * schedule.
-         */
-        for (
-            $i = 0;
-            $i < count($schedules);
-            $i++
-        ) {
-
-            $a = $schedules[$i];
-
-            for (
-                $j = $i + 1;
-                $j < count($schedules);
-                $j++
-            ) {
-
-                $b = $schedules[$j];
-
-                $types =
-                    getScheduleConflictTypes(
-                        $a,
-                        $b
-                    );
-
-                foreach ($types as $type) {
-
-                    /*
-                     * Conflict record for schedule A.
-                     */
-                    $descriptionA =
-                        buildScheduleConflictDescription(
-                            $a,
-                            $b,
-                            $type
-                        );
-
-                    $keyA =
-                        $a['id'] .
-                        '|' .
-                        $type .
-                        '|' .
-                        $b['id'];
-
-                    $validKeys[$keyA] = true;
-
-                    if (
-                        isset(
-                            $existingMap[$keyA]
-                        )
-                    ) {
-
-                        $update->execute([
-                            $descriptionA,
-                            $existingMap[$keyA]['id']
-                        ]);
-
-                    } else {
-
-                        $insert->execute([
-                            $a['id'],
-                            $type,
-                            $descriptionA
-                        ]);
-
-                        $changes++;
-                    }
-
-                    /*
-                     * Conflict record for schedule B.
-                     */
-                    $descriptionB =
-                        buildScheduleConflictDescription(
-                            $b,
-                            $a,
-                            $type
-                        );
-
-                    $keyB =
-                        $b['id'] .
-                        '|' .
-                        $type .
-                        '|' .
-                        $a['id'];
-
-                    $validKeys[$keyB] = true;
-
-                    if (
-                        isset(
-                            $existingMap[$keyB]
-                        )
-                    ) {
-
-                        $update->execute([
-                            $descriptionB,
-                            $existingMap[$keyB]['id']
-                        ]);
-
-                    } else {
-
-                        $insert->execute([
-                            $b['id'],
-                            $type,
-                            $descriptionB
-                        ]);
-
-                        $changes++;
-                    }
-                }
-            }
-        }
-
-        /*
-         * Check instructor availability conflicts.
-         */
+        $desired = [];
+        $periodDayKey = static fn(array $schedule): string => (int)$schedule['academic_year_id']
+            . '|' . (int)$schedule['semester_id'] . '|' . strtoupper(trim((string)$schedule['day_of_week']));
+        $byPeriodDay = [];
         foreach ($schedules as $schedule) {
+            if (!empty($schedule['day_of_week'])) {
+                $byPeriodDay[$periodDayKey($schedule)][] = $schedule;
+            }
+        }
 
-            $availabilityConflicts =
-                getInstructorAvailabilityConflicts(
-                    $pdo,
-                    $schedule,
-                    $availabilityByInstructorAndDay
-                );
-
-            foreach (
-                $availabilityConflicts
-                as $availabilityConflict
-            ) {
-
-                $scheduleId =
-                    (int)$schedule['id'];
-
-                $mode =
-                    $availabilityConflict['mode']
-                    ??
-                    'UNAVAILABLE';
-
-                $availability =
-                    $availabilityConflict['availability']
-                    ??
-                    [];
-
-                $key =
-                    $scheduleId .
-                    '|INSTRUCTOR_AVAILABILITY|AVAILABILITY';
-
-                $validKeys[$key] = true;
-
-                $description =
-                    buildInstructorAvailabilityConflictDescription(
-                        $schedule,
-                        $availability,
-                        $mode
-                    );
-
-                if (
-                    isset(
-                        $existingMap[$key]
-                    )
-                ) {
-
-                    $update->execute([
-                        $description,
-                        $existingMap[$key]['id']
-                    ]);
-
-                } else {
-
-                    $insert->execute([
-                        $scheduleId,
-                        'INSTRUCTOR_AVAILABILITY',
-                        $description
-                    ]);
-
-                    $changes++;
+        foreach ($schedules as $a) {
+            foreach ($byPeriodDay[$periodDayKey($a)] ?? [] as $b) {
+                if ((int)$b['id'] <= (int)$a['id']) {
+                    continue;
+                }
+                foreach (getScheduleConflictTypes($a, $b) as $type) {
+                    $desired[$a['id'] . '|' . $type . '|' . $b['id']] = [
+                        $a['id'], $type, buildScheduleConflictDescription($a, $b, $type),
+                    ];
+                    $desired[$b['id'] . '|' . $type . '|' . $a['id']] = [
+                        $b['id'], $type, buildScheduleConflictDescription($b, $a, $type),
+                    ];
                 }
             }
         }
 
- 
-        $delete = $pdo->prepare("
-            DELETE FROM schedule_conflicts
-            WHERE id = ?
-        ");
-
-        foreach (
-            $existingMap as $key => $row
-        ) {
-
-            if (
-                !isset(
-                    $validKeys[$key]
-                )
-            ) {
-
-                $delete->execute([
-                    $row['id']
-                ]);
-
-                $changes++;
+        foreach ($schedules as $schedule) {
+            $id = (int)$schedule['id'];
+            foreach (getInstructorAvailabilityConflicts($pdo, $schedule, $availabilityByInstructorAndDay) as $conflict) {
+                // A schedule has one availability record. Preserve the last explanation
+                // the original scan used when several unavailable windows overlapped.
+                $desired[$id . '|INSTRUCTOR_AVAILABILITY|AVAILABILITY'] = [
+                    $id,
+                    'INSTRUCTOR_AVAILABILITY',
+                    buildInstructorAvailabilityConflictDescription(
+                        $schedule, $conflict['availability'] ?? [], $conflict['mode'] ?? 'UNAVAILABLE'
+                    ),
+                ];
             }
         }
 
+        $inserts = [];
+        $updates = [];
+        foreach ($desired as $key => $record) {
+            if (!isset($existing[$key])) {
+                $inserts[] = $record;
+            } elseif ($existing[$key]['severity'] !== 'CRITICAL' || $existing[$key]['description'] !== $record[2]) {
+                $updates[(int)$existing[$key]['id']] = $record[2];
+            }
+        }
+        foreach (array_diff_key($existing, $desired) as $row) {
+            $deleteIds[] = (int)$row['id'];
+        }
 
-        if (
-            $startedTransaction &&
-            $pdo->inTransaction()
-        ) {
+        foreach (array_chunk($deleteIds, 200) as $ids) {
+            $parameters = implode(', ', array_fill(0, count($ids), '?'));
+            $pdo->prepare("DELETE FROM schedule_conflicts WHERE id IN ($parameters)")->execute($ids);
+        }
+        foreach (array_chunk($inserts, 200) as $records) {
+            $values = implode(', ', array_fill(0, count($records), "(?, ?, 'CRITICAL', ?, 'OPEN')"));
+            $pdo->prepare("
+                INSERT INTO schedule_conflicts (schedule_id, conflict_type, severity, description, status)
+                VALUES $values
+            ")->execute(array_merge(...$records));
+        }
+        foreach (array_chunk($updates, 200, true) as $records) {
+            $cases = [];
+            $parameters = [];
+            foreach ($records as $id => $description) {
+                $cases[] = 'WHEN ? THEN ?';
+                array_push($parameters, $id, $description);
+            }
+            $caseSql = implode(' ', $cases);
+            $ids = array_keys($records);
+            $idSql = implode(', ', array_fill(0, count($ids), '?'));
+            $pdo->prepare("
+                UPDATE schedule_conflicts
+                SET severity = 'CRITICAL', description = CASE id $caseSql ELSE description END
+                WHERE id IN ($idSql)
+            ")->execute(array_merge($parameters, $ids));
+        }
 
+        if ($startedTransaction) {
             $pdo->commit();
         }
-
-        return $changes;
-
-    } catch (Throwable $e) {
-
-        if (
-            $startedTransaction &&
-            $pdo->inTransaction()
-        ) {
-
+        return count($deleteIds) + count($inserts);
+    } catch (Throwable $error) {
+        if ($startedTransaction && $pdo->inTransaction()) {
             $pdo->rollBack();
         }
-
-        throw $e;
+        throw $error;
     }
 }
 
