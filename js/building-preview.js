@@ -135,6 +135,7 @@
     }
     const modelRoomByCode = new Map(rooms.filter(room=>room.code).map(room=>[normalizeRoomCode(room.code),room]));
     inventoryRoomByCode.forEach((room,code)=>modelRoomByCode.set(code,room));
+    const mobileView = window.matchMedia('(max-width: 767px)').matches;
     let angle = -.35, activeFloor = 'all', selected = null, separated = true, topView = false, dragging = null, moved = false;
     let tilt = 33, zoom = 1;
     const clamp = (value,min,max) => Math.min(max,Math.max(min,value));
@@ -345,16 +346,17 @@
             if(l.node){svg.append(l.node);return;}
             const [x,y]=project(l.p),g=el('g',l.id?{'data-room':l.id}:{});
             const overviewLabel=activeFloor==='all'&&Boolean(l.id);
+            const mobileRoomLabel=mobileView&&activeFloor!=='all'&&Boolean(l.id);
             const overviewText=overviewLabel?({'PHYSICS LAB':'PHY LAB'}[l.text]||l.text):l.text;
-            const statusWidth=l.occupancy?l.occupancy.length*5.3+18:0;
-            const width=l.compact?l.text.length*3.2+10:overviewLabel?Math.max(34,overviewText.length*5.5+12,statusWidth):Math.max(l.text.length*(l.small?7:9)+18,statusWidth);
-            const labelHeight=l.compact?16:overviewLabel?(l.occupancy?34:18):l.occupancy?40:28;
-            const labelTop=l.compact?y-8:overviewLabel?(l.occupancy?y-18:y-9):l.occupancy?y-21:y-17;
+            const statusWidth=l.occupancy?l.occupancy.length*(mobileRoomLabel?9:5.3)+18:0;
+            const width=l.compact?l.text.length*3.2+10:overviewLabel?Math.max(34,overviewText.length*5.5+12,statusWidth):Math.max(l.text.length*(mobileRoomLabel?14:l.small?7:9)+18,statusWidth);
+            const labelHeight=l.compact?16:overviewLabel?(l.occupancy?34:18):mobileRoomLabel?(l.occupancy?52:36):l.occupancy?40:28;
+            const labelTop=l.compact?y-8:overviewLabel?(l.occupancy?y-18:y-9):mobileRoomLabel?(l.occupancy?y-27:y-18):l.occupancy?y-21:y-17;
             const chipFill=l.occupancy==='YOUR CLASS'?'#d7fff6':l.occupancy?'#dff4ff':l.small?'#e5edf5':'#ffffff';
             const chipText=l.occupancy==='YOUR CLASS'?'#005447':l.occupancy?'#073a61':l.small?'#395674':'#153755';
             g.append(el('rect',{x:x-width/2,y:labelTop,width,height:labelHeight,rx:5,fill:chipFill,'fill-opacity':.98,stroke:l.occupancy==='YOUR CLASS'?'#00bda5':l.occupancy?'#2589e8':l.color||'#b3c5d9','stroke-width':selected===l.id?2:1}));
-            g.append(el('text',{x,y:l.occupancy?y-5:y+(overviewLabel?3:2),'text-anchor':'middle',fill:chipText,'font-size':l.compact?7.5:overviewLabel?9:l.small?12:15,'font-weight':700},overviewText));
-            if(l.occupancy)g.append(el('text',{x,y:y+11,'text-anchor':'middle',fill:chipText,'font-size':8.5,'font-weight':800},l.occupancy));
+            g.append(el('text',{x,y:l.occupancy?y-(mobileRoomLabel?7:5):y+(overviewLabel?3:mobileRoomLabel?5:2),'text-anchor':'middle',fill:chipText,'font-size':l.compact?7.5:overviewLabel?9:mobileRoomLabel?23:l.small?12:15,'font-weight':700},overviewText));
+            if(l.occupancy)g.append(el('text',{x,y:y+(mobileRoomLabel?15:11),'text-anchor':'middle',fill:chipText,'font-size':mobileRoomLabel?15:8.5,'font-weight':800},l.occupancy));
             if(l.id)g.style.cursor='pointer';svg.append(g);
         });
         document.getElementById('buildingViewLabel').textContent=activeFloor==='all'?`Four floors · ${rooms.length} spaces`:`${floors[Number(activeFloor)]} · ${visibleRooms().length} spaces${topView?' · Top view':''}`;
@@ -439,6 +441,10 @@
         selected=id;
         updateSelectedRoomDetails();
         render();
+        if(mobileView){
+            const detail=document.querySelector('.building-detail');
+            detail?.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth',block:'start'});
+        }
     }
     function roomList() {
         const list=document.getElementById('buildingRoomList');list.replaceChildren();
@@ -455,6 +461,7 @@
     }
     function changeFloor(floor) {
         activeFloor=floor;selected=null;if(floor==='all')topView=false;
+        if(mobileView)zoom=floor==='all'?1:1.2;
         const livePanel=document.getElementById('buildingRoomClasses');
         if(livePanel){livePanel.replaceChildren();livePanel.hidden=true;}
         document.querySelectorAll('[data-floor]').forEach(t=>t.setAttribute('aria-pressed',String(t.dataset.floor===floor)));
@@ -469,7 +476,7 @@
     document.getElementById('buildingExplode').addEventListener('change',e=>{separated=e.target.checked;render();});
     document.getElementById('buildingLeft').addEventListener('click',()=>{angle-=.3;render();});
     document.getElementById('buildingRight').addEventListener('click',()=>{angle+=.3;render();});
-    document.getElementById('buildingReset').addEventListener('click',()=>{angle=-.35;tilt=33;zoom=1;topView=false;render();});
+    document.getElementById('buildingReset').addEventListener('click',()=>{angle=-.35;tilt=33;zoom=mobileView&&activeFloor!=='all'?1.2:1;topView=false;render();});
     const setZoom = value => {zoom=clamp(Math.round(value*100)/100,.65,2.5);render();};
     document.getElementById('buildingZoomIn').addEventListener('click',()=>setZoom(zoom+.15));
     document.getElementById('buildingZoomOut').addEventListener('click',()=>setZoom(zoom-.15));
@@ -484,7 +491,8 @@
     const finish=()=>{dragging=null;svg.classList.remove('dragging');};
     svg.addEventListener('pointerup',e=>{if(!moved){const hit=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-room]');if(hit)selectRoom(hit.dataset.room);}finish();});
     svg.addEventListener('pointercancel',finish);svg.addEventListener('lostpointercapture',finish);
-    roomList();
+    if(mobileView)changeFloor('0');
+    else roomList();
     if(hasOccupancyData){
         refreshOccupancy();
         const firstMinuteDelay=60000-(occupancyNow().getTime()%60000);

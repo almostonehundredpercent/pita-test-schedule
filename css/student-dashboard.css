@@ -1034,11 +1034,11 @@ html[data-theme="dark"] body.student-portal :where(a, button, input, [role="butt
     }
 
     .student-building-section .building-toolbar {
-        align-items: flex-start;
+        align-items: stretch;
     }
 
     .student-building-section .building-floor-tabs {
-        gap: 7px;
+        gap: 4px;
     }
 
     .student-building-section .building-floor-tabs button,
@@ -1049,7 +1049,7 @@ html[data-theme="dark"] body.student-portal :where(a, button, input, [role="butt
     }
 
     .student-building-section #buildingModel {
-        height: 360px;
+        height: clamp(350px, 95vw, 460px);
     }
 
     .student-building-section .building-controls {
@@ -1063,6 +1063,10 @@ html[data-theme="dark"] body.student-portal :where(a, button, input, [role="butt
 
     .student-building-section .building-footnote {
         justify-content: flex-start;
+    }
+
+    .student-building-section .building-detail {
+        scroll-margin-top: 140px;
     }
 }
 
@@ -1089,7 +1093,7 @@ html[data-theme="dark"] body.student-portal :where(a, button, input, [role="butt
     }
 
     .student-building-section #buildingModel {
-        height: 320px;
+        height: clamp(350px, 95vw, 400px);
     }
 
     .student-building-section .building-orbit {

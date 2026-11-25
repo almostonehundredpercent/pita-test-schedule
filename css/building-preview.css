@@ -54,6 +54,23 @@ html[data-theme=dark] .building-scene {background:radial-gradient(ellipse at 45%
 @media(max-width:1350px){.building-workspace{grid-template-columns:minmax(0,1fr) 250px}.building-toolbar{padding:12px}.building-floor-tabs button{padding:7px 10px}}
 @media(max-width:1000px){.building-workspace{grid-template-columns:1fr}.building-info{display:grid;grid-template-columns:1fr 1fr;gap:14px}.building-drive-note{grid-column:1/-1}.building-page{padding:24px 18px!important}}
 @media(max-width:550px){.building-info{display:block}.building-heading{align-items:flex-start;flex-direction:column}.building-heading-meta{justify-content:flex-start}.building-heading h1{font-size:25px}.building-stage{display:none}.building-page{margin-top:72px!important;padding:20px 12px!important}.building-scene-caption{left:12px}.building-footnote{font-size:10px}#buildingModel{height:490px}}
+@media(max-width:767px){
+  .building-workspace{grid-template-columns:minmax(0,1fr)}
+  .building-view,.building-info{min-width:0}
+  .building-info{display:block}
+  .building-toolbar{align-items:stretch;flex-direction:column;gap:10px;padding:12px}
+  .building-floor-tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));width:100%;gap:4px}
+  .building-floor-tabs button{min-width:0;min-height:44px;padding:7px 3px;font-size:12px}
+  .building-explode{align-self:flex-end;min-height:28px}
+  .building-scene-caption{position:static;display:flex;flex-wrap:wrap;gap:4px 10px;padding:10px 12px;line-height:1.35;white-space:normal}
+  #buildingModel{height:clamp(350px,95vw,460px)}
+  .building-controls{flex-direction:column;gap:10px;padding:12px}
+  .building-camera{width:100%;gap:10px;flex-wrap:wrap}
+  .building-orbit{flex-wrap:wrap}
+  .building-orbit button,.building-room-buttons button{min-height:44px}
+  .building-footnote{padding:10px 12px}
+  .building-detail{scroll-margin-top:100px}
+}
 @media(min-width:1001px) and (min-height:650px){
   .building-page{height:calc(100dvh - 82px);padding:12px 22px!important;display:flex;flex-direction:column;overflow:hidden}
   .building-heading{flex:none;margin-bottom:12px}
