@@ -41,11 +41,12 @@ for attempt in $(seq 1 40); do
 done
 startup_log "database reachable"
 
-# Run the password update on the migration connection. The hash stays out of argv.
+# Fingerprint the setup inputs so an unchanged container restart skips migrations.
+setup_checksum=$(sha256sum database/startup.sql database/supabase.sql database/migrations/*.sql | sha256sum)
+setup_checksum=${setup_checksum%% *}
 demo_admin_hash=$(php -r 'echo password_hash(getenv("DEMO_ADMIN_PASSWORD"), PASSWORD_DEFAULT);')
-PITA_DEMO_ADMIN_HASH="$demo_admin_hash" psql --no-psqlrc --set=ON_ERROR_STOP=on \
-    --file=/var/www/html/database/startup.sql \
-    --file=/var/www/html/database/sync-demo-admin.sql
+PITA_SETUP_CHECKSUM="$setup_checksum" PITA_DEMO_ADMIN_HASH="$demo_admin_hash" \
+    psql --no-psqlrc --set=ON_ERROR_STOP=on --file=/var/www/html/database/startup-on-change.sql
 unset demo_admin_hash
 startup_log "schema, migrations, seeds and demo password hash"
 
