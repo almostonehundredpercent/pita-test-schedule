@@ -1,3 +1,4 @@
+\echo [startup] Database connected.
 -- Serialize startup database work across containers during a rolling deploy.
 SELECT pg_advisory_lock(719002479);
 CREATE SCHEMA IF NOT EXISTS pita_runtime;
