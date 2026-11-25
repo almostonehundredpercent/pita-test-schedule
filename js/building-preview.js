@@ -493,9 +493,17 @@
         e.preventDefault();
         setZoom(zoom*Math.exp(-e.deltaY*.0015));
     },{passive:false});
-    document.getElementById('buildingTilt').addEventListener('input',e=>{tilt=clamp(Number(e.target.value),15,65);render();});
+    let pendingRender = null;
+    function renderNextFrame() {
+        if (pendingRender !== null) return;
+        pendingRender = requestAnimationFrame(() => {
+            pendingRender = null;
+            render();
+        });
+    }
+    document.getElementById('buildingTilt').addEventListener('input',e=>{tilt=clamp(Number(e.target.value),15,65);renderNextFrame();});
     svg.addEventListener('pointerdown',e=>{if(e.button!==0)return;dragging={x:e.clientX,y:e.clientY,angle,tilt};moved=false;svg.setPointerCapture(e.pointerId);});
-    svg.addEventListener('pointermove',e=>{if(!dragging)return;const dx=e.clientX-dragging.x,dy=e.clientY-dragging.y;if(Math.hypot(dx,dy)>5)moved=true;if(moved&&!topView){svg.classList.add('dragging');angle=dragging.angle+dx*.009;tilt=clamp(dragging.tilt-dy*.2,15,65);render();}});
+    svg.addEventListener('pointermove',e=>{if(!dragging)return;const dx=e.clientX-dragging.x,dy=e.clientY-dragging.y;if(Math.hypot(dx,dy)>5)moved=true;if(moved&&!topView){svg.classList.add('dragging');angle=dragging.angle+dx*.009;tilt=clamp(dragging.tilt-dy*.2,15,65);renderNextFrame();}});
     const finish=()=>{dragging=null;svg.classList.remove('dragging');};
     svg.addEventListener('pointerup',e=>{if(!moved){const hit=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-room]');if(hit)selectRoom(hit.dataset.room);}finish();});
     svg.addEventListener('pointercancel',finish);svg.addEventListener('lostpointercapture',finish);

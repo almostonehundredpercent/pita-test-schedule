@@ -4,7 +4,7 @@
     const retry = document.getElementById('buildingRetry');
     if (!building || !summary || !retry) return;
 
-    const rendererUrl = '/js/building-preview.js?v=28';
+    const rendererUrl = '/js/building-preview.js?v=29';
     let loading = false;
     let loaded = false;
 
