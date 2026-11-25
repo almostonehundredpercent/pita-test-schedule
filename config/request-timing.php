@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 // Temporary, opt-in timing. Log only script names and aggregate numbers.
+$GLOBALS['pita_perf_connect_ns'] = 0;
 $GLOBALS['pita_perf_db_ns'] = 0;
 $GLOBALS['pita_perf_query_count'] = 0;
 $GLOBALS['pita_perf_available'] = true;
@@ -17,9 +18,10 @@ register_shutdown_function(static function (): void {
     }
     $script = basename((string)($_SERVER['SCRIPT_FILENAME'] ?? 'unknown'));
     error_log(sprintf(
-        '[perf] script=%s total_ms=%.1f db_ms=%.1f query_count=%d',
+        '[perf] script=%s total_ms=%.1f db_connect_ms=%.1f db_query_ms=%.1f query_count=%d',
         $script,
         $totalMs,
+        (int)$GLOBALS['pita_perf_connect_ns'] / 1000000,
         (int)$GLOBALS['pita_perf_db_ns'] / 1000000,
         (int)$GLOBALS['pita_perf_query_count']
     ));

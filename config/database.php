@@ -52,7 +52,7 @@ try {
         );
     }
     if ($profileRequests) {
-        $GLOBALS['pita_perf_db_ns'] += hrtime(true) - $pdoConnectStartedAt;
+        $GLOBALS['pita_perf_connect_ns'] = hrtime(true) - $pdoConnectStartedAt;
         $pdoConnectionRecorded = true;
         try {
             $pdo->setAttribute(PDO::ATTR_STATEMENT_CLASS, [PitaTimedPDOStatement::class]);
@@ -63,7 +63,7 @@ try {
     }
 } catch (Throwable $e) {
     if ($profileRequests && !$pdoConnectionRecorded) {
-        $GLOBALS['pita_perf_db_ns'] += hrtime(true) - $pdoConnectStartedAt;
+        $GLOBALS['pita_perf_connect_ns'] = hrtime(true) - $pdoConnectStartedAt;
     }
     error_log('Database connection failed: ' . $e->getMessage());
 
