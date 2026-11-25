@@ -3213,11 +3213,11 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
 
         @media (max-width: 575px) {
             .schedule-preview-header {
-                padding: 16px;
+                padding: 10px 12px;
             }
 
             .schedule-scroll {
-                padding: 16px;
+                padding: 6px 10px 10px;
             }
 
             .schedule-preview-heading {
@@ -3229,20 +3229,48 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
             }
 
             .schedule-preview-badge {
-                padding: 4px 8px;
+                padding: 3px 6px;
+            }
+
+            .schedule-preview-note {
+                margin-top: 4px;
+            }
+
+            .schedule-table {
+                min-width: 0;
+            }
+
+            .schedule-table tbody {
+                gap: 4px;
             }
 
             .schedule-table tr {
+                grid-template-columns: 36px repeat(5, minmax(0, 1fr));
                 grid-auto-rows: 44px;
+                gap: 4px;
             }
 
-            .schedule-table th,
-            .schedule-table td {
+            .schedule-table thead tr {
+                grid-auto-rows: 26px;
+            }
+
+            .schedule-table th {
+                height: auto;
+                padding: 2px;
+                font-size: 12px;
+            }
+
+            .schedule-table td,
+            .schedule-slot {
                 height: 44px;
             }
 
             .schedule-slot {
                 min-height: 44px;
+            }
+
+            .schedule-block-course {
+                font-size: 11px;
             }
 
             .information-bar > .container > .row {
