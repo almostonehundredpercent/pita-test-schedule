@@ -41,21 +41,13 @@ for attempt in $(seq 1 40); do
 done
 startup_log "database reachable"
 
-psql --no-psqlrc --set=ON_ERROR_STOP=on --file=/var/www/html/database/startup.sql
-startup_log "schema, migrations and seeds"
-
-# Keep the demo admin password synchronized on every startup.
-DEMO_ADMIN_PASSWORD="$DEMO_ADMIN_PASSWORD" php <<'PHP'
-<?php
-require '/var/www/html/config/database.php';
-$hash = password_hash(getenv('DEMO_ADMIN_PASSWORD'), PASSWORD_DEFAULT);
-$statement = $pdo->prepare("UPDATE users SET password_hash = ?, status = 'ACTIVE' WHERE id = 1");
-$statement->execute([$hash]);
-if ($statement->rowCount() === 0) {
-    throw new RuntimeException('The demo administrator row was not found.');
-}
-PHP
-startup_log "demo password hash"
+# Run the password update on the migration connection. The hash stays out of argv.
+demo_admin_hash=$(php -r 'echo password_hash(getenv("DEMO_ADMIN_PASSWORD"), PASSWORD_DEFAULT);')
+PITA_DEMO_ADMIN_HASH="$demo_admin_hash" psql --no-psqlrc --set=ON_ERROR_STOP=on \
+    --file=/var/www/html/database/startup.sql \
+    --file=/var/www/html/database/sync-demo-admin.sql
+unset demo_admin_hash
+startup_log "schema, migrations, seeds and demo password hash"
 
 startup_log "before Apache starts"
 exec apache2-foreground
