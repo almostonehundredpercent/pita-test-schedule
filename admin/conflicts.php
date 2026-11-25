@@ -621,16 +621,6 @@ try {
 >
 
 <link
-    href="../assets/vendor/boxicons/css/boxicons.min.css"
-    rel="stylesheet"
->
-
-<link
-    href="../assets/vendor/simple-datatables/style.css"
-    rel="stylesheet"
->
-
-<link
     href="../css/style.min.css"
     rel="stylesheet"
 >
@@ -2102,8 +2092,6 @@ Delete
 </a>
 
 <script src="../bootstrap/js/bootstrap.bundle.min.js"></script>
-
-<script src="../assets/vendor/simple-datatables/simple-datatables.js"></script>
 
 <script src="../js/main.min.js?v=2"></script>
 
