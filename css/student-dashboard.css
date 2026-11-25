@@ -964,10 +964,11 @@ html[data-theme="dark"] body.student-portal :where(a, button, input, [role="butt
     .student-header .main-navigation {
         grid-column: 1 / -1;
         grid-row: 2;
-        justify-content: flex-start;
+        justify-content: center;
         flex-wrap: wrap;
-        gap: 8px 18px;
-        padding-bottom: 10px;
+        gap: 4px clamp(12px, 5vw, 24px);
+        padding: 8px 0 10px;
+        border-top: 1px solid var(--student-border);
     }
 
     .student-header .main-navigation a {
