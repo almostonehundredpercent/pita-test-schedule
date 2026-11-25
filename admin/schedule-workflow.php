@@ -669,6 +669,7 @@ if ($schedules) {
 }
 $calendarSlotCount = max(2, ($calendarEndHour - $calendarStartHour) * 2);
 $calendarCohorts = [];
+$calendarCohortCounts = [];
 foreach ($schedules as $schedule) {
     $day = strtoupper((string)$schedule['day_of_week']);
     $scheduleRoomCode = strtoupper(trim((string)$schedule['room_code']));
@@ -679,6 +680,8 @@ foreach ($schedules as $schedule) {
     $schedule['cohort'] = $cohort;
     $weekDays[$day][(string)$schedule['room_code']][] = $schedule;
     $calendarCohorts[$cohort['label']] = $cohort;
+    $key = $cohort['key'];
+    $calendarCohortCounts[$key] = ($calendarCohortCounts[$key] ?? 0) + 1;
 }
 foreach ($weekDays as &$dayRooms) {
     foreach ($dayRooms as &$roomSchedules) {
@@ -1110,7 +1113,7 @@ html[data-theme="dark"] body .schedule-workflow .schedule-list summary {
           <section class="cohort-year-group" role="group" aria-label="<?= e($yearName) ?> blocks" style="--year-accent:<?= e($yearAccent) ?>">
             <h3 class="cohort-year-title"><?= e($yearName) ?></h3>
             <div class="cohort-blocks">
-              <?php foreach ($yearCohorts as $block => $cohort): ?><button type="button" class="cohort-key" aria-pressed="false" aria-label="Highlight <?= e($cohort['label']) ?> classes" data-cohort-filter="<?= e($cohort['key']) ?>" style="--cohort-color:<?= e($cohort['color']) ?>;--cohort-bg:<?= e($cohort['bg']) ?>;--cohort-ink:<?= e($cohort['ink']) ?>"><i class="cohort-swatch" aria-hidden="true"></i><?= $block === 'Other' ? 'Other' : 'Block ' . e($block) ?></button><?php endforeach; ?>
+              <?php foreach ($yearCohorts as $block => $cohort): ?><button type="button" class="cohort-key" aria-pressed="false" aria-label="Highlight <?= e($cohort['label']) ?> classes" data-cohort-filter="<?= e($cohort['key']) ?>" data-cohort-count="<?= $calendarCohortCounts[$cohort['key']] ?>" style="--cohort-color:<?= e($cohort['color']) ?>;--cohort-bg:<?= e($cohort['bg']) ?>;--cohort-ink:<?= e($cohort['ink']) ?>"><i class="cohort-swatch" aria-hidden="true"></i><?= $block === 'Other' ? 'Other' : 'Block ' . e($block) ?></button><?php endforeach; ?>
             </div>
           </section>
         <?php endforeach; ?>
@@ -1130,6 +1133,7 @@ html[data-theme="dark"] body .schedule-workflow .schedule-list summary {
             $roomIndexes = array_flip(array_keys($dayRooms));
           ?>
             <section class="week-day" id="day-panel-<?= e(strtolower($day)) ?>" role="tabpanel" tabindex="0" aria-labelledby="day-<?= e(strtolower($day)) ?>" data-week-panel="<?= e(strtolower($day)) ?>" <?= $firstVisibleDay ? '' : 'hidden' ?>>
+              <?php if (!$firstVisibleDay): ?><template><?php endif; ?>
               <header class="week-day-heading"><h3 id="day-<?= e(strtolower($day)) ?>"><?= e(ucfirst(strtolower($day))) ?></h3><span class="week-day-count"><?= $dayCount ?> <?= $dayCount === 1 ? 'class' : 'classes' ?> · <?= $dayOccupiedRoomCount ?> of <?= count($dayRooms) ?> rooms used</span></header>
               <?php if (!$dayRooms): ?><p class="week-day-empty">No classes scheduled for this day.</p>
               <?php else: ?>
@@ -1176,6 +1180,7 @@ html[data-theme="dark"] body .schedule-workflow .schedule-list summary {
                   </div>
                 </div>
               <?php endif; ?>
+              <?php if (!$firstVisibleDay): ?></template><?php endif; ?>
             </section>
             <?php $firstVisibleDay = false; ?>
           <?php endforeach; ?>
@@ -1244,7 +1249,8 @@ let activeCohort = null;
 function applyCohortHighlight(animate = false) {
   const visiblePanel = document.querySelector('[data-week-panel]:not([hidden])');
   const visibleClasses = visiblePanel ? Array.from(visiblePanel.querySelectorAll('.week-class')) : [];
-  const matchingCount = document.querySelectorAll(`.week-class[data-cohort="${activeCohort || ''}"]`).length;
+  const selectedFilter = cohortFilters.find(filter => filter.dataset.cohortFilter === activeCohort);
+  const matchingCount = Number(selectedFilter?.dataset.cohortCount || 0);
 
   cohortFilters.forEach(filter => {
     const selected = filter.dataset.cohortFilter === activeCohort;
@@ -1265,7 +1271,6 @@ function applyCohortHighlight(animate = false) {
   });
 
   if (cohortFilterStatus) {
-    const selectedFilter = cohortFilters.find(filter => filter.dataset.cohortFilter === activeCohort);
     cohortFilterStatus.textContent = activeCohort && selectedFilter
       ? `Highlighting ${matchingCount} ${matchingCount === 1 ? 'class' : 'classes'} for ${selectedFilter.getAttribute('aria-label').replace('Highlight ', '').replace(' classes', '')}.`
       : 'Choose a block to highlight its classes. Choose it again to show all classes.';
@@ -1321,7 +1326,12 @@ function activateWeekday(day, focusTab = false) {
     if (selected && focusTab) tab.focus();
   });
   weekdayPanels.forEach(panel => {
-    panel.hidden = panel.dataset.weekPanel !== day;
+    const selected = panel.dataset.weekPanel === day;
+    if (selected) {
+      const template = panel.querySelector('template');
+      if (template) template.replaceWith(template.content);
+    }
+    panel.hidden = !selected;
   });
   applyRoomFilters();
   applyCohortHighlight();
