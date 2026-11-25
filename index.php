@@ -3031,7 +3031,9 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
             }
 
             .site-header.has-mobile-nav .navigation-toggle:not([hidden]) {
-                display: inline-flex;
+                display: inline-grid;
+                grid-auto-flow: column;
+                place-items: center;
             }
 
             .navigation-toggle {
@@ -3061,13 +3063,13 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
                 inset-inline-end: 0;
                 z-index: 110;
                 display: grid;
-                grid-template-columns: minmax(0, 1fr);
+                grid-template-columns: repeat(2, minmax(0, 1fr));
                 justify-content: stretch;
                 align-items: stretch;
-                width: min(350px, calc(100vw - 48px));
+                width: min(350px, 100%);
                 max-height: min(440px, 72svh);
                 overflow: auto;
-                gap: 4px;
+                gap: 8px;
                 padding: 12px !important;
                 border: 1px solid var(--directory-line) !important;
                 border-radius: 16px;
@@ -3085,6 +3087,7 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
 
             .site-header.has-mobile-nav .main-navigation.is-open .directory-heading {
                 display: block;
+                grid-column: 1 / -1;
                 padding: 4px 8px 8px;
                 border-bottom: 1px solid var(--directory-line);
                 color: var(--directory-accent);
@@ -3094,12 +3097,13 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
 
             .site-header.has-mobile-nav .main-navigation.is-open a {
                 display: grid;
-                grid-template-columns: 30px 1fr auto;
-                align-items: center;
-                gap: 10px;
+                grid-template-columns: minmax(0, 1fr) auto;
+                grid-template-rows: 1fr auto;
+                align-items: end;
+                gap: 5px 8px;
                 width: 100%;
-                min-height: 44px;
-                padding: 4px 8px;
+                min-height: 76px;
+                padding: 8px 10px;
                 border-radius: 9px;
                 animation: directory-link-in 240ms ease-out both;
             }
@@ -3110,6 +3114,8 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
 
             .site-header.has-mobile-nav .main-navigation.is-open .directory-icon {
                 display: grid;
+                grid-column: 1 / -1;
+                align-self: start;
                 place-items: center;
                 width: 30px;
                 height: 30px;
@@ -3127,13 +3133,15 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
                 width: 7px;
                 height: 7px;
                 margin-inline-end: 6px;
+                align-self: center;
                 border-top: 1px solid currentColor;
                 border-right: 1px solid currentColor;
                 transform: rotate(45deg);
             }
 
             .site-header.has-mobile-nav .main-navigation.is-open .login-badge {
-                margin-top: 4px;
+                height: auto;
+                background-image: repeating-linear-gradient(135deg, transparent 0 8px, #fff2 8px 9px);
             }
 
             .hero {
