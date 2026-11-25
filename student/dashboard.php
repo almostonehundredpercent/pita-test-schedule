@@ -23,10 +23,30 @@ function e(mixed $value): string
 
 $userId = (int)($_SESSION['user_id'] ?? 0);
 $studentStmt = $pdo->prepare("
-    SELECT st.id, st.student_number, st.first_name, st.middle_name, st.last_name,
-           st.section_id, sec.section_code, p.program_code, yl.year_name
+    SELECT st.id, st.first_name, st.middle_name, st.last_name,
+           COALESCE(active_registration.section_id, st.section_id, fallback_registration.section_id) AS section_id,
+           sec.section_code, p.program_code, yl.year_name, period.year_id, period.semester_id,
+           active_registration.id AS registration_id, active_registration.enrollment_type
     FROM students st
-    LEFT JOIN sections sec ON sec.id = st.section_id
+    CROSS JOIN (
+        SELECT
+            (SELECT id FROM academic_years WHERE status = 'ACTIVE' ORDER BY id DESC LIMIT 1) AS year_id,
+            (SELECT id FROM semesters WHERE status = 'ACTIVE' ORDER BY id LIMIT 1) AS semester_id
+    ) period
+    LEFT JOIN student_registrations active_registration ON active_registration.id = (
+        SELECT sr.id FROM student_registrations sr
+        WHERE sr.student_id = st.id AND sr.academic_year_id = period.year_id
+          AND sr.semester_id = period.semester_id AND UPPER(sr.status) IN ('APPROVED', 'ENROLLED', 'ACTIVE')
+        ORDER BY sr.registered_at DESC LIMIT 1
+    )
+    LEFT JOIN student_registrations fallback_registration ON fallback_registration.id = (
+        SELECT sr.id FROM student_registrations sr
+        WHERE sr.student_id = st.id AND sr.section_id IS NOT NULL
+          AND sr.status IN ('APPROVED', 'ENROLLED', 'ACTIVE')
+          AND st.section_id IS NULL AND active_registration.section_id IS NULL
+        ORDER BY sr.registered_at DESC LIMIT 1
+    )
+    LEFT JOIN sections sec ON sec.id = COALESCE(active_registration.section_id, st.section_id, fallback_registration.section_id)
     LEFT JOIN programs p ON p.id = st.program_id
     LEFT JOIN year_levels yl ON yl.id = st.year_level_id
     WHERE st.user_id = ? AND st.status = 'ACTIVE'
@@ -41,47 +61,9 @@ if (!$student) {
 }
 
 $sectionId = (int)($student['section_id'] ?? 0);
-if ($sectionId <= 0) {
-    $registrationStmt = $pdo->prepare("
-        SELECT section_id
-        FROM student_registrations
-        WHERE student_id = ?
-          AND section_id IS NOT NULL
-          AND status IN ('APPROVED', 'ENROLLED', 'ACTIVE')
-        ORDER BY registered_at DESC
-        LIMIT 1
-    ");
-    $registrationStmt->execute([(int)$student['id']]);
-    $sectionId = (int)($registrationStmt->fetchColumn() ?: 0);
-    if ($sectionId > 0) {
-        $sectionCodeStmt = $pdo->prepare('SELECT section_code FROM sections WHERE id = ?');
-        $sectionCodeStmt->execute([$sectionId]);
-        $student['section_code'] = $sectionCodeStmt->fetchColumn() ?: null;
-    }
-}
+$registrationId = (int)($student['registration_id'] ?? 0);
 
-$currentPeriod = $pdo->query("
-    SELECT
-        (SELECT id FROM academic_years WHERE status = 'ACTIVE' ORDER BY id DESC LIMIT 1) AS year_id,
-        (SELECT id FROM semesters WHERE status = 'ACTIVE' ORDER BY id LIMIT 1) AS semester_id
-")->fetch(PDO::FETCH_ASSOC) ?: [];
-
-$registration = null;
-if (!empty($currentPeriod['year_id']) && !empty($currentPeriod['semester_id'])) {
-    $registrationStmt = $pdo->prepare("SELECT id, section_id, enrollment_type FROM student_registrations
-        WHERE student_id = ? AND academic_year_id = ? AND semester_id = ? AND UPPER(status) IN ('APPROVED', 'ENROLLED', 'ACTIVE')
-        ORDER BY registered_at DESC LIMIT 1");
-    $registrationStmt->execute([(int)$student['id'], (int)$currentPeriod['year_id'], (int)$currentPeriod['semester_id']]);
-    $registration = $registrationStmt->fetch(PDO::FETCH_ASSOC) ?: null;
-    if ($registration && $registration['section_id'] !== null) {
-        $sectionId = (int)$registration['section_id'];
-        $sectionCodeStmt = $pdo->prepare('SELECT section_code FROM sections WHERE id = ?');
-        $sectionCodeStmt->execute([$sectionId]);
-        $student['section_code'] = $sectionCodeStmt->fetchColumn() ?: null;
-    }
-}
-
-$enrollmentType = strtoupper((string)($registration['enrollment_type'] ?? 'REGULAR'));
+$enrollmentType = strtoupper((string)($student['enrollment_type'] ?? 'REGULAR'));
 $scheduleSql = "
     SELECT s.id, ay.academic_year, sem.semester_name,
            sub.subject_code, sub.subject_name,
@@ -100,12 +82,12 @@ $scheduleSql = "
         WHEN 'THURSDAY' THEN 4 WHEN 'FRIDAY' THEN 5 WHEN 'SATURDAY' THEN 6 ELSE 7 END,
         ts.start_time, sub.subject_code
 ";
-$scheduleParams = [(int)($currentPeriod['year_id'] ?? 0), (int)($currentPeriod['semester_id'] ?? 0)];
-if ($enrollmentType === 'IRREGULAR' && $registration) {
+$scheduleParams = [(int)($student['year_id'] ?? 0), (int)($student['semester_id'] ?? 0)];
+if ($enrollmentType === 'IRREGULAR' && $registrationId > 0) {
     $scheduleSql = str_replace('    WHERE s.status', "    INNER JOIN schedule_enrollment_assignments sea ON sea.schedule_id = s.id
     INNER JOIN student_subject_enrollments sse ON sse.id = sea.enrollment_id
     WHERE sse.registration_id = ? AND s.status", $scheduleSql);
-    array_unshift($scheduleParams, (int)$registration['id']);
+    array_unshift($scheduleParams, $registrationId);
 } else {
     $scheduleSql = str_replace('    WHERE s.status', '    WHERE s.section_id = ? AND s.status', $scheduleSql);
     array_unshift($scheduleParams, $sectionId);
@@ -114,60 +96,62 @@ $scheduleStmt = $pdo->prepare($scheduleSql);
 $scheduleStmt->execute($scheduleParams);
 $schedules = $scheduleStmt->fetchAll(PDO::FETCH_ASSOC);
 
-$buildingRooms = $pdo->query("SELECT id, room_code, room_name, floor, room_type FROM rooms ORDER BY room_code")
-    ->fetchAll(PDO::FETCH_ASSOC);
-$campusSchedules = [];
-$activeYearId = (int)($currentPeriod['year_id'] ?? 0);
-$activeSemesterId = (int)($currentPeriod['semester_id'] ?? 0);
-if ($activeYearId > 0 && $activeSemesterId > 0) {
-    $campusScheduleStmt = $pdo->prepare(<<<'SQL'
-        SELECT s.id AS schedule_id, r.id AS room_id, r.room_code, r.room_name, r.floor, r.room_type,
-               sec.section_code, sub.subject_code, sub.subject_name,
-               CONCAT(i.first_name, ' ', CONCAT(COALESCE(i.middle_name, ''), ' '), i.last_name) AS instructor_name,
-               ts.day_of_week, ts.start_time, ts.end_time
-        FROM schedules s
-        INNER JOIN sections sec ON sec.id = s.section_id
-        INNER JOIN subjects sub ON sub.id = s.subject_id
-        INNER JOIN instructors i ON i.id = s.instructor_id
-        INNER JOIN rooms r ON r.id = s.room_id
-        INNER JOIN time_slots ts ON ts.id = s.time_slot_id
-        WHERE s.status = 'PUBLISHED' AND s.academic_year_id = ? AND s.semester_id = ?
-        ORDER BY ts.day_of_week, ts.start_time, r.room_code, sub.subject_code
-    SQL);
-    $campusScheduleStmt->execute([$activeYearId, $activeSemesterId]);
-    $campusSchedules = $campusScheduleStmt->fetchAll(PDO::FETCH_ASSOC);
+if (($_GET['view'] ?? '') === 'building-data') {
+    $buildingRooms = $pdo->query("SELECT id, room_code, room_name, floor, room_type FROM rooms ORDER BY room_code")
+        ->fetchAll(PDO::FETCH_ASSOC);
+    $campusSchedules = [];
+    $activeYearId = (int)($student['year_id'] ?? 0);
+    $activeSemesterId = (int)($student['semester_id'] ?? 0);
+    if ($activeYearId > 0 && $activeSemesterId > 0) {
+        $campusScheduleStmt = $pdo->prepare(<<<'SQL'
+            SELECT s.id AS schedule_id, r.id AS room_id, r.room_code, r.room_name, r.floor, r.room_type,
+                   sec.section_code, sub.subject_code, sub.subject_name,
+                   CONCAT(i.first_name, ' ', CONCAT(COALESCE(i.middle_name, ''), ' '), i.last_name) AS instructor_name,
+                   ts.day_of_week, ts.start_time, ts.end_time
+            FROM schedules s
+            INNER JOIN sections sec ON sec.id = s.section_id
+            INNER JOIN subjects sub ON sub.id = s.subject_id
+            INNER JOIN instructors i ON i.id = s.instructor_id
+            INNER JOIN rooms r ON r.id = s.room_id
+            INNER JOIN time_slots ts ON ts.id = s.time_slot_id
+            WHERE s.status = 'PUBLISHED' AND s.academic_year_id = ? AND s.semester_id = ?
+            ORDER BY ts.day_of_week, ts.start_time, r.room_code, sub.subject_code
+        SQL);
+        $campusScheduleStmt->execute([$activeYearId, $activeSemesterId]);
+        $campusSchedules = $campusScheduleStmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+    $ownScheduleIds = array_fill_keys(array_map(
+        static fn(array $schedule): string => (string)$schedule['id'],
+        $schedules
+    ), true);
+    $buildingPreviewPayload = [
+        'serverEpochMs' => (int)floor(microtime(true) * 1000),
+        'rooms' => array_map(static fn(array $room): array => [
+            'id' => (int)$room['id'],
+            'room_code' => (string)$room['room_code'],
+            'room_name' => (string)$room['room_name'],
+            'floor' => (string)($room['floor'] ?? ''),
+            'room_type' => (string)($room['room_type'] ?? 'CLASSROOM'),
+        ], $buildingRooms),
+        'schedules' => array_map(static fn(array $schedule): array => [
+            'schedule_id' => (string)$schedule['schedule_id'],
+            'room_id' => (string)$schedule['room_id'],
+            'room_code' => (string)$schedule['room_code'],
+            'section_code' => (string)($schedule['section_code'] ?? ''),
+            'subject_code' => (string)($schedule['subject_code'] ?? ''),
+            'subject_name' => (string)($schedule['subject_name'] ?? ''),
+            'instructor_name' => (string)($schedule['instructor_name'] ?? ''),
+            'day_of_week' => (string)$schedule['day_of_week'],
+            'start_time' => (string)$schedule['start_time'],
+            'end_time' => (string)$schedule['end_time'],
+        ], $campusSchedules),
+        'ownScheduleIds' => array_keys($ownScheduleIds),
+    ];
+    header('Content-Type: application/json; charset=UTF-8');
+    header('Cache-Control: private, no-store');
+    echo json_encode($buildingPreviewPayload, JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR);
+    exit;
 }
-$ownScheduleIds = array_fill_keys(array_map(
-    static fn(array $schedule): string => (string)$schedule['id'],
-    $schedules
-), true);
-$buildingPreviewPayload = [
-    'serverEpochMs' => (int)floor(microtime(true) * 1000),
-    'rooms' => array_map(static fn(array $room): array => [
-        'id' => (int)$room['id'],
-        'room_code' => (string)$room['room_code'],
-        'room_name' => (string)$room['room_name'],
-        'floor' => (string)($room['floor'] ?? ''),
-        'room_type' => (string)($room['room_type'] ?? 'CLASSROOM'),
-    ], $buildingRooms),
-    'schedules' => array_map(static fn(array $schedule): array => [
-        'schedule_id' => (string)$schedule['schedule_id'],
-        'room_id' => (string)$schedule['room_id'],
-        'room_code' => (string)$schedule['room_code'],
-        'section_code' => (string)($schedule['section_code'] ?? ''),
-        'subject_code' => (string)($schedule['subject_code'] ?? ''),
-        'subject_name' => (string)($schedule['subject_name'] ?? ''),
-        'instructor_name' => (string)($schedule['instructor_name'] ?? ''),
-        'day_of_week' => (string)$schedule['day_of_week'],
-        'start_time' => (string)$schedule['start_time'],
-        'end_time' => (string)$schedule['end_time'],
-    ], $campusSchedules),
-    'ownScheduleIds' => array_keys($ownScheduleIds),
-];
-$buildingPreviewJson = json_encode(
-    $buildingPreviewPayload,
-    JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE
-);
 
 $fullName = trim($student['first_name'] . ' ' . ($student['middle_name'] ?? '') . ' ' . $student['last_name']);
 $periodLabel = '';
@@ -341,7 +325,7 @@ foreach ($schedules as $schedule) {
           </div>
           <div class="building-scene" id="buildingScene">
             <svg id="buildingModel" viewBox="0 0 880 720" role="img" aria-label="Four-storey school building model. Drag to rotate and select a room for details."></svg>
-            <div class="building-scene-caption"><span class="building-dot"></span><span id="buildingViewLabel">Four floors · 20 rooms</span><span id="buildingOccupancySummary" aria-live="polite">Checking classes…</span><time id="buildingPhtClock">Philippine time…</time></div>
+            <div class="building-scene-caption"><span class="building-dot"></span><span id="buildingViewLabel">Four floors · 20 rooms</span><span id="buildingOccupancySummary" aria-live="polite">Preparing building…</span><time id="buildingPhtClock">Philippine time…</time><button type="button" id="buildingRetry" hidden>Retry</button></div>
           </div>
           <div class="building-controls">
             <div class="building-orbit" role="group" aria-label="Building view controls">
@@ -378,7 +362,6 @@ foreach ($schedules as $schedule) {
 </main>
 <script src="/js/theme-mode.min.js?v=22"></script>
 <script src="/js/mobile-directory.js?v=1" defer></script>
-<script id="buildingOccupancyData" type="application/json"><?= $buildingPreviewJson === false ? '{}' : $buildingPreviewJson ?></script>
-<script src="/js/building-preview.js?v=27"></script>
+<script src="/js/student-building-loader.js?v=1" defer></script>
 </body>
 </html>
