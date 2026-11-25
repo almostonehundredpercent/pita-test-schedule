@@ -3302,23 +3302,45 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
             }
 
             .hero {
-                padding-block: 64px;
+                min-height: 0;
+                padding-block: 40px 48px;
+            }
+
+            .hero-inner {
+                min-height: 0;
+                gap: 32px;
+            }
+
+            .hero-title {
+                margin-bottom: 16px;
+                font-size: clamp(2.125rem, 9vw, 2.5rem);
+            }
+
+            .hero-description {
+                margin-bottom: 24px;
+                font-size: 15px;
+                line-height: 1.6;
             }
 
             .hero-buttons {
-                flex-direction: row;
-                align-items: center;
-                justify-content: center;
+                flex-direction: column;
+                align-items: stretch;
+                gap: 12px;
             }
 
-            .primary-button,
-            .secondary-button {
-                min-width: 200px;
+            .hero-buttons > a {
+                width: 100%;
+                min-width: 0;
+                min-height: 48px;
             }
 
             .hero-help,
             .hero-audience {
-                margin-inline: auto;
+                margin-inline: 0;
+            }
+
+            .hero-help a {
+                overflow-wrap: anywhere;
             }
         }
 
@@ -4137,6 +4159,17 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
 
         navigation.addEventListener("click", event => {
             if (mobileQuery.matches && event.target.closest("a")) setExpanded(false);
+        });
+
+        document.addEventListener("pointerdown", event => {
+            if (mobileQuery.matches && !header.contains(event.target)) setExpanded(false);
+        });
+
+        document.addEventListener("keydown", event => {
+            if (event.key === "Escape" && toggle.getAttribute("aria-expanded") === "true") {
+                setExpanded(false);
+                toggle.focus();
+            }
         });
 
         if (typeof mobileQuery.addEventListener === "function") {
