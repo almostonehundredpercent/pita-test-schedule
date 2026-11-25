@@ -3280,9 +3280,9 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
         @media (max-width: 480px) {
             .header-inner {
                 min-height: 0;
-                display: grid;
-                grid-template-columns: minmax(0, 1fr) auto;
-                gap: 8px 12px;
+                display: flex;
+                justify-content: center;
+                gap: 16px;
                 padding-block: 10px;
             }
 
@@ -3316,6 +3316,7 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
                 gap: 10px;
                 justify-content: flex-end;
                 margin-inline-start: 0;
+                flex: 0 0 auto;
             }
 
             .navigation-toggle {
