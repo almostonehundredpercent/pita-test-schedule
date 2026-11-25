@@ -224,3 +224,79 @@ header.pita-directory {
         display: none;
     }
 }
+
+@media (max-width: 991px) {
+    .student-header.has-mobile-nav #student-navigation.is-open {
+        width: min(360px, 100%);
+        grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+        gap: 8px;
+    }
+
+    #student-navigation.is-open .directory-heading {
+        grid-column: 1 / -1;
+        padding: 2px 2px 8px;
+        border: 0;
+        color: var(--theme-text, #17345d);
+        font-size: 16px;
+    }
+
+    #student-navigation.is-open :is(.directory-schedule, .directory-building) {
+        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-rows: 1fr auto;
+        align-items: end;
+        min-height: 116px;
+        padding: 12px;
+        border: 1px solid transparent;
+        font-size: 14px;
+        line-height: 1.2;
+    }
+
+    html body #student-navigation.is-open .directory-schedule {
+        background:
+            radial-gradient(circle at 78% 14%, #f0ef77 0 4px, transparent 5px),
+            repeating-linear-gradient(90deg, transparent 0 15px, #fff2 15px 16px) top right / 64px 48px no-repeat,
+            repeating-linear-gradient(0deg, transparent 0 15px, #fff2 15px 16px) top right / 64px 48px no-repeat,
+            #0b347b;
+        color: #fff !important;
+    }
+
+    html body #student-navigation.is-open .directory-building {
+        border-color: var(--directory-line);
+        background: var(--directory-soft);
+        color: var(--theme-text, #17345d) !important;
+    }
+
+    #student-navigation.is-open :is(.directory-schedule, .directory-building) .directory-icon {
+        grid-column: 1 / -1;
+        align-self: start;
+        width: auto;
+        height: auto;
+        justify-self: start;
+        background: transparent;
+        font-size: 33px;
+    }
+
+    #student-navigation.is-open .directory-schedule .directory-icon {
+        color: #f0ef77;
+    }
+
+    html body #student-navigation.is-open .login-badge {
+        grid-column: 1 / -1;
+        margin: 0;
+        border: 0;
+        background: transparent;
+        color: var(--theme-text, #17345d) !important;
+    }
+}
+
+@media (max-width: 991px) and (prefers-reduced-motion: no-preference) {
+    #student-navigation.is-open :is(.directory-schedule, .directory-building) {
+        animation-name: directory-tile-in;
+        animation-duration: 320ms;
+    }
+}
+
+@keyframes directory-tile-in {
+    from { opacity: 0; transform: translateY(12px) scale(.94); }
+    to { opacity: 1; transform: none; }
+}

@@ -208,7 +208,7 @@ foreach ($schedules as $schedule) {
 <link rel="stylesheet" href="/css/style.min.css">
 <link rel="stylesheet" href="/css/building-preview.css?v=8">
 <link rel="stylesheet" href="/css/student-dashboard.css?v=10">
-<link rel="stylesheet" href="/css/mobile-directory.css?v=1">
+<link rel="stylesheet" href="/css/mobile-directory.css?v=2">
 </head>
 <body class="student-portal">
 <div class="student-ambient" aria-hidden="true"></div>
@@ -232,9 +232,9 @@ foreach ($schedules as $schedule) {
             <span class="nav-glyph" aria-hidden="true"><span></span><span></span><span></span></span>
         </button>
         <nav class="main-navigation directory-nav" id="student-navigation" aria-label="Student navigation">
-            <span class="directory-heading" aria-hidden="true">Explore PITA</span>
-            <a href="#schedule"><i class="directory-icon bi bi-calendar-week" aria-hidden="true"></i><span>My schedule</span></a>
-            <a href="#building"><i class="directory-icon bi bi-building" aria-hidden="true"></i><span>Building</span></a>
+            <span class="directory-heading" aria-hidden="true">Student portal</span>
+            <a class="directory-schedule" href="#schedule"><i class="directory-icon bi bi-calendar-week" aria-hidden="true"></i><span>My schedule</span></a>
+            <a class="directory-building" href="#building"><i class="directory-icon bi bi-building" aria-hidden="true"></i><span>Building</span></a>
             <a href="/logout.php" class="login-badge"><i class="directory-icon bi bi-box-arrow-right" aria-hidden="true"></i><span>Log out</span></a>
         </nav>
       </div>
