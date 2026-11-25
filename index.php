@@ -3282,8 +3282,8 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
                 min-height: 0;
                 display: grid;
                 grid-template-columns: minmax(0, 1fr) auto;
-                gap: 8px;
-                padding-block: 10px;
+                gap: 8px 12px;
+                padding-block: 8px;
             }
 
             .institution {
@@ -3303,11 +3303,12 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
 
             .institution-name strong {
                 white-space: normal;
-                font-size: 13px;
+                font-size: 12px;
             }
 
             .institution-name span {
-                font-size: 12px;
+                margin-top: 2px;
+                font-size: 11px;
             }
 
             .site-header .pita-header-actions {
@@ -3329,44 +3330,61 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
 
             .hero {
                 min-height: 0;
-                padding-block: 40px 48px;
+                padding-block: 32px 40px;
             }
 
             .hero-inner {
                 min-height: 0;
-                gap: 32px;
+                gap: 28px;
             }
 
             .hero-title {
-                margin-bottom: 16px;
-                font-size: clamp(2.125rem, 9vw, 2.5rem);
+                margin-bottom: 12px;
+                font-size: clamp(2rem, 8.5vw, 2.375rem);
+                line-height: 1.08;
             }
 
             .hero-description {
-                margin-bottom: 24px;
-                font-size: 15px;
-                line-height: 1.6;
+                max-width: 46ch;
+                margin-bottom: 20px;
+                font-size: 14px;
+                line-height: 1.55;
             }
 
             .hero-buttons {
                 flex-direction: column;
-                align-items: stretch;
-                gap: 12px;
+                align-items: flex-start;
+                gap: 10px;
             }
 
             .hero-buttons > a {
-                width: 100%;
-                min-width: 0;
+                width: auto;
+                min-width: 220px;
+                max-width: 100%;
                 min-height: 48px;
+                align-self: flex-start;
             }
 
-            .hero-help,
-            .hero-audience {
+            .hero-help {
                 margin-inline: 0;
+                margin-top: 8px;
+                font-size: 13px;
+            }
+
+            .hero-audience {
+                margin: 10px 0 0;
+                font-size: 14px;
+                line-height: 1.5;
             }
 
             .hero-help a {
                 overflow-wrap: anywhere;
+            }
+        }
+
+        @media (max-width: 360px) {
+            .institution-name span {
+                display: none;
             }
         }
 
@@ -3498,12 +3516,7 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
 
                 <p class="hero-description">
 
-                    A centralized academic scheduling system
-                    designed to assist the Polytechnic Institute
-                    of Tabaco in organizing class schedules,
-                    instructors, classrooms, subjects, and
-                    sections while identifying possible
-                    scheduling conflicts.
+                    Plan class schedules, instructors, rooms, and sections in one place. Check for conflicts before publishing.
 
                 </p>
 
@@ -3526,12 +3539,12 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
                 </div>
 
                 <p class="hero-help">
-                    No account? Contact the registrar or IT office:
+                    Need an account? Email the registrar:
                     <a href="mailto:<?= htmlspecialchars($contactEmail, ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($contactEmail, ENT_QUOTES, 'UTF-8') ?></a>.
                 </p>
 
                 <p class="hero-audience">
-                    For administrators, instructors, and students. After signing in, instructors and students can view their published schedules.
+                    For administrators, instructors, and students. View published schedules after signing in.
                 </p>
 
             </div>
