@@ -522,7 +522,7 @@ try {
         .activity-table th { padding: 12px 10px; color: var(--dashboard-muted); font-size: 13px; font-weight: 700; text-align: left; text-transform: uppercase; letter-spacing: .045em; white-space: nowrap; }
         .activity-table td { padding: 13px 10px; border-top: 1px solid #edf1f7; color: #344963; font-size: 14px; vertical-align: middle; }
         .activity-table tbody tr:hover { background: #f8faff; }
-        .subject-code { display: block; color: var(--pita-deep); font-size: 13px; font-weight: 700; }
+        .activity-subject-code { display: block; color: var(--pita-deep); font-size: 13px; font-weight: 700; }
         .subject-name { display: block; max-width: 210px; overflow: hidden; margin-top: 2px; color: var(--dashboard-muted); text-overflow: ellipsis; white-space: nowrap; }
         .schedule-status { display: inline-flex; padding: 5px 9px; border: 1px solid currentColor; border-radius: 999px; background: #eaf2ff; color: #0750c0; font-size: 13px; font-weight: 700; white-space: nowrap; }
         .schedule-status[data-status="PUBLISHED"] { background: #e7f7ef; color: #087342; }
@@ -810,7 +810,7 @@ include __DIR__ . '/includes/sidebar.php';
                                     $statusLabel = strtoupper((string)($schedule['status'] ?? 'DRAFT'));
                                 ?>
                                     <tr>
-                                        <td><span class="subject-code"><?= dashboardEscape($schedule['subject_code'] ?? 'Subject') ?></span><span class="subject-name" title="<?= dashboardEscape($schedule['subject_name'] ?? '') ?>"><?= dashboardEscape($schedule['subject_name'] ?? '') ?></span></td>
+                                        <td><span class="activity-subject-code"><?= dashboardEscape($schedule['subject_code'] ?? 'Subject') ?></span><span class="subject-name" title="<?= dashboardEscape($schedule['subject_name'] ?? '') ?>"><?= dashboardEscape($schedule['subject_name'] ?? '') ?></span></td>
                                         <td><?= dashboardEscape($schedule['section_code'] ?? '—') ?></td>
                                         <td><?= dashboardEscape($instructorName ?: 'Unassigned') ?></td>
                                         <td><?= dashboardEscape($schedule['room_code'] ?? '—') ?></td>
