@@ -28,6 +28,9 @@ function logActivity(
             $_SERVER['HTTP_USER_AGENT'] ?? null;
 
 
+        $options = $pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'pgsql'
+            ? [PDO::PGSQL_ATTR_DISABLE_PREPARES => true]
+            : [];
         $stmt = $pdo->prepare("
             INSERT INTO activity_logs (
                 user_id,
@@ -45,7 +48,7 @@ function logActivity(
                 :ip_address,
                 :user_agent
             )
-        ");
+        ", $options);
 
 
         return $stmt->execute([

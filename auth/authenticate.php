@@ -1,21 +1,18 @@
 <?php
 require_once __DIR__ . '/../config/session.php';
 
+if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+    redirect('login.php');
+}
+
 startApplicationSession();
 
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../config/activity-log.php';
 
-
-// =====================================================
-// ONLY ALLOW POST REQUEST
-// =====================================================
-
-if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-
-    redirect('login.php');
-}
-
+$loginQueryOptions = $pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'pgsql'
+    ? [PDO::PGSQL_ATTR_DISABLE_PREPARES => true]
+    : [];
 
 // =====================================================
 // GET LOGIN DATA
@@ -132,7 +129,7 @@ try {
         FROM users
         WHERE username = ?
         LIMIT 1
-    ");
+    ", $loginQueryOptions);
 
     $stmt->execute([
         $username
@@ -238,7 +235,7 @@ try {
         UPDATE users
         SET last_login = NOW()
         WHERE id = ?
-    ");
+    ", $loginQueryOptions);
 
     $update->execute([
         $user['id']
