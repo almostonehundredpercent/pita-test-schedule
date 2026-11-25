@@ -126,7 +126,6 @@
                 return;
             }
 
-            const type=roomType(room.room_type,room.room_name);
             slot.databaseCode=room.code;
             if(room.id!==undefined&&room.id!==null)modelRoomByDatabaseId.set(String(room.id),slot);
             inventoryRoomByCode.set(room.code,slot);
