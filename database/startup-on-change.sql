@@ -1,12 +1,18 @@
 \echo [startup] Database connected.
 -- Serialize startup database work across containers during a rolling deploy.
-SELECT pg_advisory_lock(719002479);
-CREATE SCHEMA IF NOT EXISTS pita_runtime;
-REVOKE ALL ON SCHEMA pita_runtime FROM PUBLIC;
-CREATE TABLE IF NOT EXISTS pita_runtime.applied_setup (
-    singleton boolean PRIMARY KEY DEFAULT true CHECK (singleton),
-    checksum text NOT NULL
-);
+DO $$
+BEGIN
+    PERFORM pg_advisory_lock(719002479);
+    IF to_regclass('pita_runtime.applied_setup') IS NULL THEN
+        CREATE SCHEMA IF NOT EXISTS pita_runtime;
+        REVOKE ALL ON SCHEMA pita_runtime FROM PUBLIC;
+        CREATE TABLE pita_runtime.applied_setup (
+            singleton boolean PRIMARY KEY DEFAULT true CHECK (singleton),
+            checksum text NOT NULL
+        );
+    END IF;
+END
+$$;
 
 \getenv setup_checksum PITA_SETUP_CHECKSUM
 SELECT EXISTS (
