@@ -364,46 +364,54 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             $currentStatus = $action === 'approve' ? 'DRAFT' : 'APPROVED';
             $nextStatus = $action === 'approve' ? 'APPROVED' : 'PUBLISHED';
-            $update = $pdo->prepare("
-                UPDATE schedules
-                SET status = ?,
-                    approved_by = CASE WHEN ? = 'APPROVED' THEN ? ELSE approved_by END,
-                    approved_at = CASE WHEN ? = 'APPROVED' THEN CURRENT_TIMESTAMP ELSE approved_at END,
-                    published_at = CASE WHEN ? = 'PUBLISHED' THEN CURRENT_TIMESTAMP ELSE published_at END
-                WHERE academic_year_id = ? AND semester_id = ? AND status = ?
-            ");
-            $update->execute([
-                $nextStatus,
-                $nextStatus,
-                $userId,
-                $nextStatus,
-                $nextStatus,
-                $yearId,
-                $semesterId,
-                $currentStatus
-            ]);
-            $changed = $update->rowCount();
+            if ($pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'pgsql') {
+                $changed = transitionPostgresWorkflowStatus($pdo, $yearId, $semesterId, $userId, $currentStatus, $nextStatus);
+            } else {
+                $update = $pdo->prepare("
+                    UPDATE schedules
+                    SET status = ?,
+                        approved_by = CASE WHEN ? = 'APPROVED' THEN ? ELSE approved_by END,
+                        approved_at = CASE WHEN ? = 'APPROVED' THEN CURRENT_TIMESTAMP ELSE approved_at END,
+                        published_at = CASE WHEN ? = 'PUBLISHED' THEN CURRENT_TIMESTAMP ELSE published_at END
+                    WHERE academic_year_id = ? AND semester_id = ? AND status = ?
+                ");
+                $update->execute([
+                    $nextStatus,
+                    $nextStatus,
+                    $userId,
+                    $nextStatus,
+                    $nextStatus,
+                    $yearId,
+                    $semesterId,
+                    $currentStatus
+                ]);
+                $changed = $update->rowCount();
+
+                if ($changed > 0) {
+                    $historyStmt = $pdo->prepare("
+                        SELECT id FROM schedules
+                        WHERE academic_year_id = ? AND semester_id = ? AND status = ?
+                    ");
+                    $historyStmt->execute([$yearId, $semesterId, $nextStatus]);
+                    foreach ($historyStmt->fetchAll(PDO::FETCH_COLUMN) as $scheduleId) {
+                        recordWorkflowHistory(
+                            $pdo,
+                            (int)$scheduleId,
+                            $action === 'approve' ? 'APPROVED' : 'PUBLISHED',
+                            $userId,
+                            ['status' => $currentStatus],
+                            ['status' => $nextStatus]
+                        );
+                    }
+                }
+            }
+
             if ($changed === 0) {
                 throw new RuntimeException($action === 'approve'
                     ? 'There are no draft classes to approve.'
                     : 'There are no approved classes to publish.');
             }
 
-            $historyStmt = $pdo->prepare("
-                SELECT id FROM schedules
-                WHERE academic_year_id = ? AND semester_id = ? AND status = ?
-            ");
-            $historyStmt->execute([$yearId, $semesterId, $nextStatus]);
-            foreach ($historyStmt->fetchAll(PDO::FETCH_COLUMN) as $scheduleId) {
-                recordWorkflowHistory(
-                    $pdo,
-                    (int)$scheduleId,
-                    $action === 'approve' ? 'APPROVED' : 'PUBLISHED',
-                    $userId,
-                    ['status' => $currentStatus],
-                    ['status' => $nextStatus]
-                );
-            }
             $pdo->commit();
             flash($changed . ' class meeting(s) ' . strtolower($nextStatus) . ' successfully.');
         }

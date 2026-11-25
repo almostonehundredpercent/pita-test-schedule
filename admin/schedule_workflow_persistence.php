@@ -55,3 +55,33 @@ function insertPostgresWorkflowDraft(PDO $pdo, int $yearId, int $semesterId, int
     $statement->execute([$yearId, $semesterId, $userId, json_encode(array_values($placements), JSON_THROW_ON_ERROR)]);
     return (int)$statement->fetchColumn();
 }
+
+/** Update a period and log only meetings that actually changed status. */
+function transitionPostgresWorkflowStatus(PDO $pdo, int $yearId, int $semesterId, int $userId, string $from, string $to): int
+{
+    $statement = $pdo->prepare(<<<'SQL'
+        WITH transition AS (
+            SELECT CAST(? AS bigint) AS year_id, CAST(? AS bigint) AS semester_id,
+                   CAST(? AS bigint) AS actor_id, CAST(? AS text) AS previous_status, CAST(? AS text) AS next_status
+        ), changed AS (
+            UPDATE schedules AS s
+            SET status = t.next_status,
+                approved_by = CASE WHEN t.next_status = 'APPROVED' THEN t.actor_id ELSE s.approved_by END,
+                approved_at = CASE WHEN t.next_status = 'APPROVED' THEN CURRENT_TIMESTAMP ELSE s.approved_at END,
+                published_at = CASE WHEN t.next_status = 'PUBLISHED' THEN CURRENT_TIMESTAMP ELSE s.published_at END
+            FROM transition t
+            WHERE s.academic_year_id = t.year_id AND s.semester_id = t.semester_id AND s.status = t.previous_status
+            RETURNING s.id
+        ), history AS (
+            INSERT INTO schedule_history (schedule_id, action, changed_by, old_data, new_data)
+            SELECT changed.id, t.next_status, t.actor_id,
+                   jsonb_build_object('status', t.previous_status)::text,
+                   jsonb_build_object('status', t.next_status)::text
+            FROM changed CROSS JOIN transition t
+            ORDER BY changed.id
+        )
+        SELECT COUNT(*) FROM changed
+        SQL);
+    $statement->execute([$yearId, $semesterId, $userId, $from, $to]);
+    return (int)$statement->fetchColumn();
+}
