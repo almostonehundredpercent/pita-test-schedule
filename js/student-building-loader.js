@@ -4,6 +4,7 @@
     const retry = document.getElementById('buildingRetry');
     if (!building || !summary || !retry) return;
 
+    const rendererUrl = '/js/building-preview.js?v=27';
     let loading = false;
     let loaded = false;
 
@@ -16,11 +17,18 @@
         const controller = new AbortController();
         const timeout = window.setTimeout(() => controller.abort(), 15000);
         let dataNode;
+        let preload;
 
         try {
             const url = new URL(window.location.href);
             url.searchParams.set('view', 'building-data');
             url.hash = '';
+            preload = document.createElement('link');
+            preload.rel = 'preload';
+            preload.as = 'script';
+            preload.href = rendererUrl;
+            document.head.append(preload);
+
             const response = await fetch(url, { signal: controller.signal });
             if (!response.ok) throw new Error('Building data unavailable');
             const data = await response.json();
@@ -36,7 +44,7 @@
 
             await new Promise((resolve, reject) => {
                 const script = document.createElement('script');
-                script.src = '/js/building-preview.js?v=27';
+                script.src = rendererUrl;
                 script.onload = resolve;
                 script.onerror = () => {
                     script.remove();
@@ -50,6 +58,7 @@
             summary.textContent = 'Building preview could not load.';
             retry.hidden = false;
         } finally {
+            preload?.remove();
             window.clearTimeout(timeout);
             loading = false;
         }

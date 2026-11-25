@@ -4,7 +4,7 @@ const vm = require('node:vm');
 
 // Exercise the actual projection without needing a browser or a database.
 const source = fs.readFileSync(require('node:path').join(__dirname, '../js/building-preview.js'), 'utf8');
-const context = {document: {getElementById: id => id === 'buildingClock' ? null : ({})}};
+const context = {performance, window: {matchMedia: () => ({matches: false})}, document: {getElementById: id => id === 'buildingClock' ? null : ({})}};
 vm.createContext(context);
 vm.runInContext(source.slice(0, source.indexOf('    function render()')) + `
     globalThis.camera = {
