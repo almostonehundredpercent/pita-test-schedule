@@ -1,9 +1,6 @@
 <?php
 declare(strict_types=1);
 
-require_once __DIR__ . '/../config/session.php';
-
-startApplicationSession();
 require_once __DIR__ . '/includes/require-admin.php';
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/schedule_conflict_helper.php';
@@ -118,38 +115,29 @@ function semesterCodes(string $semesterName): array
     return ['SUMMER', '3', '3RD'];
 }
 
-function getCourses(PDO $pdo, int $semesterId): array
+function getWorkflowReadiness(PDO $pdo, string $semesterName): array
 {
-    $stmt = $pdo->prepare('SELECT semester_name FROM semesters WHERE id = ?');
-    $stmt->execute([$semesterId]);
-    $semesterName = (string)($stmt->fetchColumn() ?: '');
     $codes = semesterCodes($semesterName);
     $marks = implode(',', array_fill(0, count($codes), '?'));
 
     $sql = "
-        SELECT DISTINCT
-            sec.id AS section_id,
-            sec.section_code,
-            sec.capacity AS section_capacity,
-            sub.id AS subject_id,
-            sub.subject_code,
-            sub.subject_name,
-            sub.lecture_hours,
-            sub.laboratory_hours,
-            sub.room_type
-        FROM sections sec
-        INNER JOIN program_subjects ps
-            ON ps.program_id = sec.program_id
-            AND (ps.year_level_id IS NULL OR ps.year_level_id = sec.year_level_id)
-        INNER JOIN subjects sub ON sub.id = ps.subject_id
-        WHERE sec.status = 'ACTIVE'
-          AND sub.status = 'ACTIVE'
-          AND UPPER(COALESCE(ps.semester_number, '')) IN ($marks)
-        ORDER BY sec.section_code, sub.subject_code
+        SELECT COUNT(*) AS course_count, COUNT(DISTINCT section_id) AS section_count,
+               EXISTS (SELECT 1 FROM instructors WHERE status = 'ACTIVE') AS has_instructors
+        FROM (
+            SELECT DISTINCT sec.id AS section_id, sub.id AS subject_id
+            FROM sections sec
+            INNER JOIN program_subjects ps
+                ON ps.program_id = sec.program_id
+                AND (ps.year_level_id IS NULL OR ps.year_level_id = sec.year_level_id)
+            INNER JOIN subjects sub ON sub.id = ps.subject_id
+            WHERE sec.status = 'ACTIVE'
+              AND sub.status = 'ACTIVE'
+              AND UPPER(COALESCE(ps.semester_number, '')) IN ($marks)
+        ) course_assignments
     ";
     $stmt = $pdo->prepare($sql);
     $stmt->execute($codes);
-    return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    return $stmt->fetch(PDO::FETCH_ASSOC);
 }
 
 function adminSchedule(PDO $pdo, int $id): ?array
@@ -585,13 +573,9 @@ foreach ($semesters as $semester) {
     }
 }
 
-$courses = $selectedSemesterId > 0 ? getCourses($pdo, $selectedSemesterId) : [];
-$instructors = adminPreparedQuery($pdo, "
-    SELECT id, first_name, middle_name, last_name
-    FROM instructors
-    WHERE status = 'ACTIVE'
-    ORDER BY last_name, first_name
-")->fetchAll(PDO::FETCH_ASSOC);
+$readiness = $selectedSemesterId > 0
+    ? getWorkflowReadiness($pdo, $selectedSemesterName)
+    : ['course_count' => 0, 'section_count' => 0, 'has_instructors' => false];
 
 $scheduleStmt = $pdo->prepare("
     SELECT s.id, s.status, s.section_id, s.subject_id, s.instructor_id, s.room_id,
@@ -814,9 +798,17 @@ $csrf = e($workflowCsrfToken);
 .schedule-workflow .week-room-name .bi{color:#0757d5}
 .schedule-workflow .week-room-details{display:flex;align-items:center;gap:6px;flex-wrap:wrap;color:#40577d;font-size:11px;line-height:1.25}
 .schedule-workflow .week-room-type,.schedule-workflow .week-room-capacity,.schedule-workflow .week-room-count{display:inline-flex;align-items:center;min-height:20px;padding:2px 6px;border:1px solid #d5e0f1;border-radius:5px;background:#fff;color:#29466f;font-size:10px;font-weight:650}
-.schedule-workflow .week-room-track{position:relative;z-index:0;display:grid;grid-template-columns:repeat(var(--slot-count),minmax(0,1fr));min-width:0;background:#fff;border-bottom:1px solid #d7e1ef}
-.schedule-workflow .week-time-cell{min-width:0;border-left:1px solid #e4eaf3;background:transparent}
-.schedule-workflow .week-time-cell:nth-child(2n){border-left-color:#c9d7ec}
+.schedule-workflow .week-room-track{
+    --slot-line:#e4eaf3;
+    --hour-line:#c9d7ec;
+    position:relative;
+    z-index:0;
+    min-width:0;
+    background-color:#fff;
+    background-image:linear-gradient(to right,var(--hour-line) 1px,transparent 1px),linear-gradient(to right,var(--slot-line) 1px,transparent 1px);
+    background-size:calc(200% / var(--slot-count)) 100%,calc(100% / var(--slot-count)) 100%;
+    border-bottom:1px solid #d7e1ef;
+}
 .schedule-workflow .week-room-empty{position:absolute;inset:0;display:flex;align-items:center;padding-left:12px;color:#8794a8;font-size:12px;pointer-events:none}
 .schedule-workflow .week-class{z-index:1;align-self:stretch;min-width:0;overflow:hidden;margin:5px;padding:8px;border:1px solid var(--cohort-color);border-radius:8px;background:var(--cohort-bg);color:#142642;box-shadow:0 2px 6px rgba(6,35,112,.09);position:relative}
 .schedule-workflow .week-class{transition:opacity .2s ease,transform .2s ease,box-shadow .2s ease,filter .2s ease}
@@ -977,10 +969,11 @@ html[data-theme="dark"] body .schedule-workflow .week-class-section {
 html[data-theme="dark"] body .schedule-workflow .week-day-timeline-scroll,
 html[data-theme="dark"] body .schedule-workflow .week-day-timeline,
 html[data-theme="dark"] body .schedule-workflow .week-room-track {
-    background: var(--workflow-inset) !important;
+    background-color: var(--workflow-inset) !important;
 }
-html[data-theme="dark"] body .schedule-workflow .week-room-track,
-html[data-theme="dark"] body .schedule-workflow .week-time-cell {
+html[data-theme="dark"] body .schedule-workflow .week-room-track {
+    --hour-line:var(--workflow-line);
+    --slot-line:color-mix(in srgb,var(--workflow-line) 70%,transparent);
     border-color: var(--workflow-line) !important;
 }
 html[data-theme="dark"] body .schedule-workflow .week-day-nav {
@@ -1040,9 +1033,9 @@ html[data-theme="dark"] body .schedule-workflow .schedule-list summary {
           </form>
         </details>
       </div>
-    <?php if (!$courses): ?>
+    <?php if (!(int)$readiness['course_count']): ?>
       <div class="generate-panel"><div class="notice error">No classes are set up for this semester yet. Add sections and subjects first.</div><a class="button secondary" href="sections.php">Set up classes</a></div>
-    <?php elseif (!$instructors): ?>
+    <?php elseif (!$readiness['has_instructors']): ?>
       <div class="generate-panel"><div class="notice error">There are no active teachers yet.</div><a class="button secondary" href="instructors.php">Add teachers</a></div>
     <?php else: ?>
     <form method="post" class="schedule-generate-form generate-panel" data-loading-action="schedule">
@@ -1055,7 +1048,7 @@ html[data-theme="dark"] body .schedule-workflow .schedule-list summary {
         <p class="hero-help">Your current draft stays as it is unless you check this.</p>
       <?php endif; ?>
       <button class="button generate" type="submit" data-loading-label="Building your schedule…">Generate schedule</button>
-      <p class="generate-note" aria-live="polite"><?= count($courses) ?> courses for <?= count(array_unique(array_column($courses, 'section_id'))) ?> sections. You can check the draft before publishing.</p>
+      <p class="generate-note" aria-live="polite"><?= (int)$readiness['course_count'] ?> courses for <?= (int)$readiness['section_count'] ?> sections. You can check the draft before publishing.</p>
     </form>
     <?php endif; ?>
     </div>
@@ -1150,7 +1143,6 @@ html[data-theme="dark"] body .schedule-workflow .schedule-list summary {
                         <span class="week-room-details"><span class="week-room-type"><?= e($roomTypeLabel) ?></span><span class="week-room-capacity"><?= $roomCapacity > 0 ? e($roomCapacity . ' seats') : 'Capacity not set' ?></span><?php if ($roomStatusLabel !== ''): ?><span class="week-room-count"><?= e($roomStatusLabel) ?></span><?php endif; ?><span class="week-room-count"><?= count($roomSchedules) ?> <?= count($roomSchedules) === 1 ? 'class' : 'classes' ?></span></span>
                       </div>
                       <div class="week-room-track" data-room-code="<?= e($roomCode) ?>" aria-hidden="true" style="--slot-count:<?= $calendarSlotCount ?>;grid-column:2/span <?= $calendarSlotCount ?>;grid-row:<?= $roomRow ?>">
-                        <?php for ($slot = 0; $slot < $calendarSlotCount; $slot++): ?><span class="week-time-cell"></span><?php endfor; ?>
                         <?php if (!$roomSchedules): ?><span class="week-room-empty">No classes today</span><?php endif; ?>
                       </div>
                     <?php endforeach; ?>
