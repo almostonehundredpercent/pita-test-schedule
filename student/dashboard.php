@@ -193,7 +193,7 @@ foreach ($schedules as $schedule) {
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="/bootstrap/css/bootstrap.min.css">
-<link rel="stylesheet" href="/bootstrap-icons/bootstrap-icons.css">
+<link rel="stylesheet" href="/bootstrap-icons/portal-icons.css?v=1">
 <link rel="stylesheet" href="/css/style.min.css">
 <link rel="stylesheet" href="/css/building-preview.css?v=8">
 <link rel="stylesheet" href="/css/student-dashboard.css?v=10">
