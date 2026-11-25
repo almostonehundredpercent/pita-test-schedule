@@ -1,0 +1,57 @@
+<?php
+declare(strict_types=1);
+
+/** Save PostgreSQL draft placements and their dependent records in the caller's transaction. */
+function insertPostgresWorkflowDraft(PDO $pdo, int $yearId, int $semesterId, int $userId, array $placements): int
+{
+    if (!$placements) {
+        return 0;
+    }
+
+    // Assign IDs up front so each snapshot and enrollment can refer to its exact meeting.
+    // Ordinality preserves the first meeting chosen for each enrollment.
+    $statement = $pdo->prepare(<<<'SQL'
+        WITH draft_context AS (
+            SELECT CAST(? AS bigint) AS year_id, CAST(? AS bigint) AS semester_id, CAST(? AS bigint) AS user_id
+        ), placement_rows AS MATERIALIZED (
+            SELECT placement, ordinal,
+                   nextval(pg_get_serial_sequence('schedules', 'id')::regclass) AS schedule_id
+            FROM jsonb_array_elements(CAST(? AS jsonb)) WITH ORDINALITY AS items(placement, ordinal)
+            ORDER BY ordinal
+        ), inserted AS (
+            INSERT INTO schedules (id, academic_year_id, semester_id, section_id, subject_id,
+                                   instructor_id, room_id, time_slot_id, status, created_by)
+            SELECT schedule_id, year_id, semester_id, (placement->>'section_id')::bigint,
+                   (placement->>'subject_id')::bigint, (placement->>'instructor_id')::bigint,
+                   (placement->>'room_id')::bigint, (placement->>'time_slot_id')::bigint, 'DRAFT', user_id
+            FROM placement_rows CROSS JOIN draft_context
+            ORDER BY ordinal
+            RETURNING id
+        ), history AS (
+            INSERT INTO schedule_history (schedule_id, action, changed_by, old_data, new_data)
+            SELECT id, 'GENERATED', user_id, NULL,
+                   (placement || jsonb_build_object('id', id, 'status', 'DRAFT'))::text
+            FROM placement_rows JOIN inserted ON id = schedule_id CROSS JOIN draft_context
+            ORDER BY ordinal
+        ), enrollment_links AS MATERIALIZED (
+            SELECT (enrollment.enrollment_id)::bigint AS enrollment_id, inserted.id AS schedule_id, ordinal
+            FROM placement_rows JOIN inserted ON id = schedule_id
+            CROSS JOIN LATERAL jsonb_array_elements_text(
+                COALESCE(NULLIF(placement->'enrollment_ids', 'null'::jsonb), '[]'::jsonb)
+            ) AS enrollment(enrollment_id)
+        ), linked AS (
+            INSERT INTO schedule_enrollment_assignments (enrollment_id, schedule_id)
+            SELECT enrollment_id, schedule_id FROM enrollment_links ORDER BY ordinal
+        ), first_meeting AS (
+            SELECT DISTINCT ON (enrollment_id) enrollment_id, schedule_id
+            FROM enrollment_links ORDER BY enrollment_id, ordinal
+        ), updated_enrollments AS (
+            UPDATE student_subject_enrollments AS enrollment
+            SET schedule_id = first_meeting.schedule_id
+            FROM first_meeting WHERE enrollment.id = first_meeting.enrollment_id
+        )
+        SELECT COUNT(*) FROM inserted
+        SQL);
+    $statement->execute([$yearId, $semesterId, $userId, json_encode(array_values($placements), JSON_THROW_ON_ERROR)]);
+    return (int)$statement->fetchColumn();
+}

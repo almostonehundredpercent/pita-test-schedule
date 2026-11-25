@@ -8,6 +8,7 @@ require_once __DIR__ . '/includes/require-admin.php';
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/schedule_conflict_helper.php';
 require_once __DIR__ . '/schedule_optimizer.php';
+require_once __DIR__ . '/schedule_workflow_persistence.php';
 
 
 
@@ -278,18 +279,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             $insertSql = "INSERT INTO schedules (academic_year_id, semester_id, section_id, subject_id, instructor_id, room_id, time_slot_id, status, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, 'DRAFT', ?)";
             $isPostgres = $pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'pgsql';
-            if ($isPostgres) {
-                $insertSql .= ' RETURNING id';
-            }
-            $insert = $pdo->prepare($insertSql);
+            $insert = $isPostgres ? null : $pdo->prepare($insertSql);
             $findSlot = $pdo->prepare('SELECT id FROM time_slots WHERE UPPER(day_of_week) = ? AND start_time = ? AND end_time = ? ORDER BY id LIMIT 1');
             $addSlotSql = 'INSERT INTO time_slots (day_of_week, start_time, end_time, status) VALUES (?, ?, ?, \'AVAILABLE\')';
             if ($isPostgres) {
                 $addSlotSql .= ' RETURNING id';
             }
             $addSlot = $pdo->prepare($addSlotSql);
-            $linkEnrollment = $pdo->prepare('INSERT INTO schedule_enrollment_assignments (enrollment_id, schedule_id) VALUES (?, ?)');
+            $linkEnrollment = $isPostgres ? null : $pdo->prepare('INSERT INTO schedule_enrollment_assignments (enrollment_id, schedule_id) VALUES (?, ?)');
             $slotIds = [];
+            $postgresPlacements = [];
             $enrollmentFirstSchedule = [];
             $inserted = 0;
             foreach ($result['placements'] as $placement) {
@@ -309,10 +308,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $timeSlotId = $slotIds[$slotKey];
                 }
 
-                $insert->execute([$yearId, $semesterId, (int)$placement['section_id'], (int)$placement['subject_id'], (int)$placement['instructor_id'], (int)$placement['room_id'], $timeSlotId, $userId]);
-                $scheduleId = $isPostgres ? (int)$insert->fetchColumn() : (int)$pdo->lastInsertId();
-                $placement['id'] = $scheduleId;
                 $placement['time_slot_id'] = $timeSlotId;
+                if ($isPostgres) {
+                    $postgresPlacements[] = $placement;
+                    continue;
+                }
+
+                $insert->execute([$yearId, $semesterId, (int)$placement['section_id'], (int)$placement['subject_id'], (int)$placement['instructor_id'], (int)$placement['room_id'], $timeSlotId, $userId]);
+                $scheduleId = (int)$pdo->lastInsertId();
+                $placement['id'] = $scheduleId;
                 $placement['status'] = 'DRAFT';
                 recordWorkflowHistory($pdo, $scheduleId, 'GENERATED', $userId, null, $placement);
                 foreach ($placement['enrollment_ids'] ?? [] as $enrollmentId) {
@@ -321,7 +325,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 }
                 $inserted++;
             }
-            if ($enrollmentFirstSchedule) {
+            if ($isPostgres) {
+                $inserted = insertPostgresWorkflowDraft($pdo, $yearId, $semesterId, $userId, $postgresPlacements);
+            } elseif ($enrollmentFirstSchedule) {
                 $setEnrollmentSchedule = $pdo->prepare('UPDATE student_subject_enrollments SET schedule_id = ? WHERE id = ?');
                 foreach ($enrollmentFirstSchedule as $enrollmentId => $scheduleId) {
                     $setEnrollmentSchedule->execute([$scheduleId, $enrollmentId]);
