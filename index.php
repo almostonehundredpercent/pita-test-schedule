@@ -52,7 +52,6 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
     >
 
     <link rel="preload" as="image" href="/img/pita-optimized.png">
-    <link rel="preload" as="style" href="/css/style.min.css">
     <link rel="stylesheet" href="/css/loading.min.css?v=1">
 
 
@@ -4062,7 +4061,6 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
      BOOTSTRAP
 ====================================================== -->
 
-<script src="assets/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
 
 
 <script>

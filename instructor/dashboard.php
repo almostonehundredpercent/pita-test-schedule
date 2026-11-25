@@ -3,13 +3,17 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/../config/session.php';
 
+if (!hasApplicationSession()) {
+    redirect('login');
+}
+
 startApplicationSession();
-require_once __DIR__ . '/../config/database.php';
 
 if (($_SESSION['role'] ?? '') !== 'INSTRUCTOR') {
-    header('Location: ../login.php');
-    exit;
+    redirect('login');
 }
+
+require_once __DIR__ . '/../config/database.php';
 
 function e(mixed $value): string
 {

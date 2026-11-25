@@ -3,12 +3,16 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/../../config/session.php';
 
+if (!hasApplicationSession()) {
+    redirect('login');
+}
+
 if (session_status() !== PHP_SESSION_ACTIVE) {
     startApplicationSession();
 }
 
 if (!isset($_SESSION['user_id'])) {
-    redirect('login.php');
+    redirect('login');
 }
 
 $adminAllowedRoles = ['SUPER_ADMIN', 'SCHEDULING_ADMIN'];

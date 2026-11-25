@@ -1,7 +1,11 @@
 <?php
 require_once __DIR__ . '/config/session.php';
 
-startApplicationSession();
+// A fresh sign-in form needs no session. The sign-in POST creates one.
+header('Cache-Control: private, no-store');
+if (hasApplicationSession()) {
+    startApplicationSession();
+}
 
 
 if (isset($_COOKIE['remember_username'])) {
@@ -53,9 +57,10 @@ if (isset($_SESSION['user_id']) && isset($_SESSION['role'])) {
 
 $error = $_SESSION['login_error'] ?? '';
 
-unset($_SESSION['login_error']);
-// This page only reads session data; release the lock before rendering.
-session_write_close();
+if (session_status() === PHP_SESSION_ACTIVE) {
+    unset($_SESSION['login_error']);
+    session_write_close();
+}
 
 ?>
 <!DOCTYPE html>
@@ -1137,7 +1142,9 @@ session_write_close();
 
 <script src="assets/vendor/apexcharts/apexcharts.min.js"></script>
 
-<script src="assets/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
+<?php if ($error !== ''): ?>
+<script src="/assets/vendor/bootstrap/js/bootstrap.bundle.min.js" defer></script>
+<?php endif; ?>
 
 <script src="assets/vendor/chart.js/chart.umd.js"></script>
 
