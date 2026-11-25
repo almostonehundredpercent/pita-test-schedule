@@ -441,6 +441,35 @@ try {
         .attention-count { min-width: 23px; padding: 2px 7px; border-radius: 999px; background: #ffe2df; color: #a22922; font-size: 11px; text-align: center; }
         .attention-count.is-clear { border: 1px solid #c8d7eb; background: rgba(255, 255, 255, .12); color: #f2f6fc; font-size: 12px; }
 
+        html[data-theme="dark"] body.admin-dashboard #main .dashboard-hero {
+            background: #172338 !important;
+            border: 1px solid #7389a6;
+        }
+
+        html[data-theme="dark"] body.admin-dashboard #main .dashboard-hero-actions .primary-action,
+        html[data-theme="dark"] body.admin-dashboard #main .dashboard-hero-actions .primary-action > i {
+            color: #101a2b !important;
+        }
+
+        html[data-theme="dark"] body.admin-dashboard #main .dashboard-hero-actions .secondary-action {
+            color: #f2f6fc !important;
+        }
+
+        html[data-theme="dark"] body.admin-dashboard #main .attention-count:not(.is-clear) {
+            background: #ffe2df;
+            color: #831e27 !important;
+            font-weight: 700;
+        }
+
+        html[data-theme="dark"] body.admin-dashboard #main :is(.metric-card, .workflow-track, .dashboard-panel) {
+            background-color: #141f30 !important;
+            border-color: #7389a6 !important;
+        }
+
+        html[data-theme="dark"] body.admin-dashboard #main .metric-label {
+            color: #e0e8f5 !important;
+        }
+
         .metric-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 13px; margin-bottom: 25px; }
         .metric-link { min-width: 0; color: inherit; text-decoration: none; }
         .metric-card {
