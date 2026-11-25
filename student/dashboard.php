@@ -67,6 +67,75 @@ $sectionId = (int)($student['section_id'] ?? 0);
 $registrationId = (int)($student['registration_id'] ?? 0);
 
 $enrollmentType = strtoupper((string)($student['enrollment_type'] ?? 'REGULAR'));
+if (($_GET['view'] ?? '') === 'building-data') {
+    $buildingRooms = $pdo->query("SELECT id, room_code, room_name, floor, room_type FROM rooms ORDER BY room_code")
+        ->fetchAll(PDO::FETCH_ASSOC);
+    $campusSchedules = [];
+    $ownScheduleIds = [];
+    $activeYearId = (int)($student['year_id'] ?? 0);
+    $activeSemesterId = (int)($student['semester_id'] ?? 0);
+    if ($activeYearId > 0 && $activeSemesterId > 0) {
+        $isOwnClassSql = 'CASE WHEN s.section_id = ? THEN 1 ELSE 0 END';
+        $ownerId = $sectionId;
+        if ($enrollmentType === 'IRREGULAR' && $registrationId > 0) {
+            $isOwnClassSql = "CASE WHEN EXISTS (
+                SELECT 1 FROM schedule_enrollment_assignments sea
+                INNER JOIN student_subject_enrollments sse ON sse.id = sea.enrollment_id
+                WHERE sea.schedule_id = s.id AND sse.registration_id = ?
+            ) THEN 1 ELSE 0 END";
+            $ownerId = $registrationId;
+        }
+        $campusScheduleStmt = $pdo->prepare(<<<SQL
+            SELECT s.id AS schedule_id, r.id AS room_id, r.room_code,
+                   sec.section_code, sub.subject_code, sub.subject_name,
+                   CONCAT(i.first_name, ' ', CONCAT(COALESCE(i.middle_name, ''), ' '), i.last_name) AS instructor_name,
+                   ts.day_of_week, ts.start_time, ts.end_time, $isOwnClassSql AS is_own_class
+            FROM schedules s
+            INNER JOIN sections sec ON sec.id = s.section_id
+            INNER JOIN subjects sub ON sub.id = s.subject_id
+            INNER JOIN instructors i ON i.id = s.instructor_id
+            INNER JOIN rooms r ON r.id = s.room_id
+            INNER JOIN time_slots ts ON ts.id = s.time_slot_id
+            WHERE s.status = 'PUBLISHED' AND s.academic_year_id = ? AND s.semester_id = ?
+            ORDER BY ts.day_of_week, ts.start_time, r.room_code, sub.subject_code
+        SQL, $dashboardQueryOptions);
+        $campusScheduleStmt->execute([$ownerId, $activeYearId, $activeSemesterId]);
+        $campusSchedules = $campusScheduleStmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+    foreach ($campusSchedules as $schedule) {
+        if ((int)$schedule['is_own_class'] === 1) {
+            $ownScheduleIds[] = (string)$schedule['schedule_id'];
+        }
+    }
+    $buildingPreviewPayload = [
+        'serverEpochMs' => (int)floor(microtime(true) * 1000),
+        'rooms' => array_map(static fn(array $room): array => [
+            'id' => (int)$room['id'],
+            'room_code' => (string)$room['room_code'],
+            'room_name' => (string)$room['room_name'],
+            'floor' => (string)($room['floor'] ?? ''),
+            'room_type' => (string)($room['room_type'] ?? 'CLASSROOM'),
+        ], $buildingRooms),
+        'schedules' => array_map(static fn(array $schedule): array => [
+            'schedule_id' => (string)$schedule['schedule_id'],
+            'room_id' => (string)$schedule['room_id'],
+            'room_code' => (string)$schedule['room_code'],
+            'section_code' => (string)($schedule['section_code'] ?? ''),
+            'subject_code' => (string)($schedule['subject_code'] ?? ''),
+            'subject_name' => (string)($schedule['subject_name'] ?? ''),
+            'instructor_name' => (string)($schedule['instructor_name'] ?? ''),
+            'day_of_week' => (string)$schedule['day_of_week'],
+            'start_time' => (string)$schedule['start_time'],
+            'end_time' => (string)$schedule['end_time'],
+        ], $campusSchedules),
+        'ownScheduleIds' => $ownScheduleIds,
+    ];
+    header('Content-Type: application/json; charset=UTF-8');
+    header('Cache-Control: private, no-store');
+    echo json_encode($buildingPreviewPayload, JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR);
+    exit;
+}
+
 $scheduleSql = "
     SELECT s.id, ay.academic_year, sem.semester_name,
            sub.subject_code, sub.subject_name,
@@ -98,63 +167,6 @@ if ($enrollmentType === 'IRREGULAR' && $registrationId > 0) {
 $scheduleStmt = $pdo->prepare($scheduleSql, $dashboardQueryOptions);
 $scheduleStmt->execute($scheduleParams);
 $schedules = $scheduleStmt->fetchAll(PDO::FETCH_ASSOC);
-
-if (($_GET['view'] ?? '') === 'building-data') {
-    $buildingRooms = $pdo->query("SELECT id, room_code, room_name, floor, room_type FROM rooms ORDER BY room_code")
-        ->fetchAll(PDO::FETCH_ASSOC);
-    $campusSchedules = [];
-    $activeYearId = (int)($student['year_id'] ?? 0);
-    $activeSemesterId = (int)($student['semester_id'] ?? 0);
-    if ($activeYearId > 0 && $activeSemesterId > 0) {
-        $campusScheduleStmt = $pdo->prepare(<<<'SQL'
-            SELECT s.id AS schedule_id, r.id AS room_id, r.room_code, r.room_name, r.floor, r.room_type,
-                   sec.section_code, sub.subject_code, sub.subject_name,
-                   CONCAT(i.first_name, ' ', CONCAT(COALESCE(i.middle_name, ''), ' '), i.last_name) AS instructor_name,
-                   ts.day_of_week, ts.start_time, ts.end_time
-            FROM schedules s
-            INNER JOIN sections sec ON sec.id = s.section_id
-            INNER JOIN subjects sub ON sub.id = s.subject_id
-            INNER JOIN instructors i ON i.id = s.instructor_id
-            INNER JOIN rooms r ON r.id = s.room_id
-            INNER JOIN time_slots ts ON ts.id = s.time_slot_id
-            WHERE s.status = 'PUBLISHED' AND s.academic_year_id = ? AND s.semester_id = ?
-            ORDER BY ts.day_of_week, ts.start_time, r.room_code, sub.subject_code
-        SQL, $dashboardQueryOptions);
-        $campusScheduleStmt->execute([$activeYearId, $activeSemesterId]);
-        $campusSchedules = $campusScheduleStmt->fetchAll(PDO::FETCH_ASSOC);
-    }
-    $ownScheduleIds = array_fill_keys(array_map(
-        static fn(array $schedule): string => (string)$schedule['id'],
-        $schedules
-    ), true);
-    $buildingPreviewPayload = [
-        'serverEpochMs' => (int)floor(microtime(true) * 1000),
-        'rooms' => array_map(static fn(array $room): array => [
-            'id' => (int)$room['id'],
-            'room_code' => (string)$room['room_code'],
-            'room_name' => (string)$room['room_name'],
-            'floor' => (string)($room['floor'] ?? ''),
-            'room_type' => (string)($room['room_type'] ?? 'CLASSROOM'),
-        ], $buildingRooms),
-        'schedules' => array_map(static fn(array $schedule): array => [
-            'schedule_id' => (string)$schedule['schedule_id'],
-            'room_id' => (string)$schedule['room_id'],
-            'room_code' => (string)$schedule['room_code'],
-            'section_code' => (string)($schedule['section_code'] ?? ''),
-            'subject_code' => (string)($schedule['subject_code'] ?? ''),
-            'subject_name' => (string)($schedule['subject_name'] ?? ''),
-            'instructor_name' => (string)($schedule['instructor_name'] ?? ''),
-            'day_of_week' => (string)$schedule['day_of_week'],
-            'start_time' => (string)$schedule['start_time'],
-            'end_time' => (string)$schedule['end_time'],
-        ], $campusSchedules),
-        'ownScheduleIds' => array_keys($ownScheduleIds),
-    ];
-    header('Content-Type: application/json; charset=UTF-8');
-    header('Cache-Control: private, no-store');
-    echo json_encode($buildingPreviewPayload, JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR);
-    exit;
-}
 
 $fullName = trim($student['first_name'] . ' ' . ($student['middle_name'] ?? '') . ' ' . $student['last_name']);
 $periodLabel = '';
