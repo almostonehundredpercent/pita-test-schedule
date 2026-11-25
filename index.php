@@ -2996,8 +2996,48 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
             transform: translateX(-50%);
         }
 
+        .directory-heading,
+        .directory-icon {
+            display: none;
+        }
+
+        .nav-glyph {
+            display: grid;
+            gap: 4px;
+            width: 18px;
+        }
+
+        .nav-glyph span {
+            height: 2px;
+            border-radius: 2px;
+            background: currentColor;
+            transition: transform 220ms ease, opacity 150ms ease;
+        }
+
+        @keyframes directory-open {
+            from { opacity: 0; transform: translateY(-6px) scale(.96); }
+            to { opacity: 1; transform: none; }
+        }
+
+        @keyframes directory-link-in {
+            from { opacity: 0; transform: translateX(8px); }
+            to { opacity: 1; transform: none; }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .site-header.has-mobile-nav .main-navigation.is-open,
+            .site-header.has-mobile-nav .main-navigation.is-open a {
+                animation: none;
+            }
+
+            .nav-glyph span {
+                transition: none;
+            }
+        }
+
         @media (max-width: 991px) {
             .header-inner {
+                position: relative;
                 gap: 16px;
             }
 
@@ -3009,42 +3049,103 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
                 display: inline-flex;
             }
 
+            .navigation-toggle {
+                min-width: 44px;
+                padding-inline: 10px;
+            }
+
+            .navigation-toggle[aria-expanded="true"] .nav-glyph span:first-child {
+                transform: translateY(6px) rotate(45deg);
+            }
+
+            .navigation-toggle[aria-expanded="true"] .nav-glyph span:nth-child(2) {
+                transform: scaleX(0);
+                opacity: 0;
+            }
+
+            .navigation-toggle[aria-expanded="true"] .nav-glyph span:last-child {
+                transform: translateY(-6px) rotate(-45deg);
+            }
+
             .site-header.has-mobile-nav .main-navigation.is-open {
+                --directory-accent: #0750c0;
+                --directory-soft: #e8f1ff;
+                --directory-line: #c3d3eb;
                 position: absolute;
                 top: calc(100% + 8px);
-                right: 0;
+                inset-inline-end: 0;
                 z-index: 110;
-                display: flex;
-                width: min(320px, calc(100vw - 48px));
-                flex-direction: column;
-                align-items: stretch;
-                gap: 8px;
-                padding: 8px !important;
-                border: 1px solid var(--text-muted) !important;
-                border-radius: 12px;
-                background: var(--theme-surface, #ffffff) !important;
-                box-shadow: 0 12px 28px rgba(0, 0, 0, .18);
-            }
-
-            .site-header.has-mobile-nav .main-navigation.is-open a {
-                display: flex;
-                width: 100%;
-                min-height: 44px;
-                justify-content: flex-start;
-                padding: 0 16px;
-                border-radius: 8px;
-            }
-
-            .site-header.has-mobile-nav .main-navigation.is-open a.is-active:not(.login-badge) {
-                box-shadow: inset 3px 0 var(--pita-blue);
+                display: grid;
+                width: min(350px, calc(100vw - 48px));
+                max-height: min(440px, 72svh);
+                overflow: auto;
+                gap: 4px;
+                padding: 12px !important;
+                border: 1px solid var(--directory-line) !important;
+                border-radius: 16px;
+                background: var(--theme-surface, #fff) !important;
+                box-shadow: 0 18px 42px rgba(6, 23, 67, .24);
+                transform-origin: top right;
+                animation: directory-open 280ms cubic-bezier(.2, .8, .3, 1) both;
             }
 
             html[data-theme="dark"] body .site-header.has-mobile-nav .main-navigation.is-open {
-                border-color: #8fb8e7 !important;
+                --directory-accent: #8dd8ff;
+                --directory-soft: #1b324d;
+                --directory-line: #52718d;
             }
 
-            html[data-theme="dark"] body .site-header.has-mobile-nav .main-navigation.is-open a.is-active:not(.login-badge) {
-                box-shadow: inset 3px 0 var(--pita-highlight);
+            .site-header.has-mobile-nav .main-navigation.is-open .directory-heading {
+                display: block;
+                padding: 4px 8px 8px;
+                border-bottom: 1px solid var(--directory-line);
+                color: var(--directory-accent);
+                font-size: 13px;
+                font-weight: 700;
+            }
+
+            .site-header.has-mobile-nav .main-navigation.is-open a {
+                display: grid;
+                grid-template-columns: 30px 1fr auto;
+                align-items: center;
+                gap: 10px;
+                width: 100%;
+                min-height: 44px;
+                padding: 4px 8px;
+                border-radius: 9px;
+                animation: directory-link-in 240ms ease-out both;
+            }
+
+            .site-header.has-mobile-nav .main-navigation.is-open a:nth-of-type(2) { animation-delay: 35ms; }
+            .site-header.has-mobile-nav .main-navigation.is-open a:nth-of-type(3) { animation-delay: 70ms; }
+            .site-header.has-mobile-nav .main-navigation.is-open a:nth-of-type(4) { animation-delay: 105ms; }
+
+            .site-header.has-mobile-nav .main-navigation.is-open .directory-icon {
+                display: grid;
+                place-items: center;
+                width: 30px;
+                height: 30px;
+                border-radius: 7px;
+                background: var(--directory-soft);
+                color: var(--directory-accent);
+            }
+
+            .site-header.has-mobile-nav .main-navigation.is-open a.is-active:not(.login-badge) {
+                box-shadow: inset 0 0 0 1px var(--directory-line);
+            }
+
+            .site-header.has-mobile-nav .main-navigation.is-open a::after {
+                content: "";
+                width: 7px;
+                height: 7px;
+                margin-inline-end: 6px;
+                border-top: 1px solid currentColor;
+                border-right: 1px solid currentColor;
+                transform: rotate(45deg);
+            }
+
+            .site-header.has-mobile-nav .main-navigation.is-open .login-badge {
+                margin-top: 4px;
             }
 
             .hero {
@@ -3523,14 +3624,15 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
                     hidden
                 >
                     <span class="navigation-toggle-label">Menu</span>
-                    <i class="bi bi-list" aria-hidden="true"></i>
+                    <span class="nav-glyph" aria-hidden="true"><span></span><span></span><span></span></span>
                 </button>
 
                 <nav class="main-navigation" id="homepage-navigation" aria-label="Homepage navigation">
-                    <a href="/index.php#home" data-section="home" class="is-active" aria-current="location">Home</a>
-                    <a href="/index.php#about" data-section="about">About</a>
-                    <a href="/index.php#benefits" data-section="benefits">Benefits</a>
-                    <a href="/login.php" class="login-badge">Login</a>
+                    <span class="directory-heading" aria-hidden="true">Explore PITA</span>
+                    <a href="/index.php#home" data-section="home" class="is-active" aria-current="location"><i class="directory-icon bi bi-house-door" aria-hidden="true"></i><span>Home</span></a>
+                    <a href="/index.php#about" data-section="about"><i class="directory-icon bi bi-compass" aria-hidden="true"></i><span>About</span></a>
+                    <a href="/index.php#benefits" data-section="benefits"><i class="directory-icon bi bi-calendar-check" aria-hidden="true"></i><span>Benefits</span></a>
+                    <a href="/login.php" class="login-badge"><i class="directory-icon bi bi-box-arrow-in-right" aria-hidden="true"></i><span>Login</span></a>
                 </nav>
             </div>
 
@@ -3999,16 +4101,14 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
         const navigation = document.getElementById("homepage-navigation");
         const toggle = header?.querySelector(".navigation-toggle");
         const label = toggle?.querySelector(".navigation-toggle-label");
-        const icon = toggle?.querySelector("i");
         const mobileQuery = window.matchMedia("(max-width: 991px)");
-        if (!header || !navigation || !toggle || !label || !icon) return;
+        if (!header || !navigation || !toggle || !label) return;
 
         const setExpanded = expanded => {
             navigation.classList.toggle("is-open", expanded);
             toggle.setAttribute("aria-expanded", String(expanded));
             toggle.setAttribute("aria-label", expanded ? "Close navigation menu" : "Open navigation menu");
             label.textContent = expanded ? "Close" : "Menu";
-            icon.className = expanded ? "bi bi-x-lg" : "bi bi-list";
         };
 
         const updateForViewport = () => {
