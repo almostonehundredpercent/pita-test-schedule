@@ -483,7 +483,7 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
 
             transform: translate3d(-3.8%, -2%, 0) scale(1.04);
 
-            animation: ambient-gradient-flow 7s ease-in-out infinite alternate;
+            animation: ambient-gradient-flow 9s ease-in-out infinite alternate;
 
         }
 
@@ -511,8 +511,16 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
 
             transform: translate3d(-5%, 3%, 0) scale(0.96);
 
-            animation: ambient-light-drift 8s ease-in-out infinite alternate;
+            animation: ambient-light-drift 12s ease-in-out infinite alternate;
 
+        }
+
+        html[data-theme="dark"] body .hero.hero::before {
+            opacity: .38 !important;
+        }
+
+        html[data-theme="dark"] body .hero.hero::after {
+            opacity: .22 !important;
         }
 
 
@@ -564,6 +572,10 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
         .hero-particles span:nth-child(8) { left: 55%; top: 59%; --particle-x: 23px; --particle-y: -21px; --particle-duration: 6.3s; --particle-delay: -1.5s; }
         .hero-particles span:nth-child(9) { left: 7%; top: 66%; --particle-x: 14px; --particle-y: -23px; --particle-duration: 7.1s; --particle-delay: -3.5s; }
         .hero-particles span:nth-child(10) { left: 95%; top: 41%; --particle-x: -20px; --particle-y: -30px; --particle-duration: 8.2s; --particle-delay: -2.8s; }
+        .hero-particles span:nth-child(11) { left: 18%; top: 42%; --particle-x: 48px; --particle-y: -42px; --particle-duration: 9s; --particle-delay: -4s; }
+        .hero-particles span:nth-child(12) { left: 34%; top: 86%; --particle-x: -38px; --particle-y: -44px; --particle-duration: 8s; --particle-delay: -6s; }
+        .hero-particles span:nth-child(13) { left: 73%; top: 91%; --particle-x: 32px; --particle-y: -52px; --particle-duration: 10s; --particle-delay: -3s; }
+        .hero-particles span:nth-child(14) { left: 88%; top: 17%; --particle-x: -45px; --particle-y: 28px; --particle-duration: 9s; --particle-delay: -6s; }
 
 
         .hero-particles span:nth-child(2n) {
@@ -594,13 +606,13 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
 
             from {
 
-                transform: translate3d(-5%, 3%, 0) scale(0.96);
+                transform: translate3d(-12%, 7%, 0) rotate(-8deg) scale(.96);
 
             }
 
             to {
 
-                transform: translate3d(5%, -3%, 0) scale(1.08);
+                transform: translate3d(12%, -7%, 0) rotate(8deg) scale(1.08);
 
             }
 
@@ -673,13 +685,13 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
 
             from {
 
-                transform: translate3d(-3.8%, -2%, 0) scale(1.04);
+                transform: translate3d(-9%, -6%, 0) scale(1.12);
 
             }
 
             to {
 
-                transform: translate3d(3.8%, 2.2%, 0) scale(1.10);
+                transform: translate3d(9%, 6%, 0) scale(1.18);
 
             }
 
@@ -3650,6 +3662,7 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
     <div class="hero-particles" aria-hidden="true">
         <span></span><span></span><span></span><span></span><span></span>
         <span></span><span></span><span></span><span></span><span></span>
+        <span></span><span></span><span></span><span></span>
     </div>
 
     <div class="container">
