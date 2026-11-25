@@ -693,11 +693,6 @@ foreach ($subjects as $subject) {
     >
 
     <link
-        href="../assets/vendor/remixicon/remixicon.css"
-        rel="stylesheet"
-    >
-
-    <link
         href="../css/style.min.css"
         rel="stylesheet"
     >

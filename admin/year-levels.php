@@ -757,11 +757,6 @@ $totalTerms = count(
     >
 
     <link
-        href="../assets/vendor/remixicon/remixicon.css"
-        rel="stylesheet"
-    >
-
-    <link
         href="../css/style.min.css"
         rel="stylesheet"
     >
@@ -2669,13 +2664,8 @@ include __DIR__ . '/includes/sidebar.php';
      VENDOR JS
 ====================================================== -->
 
-<script src="../assets/vendor/apexcharts/apexcharts.min.js"></script>
 <script src="../bootstrap/js/bootstrap.bundle.min.js"></script>
-<script src="../assets/vendor/chart.js/chart.umd.js"></script>
-<script src="../assets/vendor/echarts/echarts.min.js"></script>
 <script src="../assets/vendor/quill/quill.js"></script>
-<script src="../assets/vendor/tinymce/tinymce.min.js"></script>
-<script src="../assets/vendor/php-email-form/validate.js"></script>
 <script src="../js/main.min.js?v=2"></script>
 
 
