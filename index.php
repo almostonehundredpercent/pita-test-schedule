@@ -2248,22 +2248,7 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
 
             :root {
 
-                --site-header-height: 121px;
-
-            }
-
-
-            .site-header {
-
-                position: relative;
-
-            }
-
-
-            .content-section,
-            .welcome-section {
-
-                scroll-margin-top: 0;
+                --site-header-height: 72px;
 
             }
 
