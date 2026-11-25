@@ -3280,25 +3280,51 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
         @media (max-width: 480px) {
             .header-inner {
                 min-height: 0;
-                flex-wrap: wrap;
+                display: grid;
+                grid-template-columns: minmax(0, 1fr) auto;
                 gap: 8px;
-                padding-block: 8px;
+                padding-block: 10px;
             }
 
             .institution {
-                width: 100%;
                 min-width: 0;
                 gap: 8px;
             }
 
-            .institution-name strong {
-                white-space: normal;
-                font-size: 14px;
+            .institution-logo {
+                width: 40px;
+                height: 40px;
+                flex: none;
             }
 
-            .pita-header-actions {
-                width: 100%;
+            .institution-name {
+                min-width: 0;
+            }
+
+            .institution-name strong {
+                white-space: normal;
+                font-size: 13px;
+            }
+
+            .institution-name span {
+                font-size: 12px;
+            }
+
+            .site-header .pita-header-actions {
+                width: auto;
+                gap: 8px;
                 justify-content: flex-end;
+                margin-inline-start: 0;
+            }
+
+            .navigation-toggle {
+                width: 44px;
+                min-width: 44px;
+                padding: 0;
+            }
+
+            .navigation-toggle-label {
+                display: none;
             }
 
             .hero {
