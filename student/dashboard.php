@@ -208,10 +208,11 @@ foreach ($schedules as $schedule) {
 <link rel="stylesheet" href="/css/style.min.css">
 <link rel="stylesheet" href="/css/building-preview.css?v=8">
 <link rel="stylesheet" href="/css/student-dashboard.css?v=10">
+<link rel="stylesheet" href="/css/mobile-directory.css?v=1">
 </head>
 <body class="student-portal">
 <div class="student-ambient" aria-hidden="true"></div>
-<header class="site-header student-header" data-theme-before-nav>
+<header class="site-header student-header pita-directory" data-theme-before-nav>
   <div class="student-container">
     <div class="header-inner">
       <a class="institution" href="/index.php" aria-label="Polytechnic Institute of Tabaco home">
@@ -219,10 +220,22 @@ foreach ($schedules as $schedule) {
         <span class="institution-name"><strong>Polytechnic Institute of Tabaco</strong><span>Smart Class Scheduling</span></span>
       </a>
       <div class="pita-header-actions">
-        <nav class="main-navigation" aria-label="Student navigation">
-          <a href="#schedule">My schedule</a>
-          <a href="#building">Building</a>
-          <a href="/logout.php" class="login-badge">Log out</a>
+        <button
+            class="navigation-toggle"
+            type="button"
+            aria-expanded="false"
+            aria-controls="student-navigation"
+            aria-label="Open navigation menu"
+            hidden
+        >
+            <span class="navigation-toggle-label">Menu</span>
+            <span class="nav-glyph" aria-hidden="true"><span></span><span></span><span></span></span>
+        </button>
+        <nav class="main-navigation directory-nav" id="student-navigation" aria-label="Student navigation">
+            <span class="directory-heading" aria-hidden="true">Explore PITA</span>
+            <a href="#schedule"><i class="directory-icon bi bi-calendar-week" aria-hidden="true"></i><span>My schedule</span></a>
+            <a href="#building"><i class="directory-icon bi bi-building" aria-hidden="true"></i><span>Building</span></a>
+            <a href="/logout.php" class="login-badge"><i class="directory-icon bi bi-box-arrow-right" aria-hidden="true"></i><span>Log out</span></a>
         </nav>
       </div>
     </div>
@@ -359,6 +372,7 @@ foreach ($schedules as $schedule) {
   </section>
 </main>
 <script src="/js/theme-mode.min.js?v=22"></script>
+<script src="/js/mobile-directory.js?v=1" defer></script>
 <script id="buildingOccupancyData" type="application/json"><?= $buildingPreviewJson === false ? '{}' : $buildingPreviewJson ?></script>
 <script src="/js/building-preview.js?v=27"></script>
 </body>

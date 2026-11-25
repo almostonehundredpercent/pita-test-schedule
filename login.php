@@ -399,7 +399,7 @@ session_write_close();
             font-family: "IBM Plex Sans", "Segoe UI", Arial, sans-serif !important;
             background: #f4f8ff !important;
             color: #17345d;
-            overflow-x: hidden;
+            overflow-x: clip;
         }
 
         .login-header {
@@ -784,6 +784,7 @@ session_write_close();
 
     </style>
 
+<link rel="stylesheet" href="/css/mobile-directory.css?v=1">
 </head>
 
 
@@ -800,18 +801,32 @@ session_write_close();
 <div id="pita-navigation-progress" class="pita-navigation-progress" aria-hidden="true"></div>
 <p id="pita-navigation-status" class="pita-navigation-status" role="status" aria-live="polite"></p>
 
-<header class="login-header">
+<header class="login-header pita-directory" data-theme-before-nav>
     <div class="container login-header-inner">
         <a class="login-brand" href="/index.php" aria-label="Polytechnic Institute of Tabaco home">
             <img src="assets/img/pita-optimized.png" alt="" width="50" height="50">
             <span><strong>Polytechnic Institute of Tabaco</strong><span>Smart Class Scheduling</span></span>
         </a>
-        <nav class="login-nav" aria-label="Main navigation">
-            <a href="/index.php#home">Home</a>
-            <a href="/index.php#about">About</a>
-            <a href="/index.php#benefits">Benefits</a>
-            <a class="login-nav-cta active" href="login.php" aria-current="page">Login</a>
-        </nav>
+        <div class="pita-header-actions">
+            <button
+                class="navigation-toggle"
+                type="button"
+                aria-expanded="false"
+                aria-controls="login-navigation"
+                aria-label="Open navigation menu"
+                hidden
+            >
+                <span class="navigation-toggle-label">Menu</span>
+                <span class="nav-glyph" aria-hidden="true"><span></span><span></span><span></span></span>
+            </button>
+            <nav class="login-nav directory-nav" id="login-navigation" aria-label="Main navigation">
+                <span class="directory-heading" aria-hidden="true">Explore PITA</span>
+                <a href="/index.php#home"><i class="directory-icon bi bi-house-door" aria-hidden="true"></i><span>Home</span></a>
+                <a href="/index.php#about"><i class="directory-icon bi bi-compass" aria-hidden="true"></i><span>About</span></a>
+                <a href="/index.php#benefits"><i class="directory-icon bi bi-calendar-check" aria-hidden="true"></i><span>Benefits</span></a>
+                <a class="login-nav-cta active" href="login.php" aria-current="page"><i class="directory-icon bi bi-box-arrow-in-right" aria-hidden="true"></i><span>Login</span></a>
+            </nav>
+        </div>
     </div>
 </header>
 
@@ -1375,6 +1390,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
 
 <script src="/js/theme-mode.min.js?v=22"></script>
+<script src="/js/mobile-directory.js?v=1" defer></script>
 <script src="/js/loading.min.js?v=1" defer></script>
 </body>
 

@@ -1,0 +1,226 @@
+header.pita-directory {
+    position: sticky;
+    z-index: 100;
+    top: 0;
+    border-bottom: 0;
+}
+
+.directory-heading,
+.directory-icon {
+    display: none;
+}
+
+.nav-glyph {
+    display: grid;
+    gap: 4px;
+    width: 18px;
+}
+
+.nav-glyph span {
+    height: 2px;
+    border-radius: 2px;
+    background: currentColor;
+    transition: transform 220ms ease, opacity 150ms ease;
+}
+
+@keyframes directory-open {
+    from { opacity: 0; transform: translateY(-6px) scale(.96); }
+    to { opacity: 1; transform: none; }
+}
+
+@keyframes directory-link-in {
+    from { opacity: 0; transform: translateX(8px); }
+    to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .pita-directory.has-mobile-nav .directory-nav.is-open,
+    .pita-directory.has-mobile-nav .directory-nav.is-open a {
+        animation: none;
+    }
+
+    .nav-glyph span {
+        transition: none;
+    }
+}
+
+@media (max-width: 991px) {
+    .pita-directory.has-mobile-nav :is(.header-inner, .login-header-inner) {
+        position: relative;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) max-content;
+        align-items: center;
+        min-height: 0;
+        gap: 12px;
+        padding-block: 10px !important;
+    }
+
+    .pita-directory.has-mobile-nav :is(.institution, .login-brand) {
+        width: auto;
+        min-width: 0;
+        gap: 8px;
+    }
+
+    .pita-directory.has-mobile-nav :is(.institution, .login-brand) img {
+        width: 40px;
+        height: 40px;
+        flex: none;
+    }
+
+    .pita-directory.has-mobile-nav :is(.institution, .login-brand) strong {
+        white-space: normal;
+        font-size: 13px;
+    }
+
+    .pita-directory.has-mobile-nav .pita-header-actions {
+        display: flex;
+        align-items: center;
+        width: auto;
+        gap: 8px;
+        margin: 0;
+    }
+
+    .pita-directory.has-mobile-nav .pita-theme-control--in-header {
+        position: static !important;
+        margin: 0 !important;
+    }
+
+    .pita-directory .navigation-toggle {
+        align-items: center;
+        justify-content: center;
+        width: 44px;
+        height: 44px;
+        padding: 0;
+        border: 1px solid var(--theme-border, #74839a);
+        border-radius: 10px;
+        background: var(--theme-surface, #fff);
+        color: var(--theme-text, #17345d);
+    }
+
+    .pita-directory .navigation-toggle:focus-visible {
+        outline: 2px solid var(--theme-link, #0750c0);
+        outline-offset: 3px;
+    }
+
+    .pita-directory .navigation-toggle-label {
+        display: none;
+    }
+
+    .student-portal :is(#schedule, #building) {
+        scroll-margin-top: 80px;
+    }
+
+    .pita-directory.has-mobile-nav .directory-nav {
+        display: none;
+    }
+
+    .site-header.has-mobile-nav .pita-directory .navigation-toggle:not([hidden]) {
+        display: inline-flex;
+    }
+
+    .pita-directory .navigation-toggle[aria-expanded="true"] .nav-glyph span:first-child {
+        transform: translateY(6px) rotate(45deg);
+    }
+
+    .pita-directory .navigation-toggle[aria-expanded="true"] .nav-glyph span:nth-child(2) {
+        transform: scaleX(0);
+        opacity: 0;
+    }
+
+    .pita-directory .navigation-toggle[aria-expanded="true"] .nav-glyph span:last-child {
+        transform: translateY(-6px) rotate(-45deg);
+    }
+
+    .pita-directory.has-mobile-nav .directory-nav.is-open {
+        --directory-accent: #0750c0;
+        --directory-soft: #e8f1ff;
+        --directory-line: #c3d3eb;
+        position: absolute;
+        top: calc(100% + 8px);
+        inset-inline-end: 0;
+        grid-area: auto;
+        z-index: 110;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        justify-content: stretch;
+        align-items: stretch;
+        width: min(350px, calc(100vw - 48px));
+        max-height: min(440px, 72svh);
+        overflow: auto;
+        gap: 4px;
+        padding: 12px !important;
+        border: 1px solid var(--directory-line) !important;
+        border-radius: 16px;
+        background: var(--theme-surface, #fff) !important;
+        box-shadow: 0 18px 42px rgba(6, 23, 67, .24);
+        transform-origin: top right;
+        animation: directory-open 280ms cubic-bezier(.2, .8, .3, 1) both;
+    }
+
+    html[data-theme="dark"] body header.pita-directory.has-mobile-nav .directory-nav.is-open {
+        background: var(--theme-surface, #0d131c) !important;
+        --directory-accent: #8dd8ff;
+        --directory-soft: #1b324d;
+        --directory-line: #52718d;
+    }
+
+    .pita-directory.has-mobile-nav .directory-nav.is-open .directory-heading {
+        display: block;
+        padding: 4px 8px 8px;
+        border-bottom: 1px solid var(--directory-line);
+        color: var(--directory-accent);
+        font-size: 13px;
+        font-weight: 700;
+    }
+
+    .pita-directory.has-mobile-nav .directory-nav.is-open a {
+        display: grid;
+        grid-template-columns: 30px 1fr auto;
+        align-items: center;
+        gap: 10px;
+        width: 100%;
+        min-height: 44px;
+        padding: 4px 8px;
+        border-radius: 9px;
+        animation: directory-link-in 240ms ease-out both;
+    }
+
+    .pita-directory.has-mobile-nav .directory-nav.is-open a:nth-of-type(2) { animation-delay: 35ms; }
+    .pita-directory.has-mobile-nav .directory-nav.is-open a:nth-of-type(3) { animation-delay: 70ms; }
+    .pita-directory.has-mobile-nav .directory-nav.is-open a:nth-of-type(4) { animation-delay: 105ms; }
+
+    .pita-directory.has-mobile-nav .directory-nav.is-open .directory-icon {
+        display: grid;
+        place-items: center;
+        width: 30px;
+        height: 30px;
+        border-radius: 7px;
+        background: var(--directory-soft);
+        color: var(--directory-accent);
+    }
+
+    .pita-directory.has-mobile-nav .directory-nav.is-open a[aria-current]:not(.login-badge, .login-nav-cta) {
+        box-shadow: inset 0 0 0 1px var(--directory-line);
+    }
+
+    .pita-directory.has-mobile-nav .directory-nav.is-open a::after {
+        content: "";
+        width: 7px;
+        height: 7px;
+        margin-inline-end: 6px;
+        border-top: 1px solid currentColor;
+        border-right: 1px solid currentColor;
+        transform: rotate(45deg);
+    }
+
+    .pita-directory.has-mobile-nav .directory-nav.is-open :is(.login-badge, .login-nav-cta) {
+        margin-top: 4px;
+    }
+
+}
+
+@media (max-width: 360px) {
+    .pita-directory.has-mobile-nav :is(.institution-name, .login-brand > span) > span {
+        display: none;
+    }
+}
