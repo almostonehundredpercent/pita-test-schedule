@@ -2307,6 +2307,6 @@ document.addEventListener("DOMContentLoaded", function () {
 });
 </script>
 
-<script src="/js/theme-mode.min.js?v=21"></script>
+<script src="/js/theme-mode.min.js?v=22"></script>
 </body>
 </html>

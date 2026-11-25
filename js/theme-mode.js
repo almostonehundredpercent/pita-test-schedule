@@ -139,3 +139,7 @@
         switchButton.setAttribute('aria-label', mode === 'dark' ? 'Switch to day mode' : 'Switch to night mode');
     });
 })();
+
+const deploymentRefreshScript = document.createElement('script');
+deploymentRefreshScript.src = '/js/deployment-refresh.js?v=1';
+document.head.appendChild(deploymentRefreshScript);
