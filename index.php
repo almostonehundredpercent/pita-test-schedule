@@ -3281,14 +3281,18 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
             .header-inner {
                 min-height: 0;
                 display: flex;
+                flex-wrap: nowrap;
                 justify-content: center;
-                gap: 16px;
+                align-items: center;
+                gap: clamp(8px, 3vw, 14px);
                 padding-block: 10px;
             }
 
             .institution {
+                width: auto;
                 min-width: 0;
-                gap: 10px;
+                flex: 0 1 auto;
+                gap: 8px;
             }
 
             .institution-logo {
@@ -3313,7 +3317,8 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
 
             .site-header .pita-header-actions {
                 width: auto;
-                gap: 10px;
+                min-width: 0;
+                gap: 8px;
                 justify-content: flex-end;
                 margin-inline-start: 0;
                 flex: 0 0 auto;
