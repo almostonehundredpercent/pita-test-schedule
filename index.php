@@ -1802,8 +1802,6 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
 
             background: linear-gradient(118deg, #00005B 0%, #08277e 55%, #073f9f 100%);
 
-            border-top: 5px solid var(--pita-highlight);
-
         }
 
 
@@ -2136,14 +2134,14 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
                 min-height: auto;
 
                 padding:
-                    56px 0;
+                    32px 0;
 
             }
 
 
             .welcome-heading {
 
-                margin-bottom: 30px;
+                margin-bottom: 18px;
 
             }
 
@@ -2158,6 +2156,7 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
             .welcome-heading p {
 
                 font-size: 14px;
+                line-height: 1.5;
 
             }
 
@@ -2166,14 +2165,7 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
 
                 grid-template-columns: 1fr;
 
-                gap: 0;
-
-            }
-
-
-            .welcome-highlights {
-
-                gap: 14px;
+                gap: 10px;
 
             }
 
@@ -2182,8 +2174,32 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
 
                 min-height: 0;
 
-                padding: 20px 18px;
+                gap: 10px;
+                padding: 12px;
+                border-radius: 12px;
 
+            }
+
+            .welcome-icon {
+                width: 34px;
+                height: 34px;
+                border-radius: 9px;
+                font-size: 18px;
+            }
+
+            .welcome-highlight h3 {
+                margin-bottom: 4px;
+                font-size: 16px;
+            }
+
+            .welcome-highlight p {
+                font-size: 14px;
+                line-height: 1.5;
+            }
+
+            .welcome-details {
+                gap: 3px;
+                margin-top: 8px;
             }
 
 
