@@ -1,0 +1,34 @@
+/*!
+ * Bootstrap Icons v1.11.3 (https://icons.getbootstrap.com/)
+ * Copyright 2019-2024 The Bootstrap Authors
+ * Licensed under MIT (https://github.com/twbs/icons/blob/main/LICENSE)
+ */
+
+/* Glyphs used by index.php; mapped from bootstrap-icons.css. */
+@font-face {
+  font-family: "homepage-icons";
+  src: url("./fonts/homepage-icons.woff2?v=1") format("woff2");
+  font-display: block;
+}
+
+.bi::before {
+  display: inline-block;
+  font-family: homepage-icons;
+  font-style: normal;
+  font-weight: normal;
+  line-height: 1;
+  vertical-align: -0.125em;
+  -webkit-font-smoothing: antialiased;
+}
+
+.bi-box-arrow-in-right::before { content: "\f1be"; }
+.bi-calendar-check::before { content: "\f1e2"; }
+.bi-calendar2-week::before { content: "\f209"; }
+.bi-calendar3::before { content: "\f214"; }
+.bi-compass::before { content: "\f2d1"; }
+.bi-diagram-3::before { content: "\f2ee"; }
+.bi-exclamation-triangle::before { content: "\f33b"; }
+.bi-house-door::before { content: "\f423"; }
+.bi-people::before { content: "\f4d0"; }
+.bi-person-workspace::before { content: "\f67a"; }
+.bi-shield-check::before { content: "\f52f"; }

@@ -74,12 +74,12 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
     ====================================================== -->
 
     <link
-        href="/bootstrap/css/bootstrap.min.css"
+        href="/bootstrap/css/bootstrap-reboot.min.css"
         rel="stylesheet"
     >
 
     <link
-        href="/bootstrap-icons/bootstrap-icons.css"
+        href="/bootstrap-icons/homepage-icons.css?v=1"
         rel="stylesheet"
     >
 
@@ -89,6 +89,22 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
     ====================================================== -->
 
     <style>
+
+        /* Keep text available to assistive technology, including the timetable caption. */
+        .visually-hidden {
+            width: 1px !important;
+            height: 1px !important;
+            padding: 0 !important;
+            margin: -1px !important;
+            overflow: hidden !important;
+            clip: rect(0, 0, 0, 0) !important;
+            white-space: nowrap !important;
+            border: 0 !important;
+        }
+
+        .visually-hidden:not(caption) {
+            position: absolute !important;
+        }
 
         :root {
 
