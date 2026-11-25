@@ -3349,6 +3349,13 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
                 gap: 48px;
             }
 
+            .hero-content {
+                min-height: clamp(30rem, 70svh, 38rem);
+                display: flex;
+                flex-direction: column;
+                justify-content: center;
+            }
+
             .hero-title {
                 margin-bottom: 16px;
                 font-size: clamp(2.125rem, 9vw, 2.5rem);
