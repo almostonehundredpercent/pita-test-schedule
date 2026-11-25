@@ -781,14 +781,20 @@ body {
     font-weight:700;
 }
 
-.conflict-description {
-    max-width:400px;
-    color:#495057;
-    line-height:1.55;
+.conflict-state {
+    display:flex;
+    flex-wrap:wrap;
+    gap:5px;
+    margin-top:6px;
+}
+
+.conflict-affected {
+    margin-top:5px;
     overflow-wrap:anywhere;
 }
 
 .conflict-subject {
+    font-size:15px;
     font-weight:700;
     color:#012970;
 }
@@ -848,19 +854,33 @@ body {
 
 .conflict-actions {
     display:flex;
-    gap:5px;
+    flex-wrap:wrap;
+    gap:6px;
 }
 
 .conflict-action-btn {
-    width:34px;
-    height:34px;
+    min-height:34px;
+    padding:5px 9px;
     border:0;
     border-radius:7px;
     display:inline-flex;
     align-items:center;
     justify-content:center;
+    gap:5px;
     background:#f4f7fb;
-    color:#6c757d;
+    color:#344963;
+    font-size:13px;
+    font-weight:600;
+    white-space:nowrap;
+}
+
+.conflict-action-btn.view {
+    background:#eaf2ff;
+    color:#144589;
+}
+
+.conflict-action-btn.delete {
+    color:#982537;
 }
 
 .conflict-action-btn.view:hover {
@@ -1024,6 +1044,9 @@ html[data-theme="dark"] body.conflicts-page .modal-close-btn {
 html[data-theme="dark"] body.conflicts-page .conflict-action-btn:hover,
 html[data-theme="dark"] body.conflicts-page .modal-close-btn:hover { background:#304968; }
 
+html[data-theme="dark"] body.conflicts-page .conflict-action-btn.view { background:#29466c; }
+html[data-theme="dark"] body.conflicts-page .conflict-action-btn.delete { color:#ffbaca; }
+
 .conflicts-page :is(.conflict-action-btn,.modal-close-btn,.btn-scan,.filter-select,.conflict-search input):focus-visible {
     outline:2px solid #0750c0;
     outline-offset:2px;
@@ -1081,17 +1104,10 @@ html[data-theme="dark"] body.conflicts-page :is(.conflict-modal-header,.conflict
         font-size:14px;
     }
 
-    .conflict-table tbody tr[data-type] > td:nth-child(-n+4),
+    .conflict-table tbody tr[data-type] > td:first-child,
     .conflict-table tbody tr[data-type] > td:last-child { grid-column:1 / -1; }
-    .conflict-table td[data-mobile-label]::before {
-        display:block;
-        content:attr(data-mobile-label);
-        font-size:12px;
-        font-weight:700;
-    }
     .conflict-time { white-space:normal; }
-    .conflict-action-btn { width:44px; height:44px; }
-    .conflict-actions { flex-wrap:wrap; }
+    .conflict-action-btn { min-height:44px; }
 }
 
 </style>
@@ -1509,15 +1525,10 @@ Scan Conflicts
 
 <tr>
 
-<th>Type</th>
-<th>Schedule</th>
-<th>Conflict Details</th>
-<th>Day / Time</th>
-<th>Academic Year</th>
-<th>Semester</th>
-<th>Severity</th>
-<th>Status</th>
-<th>Actions</th>
+<th scope="col">Schedule</th>
+<th scope="col">Conflict</th>
+<th scope="col">Day / Time</th>
+<th scope="col">Actions</th>
 
 </tr>
 
@@ -1566,112 +1577,36 @@ $conflictJson = json_encode(
 >
 
 <td>
-
-<span class="conflict-type-badge">
-
-<i
-    class="bi <?= h(
-        conflictTypeIcon(
-            $conflict['conflict_type']
-        )
-    ) ?>"
-></i>
-
-<?= h(
-    conflictTypeLabel(
-        $conflict['conflict_type']
-    )
-) ?>
-
-</span>
-
+    <div class="conflict-subject">
+        <?= h(trim(($conflict['subject_code'] ?? '') . ' ' . ($conflict['subject_name'] ?? ''))) ?>
+    </div>
+    <div class="conflict-section">Schedule #<?= (int)$conflict['schedule_id'] ?></div>
 </td>
-
 <td>
-
-<div class="conflict-subject">
-
-<?= h(
-    ($conflict['subject_code'] ?? '') .
-    (
-        !empty($conflict['subject_name'])
-        ? ' - ' . $conflict['subject_name']
-        : ''
-    )
-) ?>
-
-</div>
-
-<div class="conflict-section">
-
-Schedule #<?= (int)$conflict['schedule_id'] ?>
-
-</div>
-
+    <span class="conflict-type-badge">
+        <i class="bi <?= h(conflictTypeIcon($conflict['conflict_type'])) ?>" aria-hidden="true"></i>
+        <?= h(conflictTypeLabel($conflict['conflict_type'])) ?>
+    </span>
+    <?php
+    $affected = match (true) {
+        str_starts_with($conflict['conflict_type'], 'INSTRUCTOR') => $conflict['instructor_name'] ?? '',
+        str_starts_with($conflict['conflict_type'], 'ROOM') => $conflict['room_code'] ?? '',
+        str_starts_with($conflict['conflict_type'], 'SECTION') => $conflict['section_code'] ?? '',
+        default => '',
+    };
+    ?>
+    <?php if ($affected !== ''): ?>
+        <div class="conflict-affected"><?= h($affected) ?></div>
+    <?php endif; ?>
+    <div class="conflict-state">
+        <?= severityBadge($conflict['severity']) ?>
+        <?= statusBadge($conflict['status']) ?>
+    </div>
 </td>
-
 <td>
-
-<div class="conflict-description">
-
-<?= h($conflict['description']) ?>
-
-</div>
-
+    <div class="conflict-day"><?= h(formatDay($conflict['day_of_week'])) ?></div>
+    <div class="conflict-time"><?= h(formatTime($conflict['start_time'])) ?> &ndash; <?= h(formatTime($conflict['end_time'])) ?></div>
 </td>
-
-<td>
-
-<div class="conflict-day">
-
-<?= h(
-    formatDay(
-        $conflict['day_of_week']
-    )
-) ?>
-
-</div>
-
-<div class="conflict-time">
-
-<?= h(
-    formatTime(
-        $conflict['start_time']
-    )
-) ?>
-
--
-
-<?= h(
-    formatTime(
-        $conflict['end_time']
-    )
-) ?>
-
-</div>
-
-</td>
-
-<td data-mobile-label="Academic year">
-<?= h($conflict['academic_year']) ?>
-</td>
-
-<td data-mobile-label="Semester">
-<?= h($conflict['semester_name']) ?>
-</td>
-
-<td>
-<?= severityBadge(
-    $conflict['severity']
-) ?>
-</td>
-
-<td>
-<?= statusBadge(
-    $conflict['status']
-) ?>
-</td>
-
 <td>
 
 <div class="conflict-actions">
@@ -1679,10 +1614,10 @@ Schedule #<?= (int)$conflict['schedule_id'] ?>
 <button
     type="button"
     class="conflict-action-btn view"
-    title="View"
+    title="View conflict details"
     onclick='viewConflict(<?= $conflictJson ?>)'
 >
-    <i class="bi bi-eye"></i>
+    <i class="bi bi-eye" aria-hidden="true"></i> Details
 </button>
 
 <?php if ($conflict['status'] === 'OPEN'): ?>
@@ -1690,10 +1625,10 @@ Schedule #<?= (int)$conflict['schedule_id'] ?>
 <button
     type="button"
     class="conflict-action-btn resolve"
-    title="Resolve"
+    title="Mark conflict resolved"
     onclick="resolveConflict(<?= (int)$conflict['id'] ?>)"
 >
-    <i class="bi bi-check-lg"></i>
+    <i class="bi bi-check-lg" aria-hidden="true"></i> Mark resolved
 </button>
 
 <button
@@ -1702,7 +1637,7 @@ Schedule #<?= (int)$conflict['schedule_id'] ?>
     title="Ignore"
     onclick="ignoreConflict(<?= (int)$conflict['id'] ?>)"
 >
-    <i class="bi bi-eye-slash"></i>
+    <i class="bi bi-eye-slash" aria-hidden="true"></i> Ignore
 </button>
 
 <?php else: ?>
@@ -1713,7 +1648,7 @@ Schedule #<?= (int)$conflict['schedule_id'] ?>
     title="Reopen"
     onclick="reopenConflict(<?= (int)$conflict['id'] ?>)"
 >
-    <i class="bi bi-arrow-counterclockwise"></i>
+    <i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i> Reopen
 </button>
 
 <?php endif; ?>
@@ -1738,7 +1673,7 @@ Schedule #<?= (int)$conflict['schedule_id'] ?>
         ) ?>
     )"
 >
-    <i class="bi bi-trash"></i>
+    <i class="bi bi-trash" aria-hidden="true"></i> Delete
 </button>
 
 </div>
@@ -1754,7 +1689,7 @@ Schedule #<?= (int)$conflict['schedule_id'] ?>
 <tr>
 
 <td
-    colspan="9"
+    colspan="4"
     class="text-center text-muted py-5"
 >
 
