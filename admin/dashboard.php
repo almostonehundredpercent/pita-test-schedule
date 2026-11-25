@@ -446,16 +446,17 @@ try {
             border: 1px solid #7389a6;
         }
 
-        html[data-theme="dark"] body.admin-dashboard #main .dashboard-hero-actions .primary-action,
-        html[data-theme="dark"] body.admin-dashboard #main .dashboard-hero-actions .primary-action > i {
+        /* Keep the priority actions readable over the shared admin theme's link and count colors. */
+        html[data-theme="dark"] body.admin-dashboard #sidebar ~ #main #dashboard-priority-actions .primary-action,
+        html[data-theme="dark"] body.admin-dashboard #sidebar ~ #main #dashboard-priority-actions .primary-action > i {
             color: #101a2b !important;
         }
 
-        html[data-theme="dark"] body.admin-dashboard #main .dashboard-hero-actions .secondary-action {
+        html[data-theme="dark"] body.admin-dashboard #sidebar ~ #main #dashboard-priority-actions .secondary-action {
             color: #f2f6fc !important;
         }
 
-        html[data-theme="dark"] body.admin-dashboard #main .attention-count:not(.is-clear) {
+        html[data-theme="dark"] body.admin-dashboard #sidebar ~ #main #dashboard-priority-actions .attention-count:not(.is-clear) {
             background: #ffe2df;
             color: #831e27 !important;
             font-weight: 700;
@@ -709,7 +710,7 @@ include __DIR__ . '/includes/sidebar.php';
                     <?php endif; ?>
                 </div>
             </div>
-            <div class="dashboard-hero-actions" aria-label="Priority actions">
+            <div id="dashboard-priority-actions" class="dashboard-hero-actions" aria-label="Priority actions">
                 <a class="primary-action" href="schedule-workflow.php"><i class="bi bi-magic" aria-hidden="true"></i> Make the schedule</a>
         <?php
         $openConflictCount = $dashboardCounts['conflicts'];
