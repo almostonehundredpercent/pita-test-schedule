@@ -457,9 +457,6 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
 
             color: #ffffff;
 
-            border-bottom:
-                5px solid var(--pita-highlight);
-
             overflow: hidden;
 
         }
@@ -959,79 +956,9 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
            INFORMATION BAR
         ====================================================== */
 
-        .information-bar {
-
-            background: #00005B;
-
-            border-bottom:
-                1px solid var(--border);
-
-        }
 
 
-        .information-item {
 
-            min-height: 74px;
-
-            display: flex;
-
-            align-items: center;
-
-            gap: 13px;
-
-            padding:
-                12px 20px;
-
-        }
-
-
-        .information-item i {
-
-            width: 40px;
-
-            height: 40px;
-
-            display: flex;
-
-            align-items: center;
-
-            justify-content: center;
-
-            border-radius: 5px;
-
-            background: #00005B;
-
-            color: #ffffff;
-
-            font-size: 19px;
-
-        }
-
-
-        .information-item strong {
-
-            display: block;
-
-            color: #ffffff;
-
-            font-size: 14px;
-
-            font-weight: 700;
-
-        }
-
-
-        .information-item span {
-
-            display: block;
-
-            margin-top: 3px;
-
-            color: #ffffff;
-
-            font-size: 14px;
-
-        }
 
 
         /* =====================================================
@@ -2168,15 +2095,6 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
 
             /* INFORMATION */
 
-            .information-item {
-
-                min-height: 70px;
-
-                padding:
-                    10px 5px;
-
-            }
-
 
             /* CONTENT */
 
@@ -3068,36 +2986,6 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
             transform: translateX(-50%);
         }
 
-        .information-bar > .container > .row {
-            display: grid;
-            grid-template-columns: repeat(3, minmax(0, 1fr));
-            gap: 0;
-            margin: 0;
-            --bs-gutter-x: 0;
-        }
-
-        .information-bar > .container > .row > [class*="col"] {
-            width: auto;
-            max-width: none;
-            padding-inline: 0;
-        }
-
-        .information-item {
-            min-height: 74px;
-            align-items: center;
-            gap: 16px;
-            padding: 16px 0;
-        }
-
-        .information-item i {
-            flex: 0 0 40px;
-        }
-
-        .information-item strong,
-        .information-item span {
-            line-height: 1.5;
-        }
-
         @media (max-width: 991px) {
             .header-inner {
                 gap: 16px;
@@ -3201,14 +3089,6 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
                 width: min(100%, 560px);
             }
 
-            .information-bar > .container > .row {
-                grid-template-columns: repeat(3, minmax(0, 1fr));
-            }
-
-            .information-item {
-                gap: 8px;
-                padding-block: 16px;
-            }
         }
 
         @media (max-width: 575px) {
@@ -3273,13 +3153,6 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
                 font-size: 11px;
             }
 
-            .information-bar > .container > .row {
-                grid-template-columns: 1fr;
-            }
-
-            .information-item {
-                padding-block: 8px;
-            }
         }
 
         @media (max-width: 480px) {
@@ -3410,7 +3283,6 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
             .main-navigation a,
             .primary-button,
             .secondary-button,
-            .information-item,
             .schedule-slot,
             .schedule-block {
                 transition-duration: .01ms !important;
@@ -3422,7 +3294,6 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
             --about-muted: #374d69;
             --about-line: #c3d0e2;
             --about-icon: #0750c0;
-            --about-accent: #eff100;
             --about-panel: #0a2764;
             --about-grid: #f4f7ff;
             --about-grid-ink: #142b4c;
@@ -3436,7 +3307,6 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
             --about-muted: #bdcce0;
             --about-line: #485c76;
             --about-icon: #91c8ff;
-            --about-accent: #62c6f2;
             --about-panel: #122b52;
             --about-grid: #101d31;
             --about-grid-ink: #edf4ff;
@@ -3445,14 +3315,16 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
             --about-lab: #d9b751;
         }
 
+        #about > .container {
+            max-width: 1000px;
+        }
+
         .about-intro {
             margin-bottom: clamp(22px, 4vw, 36px);
         }
 
         .about-intro h2 {
             margin: 0 0 10px;
-            padding-inline-start: 16px;
-            border-inline-start: 4px solid var(--about-accent);
             color: var(--about-ink);
             font-size: clamp(1.75rem, 4vw, 2.75rem);
             line-height: 1.12;
@@ -3466,15 +3338,14 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
 
         .about-layout {
             display: grid;
-            grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+            grid-template-columns: repeat(2, minmax(0, 1fr));
             gap: clamp(18px, 4vw, 40px);
         }
 
         .about-schedules {
             padding: clamp(16px, 4vw, 32px);
             border-radius: 14px;
-            background: linear-gradient(225deg, var(--about-accent) 0 24px, transparent 24px)
-                top right / 36px 36px no-repeat, var(--about-panel);
+            background: var(--about-panel);
         }
 
         .about-feature {
@@ -3777,100 +3648,6 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
                 </div>
 
             </aside>
-
-        </div>
-
-    </div>
-
-</section>
-
-
-
-<!-- =====================================================
-     INFORMATION BAR
-====================================================== -->
-
-<section class="information-bar">
-
-    <div class="container">
-
-        <div class="row">
-
-
-            <!-- INFORMATION 1 -->
-
-            <div class="col-md-4">
-
-                <div class="information-item">
-
-                    <i class="bi bi-calendar3"></i>
-
-                    <div>
-
-                        <strong>
-                            Academic Scheduling
-                        </strong>
-
-                        <span>
-                            Organize classes and time schedules
-                        </span>
-
-                    </div>
-
-                </div>
-
-            </div>
-
-
-            <!-- INFORMATION 2 -->
-
-            <div class="col-md-4">
-
-                <div class="information-item">
-
-                    <i class="bi bi-building"></i>
-
-                    <div>
-
-                        <strong>
-                            Rooms and Facilities
-                        </strong>
-
-                        <span>
-                            Manage classrooms and laboratories
-                        </span>
-
-                    </div>
-
-                </div>
-
-            </div>
-
-
-            <!-- INFORMATION 3 -->
-
-            <div class="col-md-4">
-
-                <div class="information-item">
-
-                    <i class="bi bi-shield-check"></i>
-
-                    <div>
-
-                        <strong>
-                            Conflict Detection
-                        </strong>
-
-                        <span>
-                            Identify possible schedule conflicts
-                        </span>
-
-                    </div>
-
-                </div>
-
-            </div>
-
 
         </div>
 
