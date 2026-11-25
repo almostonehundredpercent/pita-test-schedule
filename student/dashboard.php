@@ -208,7 +208,7 @@ foreach ($schedules as $schedule) {
 <link rel="stylesheet" href="/css/style.min.css">
 <link rel="stylesheet" href="/css/building-preview.css?v=8">
 <link rel="stylesheet" href="/css/student-dashboard.css?v=10">
-<link rel="stylesheet" href="/css/mobile-directory.css?v=2">
+<link rel="stylesheet" href="/css/mobile-directory.css?v=3">
 </head>
 <body class="student-portal">
 <div class="student-ambient" aria-hidden="true"></div>

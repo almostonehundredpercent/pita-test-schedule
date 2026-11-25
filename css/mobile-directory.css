@@ -114,8 +114,9 @@ header.pita-directory {
         display: none;
     }
 
-    .site-header.has-mobile-nav .pita-directory .navigation-toggle:not([hidden]) {
-        display: inline-flex;
+    .pita-directory.has-mobile-nav .navigation-toggle:not([hidden]) {
+        display: inline-grid;
+        place-items: center;
     }
 
     .pita-directory .navigation-toggle[aria-expanded="true"] .nav-glyph span:first-child {
