@@ -1175,15 +1175,11 @@ html[data-theme="dark"] body .schedule-workflow .notice.error a:focus-visible {
 .schedule-workflow .workflow-clash-header h3 { margin: 0; }
 .schedule-workflow .workflow-clash-grid {
     display: grid;
-    gap: 12px;
+    grid-template-columns: minmax(15rem, 1fr) minmax(0, 1.8fr);
+    gap: 16px;
 }
 .schedule-workflow .workflow-clash-picker label { display: block; margin: 0 0 6px; }
-.schedule-workflow .workflow-clash-inputs {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: stretch;
-    gap: 8px;
-}
+.schedule-workflow .workflow-clash-picker .button { margin-top: 8px; }
 .schedule-workflow #clash-meeting {
     min-height: 44px;
     border-color: var(--theme-border, #cbd9f0);
@@ -1231,11 +1227,6 @@ html[data-theme="dark"] body .schedule-workflow .notice.error a:focus-visible {
 .schedule-workflow .workflow-move h4 { margin: 0 0 6px; font-size: 1rem; }
 .schedule-workflow .workflow-current { color: var(--theme-muted, #53657f); margin-bottom: 12px; }
 .schedule-workflow .workflow-move fieldset { padding: 0; border: 0; min-width: 0; }
-.schedule-workflow .workflow-move-options {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
-    gap: 8px;
-}
 .schedule-workflow .workflow-move legend { float: none; font-size: .875rem; font-weight: 700; }
 .schedule-workflow .workflow-move-choice {
     display: grid;
@@ -1244,7 +1235,7 @@ html[data-theme="dark"] body .schedule-workflow .notice.error a:focus-visible {
     gap: 10px;
     min-height: 44px;
     padding: 6px 10px;
-    margin: 0;
+    margin-bottom: 6px;
     border: 1px solid var(--theme-border, #cbd9f0);
     border-radius: 8px;
     cursor: pointer;
@@ -1254,7 +1245,7 @@ html[data-theme="dark"] body .schedule-workflow .notice.error a:focus-visible {
 .schedule-workflow .workflow-move-choice input { width: 1rem; min-height: 0; margin: 0; accent-color: #0757d5; }
 .schedule-workflow .workflow-move form > .button { margin-top: 8px; }
 @media (max-width: 740px) {
-    .schedule-workflow .workflow-clash-inputs { grid-template-columns: 1fr; }
+    .schedule-workflow .workflow-clash-grid { grid-template-columns: 1fr; }
 }
 </style>
     <link href="/css/ibm-plex-sans-v23.css" rel="stylesheet">
@@ -1379,7 +1370,6 @@ html[data-theme="dark"] body .schedule-workflow .notice.error a:focus-visible {
             <form class="workflow-clash-picker" method="get" action="#move-preview">
               <input type="hidden" name="academic_year_id" value="<?= $selectedYearId ?>"><input type="hidden" name="semester_id" value="<?= $selectedSemesterId ?>">
               <label for="clash-meeting">Affected class</label>
-              <div class="workflow-clash-inputs">
               <select name="preview_move" id="clash-meeting" required>
                 <option value="">Choose a class</option>
                 <?php foreach ($affectedMeetings as $affected): ?>
@@ -1387,7 +1377,6 @@ html[data-theme="dark"] body .schedule-workflow .notice.error a:focus-visible {
                 <?php endforeach; ?>
               </select>
               <button class="button secondary" type="submit">See suggested moves</button>
-              </div>
             </form>
             <div class="workflow-move" id="move-preview">
               <?php if ($moveError): ?><p class="notice error" role="alert"><?= e($moveError) ?></p>
@@ -1403,7 +1392,6 @@ html[data-theme="dark"] body .schedule-workflow .notice.error a:focus-visible {
                     <input type="hidden" name="schedule_id" value="<?= (int)$meeting['id'] ?>"><input type="hidden" name="previous_room_id" value="<?= (int)$meeting['room_id'] ?>"><input type="hidden" name="previous_slot_id" value="<?= (int)$meeting['time_slot_id'] ?>"><input type="hidden" name="previous_status" value="<?= e($meeting['status']) ?>">
                     <fieldset>
                       <legend>Choose a new time and room</legend>
-                      <div class="workflow-move-options">
                       <?php foreach ($movePreview['options'] as $option): ?>
                         <label class="workflow-move-choice">
                           <input type="radio" name="move_option" value="<?= (int)$option['room_id'] ?>:<?= (int)$option['id'] ?>" required>
@@ -1411,7 +1399,6 @@ html[data-theme="dark"] body .schedule-workflow .notice.error a:focus-visible {
                           <strong><?= e($option['room_code']) ?></strong>
                         </label>
                       <?php endforeach; ?>
-                      </div>
                     </fieldset>
                     <?php if ($meeting['status'] === 'PUBLISHED'): ?><p class="workflow-current">This updates the published timetable immediately.</p><?php endif; ?>
                     <button class="button" type="submit">Apply move</button>
