@@ -577,6 +577,59 @@ try {
     $messageType = 'danger';
 }
 
+// Pairwise conflicts store the other meeting ID in their recorded description.
+$otherMeetingByConflict = [];
+foreach ($conflicts as $conflict) {
+    if (!in_array($conflict['conflict_type'], ['ROOM', 'INSTRUCTOR', 'SECTION'], true)) {
+        continue;
+    }
+    preg_match_all('/Schedule #(\d+)/', (string)$conflict['description'], $matches);
+    foreach ($matches[1] as $id) {
+        if ((int)$id !== (int)$conflict['schedule_id']) {
+            $otherMeetingByConflict[(int)$conflict['id']] = (int)$id;
+            break;
+        }
+    }
+}
+$otherMeetings = [];
+foreach (array_chunk(array_values(array_unique($otherMeetingByConflict)), 500) as $ids) {
+    $marks = implode(',', array_fill(0, count($ids), '?'));
+    $statement = $pdo->prepare("
+        SELECT s.id, sub.subject_code, sec.section_code, r.room_code,
+               ts.day_of_week, ts.start_time, ts.end_time
+        FROM schedules s
+        JOIN subjects sub ON sub.id = s.subject_id
+        JOIN sections sec ON sec.id = s.section_id
+        JOIN rooms r ON r.id = s.room_id
+        JOIN time_slots ts ON ts.id = s.time_slot_id
+        WHERE s.id IN ($marks)
+    ");
+    $statement->execute($ids);
+    $otherMeetings += $statement->fetchAll(PDO::FETCH_UNIQUE | PDO::FETCH_ASSOC);
+}
+
+$availabilityInstructors = [];
+foreach ($conflicts as $conflict) {
+    if ($conflict['conflict_type'] === 'INSTRUCTOR_AVAILABILITY' && $conflict['status'] === 'OPEN' && $conflict['instructor_id']) {
+        $availabilityInstructors[(int)$conflict['instructor_id']] = true;
+    }
+}
+$availableHours = [];
+foreach (array_chunk(array_keys($availabilityInstructors), 500) as $ids) {
+    $marks = implode(',', array_fill(0, count($ids), '?'));
+    $statement = $pdo->prepare("
+        SELECT instructor_id, day_of_week, start_time, end_time
+        FROM instructor_availability
+        WHERE UPPER(availability) = 'AVAILABLE' AND instructor_id IN ($marks)
+        ORDER BY start_time, end_time
+    ");
+    $statement->execute($ids);
+    foreach ($statement->fetchAll(PDO::FETCH_ASSOC) as $window) {
+        $availableHours[(int)$window['instructor_id']][strtoupper($window['day_of_week'])][] =
+            formatTime($window['start_time']) . '–' . formatTime($window['end_time']);
+    }
+}
+
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -1104,6 +1157,15 @@ html[data-theme="dark"] body.conflicts-page :is(.conflict-modal-header,.conflict
     .conflict-action-btn { min-height:44px; }
 }
 
+.conflict-evidence {
+    display: grid;
+    gap: 2px;
+    margin-block: 5px 8px;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+}
+.conflict-evidence:empty { display: none; }
+.conflict-evidence span { color: var(--theme-muted, #53657f); }
 </style>
 
     <link href="/css/ibm-plex-sans-v23.css" rel="stylesheet">
@@ -1590,6 +1652,28 @@ $conflictJson = json_encode(
     <?php if ($affected !== ''): ?>
         <div class="conflict-affected"><?= h($affected) ?></div>
     <?php endif; ?>
+    <?php
+    $otherId = $otherMeetingByConflict[(int)$conflict['id']] ?? 0;
+    $other = $otherMeetings[$otherId] ?? null;
+    $description = (string)$conflict['description'];
+    ?>
+    <div class="conflict-evidence">
+        <?php if ($other && $conflict['status'] === 'OPEN'): ?>
+            <strong>Overlaps with <?= h($other['subject_code'] . ' · ' . $other['section_code']) ?></strong>
+            <span><?= h(formatDay($other['day_of_week'])) ?> · <?= h(formatTime($other['start_time'])) ?>–<?= h(formatTime($other['end_time'])) ?> · Room <?= h($other['room_code']) ?> · #<?= $otherId ?></span>
+        <?php elseif ($conflict['conflict_type'] === 'INSTRUCTOR_AVAILABILITY' && preg_match('/marked UNAVAILABLE from (.+?) to (.+?)\.$/i', $description, $blocked)): ?>
+            <strong>Unavailable <?= h($blocked[1]) ?>–<?= h($blocked[2]) ?></strong>
+        <?php elseif ($conflict['conflict_type'] === 'INSTRUCTOR_AVAILABILITY' && str_contains($description, 'no single AVAILABLE period')): ?>
+            <strong>Available hours do not cover this class.</strong>
+            <?php if ($conflict['status'] === 'OPEN'):
+                $hours = $availableHours[(int)$conflict['instructor_id']][strtoupper((string)$conflict['day_of_week'])] ?? [];
+            ?>
+                <span><?= $hours ? 'Available: ' . h(implode(', ', $hours)) : 'No available hours recorded that day.' ?></span>
+            <?php endif; ?>
+        <?php elseif ($description !== ''): ?>
+            <span><?= h($description) ?></span>
+        <?php endif; ?>
+    </div>
     <div class="conflict-state">
         <?= severityBadge($conflict['severity']) ?>
         <?= statusBadge($conflict['status']) ?>
