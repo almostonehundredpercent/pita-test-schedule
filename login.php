@@ -590,6 +590,68 @@ if (session_status() === PHP_SESSION_ACTIVE) {
             }
         }
 
+        @media (max-width: 767px) {
+            body {
+                display: flex;
+                flex-direction: column;
+                min-height: 100vh;
+                min-height: 100svh;
+            }
+
+            body > main {
+                display: flex;
+                flex: 1 0 auto;
+            }
+
+            .login-section {
+                width: 100%;
+                min-height: 0;
+                padding-block: 12px;
+            }
+
+            .login-card .card-body {
+                padding: 18px 16px;
+            }
+
+            /* The header already shows the school seal on phones. */
+            .login-card .institution-logo {
+                display: none;
+            }
+
+            .login-title {
+                font-size: 20px !important;
+                line-height: 1.2;
+                margin-bottom: 6px;
+            }
+
+            .login-description {
+                margin-bottom: 14px !important;
+                font-size: 14px !important;
+                line-height: 1.4;
+            }
+
+            .login-card form.row {
+                --bs-gutter-y: 10px;
+            }
+
+            .login-card .form-label {
+                margin-bottom: 4px;
+            }
+
+            .login-card .form-control,
+            .login-button {
+                height: 44px !important;
+            }
+
+            .login-card .password-toggle {
+                min-width: 44px;
+            }
+
+            .login-footer {
+                margin-top: 10px;
+            }
+        }
+
         @media (prefers-reduced-motion: reduce) {
             .login-pointer-glow {
                 display: none;
@@ -1376,7 +1438,7 @@ document.addEventListener("DOMContentLoaded", function () {
         document.getElementById("username");
 
 
-    if (username) {
+    if (username && !window.matchMedia("(max-width: 767px)").matches) {
 
         username.focus();
 
