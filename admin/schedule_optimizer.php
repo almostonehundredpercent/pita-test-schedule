@@ -407,10 +407,11 @@ function optimizeSchedule(array $input, int $budgetMs = 2500): array
     $nodeLimit = 12000;
     $nodes = 0;
     $best = null;
+    $furthestDemandIndex = 0;
     $bestScore = PHP_INT_MAX;
     $placements = $existing;
 
-    $search = function (int $index, int $score) use (&$search, &$nodes, &$best, &$bestScore, &$placements, $domains, $baseState, $startedAt, $budgetMs, $nodeLimit): bool {
+    $search = function (int $index, int $score) use (&$search, &$nodes, &$best, &$bestScore, &$placements, &$furthestDemandIndex, $domains, $baseState, $startedAt, $budgetMs, $nodeLimit): bool {
         if ($nodes >= $nodeLimit || ((microtime(true) - $startedAt) * 1000) >= $budgetMs || $score >= $bestScore) {
             return false;
         }
@@ -420,6 +421,7 @@ function optimizeSchedule(array $input, int $budgetMs = 2500): array
             return true;
         }
         $nodes++;
+        $furthestDemandIndex = max($furthestDemandIndex, $index);
         $domain = $domains[$index];
         $state = $baseState;
         $state['placements'] = $placements;
@@ -442,14 +444,15 @@ function optimizeSchedule(array $input, int $budgetMs = 2500): array
     $search(0, 0);
     $elapsed = (int)((microtime(true) - $startedAt) * 1000);
     if ($best === null) {
+        $blocked = $domains[$furthestDemandIndex]['demand'] ?? [];
         return [
             'complete' => false,
             'placements' => [],
             'unplaced' => [[
-                'demand_id' => '',
-                'section_code' => '',
-                'subject_code' => '',
-                'session_type' => '',
+                'demand_id' => (string)($blocked['demand_id'] ?? ''),
+                'section_code' => (string)($blocked['section_code'] ?? ''),
+                'subject_code' => (string)($blocked['subject_code'] ?? ''),
+                'session_type' => (string)($blocked['session_type'] ?? ''),
                 'reason' => $nodes >= $nodeLimit || $elapsed >= $budgetMs
                     ? 'The search budget was exhausted before a complete conflict-free timetable was found. Reduce constraints or add available instructors, rooms, and time slots, then retry.'
                     : 'The bounded candidate search did not find a complete timetable. Review instructor, room, student, section, and availability constraints; a feasible assignment may require more search alternatives.',

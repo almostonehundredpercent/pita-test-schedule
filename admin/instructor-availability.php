@@ -184,7 +184,7 @@ $firstName = $nameParts[0] ?? $fullname;
                     <div class="card-body">
                         <h2 class="h5 mb-2">Add a time period</h2>
                         <p class="availability-help mb-4">Available periods limit the scheduler to the instructor’s listed windows for that day. Unavailable periods block overlapping classes.</p>
-                        <form method="post">
+                        <form method="post" id="add-availability">
                             <input type="hidden" name="csrf_token" value="<?= availabilityEscape($_SESSION['instructor_availability_csrf']) ?>">
                             <input type="hidden" name="action" value="add">
                             <div class="mb-3">
@@ -193,7 +193,7 @@ $firstName = $nameParts[0] ?? $fullname;
                                     <option value="">Select an instructor</option>
                                     <?php foreach ($instructors as $instructor): ?>
                                         <?php $instructorName = trim($instructor['first_name'] . ' ' . ($instructor['middle_name'] ?? '') . ' ' . $instructor['last_name']); ?>
-                                        <option value="<?= (int)$instructor['id'] ?>"><?= availabilityEscape($instructorName . (!empty($instructor['employee_number']) ? ' · ' . $instructor['employee_number'] : '')) ?></option>
+                                        <option value="<?= (int)$instructor['id'] ?>" <?= (int)$instructor['id'] === (int)($_GET['instructor_id'] ?? 0) ? 'selected' : '' ?>><?= availabilityEscape($instructorName . (!empty($instructor['employee_number']) ? ' · ' . $instructor['employee_number'] : '')) ?></option>
                                     <?php endforeach; ?>
                                 </select>
                             </div>

@@ -5,7 +5,9 @@ require_once __DIR__ . '/includes/require-admin.php';
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/schedule_conflict_helper.php';
 require_once __DIR__ . '/schedule_optimizer.php';
+require_once __DIR__ . '/schedule_optimizer_data.php';
 require_once __DIR__ . '/schedule_workflow_persistence.php';
+require_once __DIR__ . '/schedule_workflow_moves.php';
 
 
 
@@ -146,9 +148,12 @@ function getWorkflowReadiness(PDO $pdo, string $semesterName): array
 function adminSchedule(PDO $pdo, int $id): ?array
 {
     $stmt = $pdo->prepare("
-        SELECT s.*, ts.day_of_week, ts.start_time, ts.end_time
+        SELECT s.*, ts.day_of_week, ts.start_time, ts.end_time,
+               sec.capacity AS section_capacity, sub.room_type AS subject_room_type
         FROM schedules s
         INNER JOIN time_slots ts ON ts.id = s.time_slot_id
+        INNER JOIN sections sec ON sec.id = s.section_id
+        INNER JOIN subjects sub ON sub.id = s.subject_id
         WHERE s.id = ?
     ");
     $stmt->execute([$id]);
@@ -197,7 +202,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 throw new RuntimeException('Choose an academic year and semester first.');
             }
 
-            require_once __DIR__ . '/schedule_optimizer_data.php';
             $pdo->beginTransaction();
             if ($pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'pgsql') {
                 $pdo->exec('LOCK TABLE schedules IN SHARE ROW EXCLUSIVE MODE');
@@ -330,7 +334,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             flash('Your schedule draft is ready: ' . $inserted . ' class meetings across ' . $input['summary']['section_count'] . ' sections. Check it below before approving.');
         }
 
-        if ($action === 'approve' || $action === 'publish') {
+        if (in_array($action, ['approve', 'publish', 'approve_publish'], true)) {
             if ($yearId <= 0 || $semesterId <= 0) {
                 throw new RuntimeException('Choose an academic year and semester first.');
             }
@@ -365,48 +369,54 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 throw new RuntimeException('Reassign every class using an unlisted room before approving or publishing this period.');
             }
 
-            $currentStatus = $action === 'approve' ? 'DRAFT' : 'APPROVED';
-            $nextStatus = $action === 'approve' ? 'APPROVED' : 'PUBLISHED';
-            if ($pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'pgsql') {
-                $changed = transitionPostgresWorkflowStatus($pdo, $yearId, $semesterId, $userId, $currentStatus, $nextStatus);
-            } else {
-                $update = $pdo->prepare("
-                    UPDATE schedules
-                    SET status = ?,
-                        approved_by = CASE WHEN ? = 'APPROVED' THEN ? ELSE approved_by END,
-                        approved_at = CASE WHEN ? = 'APPROVED' THEN CURRENT_TIMESTAMP ELSE approved_at END,
-                        published_at = CASE WHEN ? = 'PUBLISHED' THEN CURRENT_TIMESTAMP ELSE published_at END
-                    WHERE academic_year_id = ? AND semester_id = ? AND status = ?
-                ");
-                $update->execute([
-                    $nextStatus,
-                    $nextStatus,
-                    $userId,
-                    $nextStatus,
-                    $nextStatus,
-                    $yearId,
-                    $semesterId,
-                    $currentStatus
-                ]);
-                $changed = $update->rowCount();
-
-                if ($changed > 0) {
-                    $historyStmt = $pdo->prepare("
-                        SELECT id FROM schedules
+            $steps = match ($action) {
+                'approve' => [['DRAFT', 'APPROVED']],
+                'publish' => [['APPROVED', 'PUBLISHED']],
+                default => [['DRAFT', 'APPROVED'], ['APPROVED', 'PUBLISHED']],
+            };
+            foreach ($steps as [$currentStatus, $nextStatus]) {
+                if ($pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'pgsql') {
+                    $changed = transitionPostgresWorkflowStatus($pdo, $yearId, $semesterId, $userId, $currentStatus, $nextStatus);
+                } else {
+                    $update = $pdo->prepare("
+                        UPDATE schedules
+                        SET status = ?,
+                            approved_by = CASE WHEN ? = 'APPROVED' THEN ? ELSE approved_by END,
+                            approved_at = CASE WHEN ? = 'APPROVED' THEN CURRENT_TIMESTAMP ELSE approved_at END,
+                            published_at = CASE WHEN ? = 'PUBLISHED' THEN CURRENT_TIMESTAMP ELSE published_at END
                         WHERE academic_year_id = ? AND semester_id = ? AND status = ?
                     ");
-                    $historyStmt->execute([$yearId, $semesterId, $nextStatus]);
-                    foreach ($historyStmt->fetchAll(PDO::FETCH_COLUMN) as $scheduleId) {
-                        recordWorkflowHistory(
-                            $pdo,
-                            (int)$scheduleId,
-                            $action === 'approve' ? 'APPROVED' : 'PUBLISHED',
-                            $userId,
-                            ['status' => $currentStatus],
-                            ['status' => $nextStatus]
-                        );
+                    $update->execute([
+                        $nextStatus,
+                        $nextStatus,
+                        $userId,
+                        $nextStatus,
+                        $nextStatus,
+                        $yearId,
+                        $semesterId,
+                        $currentStatus
+                    ]);
+                    $changed = $update->rowCount();
+
+                    if ($changed > 0) {
+                        $historyStmt = $pdo->prepare("
+                            SELECT id FROM schedules
+                            WHERE academic_year_id = ? AND semester_id = ? AND status = ?
+                        ");
+                        $historyStmt->execute([$yearId, $semesterId, $nextStatus]);
+                        foreach ($historyStmt->fetchAll(PDO::FETCH_COLUMN) as $scheduleId) {
+                            recordWorkflowHistory(
+                                $pdo,
+                                (int)$scheduleId,
+                                $nextStatus,
+                                $userId,
+                                ['status' => $currentStatus],
+                                ['status' => $nextStatus]
+                            );
+                        }
                     }
                 }
+
             }
 
             if ($changed === 0) {
@@ -417,6 +427,45 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             $pdo->commit();
             flash($changed . ' class meeting(s) ' . strtolower($nextStatus) . ' successfully.');
+        }
+
+        if ($action === 'check_clashes') {
+            $pdo->beginTransaction();
+            if ($pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'pgsql') {
+                $pdo->exec('LOCK TABLE schedules IN SHARE ROW EXCLUSIVE MODE');
+            }
+            syncScheduleConflicts($pdo);
+            $pdo->commit();
+            flash('Clash check complete. Affected classes are marked on the timetable.');
+        }
+
+        if ($action === 'move_clash') {
+            $pdo->beginTransaction();
+            if ($pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'pgsql') {
+                $pdo->exec('LOCK TABLE schedules IN SHARE ROW EXCLUSIVE MODE');
+            }
+            $meetingId = (int)($_POST['schedule_id'] ?? 0);
+            $roomId = (int)($_POST['room_id'] ?? 0);
+            $slotId = (int)($_POST['time_slot_id'] ?? 0);
+            $preview = workflowMoveOptions($pdo, $yearId, $semesterId, $meetingId, $officialRoomCodeSet, $roomId, $slotId);
+            if (!$preview['options']) {
+                throw new RuntimeException('That move is no longer available. Open the class again to see its current options.');
+            }
+            $meeting = $preview['meeting'];
+            if ((int)$meeting['room_id'] !== (int)($_POST['previous_room_id'] ?? 0)
+                || (int)$meeting['time_slot_id'] !== (int)($_POST['previous_slot_id'] ?? 0)
+                || $meeting['status'] !== ($_POST['previous_status'] ?? '')) {
+                throw new RuntimeException('This meeting changed after you opened the preview. Review the new timetable before moving it.');
+            }
+            $update = $pdo->prepare('UPDATE schedules SET room_id = ?, time_slot_id = ? WHERE id = ?');
+            $update->execute([$roomId, $slotId, $meetingId]);
+            recordWorkflowHistory($pdo, $meetingId, 'UPDATED', $userId,
+                ['room_id' => (int)$meeting['room_id'], 'time_slot_id' => (int)$meeting['time_slot_id']],
+                ['room_id' => $roomId, 'time_slot_id' => $slotId]
+            );
+            syncScheduleConflicts($pdo);
+            $pdo->commit();
+            flash('Class moved. The timetable and clash list are up to date.');
         }
 
         if ($action === 'review_request') {
@@ -728,19 +777,77 @@ $pendingRequests = $pdo->query("
 ")->fetchAll(PDO::FETCH_ASSOC);
 
 $conflictStmt = $pdo->prepare("
-    SELECT COUNT(*)
+    SELECT sc.schedule_id, sc.description
     FROM schedule_conflicts sc
     INNER JOIN schedules s ON s.id = sc.schedule_id
     WHERE s.academic_year_id = ? AND s.semester_id = ? AND sc.status = 'OPEN'
 ", $workflowQueryOptions);
 $conflictStmt->execute([$selectedYearId, $selectedSemesterId]);
-$openConflicts = (int)$conflictStmt->fetchColumn();
+$conflictRows = $conflictStmt->fetchAll(PDO::FETCH_ASSOC);
+$openConflicts = count($conflictRows);
+$clashMeetings = [];
+foreach ($conflictRows as $conflict) {
+    $clashMeetings[(int)$conflict['schedule_id']] = true;
+    preg_match_all('/Schedule #(\d+)/', (string)$conflict['description'], $references);
+    foreach ($references[1] as $reference) {
+        $clashMeetings[(int)$reference] = true;
+    }
+}
 
 $counts = ['DRAFT' => 0, 'APPROVED' => 0, 'PUBLISHED' => 0];
 foreach ($schedules as $schedule) {
     $status = strtoupper((string)$schedule['status']);
     if (isset($counts[$status])) {
         $counts[$status]++;
+    }
+}
+$setup = [];
+if ($selectedYearName === '' || $selectedSemesterName === '') {
+    $setup['academic-years.php'] = 'Choose or activate an academic year and semester.';
+}
+if (!(int)$readiness['course_count']) {
+    $setup['program-subjects.php'] = 'Assign curriculum subjects to the active sections for this semester.';
+}
+if (!$readiness['has_instructors']) {
+    $setup['instructors.php'] = 'Add an active instructor.';
+}
+$missingHours = [];
+if ($readiness['has_instructors'] && !$schedules) {
+    $instructorHours = $pdo->query("
+        SELECT i.id, i.first_name, i.last_name,
+               CASE WHEN EXISTS (
+                   SELECT 1 FROM instructor_availability ia
+                   WHERE ia.instructor_id = i.id AND UPPER(ia.availability) = 'AVAILABLE'
+               ) THEN 1 ELSE 0 END AS has_hours
+        FROM instructors i WHERE UPPER(i.status) = 'ACTIVE'
+        ORDER BY i.last_name, i.first_name
+    ")->fetchAll(PDO::FETCH_ASSOC);
+    $missingHours = array_filter($instructorHours, static fn(array $row): bool => !(int)$row['has_hours']);
+    if ($instructorHours && count($missingHours) === count($instructorHours)) {
+        $setup['instructor-availability.php'] = 'Add teaching hours for the instructors listed below.';
+    }
+    $resources = $pdo->query("
+        SELECT (SELECT COUNT(*) FROM rooms WHERE UPPER(status) = 'AVAILABLE') AS rooms,
+               (SELECT COUNT(*) FROM time_slots WHERE UPPER(status) = 'AVAILABLE') AS slots
+    ")->fetch(PDO::FETCH_ASSOC);
+    if (!(int)$resources['rooms']) {
+        $setup['rooms.php'] = 'Make at least one suitable room available.';
+    }
+    if (!(int)$resources['slots']) {
+        $setup['time-slots.php'] = 'Add available class time slots.';
+    }
+}
+$periodQuery = http_build_query(['academic_year_id' => $selectedYearId, 'semester_id' => $selectedSemesterId]);
+$hasDraftToPublish = $counts['DRAFT'] + $counts['APPROVED'] > 0;
+$canPublish = $hasDraftToPublish && $openConflicts === 0 && $unlistedScheduleCount === 0;
+$movePreview = null;
+$moveError = '';
+$previewId = (int)($_GET['preview_move'] ?? 0);
+if ($previewId > 0 && isset($clashMeetings[$previewId])) {
+    try {
+        $movePreview = workflowMoveOptions($pdo, $selectedYearId, $selectedSemesterId, $previewId, $officialRoomCodeSet);
+    } catch (RuntimeException $error) {
+        $moveError = $error->getMessage();
     }
 }
 $csrf = e($workflowCsrfToken);
@@ -758,6 +865,15 @@ $csrf = e($workflowCsrfToken);
 .schedule-workflow .calendar-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:14px}.schedule-workflow .calendar-heading h2{margin-bottom:5px}.schedule-workflow .calendar-heading p{margin:0}.schedule-workflow .cohort-legend{display:flex;gap:8px 14px;flex-wrap:wrap;margin:0 0 14px}.schedule-workflow .cohort-key{display:inline-flex;align-items:center;gap:7px;color:#40526d;font-size:12px}.schedule-workflow .cohort-swatch{width:4px;height:17px;border-radius:3px;background:var(--cohort-color)}.schedule-workflow .week-calendar-wrap{overflow-x:auto;border:1px solid #dce5f2;border-radius:11px;background:#fff}.schedule-workflow .week-calendar{display:grid;grid-template-columns:repeat(6,minmax(180px,1fr));min-width:1080px}.schedule-workflow .week-day{min-width:0}.schedule-workflow .week-day+.week-day{border-left:1px solid #e4eaf3}.schedule-workflow .week-day-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:13px 12px;background:#f5f8fd;border-bottom:1px solid #e4eaf3}.schedule-workflow .week-day-heading h3{margin:0;color:#10265b;font-size:14px;font-weight:700}.schedule-workflow .week-day-count{color:#64748b;font-size:11px;white-space:nowrap}.schedule-workflow .week-day-list{display:grid;align-content:start;gap:9px;min-height:210px;padding:10px}.schedule-workflow .week-class{min-width:0;padding:10px 10px 10px 11px;border:1px solid #e1e8f2;border-radius:8px;background:var(--cohort-bg);color:#172b4d}.schedule-workflow .week-class-time{margin-bottom:6px;color:#243c61;font-size:12px;font-weight:750;font-variant-numeric:tabular-nums}.schedule-workflow .week-class-section{display:inline-flex;max-width:100%;margin-bottom:6px;padding:3px 7px;border-radius:5px;background:rgba(255,255,255,.82);color:var(--cohort-ink);font-size:11px;font-weight:750;overflow-wrap:anywhere}.schedule-workflow .week-class-subject{color:#10265b;font-size:12px;font-weight:700;line-height:1.35;overflow-wrap:anywhere}.schedule-workflow .week-class-meta{display:grid;gap:3px;margin-top:7px;color:#536582;font-size:11px;line-height:1.3;overflow-wrap:anywhere}.schedule-workflow .week-day-empty{align-self:center;margin:0;padding:18px 8px;color:#8794a8;font-size:12px;text-align:center}.schedule-workflow .schedule-list{margin-top:14px!important;padding:0!important;border:0!important}.schedule-workflow .schedule-list summary{display:inline-flex;align-items:center;gap:7px;padding:9px 0;font-size:13px}.schedule-workflow .schedule-list[open] summary{margin-bottom:10px}
 @media(max-width:740px){.schedule-workflow .support-section{grid-template-columns:1fr}.schedule-workflow .schedule-hero{padding:22px 18px}.schedule-workflow .period-form{align-items:stretch}.schedule-workflow .period-submit{width:100%}.schedule-workflow .period-submit .button,.schedule-workflow .hero-actions>.button{width:100%}.schedule-workflow .review-section,.schedule-workflow .support-section,.schedule-workflow .requests-section{padding:16px}}
 @media(max-width:850px){.schedule-workflow .schedule-hero-layout{grid-template-columns:1fr}.schedule-workflow .generate-panel{max-width:600px}.schedule-workflow .generate-panel .button.generate{min-height:64px}.schedule-workflow .week-calendar{grid-template-columns:repeat(6,minmax(190px,1fr))}}
+
+.schedule-workflow :is(#review-title,#before-generate-title,#move-preview){scroll-margin-top:96px}
+.schedule-workflow .week-class.has-workflow-clash{border:2px solid #b42335}
+.schedule-workflow .workflow-clash-link{display:inline-block;margin-top:6px;color:#9d1831;background:#fff0f2;padding:4px 6px;border-radius:4px;font-weight:700}
+.schedule-workflow .workflow-move{border:1px solid currentColor}
+.schedule-workflow .workflow-move-options{list-style:none;padding:0}
+.schedule-workflow .workflow-move-options form{display:flex;align-items:center;flex-wrap:wrap;gap:8px 16px;margin-block:8px}
+.schedule-workflow .workflow-publish{margin-block:12px}
+.schedule-workflow .workflow-publish p{margin-top:12px}
 </style>
 <style>
 /* Homepage blue and yellow organize the week; cohort colors stay on each class. */
@@ -1048,21 +1164,30 @@ html[data-theme="dark"] body .schedule-workflow .schedule-list summary {
           </form>
         </details>
       </div>
-    <?php if (!(int)$readiness['course_count']): ?>
-      <div class="generate-panel"><div class="notice error">No classes are set up for this semester yet. Add sections and subjects first.</div><a class="button secondary" href="sections.php">Set up classes</a></div>
-    <?php elseif (!$readiness['has_instructors']): ?>
-      <div class="generate-panel"><div class="notice error">There are no active teachers yet.</div><a class="button secondary" href="instructors.php">Add teachers</a></div>
+    <?php if ($schedules): ?>
+      <div class="generate-panel"><a class="button generate" href="#review-title"><?= $hasDraftToPublish ? 'Review draft' : 'View published schedule' ?></a>
+        <?php if ($counts['DRAFT'] && !$counts['APPROVED'] && !$counts['PUBLISHED']): ?>
+          <details class="period-change">
+            <summary>Replace the draft</summary>
+            <form method="post" data-loading-action="schedule">
+              <input type="hidden" name="csrf_token" value="<?= $csrf ?>"><input type="hidden" name="action" value="generate">
+              <input type="hidden" name="academic_year_id" value="<?= $selectedYearId ?>"><input type="hidden" name="semester_id" value="<?= $selectedSemesterId ?>">
+              <input type="hidden" name="replace_drafts" value="1">
+              <p class="hero-help">The saved draft stays until a complete replacement is found.</p>
+              <button type="submit" class="button secondary">Make a replacement draft</button>
+            </form>
+          </details>
+        <?php endif; ?>
+      </div>
+    <?php elseif ($setup): ?>
+      <div class="generate-panel"><a class="button generate" href="#before-generate-title">Finish setup</a></div>
     <?php else: ?>
     <form method="post" class="schedule-generate-form generate-panel" data-loading-action="schedule">
       <input type="hidden" name="csrf_token" value="<?= $csrf ?>">
       <input type="hidden" name="action" value="generate">
       <input type="hidden" name="academic_year_id" value="<?= $selectedYearId ?>">
       <input type="hidden" name="semester_id" value="<?= $selectedSemesterId ?>">
-      <?php if ($counts['DRAFT'] > 0): ?>
-        <label class="inline-check"><input type="checkbox" name="replace_drafts" value="1"> Replace the saved draft (<?= $counts['DRAFT'] ?> class meetings)</label>
-        <p class="hero-help">Your current draft stays as it is unless you check this.</p>
-      <?php endif; ?>
-      <button class="button generate" type="submit" data-loading-label="Building your schedule…">Generate schedule</button>
+      <button class="button generate" type="submit" data-loading-label="Building your schedule…">Make schedule</button>
       <p class="generate-note" aria-live="polite"><?= (int)$readiness['course_count'] ?> courses for <?= (int)$readiness['section_count'] ?> sections. You can check the draft before publishing.</p>
     </form>
     <?php endif; ?>
@@ -1078,6 +1203,16 @@ html[data-theme="dark"] body .schedule-workflow .schedule-list summary {
 
   <section class="support-section" aria-labelledby="before-generate-title">
     <div><h2 id="before-generate-title">Before you start</h2><p>Check that these details are up to date. The schedule uses them to find a good fit.</p></div>
+    <div>
+      <?php if ($setup): ?>
+        <ul><?php foreach ($setup as $route => $label): ?><li><a href="<?= e($route) ?>"><?= e($label) ?></a></li><?php endforeach; ?></ul>
+      <?php endif; ?>
+      <?php if ($missingHours): ?>
+        <details<?= isset($setup['instructor-availability.php']) ? ' open' : '' ?>>
+          <summary><?= count($missingHours) ?> <?= count($missingHours) === 1 ? 'instructor needs' : 'instructors need' ?> teaching hours</summary>
+          <ul><?php foreach ($missingHours as $teacher): ?><li><a href="instructor-availability.php?instructor_id=<?= (int)$teacher['id'] ?>#add-availability"><?= e($teacher['first_name'] . ' ' . $teacher['last_name']) ?></a></li><?php endforeach; ?></ul>
+        </details>
+      <?php endif; ?>
     <nav class="setup-links" aria-label="Scheduling information">
       <a href="sections.php">Classes and sections</a>
       <a href="instructors.php">Teachers</a>
@@ -1085,27 +1220,60 @@ html[data-theme="dark"] body .schedule-workflow .schedule-list summary {
       <a href="rooms.php">Rooms and seats</a>
       <a href="room-availability.php">Room free times</a>
     </nav>
+    </div>
   </section>
 
   <section class="review-section" aria-labelledby="review-title">
     <div class="review-heading"><div><h2 id="review-title">Check and share the schedule</h2><p>See the whole week below. Fix any clashes before you approve and publish.</p></div>
       <div class="actions">
+      <?php if ($schedules): ?>
       <form method="post">
-        <input type="hidden" name="csrf_token" value="<?= $csrf ?>"><input type="hidden" name="action" value="approve">
+        <input type="hidden" name="csrf_token" value="<?= $csrf ?>"><input type="hidden" name="action" value="check_clashes">
         <input type="hidden" name="academic_year_id" value="<?= $selectedYearId ?>"><input type="hidden" name="semester_id" value="<?= $selectedSemesterId ?>">
-        <button class="button" type="submit" <?= $openConflicts > 0 || $unlistedScheduleCount > 0 || $counts['DRAFT'] === 0 ? 'disabled' : '' ?>>Approve draft</button>
+        <button class="button secondary" type="submit">Check clashes</button>
       </form>
-      <form method="post">
-        <input type="hidden" name="csrf_token" value="<?= $csrf ?>"><input type="hidden" name="action" value="publish">
-        <input type="hidden" name="academic_year_id" value="<?= $selectedYearId ?>"><input type="hidden" name="semester_id" value="<?= $selectedSemesterId ?>">
-        <button class="button secondary" type="submit" <?= $openConflicts > 0 || $unlistedScheduleCount > 0 || $counts['APPROVED'] === 0 ? 'disabled' : '' ?>>Publish schedule</button>
-      </form>
-      <a class="button secondary" href="conflicts.php">Check clashes</a>
+      <?php endif; ?>
       <a class="button secondary" href="schedules.php">Edit classes</a>
       </div>
     </div>
     <?php if ($openConflicts > 0): ?><div class="notice error"><?= $openConflicts ?> clashes need fixing before you can approve or publish. <a href="conflicts.php">See the clashes</a>.</div><?php endif; ?>
     <?php if ($unlistedScheduleCount > 0): ?><div class="notice error" role="alert"><?= $unlistedScheduleCount ?> class meetings still use unlisted room codes: <strong><?= e(implode(', ', $unlistedRoomCodes)) ?></strong>. They are hidden from the room grid and must be reassigned in <a href="schedules.php">Edit classes</a> before approval or publishing.</div><?php endif; ?>
+    <?php if ($moveError): ?><p class="notice error" id="move-preview" role="alert"><?= e($moveError) ?></p><?php endif; ?>
+    <?php if ($movePreview): $meeting = $movePreview['meeting']; ?>
+      <section class="notice workflow-move" id="move-preview" aria-labelledby="move-title">
+        <h3 id="move-title">Preview an alternative</h3>
+        <p>Current meeting #<?= (int)$meeting['id'] ?> · <?= e($meeting['day_of_week']) ?> · <?= e(scheduleTimeLabel($meeting['start_time'])) ?>–<?= e(scheduleTimeLabel($meeting['end_time'])) ?><?php foreach ($schedules as $row): if ((int)$row['id'] === (int)$meeting['id']): ?> · <?= e($row['subject_code'] . ' · ' . $row['section_code'] . ' · Room ' . $row['room_code']) ?><?php break; endif; endforeach; ?></p>
+        <?php if (!$movePreview['options']): ?>
+          <p>No suitable alternative was found in the saved slots. Check room and instructor hours, or edit the class manually.</p>
+        <?php else: ?>
+          <p>These options keep the instructor and meeting length. <?= $meeting['status'] === 'PUBLISHED' ? 'Applying a move updates the published timetable immediately.' : 'Choose a move to update the timetable.' ?></p>
+          <ul class="workflow-move-options">
+          <?php foreach ($movePreview['options'] as $option): ?>
+            <li><form method="post">
+              <input type="hidden" name="csrf_token" value="<?= $csrf ?>"><input type="hidden" name="action" value="move_clash">
+              <input type="hidden" name="academic_year_id" value="<?= $selectedYearId ?>"><input type="hidden" name="semester_id" value="<?= $selectedSemesterId ?>">
+              <input type="hidden" name="schedule_id" value="<?= (int)$meeting['id'] ?>"><input type="hidden" name="room_id" value="<?= (int)$option['room_id'] ?>"><input type="hidden" name="time_slot_id" value="<?= (int)$option['id'] ?>">
+              <input type="hidden" name="previous_room_id" value="<?= (int)$meeting['room_id'] ?>"><input type="hidden" name="previous_slot_id" value="<?= (int)$meeting['time_slot_id'] ?>"><input type="hidden" name="previous_status" value="<?= e($meeting['status']) ?>">
+              <span><?= e(ucfirst(strtolower($option['day_of_week']))) ?> · <?= e(scheduleTimeLabel($option['start_time'])) ?>–<?= e(scheduleTimeLabel($option['end_time'])) ?> · Room <?= e($option['room_code']) ?></span>
+              <button class="button" type="submit">Apply move</button>
+            </form></li>
+          <?php endforeach; ?>
+          </ul>
+        <?php endif; ?>
+        <a href="?<?= e($periodQuery) ?>#review-title">Back to the timetable</a>
+      </section>
+    <?php endif; ?>
+    <?php if ($canPublish): ?>
+      <details class="workflow-publish">
+        <summary class="button">Approve and publish</summary>
+        <p>Publish <?= $counts['DRAFT'] + $counts['APPROVED'] ?> class meetings for <strong><?= e($selectedYearName . ' · ' . $selectedSemesterName) ?></strong>? Students and instructors will see the updated timetable in their portals.</p>
+        <form method="post">
+          <input type="hidden" name="csrf_token" value="<?= $csrf ?>"><input type="hidden" name="action" value="approve_publish">
+          <input type="hidden" name="academic_year_id" value="<?= $selectedYearId ?>"><input type="hidden" name="semester_id" value="<?= $selectedSemesterId ?>">
+          <button class="button" type="submit">Confirm publication</button>
+        </form>
+      </details>
+    <?php endif; ?>
     <?php if ($schedules): ?>
       <div class="cohort-legend" aria-label="Year and block colors" id="cohort-legend">
         <p class="cohort-legend-hint cohort-filter-status" id="cohort-filter-status" aria-live="polite">Choose a block to highlight its classes. Choose it again to show all classes.</p>
@@ -1170,11 +1338,14 @@ html[data-theme="dark"] body .schedule-workflow .schedule-list summary {
                       $durationSlots = max(1, (int)ceil(($endMinute - $startMinute) / 30));
                       $roomRow = $roomIndexes[$roomCode] + 2;
                     ?>
-                      <article class="week-class" data-room-code="<?= e($roomCode) ?>" data-cohort="<?= e($cohort['key']) ?>" style="grid-column:<?= 2 + $startSlot ?>/span <?= $durationSlots ?>;grid-row:<?= $roomRow ?>;--cohort-color:<?= e($cohort['color']) ?>;--cohort-bg:<?= e($cohort['bg']) ?>;--cohort-ink:<?= e($cohort['ink']) ?>">
+                      <article class="week-class<?= isset($clashMeetings[(int)$schedule['id']]) ? ' has-workflow-clash' : '' ?>" data-room-code="<?= e($roomCode) ?>" data-cohort="<?= e($cohort['key']) ?>" style="grid-column:<?= 2 + $startSlot ?>/span <?= $durationSlots ?>;grid-row:<?= $roomRow ?>;--cohort-color:<?= e($cohort['color']) ?>;--cohort-bg:<?= e($cohort['bg']) ?>;--cohort-ink:<?= e($cohort['ink']) ?>">
                         <div class="week-class-time"><?= e(scheduleTimeLabel($schedule['start_time'])) ?>–<?= e(scheduleTimeLabel($schedule['end_time'])) ?></div>
                         <span class="week-class-section" title="<?= e($cohort['label']) ?>" aria-label="<?= e($schedule['section_code'] . ' · ' . $cohort['label']) ?>"><?= e($schedule['section_code']) ?></span>
                         <div class="week-class-subject"><?= e($schedule['subject_code']) ?> · <?= e($schedule['subject_name']) ?></div>
                         <div class="week-class-meta"><span class="week-class-instructor"><?= e($schedule['instructor_name']) ?></span><?php if (strtoupper((string)$schedule['status']) !== 'PUBLISHED'): ?><span class="week-class-status"><?= e($schedule['status']) ?></span><?php endif; ?></div>
+                        <?php if (isset($clashMeetings[(int)$schedule['id']])): ?>
+                          <a class="workflow-clash-link" href="?<?= e($periodQuery) ?>&amp;preview_move=<?= (int)$schedule['id'] ?>#move-preview" aria-label="Review clash for <?= e($schedule['subject_code'] . ' · ' . $schedule['section_code']) ?>">Fix clash</a>
+                        <?php endif; ?>
                       </article>
                     <?php endforeach; endforeach; ?>
                   </div>
@@ -1187,9 +1358,21 @@ html[data-theme="dark"] body .schedule-workflow .schedule-list summary {
         </div>
       </div>
       <nav class="week-day-nav" role="tablist" aria-label="Choose a weekday">
-        <?php foreach ($weekDays as $day => $dayRooms): $dayCount = array_sum(array_map('count', $dayRooms)); $dayKey = strtolower($day); ?>
-          <button type="button" role="tab" id="day-tab-<?= e($dayKey) ?>" aria-controls="day-panel-<?= e($dayKey) ?>" aria-selected="<?= $dayKey === 'monday' ? 'true' : 'false' ?>" tabindex="<?= $dayKey === 'monday' ? '0' : '-1' ?>" data-week-tab="<?= e($dayKey) ?>">
-            <?= e(ucfirst($dayKey)) ?><span class="day-tab-count"><?= $dayCount ?></span>
+        <?php foreach ($weekDays as $day => $dayRooms):
+            $dayCount = array_sum(array_map('count', $dayRooms));
+            $dayKey = strtolower($day);
+            $dayHasClash = false;
+            foreach ($dayRooms as $meetings) {
+                foreach ($meetings as $item) {
+                    if (isset($clashMeetings[(int)$item['id']])) {
+                        $dayHasClash = true;
+                        break 2;
+                    }
+                }
+            }
+        ?>
+          <button type="button" role="tab" <?= $dayHasClash ? 'aria-label="' . e(ucfirst($dayKey) . ', ' . $dayCount . ' classes, clashes to fix') . '"' : '' ?> id="day-tab-<?= e($dayKey) ?>" aria-controls="day-panel-<?= e($dayKey) ?>" aria-selected="<?= $dayKey === 'monday' ? 'true' : 'false' ?>" tabindex="<?= $dayKey === 'monday' ? '0' : '-1' ?>" data-week-tab="<?= e($dayKey) ?>">
+            <?= e(ucfirst($dayKey)) ?><span class="day-tab-count"><?= $dayCount ?></span><?php if ($dayHasClash): ?><i class="bi bi-exclamation-triangle" aria-hidden="true"></i><?php endif; ?>
           </button>
         <?php endforeach; ?>
       </nav>

@@ -1,0 +1,126 @@
+<?php
+declare(strict_types=1);
+
+/** Find bounded alternatives for one meeting without changing its instructor or duration. */
+function workflowMoveOptions(PDO $pdo, int $yearId, int $semesterId, int $meetingId, array $officialRooms, int $targetRoom = 0, int $targetSlot = 0): array
+{
+    $meeting = adminSchedule($pdo, $meetingId);
+    if (!$meeting || (int)$meeting['academic_year_id'] !== $yearId || (int)$meeting['semester_id'] !== $semesterId
+        || !in_array($meeting['status'], ['DRAFT', 'APPROVED', 'PUBLISHED'], true)) {
+        throw new RuntimeException('Choose a class from the selected term.');
+    }
+
+    $input = loadScheduleOptimizationInput($pdo, $yearId, $semesterId);
+    $result = ['meeting' => $meeting, 'options' => []];
+    $instructorId = (int)$meeting['instructor_id'];
+    $duration = scheduleTimeMinutes($meeting['end_time']) - scheduleTimeMinutes($meeting['start_time']);
+    if (!isset($input['instructors'][$instructorId]['department'])
+        || empty($input['instructors'][$instructorId]['availability'])) {
+        return $result;
+    }
+
+    $demands = [];
+    foreach ($input['demands'] as $demand) {
+        $demands[$demand['section_id']][$demand['subject_id']][$demand['duration_minutes']][$demand['required_room_type']] = $demand;
+    }
+    $roomRows = $pdo->query('SELECT id, room_code, room_type FROM rooms')->fetchAll(PDO::FETCH_UNIQUE | PDO::FETCH_ASSOC);
+    $requirementFor = static function (array $class) use ($demands, $roomRows): ?array {
+        $minutes = scheduleTimeMinutes($class['end_time']) - scheduleTimeMinutes($class['start_time']);
+        $matches = $demands[$class['section_id']][$class['subject_id']][$minutes] ?? [];
+        if (count($matches) === 1) {
+            return reset($matches);
+        }
+        $isLab = str_contains(strtoupper((string)($roomRows[$class['room_id']]['room_type'] ?? '')), 'LAB');
+        $matches = array_filter($matches, static fn(array $demand): bool =>
+            str_contains(strtoupper($demand['required_room_type']), 'LAB') === $isLab
+        );
+        return count($matches) === 1 ? reset($matches) : null;
+    };
+    if ($duration <= 0) {
+        return $result;
+    }
+    $requirement = $requirementFor($meeting) ?? [
+        'section_id' => (int)$meeting['section_id'],
+        'required_capacity' => (int)$meeting['section_capacity'],
+        'required_room_type' => $meeting['subject_room_type'],
+        'duration_minutes' => $duration,
+    ];
+
+    $linkedStudents = $pdo->prepare("
+        SELECT sa.schedule_id, sr.student_id
+        FROM schedules s
+        JOIN schedule_enrollment_assignments sa ON sa.schedule_id = s.id
+        JOIN student_subject_enrollments se ON se.id = sa.enrollment_id
+        JOIN student_registrations sr ON sr.id = se.registration_id
+        WHERE s.academic_year_id = ? AND s.semester_id = ?
+    ");
+    $linkedStudents->execute([$yearId, $semesterId]);
+    $studentsByMeeting = $linkedStudents->fetchAll(PDO::FETCH_GROUP | PDO::FETCH_COLUMN);
+    $requirement['student_ids'] = array_merge($requirement['student_ids'] ?? [], $studentsByMeeting[$meetingId] ?? []);
+
+    $other = $pdo->prepare("
+        SELECT s.id, s.section_id, s.subject_id, s.room_id, s.instructor_id, ts.day_of_week, ts.start_time, ts.end_time
+        FROM schedules s JOIN time_slots ts ON ts.id = s.time_slot_id
+        WHERE s.academic_year_id = ? AND s.semester_id = ? AND s.id <> ? AND s.status <> 'REJECTED'
+    ");
+    $other->execute([$yearId, $semesterId, $meetingId]);
+    $placements = [];
+    foreach ($other->fetchAll(PDO::FETCH_ASSOC) as $class) {
+        $otherRequirement = $requirementFor($class);
+        // Include attendees even when an existing manual meeting has a different duration.
+        $course = $demands[$class['section_id']][$class['subject_id']] ?? [];
+        if ($otherRequirement === null && $course) {
+            $otherRequirement = reset($course);
+            $otherRequirement = reset($otherRequirement);
+        }
+        $placements[] = $class + [
+            'student_ids' => array_merge($otherRequirement['student_ids'] ?? [], $studentsByMeeting[$class['id']] ?? []),
+            'recurrence_key' => $otherRequirement['recurrence_key'] ?? '',
+        ];
+    }
+
+    $state = [
+        'placements' => $placements,
+        'instructor_availability' => [$instructorId => $input['instructors'][$instructorId]['availability']],
+        'room_availability' => array_map(static fn(array $room): array => $room['availability'], $input['rooms']),
+    ];
+    $rooms = $input['rooms'];
+    $currentRoom = (int)$meeting['room_id'];
+    if (isset($rooms[$currentRoom])) {
+        $rooms = [$currentRoom => $rooms[$currentRoom]] + $rooms;
+    }
+    $slots = $pdo->query("SELECT id, day_of_week, start_time, end_time FROM time_slots WHERE UPPER(status) = 'AVAILABLE' ORDER BY day_of_week, start_time, id")->fetchAll(PDO::FETCH_ASSOC);
+    $currentSlot = (int)$meeting['time_slot_id'];
+    usort($slots, static fn(array $a, array $b): int => ((int)$b['id'] === $currentSlot) <=> ((int)$a['id'] === $currentSlot));
+    foreach ($slots as $slot) {
+        $slotId = (int)$slot['id'];
+        if ($targetSlot && $targetSlot !== $slotId) {
+            continue;
+        }
+        if (scheduleTimeMinutes($slot['end_time']) - scheduleTimeMinutes($slot['start_time']) !== $duration) {
+            continue;
+        }
+        $sameTime = strcasecmp($slot['day_of_week'], $meeting['day_of_week']) === 0
+            && $slot['start_time'] === $meeting['start_time'] && $slot['end_time'] === $meeting['end_time'];
+        foreach ($rooms as $roomId => $room) {
+            $roomCode = (string)($roomRows[$roomId]['room_code'] ?? '');
+            if (($targetRoom && $targetRoom !== $roomId) || !isset($officialRooms[strtoupper(trim($roomCode))])
+                || ($sameTime && $roomId === $currentRoom)) {
+                continue;
+            }
+            $candidate = $slot + $requirement + [
+                'instructor_id' => $instructorId,
+                'room_id' => $roomId,
+                'room_type' => $room['type'],
+                'room_capacity' => $room['capacity'],
+            ];
+            if (scheduleCandidateFits($candidate, $state)) {
+                $result['options'][] = $slot + ['room_id' => $roomId, 'room_code' => $roomCode];
+                if ($targetRoom || count($result['options']) >= 5) {
+                    return $result;
+                }
+            }
+        }
+    }
+    return $result;
+}
