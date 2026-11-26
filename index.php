@@ -3579,7 +3579,7 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
 </head>
 
 
-<body>
+<body id="home">
 
 <div id="pita-navigation-progress" class="pita-navigation-progress" aria-hidden="true"></div>
 <p id="pita-navigation-status" class="pita-navigation-status" role="status" aria-live="polite"></p>
@@ -3660,7 +3660,7 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
      HERO
 ====================================================== -->
 
-<section class="hero" id="home">
+<section class="hero">
 
     <div class="hero-particles" aria-hidden="true">
         <span></span><span></span><span></span><span></span><span></span>
@@ -4169,6 +4169,7 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
         );
 
         const sections = navigationLinks
+            .filter(link => link.dataset.section !== "home")
             .map(link => document.getElementById(link.dataset.section))
             .filter(Boolean);
 
@@ -4199,17 +4200,17 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
         const updateActiveSection = () => {
 
             const marker = window.innerHeight * 0.44;
-            let currentSection = sections[0];
+            let currentSection = "home";
 
             for (const section of sections) {
 
                 const bounds = section.getBoundingClientRect();
 
-                if (bounds.top <= marker) currentSection = section;
+                if (bounds.top <= marker) currentSection = section.id;
 
                 if (bounds.top <= marker && bounds.bottom > marker) {
 
-                    currentSection = section;
+                    currentSection = section.id;
 
                     break;
 
@@ -4217,7 +4218,7 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
 
             }
 
-            setActiveSection(currentSection.id);
+            setActiveSection(currentSection);
 
         };
 
