@@ -12,7 +12,7 @@ if (!isset($workflowCsrfToken)) {
                 <?php if (!$movePreview['options']): ?>
                   <p>No suitable move was found. Check room and instructor hours, or <a href="schedules.php">edit the class</a>.</p>
                 <?php else: ?>
-                  <form method="post">
+                  <form method="post" data-loading-action="clash-move">
                     <input type="hidden" name="csrf_token" value="<?= $csrf ?>"><input type="hidden" name="action" value="move_clash">
                     <input type="hidden" name="academic_year_id" value="<?= $selectedYearId ?>"><input type="hidden" name="semester_id" value="<?= $selectedSemesterId ?>">
                     <input type="hidden" name="schedule_id" value="<?= (int)$meeting['id'] ?>"><input type="hidden" name="previous_room_id" value="<?= (int)$meeting['room_id'] ?>"><input type="hidden" name="previous_slot_id" value="<?= (int)$meeting['time_slot_id'] ?>"><input type="hidden" name="previous_status" value="<?= e($meeting['status']) ?>">
@@ -27,7 +27,7 @@ if (!isset($workflowCsrfToken)) {
                       <?php endforeach; ?>
                     </fieldset>
                     <?php if ($meeting['status'] === 'PUBLISHED'): ?><p class="workflow-current">This updates the published timetable immediately.</p><?php endif; ?>
-                    <button class="button" type="submit">Apply move</button>
+                    <button class="button" type="submit" data-loading-label="Applying move...">Apply move</button>
                   </form>
                 <?php endif; ?>
               <?php else: ?>

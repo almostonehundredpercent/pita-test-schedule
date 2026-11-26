@@ -14,22 +14,30 @@
         'Checking the schedule for conflicts…',
         'Preparing your draft schedule…'
     ];
+    const moveStages = [
+        'Checking the selected room and time…',
+        'Saving the class move…',
+        'Rechecking clashes…',
+        'Waiting for the updated timetable…'
+    ];
+    const scheduleLabels = ['Check', 'Match', 'Check fit', 'Prepare'];
+    const moveLabels = ['Check', 'Save', 'Recheck', 'Refresh'];
     let scheduleStageTimer = 0;
     let scheduleSlowTimer = 0;
 
-    const showScheduleStage = (stageIndex) => {
-        const stage = Math.min(stageIndex, scheduleStages.length - 1);
+    const showScheduleStage = (stageIndex, stages, isMove) => {
+        const stage = Math.min(stageIndex, stages.length - 1);
         actionStages.forEach((item, index) => {
-            item.classList.toggle('is-complete', index < stage);
+            item.classList.toggle('is-complete', !isMove && index < stage);
             item.classList.toggle('is-current', index === stage);
         });
         if (actionMessage) {
             actionMessage.classList.remove('is-changing');
-            actionMessage.textContent = scheduleStages[stage];
+            actionMessage.textContent = stages[stage];
             void actionMessage.offsetWidth;
             actionMessage.classList.add('is-changing');
         }
-        if (actionProgress) actionProgress.setAttribute('aria-valuetext', scheduleStages[stage].replace('…', ''));
+        if (actionProgress) actionProgress.setAttribute('aria-valuetext', stages[stage].replace('…', ''));
     };
 
     const resetScheduleStages = () => {
@@ -52,27 +60,35 @@
         if (actionProgress) actionProgress.setAttribute('aria-valuetext', 'In progress');
     };
 
-    const startScheduleStages = () => {
+    const startScheduleStages = (isMove) => {
         resetScheduleStages();
+        const stages = isMove ? moveStages : scheduleStages;
+        const labels = isMove ? moveLabels : scheduleLabels;
+        actionStages.forEach((item, index) => {
+            item.lastElementChild.textContent = labels[index];
+        });
+        actionProgress?.setAttribute('aria-label', isMove ? 'Class move in progress' : 'Schedule generation in progress');
         let stageIndex = 0;
-        showScheduleStage(stageIndex);
+        showScheduleStage(stageIndex, stages, isMove);
         scheduleStageTimer = window.setInterval(() => {
-            if (stageIndex >= scheduleStages.length - 1) {
+            if (stageIndex >= stages.length - 1) {
                 window.clearInterval(scheduleStageTimer);
                 scheduleStageTimer = 0;
                 return;
             }
-            showScheduleStage(++stageIndex);
+            showScheduleStage(++stageIndex, stages, isMove);
         }, 2400);
         scheduleSlowTimer = window.setTimeout(() => {
             window.clearInterval(scheduleStageTimer);
             scheduleStageTimer = 0;
-            if (actionMessage) actionMessage.textContent = 'Still working on your schedule…';
+            if (actionMessage) actionMessage.textContent = isMove ? 'Still applying the class move…' : 'Still working on your schedule…';
             if (actionNote) {
-                actionNote.textContent = 'This is taking longer than usual. Keep this page open; the result will appear when the server responds. Retrying can create a duplicate draft.';
+                actionNote.textContent = isMove
+                    ? 'Keep this page open while the server finishes. The timetable will show the result.'
+                    : 'This is taking longer than usual. Keep this page open; the result will appear when the server responds. Retrying can create a duplicate draft.';
                 actionNote.hidden = false;
             }
-            if (actionProgress) actionProgress.setAttribute('aria-valuetext', 'Still working on the schedule');
+            if (actionProgress) actionProgress.setAttribute('aria-valuetext', isMove ? 'Still applying the class move' : 'Still working on the schedule');
         }, 30000);
     };
 
@@ -271,11 +287,12 @@
                 }
             });
 
-            if (form.matches('[data-loading-action="schedule"]') && actionLoader) {
+            const action = form.dataset.loadingAction;
+            if ((action === 'schedule' || action === 'clash-move') && actionLoader) {
                 actionLoader.hidden = false;
                 actionLoader.setAttribute('aria-busy', 'true');
                 setActionBackgroundInert(true);
-                startScheduleStages();
+                startScheduleStages(action === 'clash-move');
                 actionLoader.focus();
             }
         });
