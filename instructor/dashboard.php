@@ -184,6 +184,7 @@ $fullName = trim($instructor['first_name'] . ' ' . ($instructor['middle_name'] ?
 <!doctype html>
 <html lang="en">
 <head>
+    <link rel="icon" href="/img/pita.ico">
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Instructor Schedule | PITA Smart Scheduler</title>
 <style>

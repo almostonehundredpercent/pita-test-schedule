@@ -488,7 +488,7 @@ foreach ($fieldErrors as $field => $message) {
     <!-- Favicon -->
 
     <link
-        href="../assets/img/pita.ico"
+        href="/img/pita.ico"
         rel="icon"
     >
 

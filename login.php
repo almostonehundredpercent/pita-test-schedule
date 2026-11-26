@@ -95,15 +95,7 @@ if (session_status() === PHP_SESSION_ACTIVE) {
          Favicons
     ======================================================== -->
 
-    <link
-        href="assets/img/pita.ico"
-        rel="icon"
-    >
-
-    <link
-        href="assets/img/pita-optimized.png"
-        rel="icon"
-    >
+    <link rel="icon" href="/img/pita.ico">
 
     <link rel="preload" as="image" href="/img/pita-optimized.webp" type="image/webp">
     <link rel="preload" as="style" href="/assets/css/style.min.css">

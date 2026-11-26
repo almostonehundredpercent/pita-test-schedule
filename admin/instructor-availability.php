@@ -121,6 +121,7 @@ $firstName = $nameParts[0] ?? $fullname;
 <!DOCTYPE html>
 <html lang="en">
 <head>
+    <link rel="icon" href="/img/pita.ico">
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Instructor Availability | PITA Smart Scheduler</title>

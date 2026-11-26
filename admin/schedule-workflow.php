@@ -924,6 +924,7 @@ if (($_GET['preview_fragment'] ?? '') === '1') {
 <!doctype html>
 <html lang="en">
 <head>
+    <link rel="icon" href="/img/pita.ico">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Schedule Workflow | PITA Smart Scheduler</title>
