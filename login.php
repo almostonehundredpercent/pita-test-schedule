@@ -862,6 +862,33 @@ if (session_status() === PHP_SESSION_ACTIVE) {
             }
         }
 
+        @media (max-width: 767px) and (max-height: 620px) {
+            .login-section {
+                padding-block: 8px;
+            }
+
+            .login-card {
+                margin-bottom: 0;
+            }
+
+            .login-card .card-body {
+                padding: 12px;
+            }
+
+            .login-card form.row {
+                --bs-gutter-y: 8px;
+            }
+
+            .login-card .form-label {
+                line-height: 1.25;
+            }
+
+            .login-card form .small {
+                font-size: 13px;
+                line-height: 1.35;
+            }
+        }
+
     </style>
 
 <link rel="stylesheet" href="/css/mobile-directory.css?v=3">
