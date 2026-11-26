@@ -832,6 +832,30 @@ foreach ($conflictRows as $conflict) {
 $affectedMeetings = array_column(array_filter($schedules, static fn(array $meeting): bool =>
     isset($clashMeetings[(int)$meeting['id']]) && strtoupper((string)$meeting['status']) !== 'REJECTED'
 ), null, 'id');
+$availableHours = [];
+foreach (array_chunk(array_values(array_unique(array_column($affectedMeetings, 'instructor_id'))), 500) as $ids) {
+    $marks = implode(',', array_fill(0, count($ids), '?'));
+    $hoursStmt = $pdo->prepare("
+        SELECT instructor_id, day_of_week, start_time, end_time
+        FROM instructor_availability
+        WHERE UPPER(availability) = 'AVAILABLE' AND instructor_id IN ($marks)
+        ORDER BY start_time, end_time
+    ", $workflowQueryOptions);
+    $hoursStmt->execute($ids);
+    foreach ($hoursStmt->fetchAll(PDO::FETCH_ASSOC) as $window) {
+        $label = scheduleTimeLabel($window['start_time']) . '–' . scheduleTimeLabel($window['end_time']);
+        $availableHours[(int)$window['instructor_id']][strtoupper($window['day_of_week'])][$label] = $label;
+    }
+}
+$clashHours = [];
+foreach ($affectedMeetings as $meetingId => $meeting) {
+    $day = strtoupper($meeting['day_of_week']);
+    $windows = $availableHours[(int)$meeting['instructor_id']][$day] ?? [];
+    $clashHours[$meetingId] = [
+        'day' => ucfirst(strtolower($day)),
+        'hours' => $windows ? implode(', ', $windows) : 'No available hours recorded.',
+    ];
+}
 $counts = ['DRAFT' => 0, 'APPROVED' => 0, 'PUBLISHED' => 0];
 foreach ($schedules as $schedule) {
     $status = strtoupper((string)$schedule['status']);
@@ -1223,6 +1247,8 @@ html[data-theme="dark"] body .schedule-workflow .notice.error a:focus-visible {
 .schedule-workflow .workflow-clash-reason h4 { margin: 0 0 6px; font-size: .95rem; }
 .schedule-workflow .workflow-clash-reason ul { margin: 0; padding-inline-start: 1.25rem; }
 .schedule-workflow .workflow-clash-reason li + li { margin-top: 6px; }
+.schedule-workflow .workflow-clash-hours { margin: 12px 0 0; }
+.schedule-workflow .workflow-clash-hours span { display: block; }
 .schedule-workflow #clash-meeting {
     min-height: 44px;
     border-color: var(--theme-border, #cbd9f0);
@@ -1420,18 +1446,23 @@ html[data-theme="dark"] body .schedule-workflow .notice.error a:focus-visible {
                 <?php endforeach; ?>
               </select>
               <button class="button secondary" type="submit">See suggested moves</button>
-              <div class="workflow-clash-reason" id="clash-reason" aria-live="polite" <?= empty($clashReasons[$previewId]) ? 'hidden' : '' ?>>
-                <h4>Why this class clashes</h4>
-                <ul id="clash-reason-list">
-                  <?php foreach ($clashReasons[$previewId] ?? [] as $reason): ?><li><?= e($reason) ?></li><?php endforeach; ?>
-                </ul>
-              </div>
-              <?php foreach ($affectedMeetings as $affected): $affectedId = (int)$affected['id']; ?>
-                <?php if (!empty($clashReasons[$affectedId])): ?>
-                  <template id="clash-reasons-<?= $affectedId ?>">
-                    <?php foreach ($clashReasons[$affectedId] as $reason): ?><li><?= e($reason) ?></li><?php endforeach; ?>
-                  </template>
+              <?php
+              $renderClashReason = static function (int $id) use ($clashReasons, $clashHours): void {
+                  if (!isset($clashHours[$id])) return;
+              ?>
+                <?php if (!empty($clashReasons[$id])): ?>
+                  <h4>Why this class clashes</h4>
+                  <ul><?php foreach ($clashReasons[$id] as $reason): ?><li><?= e($reason) ?></li><?php endforeach; ?></ul>
                 <?php endif; ?>
+                <p class="workflow-clash-hours"><strong>Recorded available hours on <?= e($clashHours[$id]['day']) ?></strong>
+                  <span><?= e($clashHours[$id]['hours']) ?></span>
+                </p>
+              <?php }; ?>
+              <div class="workflow-clash-reason" id="clash-reason" aria-live="polite" <?= isset($clashHours[$previewId]) ? '' : 'hidden' ?>>
+                <?php $renderClashReason($previewId); ?>
+              </div>
+              <?php foreach (array_keys($affectedMeetings) as $affectedId): ?>
+                <template id="clash-reasons-<?= (int)$affectedId ?>"><?php $renderClashReason((int)$affectedId); ?></template>
               <?php endforeach; ?>
             </form>
             <div class="workflow-move" id="move-preview">
@@ -1626,11 +1657,10 @@ html[data-theme="dark"] body .schedule-workflow .notice.error a:focus-visible {
 const clashMeetingPicker = document.getElementById('clash-meeting');
 clashMeetingPicker?.addEventListener('change', () => {
   const reasonPanel = document.getElementById('clash-reason');
-  const reasonList = document.getElementById('clash-reason-list');
   const reasons = document.getElementById('clash-reasons-' + clashMeetingPicker.value);
-  reasonList.replaceChildren();
-  if (reasons) reasonList.append(reasons.content.cloneNode(true));
+  reasonPanel.replaceChildren();
   reasonPanel.hidden = !reasons;
+  if (reasons) reasonPanel.append(reasons.content.cloneNode(true));
 });
 
 const weekdayTabs = Array.from(document.querySelectorAll('[data-week-tab]'));
