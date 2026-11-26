@@ -913,6 +913,13 @@ if ($previewId > 0 && isset($clashMeetings[$previewId])) {
     }
 }
 $csrf = e($workflowCsrfToken);
+$selectedMeeting = $affectedMeetings[$previewId] ?? null;
+if (($_GET['preview_fragment'] ?? '') === '1') {
+    header('Content-Type: text/html; charset=UTF-8');
+    header('Cache-Control: private, no-store');
+    require __DIR__ . '/includes/schedule-move-preview.php';
+    exit;
+}
 ?>
 <!doctype html>
 <html lang="en">
@@ -1235,6 +1242,7 @@ html[data-theme="dark"] body .schedule-workflow .notice.error a:focus-visible {
 }
 .schedule-workflow .workflow-clash-picker label { display: block; margin: 0 0 6px; }
 .schedule-workflow .workflow-clash-picker .button { margin-top: 8px; }
+.schedule-workflow .workflow-clash-picker .button[hidden] { display: none; }
 .schedule-workflow .workflow-clash-reason {
     margin-top: 16px;
     padding: 12px;
@@ -1428,7 +1436,7 @@ html[data-theme="dark"] body .schedule-workflow .notice.error a:focus-visible {
       </div>
     </div>
     <?php if ($unlistedScheduleCount > 0): ?><div class="notice error" role="alert"><?= $unlistedScheduleCount ?> class meetings still use unlisted room codes: <strong><?= e(implode(', ', $unlistedRoomCodes)) ?></strong>. They are hidden from the room grid and must be reassigned in <a href="schedules.php">Edit classes</a> before approval or publishing.</div><?php endif; ?>
-    <?php if ($openConflicts > 0): $selectedMeeting = $affectedMeetings[$previewId] ?? null; ?>
+    <?php if ($openConflicts > 0): ?>
       <section class="workflow-clashes" id="fix-clashes" aria-labelledby="fix-clashes-title">
         <div class="workflow-clash-header">
           <h3 id="fix-clashes-title">Fix clashes <span class="badge"><?= $openConflicts ?> open</span></h3>
@@ -1465,37 +1473,7 @@ html[data-theme="dark"] body .schedule-workflow .notice.error a:focus-visible {
                 <template id="clash-reasons-<?= (int)$affectedId ?>"><?php $renderClashReason((int)$affectedId); ?></template>
               <?php endforeach; ?>
             </form>
-            <div class="workflow-move" id="move-preview">
-              <?php if ($moveError): ?><p class="notice error" role="alert"><?= e($moveError) ?></p>
-              <?php elseif ($movePreview): $meeting = $movePreview['meeting']; ?>
-                <h4>Suggested moves</h4>
-                <p class="workflow-current">Current: <?= e(ucfirst(strtolower($meeting['day_of_week']))) ?> · <?= e(scheduleTimeLabel($meeting['start_time'])) ?>–<?= e(scheduleTimeLabel($meeting['end_time'])) ?> · Room <?= e($selectedMeeting['room_code'] ?? '') ?></p>
-                <?php if (!$movePreview['options']): ?>
-                  <p>No suitable move was found. Check room and instructor hours, or <a href="schedules.php">edit the class</a>.</p>
-                <?php else: ?>
-                  <form method="post">
-                    <input type="hidden" name="csrf_token" value="<?= $csrf ?>"><input type="hidden" name="action" value="move_clash">
-                    <input type="hidden" name="academic_year_id" value="<?= $selectedYearId ?>"><input type="hidden" name="semester_id" value="<?= $selectedSemesterId ?>">
-                    <input type="hidden" name="schedule_id" value="<?= (int)$meeting['id'] ?>"><input type="hidden" name="previous_room_id" value="<?= (int)$meeting['room_id'] ?>"><input type="hidden" name="previous_slot_id" value="<?= (int)$meeting['time_slot_id'] ?>"><input type="hidden" name="previous_status" value="<?= e($meeting['status']) ?>">
-                    <fieldset>
-                      <legend>Choose a new time and room</legend>
-                      <?php foreach ($movePreview['options'] as $option): ?>
-                        <label class="workflow-move-choice">
-                          <input type="radio" name="move_option" value="<?= (int)$option['room_id'] ?>:<?= (int)$option['id'] ?>" required>
-                          <span><?= e(ucfirst(strtolower($option['day_of_week']))) ?> · <?= e(scheduleTimeLabel($option['start_time'])) ?>–<?= e(scheduleTimeLabel($option['end_time'])) ?></span>
-                          <strong><?= e($option['room_code']) ?></strong>
-                        </label>
-                      <?php endforeach; ?>
-                    </fieldset>
-                    <?php if ($meeting['status'] === 'PUBLISHED'): ?><p class="workflow-current">This updates the published timetable immediately.</p><?php endif; ?>
-                    <button class="button" type="submit">Apply move</button>
-                  </form>
-                <?php endif; ?>
-              <?php else: ?>
-                <h4>Suggested moves</h4>
-                <p class="workflow-current">Choose an affected class to see available rooms and times.</p>
-              <?php endif; ?>
-            </div>
+            <?php require __DIR__ . '/includes/schedule-move-preview.php'; ?>
           </div>
         <?php endif; ?>
       </section>
@@ -1655,13 +1633,68 @@ html[data-theme="dark"] body .schedule-workflow .notice.error a:focus-visible {
 <script src="../js/main.min.js?v=2"></script>
 <script>
 const clashMeetingPicker = document.getElementById('clash-meeting');
-clashMeetingPicker?.addEventListener('change', () => {
+if (clashMeetingPicker) {
+  const pickerForm = clashMeetingPicker.form;
+  const fallbackButton = pickerForm.querySelector('button[type="submit"]');
   const reasonPanel = document.getElementById('clash-reason');
-  const reasons = document.getElementById('clash-reasons-' + clashMeetingPicker.value);
-  reasonPanel.replaceChildren();
-  reasonPanel.hidden = !reasons;
-  if (reasons) reasonPanel.append(reasons.content.cloneNode(true));
-});
+  const previewPanel = document.getElementById('move-preview');
+  let pendingPreview;
+  fallbackButton.hidden = true;
+
+  function showPreviewStatus(message) {
+    const heading = document.createElement('h4');
+    heading.textContent = 'Suggested moves';
+    const status = document.createElement('p');
+    status.className = 'workflow-current';
+    status.textContent = message;
+    previewPanel.replaceChildren(heading, status);
+  }
+
+  clashMeetingPicker.addEventListener('change', async () => {
+    pendingPreview?.abort();
+    previewPanel.removeAttribute('aria-busy');
+    fallbackButton.hidden = true;
+
+    const id = clashMeetingPicker.value;
+    const reasons = document.getElementById('clash-reasons-' + id);
+    reasonPanel.replaceChildren();
+    reasonPanel.hidden = !reasons;
+    if (reasons) reasonPanel.append(reasons.content.cloneNode(true));
+
+    if (!id) {
+      showPreviewStatus('Choose an affected class to see available rooms and times.');
+      return;
+    }
+
+    const request = new AbortController();
+    pendingPreview = request;
+    const url = new URL(pickerForm.action);
+    url.search = new URLSearchParams(new FormData(pickerForm)).toString();
+    url.searchParams.set('preview_fragment', '1');
+    url.hash = '';
+    previewPanel.setAttribute('aria-busy', 'true');
+    showPreviewStatus('Finding suggested moves…');
+
+    try {
+      const response = await fetch(url, { signal: request.signal });
+      if (!response.ok) throw new Error('Preview request failed');
+      const html = new DOMParser().parseFromString(await response.text(), 'text/html');
+      const contents = html.getElementById('move-preview');
+      if (request.signal.aborted) return;
+      if (!contents) throw new Error('Preview response missing');
+      previewPanel.replaceChildren(...contents.childNodes);
+    } catch (error) {
+      if (request.signal.aborted) return;
+      showPreviewStatus('Suggestions could not load. Select See suggested moves to try again.');
+      fallbackButton.hidden = false;
+    } finally {
+      if (pendingPreview === request) {
+        previewPanel.removeAttribute('aria-busy');
+        pendingPreview = null;
+      }
+    }
+  });
+}
 
 const weekdayTabs = Array.from(document.querySelectorAll('[data-week-tab]'));
 const weekdayPanels = Array.from(document.querySelectorAll('[data-week-panel]'));
