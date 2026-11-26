@@ -92,7 +92,14 @@ function workflowMoveOptions(PDO $pdo, int $yearId, int $semesterId, int $meetin
     }
     $slots = $pdo->query("SELECT id, day_of_week, start_time, end_time FROM time_slots WHERE UPPER(status) = 'AVAILABLE' ORDER BY day_of_week, start_time, id")->fetchAll(PDO::FETCH_ASSOC);
     $currentSlot = (int)$meeting['time_slot_id'];
-    usort($slots, static fn(array $a, array $b): int => ((int)$b['id'] === $currentSlot) <=> ((int)$a['id'] === $currentSlot));
+    $dailyCounts = scheduleDailyMeetingCounts($placements);
+    $weekdayOrder = array_flip(['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY']);
+    $slotRank = static function (array $slot) use ($currentSlot, $dailyCounts, $weekdayOrder): array {
+        $day = strtoupper($slot['day_of_week']);
+        return [(int)$slot['id'] === $currentSlot ? 0 : 1, $dailyCounts[$day] ?? 0,
+            $weekdayOrder[$day] ?? 7, $slot['start_time'], (int)$slot['id']];
+    };
+    usort($slots, static fn(array $a, array $b): int => $slotRank($a) <=> $slotRank($b));
     foreach ($slots as $slot) {
         $slotId = (int)$slot['id'];
         if ($targetSlot && $targetSlot !== $slotId) {

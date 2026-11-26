@@ -309,7 +309,12 @@ function scheduleDemandCandidates(array $demand, array $input): array
     return $candidates;
 }
 
-function schedulePlacementCost(array $candidate, array $placements): int
+function scheduleDailyMeetingCounts(array $placements): array
+{
+    return array_count_values(array_map('strtoupper', array_column($placements, 'day_of_week')));
+}
+
+function schedulePlacementCost(array $candidate, array $placements, array $dailyCounts): int
 {
     $attendees = $candidate['student_ids'] ?: ['cohort:' . $candidate['cohort_key']];
     $cost = 0;
@@ -343,6 +348,8 @@ function schedulePlacementCost(array $candidate, array $placements): int
             }
         }
     }
+    $cost = intdiv($cost, count($attendees));
+    $cost += ($dailyCounts[strtoupper((string)$candidate['day_of_week'])] ?? 0) * 4000;
     $cost += max(0, $candidate['room_capacity'] - $candidate['required_capacity']) * 2;
     $cost += $candidate['instructor_department_match'] ? 0 : 250;
     $cost += count(array_filter($placements, static fn(array $p): bool => (int)$p['instructor_id'] === (int)$candidate['instructor_id'])) * 5;
@@ -426,10 +433,15 @@ function optimizeSchedule(array $input, int $budgetMs = 2500): array
         $state = $baseState;
         $state['placements'] = $placements;
         $available = array_values(array_filter($domain['candidates'], static fn(array $candidate): bool => scheduleCandidateFits($candidate, $state)));
-        usort($available, static fn(array $a, array $b): int => schedulePlacementCost($a, $placements) <=> schedulePlacementCost($b, $placements));
-        foreach ($available as $candidate) {
-            $placements[] = $candidate;
-            $complete = $search($index + 1, $score + schedulePlacementCost($candidate, array_slice($placements, 0, -1)));
+        $dailyCounts = scheduleDailyMeetingCounts($placements);
+        $ranked = array_map(static fn(array $candidate): array => [
+            'candidate' => $candidate,
+            'cost' => schedulePlacementCost($candidate, $placements, $dailyCounts),
+        ], $available);
+        usort($ranked, static fn(array $a, array $b): int => $a['cost'] <=> $b['cost']);
+        foreach ($ranked as $choice) {
+            $placements[] = $choice['candidate'];
+            $complete = $search($index + 1, $score + $choice['cost']);
             array_pop($placements);
             // Candidate order already favors compact student days, suitable
             // rooms and teaching matches. Stop once all meetings fit instead

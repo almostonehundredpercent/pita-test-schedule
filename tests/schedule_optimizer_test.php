@@ -136,6 +136,34 @@ function runScheduleOptimizerTests(): void
     expect(count(array_unique(array_column($packed['placements'], 'day_of_week'))) === 1, 'Student meetings should be packed onto one campus day when feasible.');
     expect($packed['placements'][0]['day_of_week'] === 'MONDAY' && $packed['placements'][1]['day_of_week'] === 'MONDAY', 'M/W/F meetings should remain inside the section day group.');
 
+    $weekSlots = [];
+    foreach (['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY'] as $day) {
+        for ($hour = 8; $hour < 14; $hour++) {
+            $weekSlots[] = [
+                'id' => count($weekSlots) + 1, 'day_of_week' => $day,
+                'start_time' => sprintf('%02d:00:00', $hour), 'end_time' => sprintf('%02d:00:00', $hour + 1),
+            ];
+        }
+    }
+    $distinctSections = [];
+    for ($id = 1; $id <= 12; $id++) {
+        $distinctSections[] = [
+            'demand_id' => 'balanced-' . $id, 'section_id' => $id,
+            'duration_minutes' => 60, 'required_capacity' => 20,
+            'student_ids' => [$id], 'instructor_ids' => [8], 'room_ids' => [4],
+        ];
+    }
+    $balanced = optimizeSchedule([
+        'demands' => $distinctSections,
+        'instructors' => [8 => ['availability' => []]],
+        'rooms' => [4 => ['type' => 'CLASSROOM', 'capacity' => 30, 'availability' => []]],
+        'slots' => $weekSlots,
+    ]);
+    expect($balanced['complete'], 'A balanced week should still place every meeting.');
+    $dayLoads = scheduleDailyMeetingCounts($balanced['placements']);
+    expect(count($dayLoads) === 6 && min($dayLoads) === 2 && max($dayLoads) === 2,
+        'Independent classes should spread evenly when all six days have equivalent availability.');
+
     $impossible = optimizeSchedule([
         'demands' => [['demand_id' => 'two-hour', 'section_id' => 1, 'section_code' => 'BSIT-4A', 'duration_minutes' => 120, 'required_capacity' => 20, 'instructor_ids' => [8], 'room_ids' => [4]]],
         'instructors' => [8 => ['availability' => []]],
