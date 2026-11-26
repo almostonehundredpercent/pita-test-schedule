@@ -2,9 +2,9 @@
 declare(strict_types=1);
 
 /** Find bounded alternatives for one meeting without changing its instructor or duration. */
-function workflowMoveOptions(PDO $pdo, int $yearId, int $semesterId, int $meetingId, array $officialRooms, int $targetRoom = 0, int $targetSlot = 0, ?array $input = null, array $planned = [], int $limit = 5, bool $balanceDay = false): array
+function workflowMoveOptions(PDO $pdo, int $yearId, int $semesterId, int $meetingId, array $officialRooms, int $targetRoom = 0, int $targetSlot = 0, ?array $input = null, array $planned = [], int $limit = 5, bool $balanceDay = false, array &$cache = []): array
 {
-    $meeting = adminSchedule($pdo, $meetingId);
+    $meeting = $cache['meetings'][$meetingId] ?? adminSchedule($pdo, $meetingId);
     if (!$meeting || (int)$meeting['academic_year_id'] !== $yearId || (int)$meeting['semester_id'] !== $semesterId
         || !in_array($meeting['status'], ['DRAFT', 'APPROVED', 'PUBLISHED'], true)) {
         throw new RuntimeException('Choose a class from the selected term.');
@@ -23,7 +23,7 @@ function workflowMoveOptions(PDO $pdo, int $yearId, int $semesterId, int $meetin
     foreach ($input['demands'] as $demand) {
         $demands[$demand['section_id']][$demand['subject_id']][$demand['duration_minutes']][$demand['required_room_type']] = $demand;
     }
-    $roomRows = $pdo->query('SELECT id, room_code, room_type FROM rooms')->fetchAll(PDO::FETCH_UNIQUE | PDO::FETCH_ASSOC);
+    $roomRows = $cache['rooms'] ??= $pdo->query('SELECT id, room_code, room_type FROM rooms')->fetchAll(PDO::FETCH_UNIQUE | PDO::FETCH_ASSOC);
     $requirementFor = static function (array $class) use ($demands, $roomRows): ?array {
         $minutes = scheduleTimeMinutes($class['end_time']) - scheduleTimeMinutes($class['start_time']);
         $matches = $demands[$class['section_id']][$class['subject_id']][$minutes] ?? [];
@@ -46,26 +46,33 @@ function workflowMoveOptions(PDO $pdo, int $yearId, int $semesterId, int $meetin
         'duration_minutes' => $duration,
     ];
 
-    $linkedStudents = $pdo->prepare("
-        SELECT sa.schedule_id, sr.student_id
-        FROM schedules s
-        JOIN schedule_enrollment_assignments sa ON sa.schedule_id = s.id
-        JOIN student_subject_enrollments se ON se.id = sa.enrollment_id
-        JOIN student_registrations sr ON sr.id = se.registration_id
-        WHERE s.academic_year_id = ? AND s.semester_id = ?
-    ");
-    $linkedStudents->execute([$yearId, $semesterId]);
-    $studentsByMeeting = $linkedStudents->fetchAll(PDO::FETCH_GROUP | PDO::FETCH_COLUMN);
+    if (!isset($cache['students'])) {
+        $linkedStudents = $pdo->prepare("
+            SELECT sa.schedule_id, sr.student_id
+            FROM schedules s
+            JOIN schedule_enrollment_assignments sa ON sa.schedule_id = s.id
+            JOIN student_subject_enrollments se ON se.id = sa.enrollment_id
+            JOIN student_registrations sr ON sr.id = se.registration_id
+            WHERE s.academic_year_id = ? AND s.semester_id = ?
+        ");
+        $linkedStudents->execute([$yearId, $semesterId]);
+        $cache['students'] = $linkedStudents->fetchAll(PDO::FETCH_GROUP | PDO::FETCH_COLUMN);
+    }
+    $studentsByMeeting = $cache['students'];
     $requirement['student_ids'] = array_merge($requirement['student_ids'] ?? [], $studentsByMeeting[$meetingId] ?? []);
 
-    $other = $pdo->prepare("
-        SELECT s.id, s.section_id, s.subject_id, s.room_id, s.instructor_id, ts.day_of_week, ts.start_time, ts.end_time
-        FROM schedules s JOIN time_slots ts ON ts.id = s.time_slot_id
-        WHERE s.academic_year_id = ? AND s.semester_id = ? AND s.id <> ? AND s.status <> 'REJECTED'
-    ");
-    $other->execute([$yearId, $semesterId, $meetingId]);
+    if (!isset($cache['placements'])) {
+        $other = $pdo->prepare("
+            SELECT s.id, s.section_id, s.subject_id, s.room_id, s.instructor_id, ts.day_of_week, ts.start_time, ts.end_time
+            FROM schedules s JOIN time_slots ts ON ts.id = s.time_slot_id
+            WHERE s.academic_year_id = ? AND s.semester_id = ? AND s.status <> 'REJECTED'
+        ");
+        $other->execute([$yearId, $semesterId]);
+        $cache['placements'] = $other->fetchAll(PDO::FETCH_ASSOC);
+    }
     $placements = [];
-    foreach ($other->fetchAll(PDO::FETCH_ASSOC) as $class) {
+    foreach ($cache['placements'] as $class) {
+        if ((int)$class['id'] === $meetingId) continue;
         $class = array_replace($class, $planned[(int)$class['id']] ?? []);
         $otherRequirement = $requirementFor($class);
         // Include attendees even when an existing manual meeting has a different duration.
@@ -90,7 +97,7 @@ function workflowMoveOptions(PDO $pdo, int $yearId, int $semesterId, int $meetin
     if (isset($rooms[$currentRoom])) {
         $rooms = [$currentRoom => $rooms[$currentRoom]] + $rooms;
     }
-    $slots = $pdo->query("SELECT id, day_of_week, start_time, end_time FROM time_slots WHERE UPPER(status) = 'AVAILABLE' ORDER BY day_of_week, start_time, id")->fetchAll(PDO::FETCH_ASSOC);
+    $slots = $cache['slots'] ??= $pdo->query("SELECT id, day_of_week, start_time, end_time FROM time_slots WHERE UPPER(status) = 'AVAILABLE' ORDER BY day_of_week, start_time, id")->fetchAll(PDO::FETCH_ASSOC);
     $currentSlot = (int)$meeting['time_slot_id'];
     $dailyCounts = scheduleDailyMeetingCounts($placements);
     $weekdayOrder = array_flip(['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY']);
@@ -166,17 +173,18 @@ function workflowBulkMovePlan(PDO $pdo, int $yearId, int $semesterId, array $off
     arsort($affected);
     $input = loadScheduleOptimizationInput($pdo, $yearId, $semesterId);
     $moves = $placements = [];
+    $cache = ['meetings' => array_column(adminScheduleRows($pdo, $yearId, $semesterId), null, 'id')];
     foreach (array_keys($affected) as $id) {
         $groupsForMeeting = array_filter($groups, static fn(array $ids): bool => in_array($id, $ids, true));
         if (!$groupsForMeeting) {
             continue;
         }
-        $meeting = adminSchedule($pdo, $id);
+        $meeting = $cache['meetings'][$id] ?? null;
         if (!$meeting || (int)$meeting['academic_year_id'] !== $yearId || (int)$meeting['semester_id'] !== $semesterId
             || !in_array($meeting['status'], ['DRAFT', 'APPROVED', 'PUBLISHED'], true)) {
             continue;
         }
-        $preview = workflowMoveOptions($pdo, $yearId, $semesterId, $id, $officialRooms, 0, 0, $input, $placements, 1);
+        $preview = workflowMoveOptions($pdo, $yearId, $semesterId, $id, $officialRooms, 0, 0, $input, $placements, 1, false, $cache);
         if (!$preview['options']) {
             continue;
         }
@@ -211,7 +219,7 @@ function workflowBulkMovePlan(PDO $pdo, int $yearId, int $semesterId, array $off
             if (isset($moves[$id]) || isset($affected[$id]) || count($moves) >= 96) {
                 continue;
             }
-            $preview = workflowMoveOptions($pdo, $yearId, $semesterId, $id, $officialRooms, 0, 0, $input, $placements, 1, true);
+            $preview = workflowMoveOptions($pdo, $yearId, $semesterId, $id, $officialRooms, 0, 0, $input, $placements, 1, true, $cache);
             if (!$preview['options']) {
                 continue;
             }

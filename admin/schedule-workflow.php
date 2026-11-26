@@ -147,6 +147,12 @@ function getWorkflowReadiness(PDO $pdo, string $semesterName): array
 
 function adminSchedule(PDO $pdo, int $id): ?array
 {
+    return adminScheduleRows($pdo, 0, 0, $id)[0] ?? null;
+}
+
+function adminScheduleRows(PDO $pdo, int $yearId, int $semesterId, ?int $id = null): array
+{
+    $where = $id === null ? 's.academic_year_id = ? AND s.semester_id = ?' : 's.id = ?';
     $stmt = $pdo->prepare("
         SELECT s.*, ts.day_of_week, ts.start_time, ts.end_time,
                sec.capacity AS section_capacity, sec.section_code, sub.room_type AS subject_room_type
@@ -154,11 +160,10 @@ function adminSchedule(PDO $pdo, int $id): ?array
         INNER JOIN time_slots ts ON ts.id = s.time_slot_id
         INNER JOIN sections sec ON sec.id = s.section_id
         INNER JOIN subjects sub ON sub.id = s.subject_id
-        WHERE s.id = ?
+        WHERE $where
     ");
-    $stmt->execute([$id]);
-    $row = $stmt->fetch(PDO::FETCH_ASSOC);
-    return $row ?: null;
+    $stmt->execute($id === null ? [$yearId, $semesterId] : [$id]);
+    return $stmt->fetchAll(PDO::FETCH_ASSOC);
 }
 
 function recordWorkflowHistory(PDO $pdo, int $scheduleId, string $action, int $userId, ?array $old, ?array $new): void
@@ -470,15 +475,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
             $input = loadScheduleOptimizationInput($pdo, $yearId, $semesterId);
             $update = $pdo->prepare('UPDATE schedules SET room_id = ?, time_slot_id = ? WHERE id = ?');
+            $checkedPlacements = [];
+            $moveCache = ['meetings' => array_column(adminScheduleRows($pdo, $yearId, $semesterId), null, 'id')];
             foreach ($plan['moves'] as $meetingId => $move) {
                 $roomId = (int)$move['option']['room_id'];
                 $slotId = (int)$move['option']['id'];
-                $preview = workflowMoveOptions($pdo, $yearId, $semesterId, $meetingId, $officialRoomCodeSet, $roomId, $slotId, $input, [], 1, !empty($move['balance_day']));
+                $preview = workflowMoveOptions($pdo, $yearId, $semesterId, $meetingId, $officialRoomCodeSet, $roomId, $slotId, $input, $checkedPlacements, 1, !empty($move['balance_day']), $moveCache);
                 $option = $preview['options'][0] ?? null;
                 if (!$option || $preview['meeting'] !== $move['meeting'] || $option !== $move['option']) {
                     throw new RuntimeException('The timetable or availability changed after the preview. Generate a new preview.');
                 }
                 $update->execute([$roomId, $slotId, $meetingId]);
+                $checkedPlacements[$meetingId] = array_intersect_key($option, array_flip(['room_id', 'day_of_week', 'start_time', 'end_time']));
                 recordWorkflowHistory($pdo, $meetingId, 'UPDATED', $userId,
                     ['room_id' => (int)$move['meeting']['room_id'], 'time_slot_id' => (int)$move['meeting']['time_slot_id']],
                     ['room_id' => $roomId, 'time_slot_id' => $slotId]
