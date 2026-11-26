@@ -790,11 +790,16 @@ $conflictStmt->execute([$selectedYearId, $selectedSemesterId]);
 $conflictRows = $conflictStmt->fetchAll(PDO::FETCH_ASSOC);
 $openConflicts = count($conflictRows);
 $clashMeetings = [];
+$clashReasons = [];
 foreach ($conflictRows as $conflict) {
-    $clashMeetings[(int)$conflict['schedule_id']] = true;
-    preg_match_all('/Schedule #(\d+)/', (string)$conflict['description'], $references);
-    foreach ($references[1] as $reference) {
-        $clashMeetings[(int)$reference] = true;
+    $description = trim((string)$conflict['description']);
+    preg_match_all('/Schedule #(\d+)/', $description, $references);
+    foreach (array_merge([$conflict['schedule_id']], $references[1]) as $reference) {
+        $meetingId = (int)$reference;
+        $clashMeetings[$meetingId] = true;
+        if ($description !== '') {
+            $clashReasons[$meetingId][$description] = $description;
+        }
     }
 }
 
@@ -1180,6 +1185,18 @@ html[data-theme="dark"] body .schedule-workflow .notice.error a:focus-visible {
 }
 .schedule-workflow .workflow-clash-picker label { display: block; margin: 0 0 6px; }
 .schedule-workflow .workflow-clash-picker .button { margin-top: 8px; }
+.schedule-workflow .workflow-clash-reason {
+    margin-top: 16px;
+    padding: 12px;
+    border: 1px solid var(--theme-border, #cbd9f0);
+    border-radius: 8px;
+    background: var(--theme-surface, #fff);
+    color: var(--theme-text, #142b4c);
+    overflow-wrap: anywhere;
+}
+.schedule-workflow .workflow-clash-reason h4 { margin: 0 0 6px; font-size: .95rem; }
+.schedule-workflow .workflow-clash-reason ul { margin: 0; padding-inline-start: 1.25rem; }
+.schedule-workflow .workflow-clash-reason li + li { margin-top: 6px; }
 .schedule-workflow #clash-meeting {
     min-height: 44px;
     border-color: var(--theme-border, #cbd9f0);
@@ -1377,6 +1394,19 @@ html[data-theme="dark"] body .schedule-workflow .notice.error a:focus-visible {
                 <?php endforeach; ?>
               </select>
               <button class="button secondary" type="submit">See suggested moves</button>
+              <div class="workflow-clash-reason" id="clash-reason" aria-live="polite" <?= empty($clashReasons[$previewId]) ? 'hidden' : '' ?>>
+                <h4>Why this class clashes</h4>
+                <ul id="clash-reason-list">
+                  <?php foreach ($clashReasons[$previewId] ?? [] as $reason): ?><li><?= e($reason) ?></li><?php endforeach; ?>
+                </ul>
+              </div>
+              <?php foreach ($affectedMeetings as $affected): $affectedId = (int)$affected['id']; ?>
+                <?php if (!empty($clashReasons[$affectedId])): ?>
+                  <template id="clash-reasons-<?= $affectedId ?>">
+                    <?php foreach ($clashReasons[$affectedId] as $reason): ?><li><?= e($reason) ?></li><?php endforeach; ?>
+                  </template>
+                <?php endif; ?>
+              <?php endforeach; ?>
             </form>
             <div class="workflow-move" id="move-preview">
               <?php if ($moveError): ?><p class="notice error" role="alert"><?= e($moveError) ?></p>
@@ -1567,6 +1597,16 @@ html[data-theme="dark"] body .schedule-workflow .notice.error a:focus-visible {
 </footer>
 <script src="../js/main.min.js?v=2"></script>
 <script>
+const clashMeetingPicker = document.getElementById('clash-meeting');
+clashMeetingPicker?.addEventListener('change', () => {
+  const reasonPanel = document.getElementById('clash-reason');
+  const reasonList = document.getElementById('clash-reason-list');
+  const reasons = document.getElementById('clash-reasons-' + clashMeetingPicker.value);
+  reasonList.replaceChildren();
+  if (reasons) reasonList.append(reasons.content.cloneNode(true));
+  reasonPanel.hidden = !reasons;
+});
+
 const weekdayTabs = Array.from(document.querySelectorAll('[data-week-tab]'));
 const weekdayPanels = Array.from(document.querySelectorAll('[data-week-panel]'));
 const cohortLegend = document.querySelector('#cohort-legend');
