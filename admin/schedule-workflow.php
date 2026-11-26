@@ -781,7 +781,7 @@ $pendingRequests = $pdo->query("
 ")->fetchAll(PDO::FETCH_ASSOC);
 
 $conflictStmt = $pdo->prepare("
-    SELECT sc.schedule_id, sc.description
+    SELECT sc.schedule_id, sc.conflict_type, sc.description
     FROM schedule_conflicts sc
     INNER JOIN schedules s ON s.id = sc.schedule_id
     WHERE s.academic_year_id = ? AND s.semester_id = ? AND sc.status = 'OPEN'
@@ -789,16 +789,42 @@ $conflictStmt = $pdo->prepare("
 $conflictStmt->execute([$selectedYearId, $selectedSemesterId]);
 $conflictRows = $conflictStmt->fetchAll(PDO::FETCH_ASSOC);
 $openConflicts = count($conflictRows);
+$meetingsById = array_column($schedules, null, 'id');
 $clashMeetings = [];
 $clashReasons = [];
 foreach ($conflictRows as $conflict) {
     $description = trim((string)$conflict['description']);
     preg_match_all('/Schedule #(\d+)/', $description, $references);
-    foreach (array_merge([$conflict['schedule_id']], $references[1]) as $reference) {
-        $meetingId = (int)$reference;
+    $meetingIds = array_values(array_unique(array_map('intval', array_merge([$conflict['schedule_id']], $references[1]))));
+    foreach ($meetingIds as $meetingId) {
         $clashMeetings[$meetingId] = true;
-        if ($description !== '') {
-            $clashReasons[$meetingId][$description] = $description;
+        $meeting = $meetingsById[$meetingId] ?? null;
+        $reason = $description;
+        if ($meeting && $conflict['conflict_type'] === 'INSTRUCTOR_AVAILABILITY') {
+            $instructor = trim($meeting['instructor_name']) ?: 'The instructor';
+            $day = ucfirst(strtolower($meeting['day_of_week']));
+            if (preg_match('/marked UNAVAILABLE from (.+?) to (.+?)\.$/i', $description, $blocked)) {
+                $reason = "$instructor is unavailable on $day from $blocked[1] to $blocked[2].";
+            } elseif (str_contains($description, 'no single AVAILABLE period')) {
+                $time = scheduleTimeLabel($meeting['start_time']) . '–' . scheduleTimeLabel($meeting['end_time']);
+                $reason = "{$instructor}’s available hours don’t cover the full class on $day ($time).";
+            }
+        } elseif ($meeting && count($meetingIds) === 2) {
+            $otherId = $meetingIds[0] === $meetingId ? $meetingIds[1] : $meetingIds[0];
+            $other = $meetingsById[$otherId] ?? null;
+            if ($other) {
+                $booking = $other['subject_code'] . ' · ' . $other['section_code'] . ' in Room ' . $other['room_code'];
+                $time = scheduleTimeLabel($other['start_time']) . '–' . scheduleTimeLabel($other['end_time']);
+                $reason = match ($conflict['conflict_type']) {
+                    'ROOM' => 'This room is also booked for ' . $booking . " ($time).",
+                    'INSTRUCTOR' => trim($meeting['instructor_name']) . ' also teaches ' . $booking . " ($time).",
+                    'SECTION' => $meeting['section_code'] . ' also has ' . $booking . " ($time).",
+                    default => $description,
+                };
+            }
+        }
+        if ($reason !== '') {
+            $clashReasons[$meetingId][$reason] = $reason;
         }
     }
 }
