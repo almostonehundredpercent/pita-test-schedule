@@ -1341,6 +1341,7 @@ html[data-theme="dark"] .schedule-workflow .workflow-preview-loading::after {
 .schedule-workflow .workflow-move fieldset { padding: 0; border: 0; min-width: 0; }
 .schedule-workflow .workflow-move legend { float: none; font-size: .875rem; font-weight: 700; }
 .schedule-workflow .workflow-move-choice {
+    position: relative;
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) auto;
     align-items: center;
@@ -1352,9 +1353,40 @@ html[data-theme="dark"] .schedule-workflow .workflow-preview-loading::after {
     border-radius: 8px;
     cursor: pointer;
 }
-.schedule-workflow .workflow-move-choice:focus-within,
-.schedule-workflow .workflow-move-choice:has(input:checked) { border-color: var(--theme-link, #1769d2); }
-.schedule-workflow .workflow-move-choice input { width: 1rem; min-height: 0; margin: 0; accent-color: #0757d5; }
+.schedule-workflow .workflow-move-choice:hover,
+.schedule-workflow .workflow-move-choice:has(input:checked) {
+    border-color: var(--theme-link, #1769d2);
+}
+.schedule-workflow .workflow-move-choice:has(input:checked) {
+    background: color-mix(in srgb, var(--theme-link, #1769d2) 12%, transparent);
+}
+.schedule-workflow .workflow-move-choice:has(input:focus-visible) {
+    outline: 2px solid var(--theme-link, #1769d2);
+    outline-offset: 2px;
+}
+.schedule-workflow .workflow-move-choice input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+}
+.schedule-workflow .workflow-move-mark {
+    display: grid;
+    place-items: center;
+    width: 1.25rem;
+    height: 1.25rem;
+    border: 1px solid currentColor;
+    border-radius: 5px;
+    color: var(--theme-muted, #53657f);
+}
+.schedule-workflow .workflow-move-mark i { visibility: hidden; }
+.schedule-workflow .workflow-move-choice input:checked + .workflow-move-mark {
+    color: var(--theme-link, #1769d2);
+}
+.schedule-workflow .workflow-move-choice input:checked + .workflow-move-mark i { visibility: visible; }
 .schedule-workflow .workflow-move form > .button { margin-top: 8px; }
 @media (max-width: 740px) {
     .schedule-workflow .workflow-clash-grid { grid-template-columns: 1fr; }
