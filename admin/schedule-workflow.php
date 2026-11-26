@@ -182,7 +182,7 @@ function recordWorkflowHistory(PDO $pdo, int $scheduleId, string $action, int $u
 }
 
 $officialRoomCodeOrder = [
-    'LAB A', 'MAIN OFFICE', '101', 'NR101', 'NR102',
+    'LAB A', '101', 'NR101', 'NR102',
     '201', '202', '203', '204', '205', 'CHEM LAB', 'PHYSICS LAB',
     'AVR', 'TEACHERS LOUNGE', 'STAFF RESTROOM', 'LIBRARY', 'PRESIDENT OFFICE',
     '501', 'SCO OFFICE', '502', '503', '504', '505', '506'
@@ -732,13 +732,13 @@ $calendarRoomStmt = $pdo->query("
     SELECT room.room_code, room.room_name, room.building, room.floor, room.room_type, room.capacity, room.status
     FROM rooms AS room
     WHERE room.room_code IN (
-        'LAB A', 'MAIN OFFICE', '101', 'NR101', 'NR102',
+        'LAB A', '101', 'NR101', 'NR102',
         '201', '202', '203', '204', '205', 'CHEM LAB', 'PHYSICS LAB',
         'AVR', 'TEACHERS LOUNGE', 'STAFF RESTROOM', 'LIBRARY', 'PRESIDENT OFFICE',
         '501', 'SCO OFFICE', '502', '503', '504', '505', '506'
     )
     ORDER BY CASE room.room_code
-        WHEN 'LAB A' THEN 1 WHEN 'MAIN OFFICE' THEN 2
+        WHEN 'LAB A' THEN 1
         WHEN '101' THEN 3 WHEN 'NR101' THEN 4 WHEN 'NR102' THEN 5
         WHEN '201' THEN 6 WHEN '202' THEN 7 WHEN '203' THEN 8
         WHEN '204' THEN 9 WHEN '205' THEN 10 WHEN 'CHEM LAB' THEN 11
