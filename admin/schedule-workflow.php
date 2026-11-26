@@ -1014,9 +1014,9 @@ if (($_GET['preview_fragment'] ?? '') === '1') {
     flex-direction: column;
     gap: 4px;
     padding: 9px;
-    border: 1px solid #d6dce5;
+    border: 1px solid color-mix(in srgb, var(--cohort-color) 60%, #d6dce5);
     border-radius: 10px;
-    background: #fafbfd;
+    background: var(--cohort-bg);
     color: #172132;
     box-shadow: 0 1px 3px #17213212;
 }
@@ -1255,8 +1255,8 @@ html[data-theme="dark"] body .schedule-workflow .week-room-count {
 }
 html[data-theme="dark"] body .schedule-workflow .week-class {
     color: #f1f4f8 !important;
-    background: #20242b !important;
-    border-color: #46505e !important;
+    background: color-mix(in srgb, var(--cohort-color) 28%, #161b24) !important;
+    border-color: color-mix(in srgb, var(--cohort-color) 65%, #46505e) !important;
     box-shadow: none;
 }
 html[data-theme="dark"] body .schedule-workflow .week-class.is-highlighted {
