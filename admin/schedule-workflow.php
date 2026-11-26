@@ -1187,6 +1187,10 @@ html[data-theme="dark"] body .schedule-workflow .week-day-nav button:not([aria-s
 html[data-theme="dark"] body .schedule-workflow .week-day-nav button:not([aria-selected="true"]):hover {
     background: #1b2736 !important;
 }
+html[data-theme="dark"] body .schedule-workflow .week-day-nav button .day-tab-count {
+    background: #eaf1fa !important;
+    color: #102654 !important;
+}
 html[data-theme="dark"] body .schedule-workflow .schedule-list summary {
     color: #dce8fa !important;
 }
