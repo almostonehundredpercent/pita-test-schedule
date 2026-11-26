@@ -1394,6 +1394,19 @@ html[data-theme="dark"] body .schedule-workflow .notice.error a:focus-visible {
 .schedule-workflow .workflow-bulk-preview { scroll-margin-top: 96px; margin-bottom: 14px; }
 .schedule-workflow .workflow-bulk-preview form { margin-top: 14px; }
 .schedule-workflow .workflow-bulk-table { overflow-x: auto; }
+.schedule-workflow .workflow-bulk-loading { display: none; }
+.schedule-workflow .workflow-clashes:has(#workflow-bulk-preview-form[data-pita-submitting="true"]) .workflow-bulk-loading {
+    display: block;
+    margin: 0 0 14px;
+    padding: 10px 14px;
+    border: 1px solid var(--theme-border, #d6dce5);
+    border-radius: 8px;
+}
+.schedule-workflow .workflow-bulk-loading .workflow-preview-loading {
+    max-width: none;
+    margin: 0;
+    padding: 0;
+}
 .schedule-workflow .workflow-clash-grid {
     display: grid;
     grid-template-columns: minmax(15rem, 1fr) minmax(0, 1.8fr);
@@ -1706,7 +1719,7 @@ html[data-theme="dark"] .schedule-workflow .workflow-preview-loading::after {
         <div class="workflow-clash-header">
           <h3 id="fix-clashes-title">Fix clashes <span class="badge"><?= $openConflicts ?> open</span></h3>
           <div class="workflow-bulk-actions">
-            <form method="post">
+            <form method="post" id="workflow-bulk-preview-form">
               <input type="hidden" name="csrf_token" value="<?= $csrf ?>">
               <input type="hidden" name="academic_year_id" value="<?= $selectedYearId ?>">
               <input type="hidden" name="semester_id" value="<?= $selectedSemesterId ?>">
@@ -1715,6 +1728,9 @@ html[data-theme="dark"] .schedule-workflow .workflow-preview-loading::after {
             </form>
             <a href="conflicts.php">Full conflict report</a>
           </div>
+        </div>
+        <div class="workflow-bulk-loading" role="status">
+          <p class="workflow-current workflow-preview-loading">Checking available times and rooms for compatible moves…</p>
         </div>
         <?php if ($affectedMeetings): ?>
           <div class="workflow-clash-grid">
