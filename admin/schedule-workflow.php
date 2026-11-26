@@ -794,6 +794,9 @@ foreach ($conflictRows as $conflict) {
     }
 }
 
+$affectedMeetings = array_filter($schedules, static fn(array $meeting): bool =>
+    isset($clashMeetings[(int)$meeting['id']]) && strtoupper((string)$meeting['status']) !== 'REJECTED'
+);
 $counts = ['DRAFT' => 0, 'APPROVED' => 0, 'PUBLISHED' => 0];
 foreach ($schedules as $schedule) {
     $status = strtoupper((string)$schedule['status']);
@@ -866,7 +869,7 @@ $csrf = e($workflowCsrfToken);
 @media(max-width:740px){.schedule-workflow .support-section{grid-template-columns:1fr}.schedule-workflow .schedule-hero{padding:22px 18px}.schedule-workflow .period-form{align-items:stretch}.schedule-workflow .period-submit{width:100%}.schedule-workflow .period-submit .button,.schedule-workflow .hero-actions>.button{width:100%}.schedule-workflow .review-section,.schedule-workflow .support-section,.schedule-workflow .requests-section{padding:16px}}
 @media(max-width:850px){.schedule-workflow .schedule-hero-layout{grid-template-columns:1fr}.schedule-workflow .generate-panel{max-width:600px}.schedule-workflow .generate-panel .button.generate{min-height:64px}.schedule-workflow .week-calendar{grid-template-columns:repeat(6,minmax(190px,1fr))}}
 
-.schedule-workflow :is(#review-title,#before-generate-title,#move-preview){scroll-margin-top:96px}
+.schedule-workflow :is(#review-title,#before-generate-title,#move-preview,#fix-clashes){scroll-margin-top:96px}
 .schedule-workflow .week-class.has-workflow-clash{border:2px solid #b42335}
 .schedule-workflow .workflow-clash-link{display:inline-block;margin-top:6px;color:#9d1831;background:#fff0f2;padding:4px 6px;border-radius:4px;font-weight:700}
 .schedule-workflow .workflow-move{border:1px solid currentColor}
@@ -1148,6 +1151,36 @@ html[data-theme="dark"] body .schedule-workflow .notice.error a:focus-visible {
     outline: 2px solid #ffb6c6;
     outline-offset: 3px;
 }
+.schedule-workflow .workflow-clashes h3 {
+    color: inherit !important;
+    font-size: 1.125rem;
+    margin-bottom: 6px;
+}
+.schedule-workflow .workflow-clash-list {
+    list-style: none;
+    margin: 0 0 12px;
+    padding: 0 4px 0 0;
+    max-height: 18rem;
+    overflow-y: auto;
+}
+.schedule-workflow .workflow-clash-list li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px 12px;
+    padding: 8px 0;
+    border-top: 1px solid currentColor;
+}
+.schedule-workflow .workflow-clash-list span {
+    display: block;
+}
+.schedule-workflow .workflow-clash-list .workflow-clash-action {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    font-weight: 700;
+}
 </style>
     <link href="/css/ibm-plex-sans-v23.css" rel="stylesheet">
     <link href="../bootstrap/css/bootstrap.min.css" rel="stylesheet">
@@ -1188,7 +1221,7 @@ html[data-theme="dark"] body .schedule-workflow .notice.error a:focus-visible {
         </details>
       </div>
     <?php if ($schedules): ?>
-      <div class="generate-panel"><a class="button generate" href="#review-title"><?= $hasDraftToPublish ? 'Review draft' : 'View published schedule' ?></a>
+      <div class="generate-panel"><a class="button generate" href="<?= $openConflicts > 0 ? '#fix-clashes' : '#review-title' ?>"><?= $openConflicts > 0 ? 'Fix clashes' : ($hasDraftToPublish ? 'Review draft' : 'View published schedule') ?></a>
         <?php if ($counts['DRAFT'] && !$counts['APPROVED'] && !$counts['PUBLISHED']): ?>
           <details class="period-change">
             <summary>Replace the draft</summary>
@@ -1221,7 +1254,7 @@ html[data-theme="dark"] body .schedule-workflow .notice.error a:focus-visible {
     <span class="status-dot" aria-hidden="true"></span><strong><?= $counts['DRAFT'] ?> draft meetings</strong>
     <span>→</span><strong><?= $counts['APPROVED'] ?> approved</strong>
     <span>→</span><strong><?= $counts['PUBLISHED'] ?> published</strong>
-    <?php if ($openConflicts > 0): ?><span>·</span><strong><?= $openConflicts ?> clashes to fix</strong><?php endif; ?>
+    <?php if ($openConflicts > 0): ?><span>·</span><a href="#fix-clashes"><?= $openConflicts ?> <?= $openConflicts === 1 ? 'clash' : 'clashes' ?> to fix</a><?php endif; ?>
   </div>
 
   <section class="support-section" aria-labelledby="before-generate-title">
@@ -1259,7 +1292,24 @@ html[data-theme="dark"] body .schedule-workflow .notice.error a:focus-visible {
       <a class="button secondary" href="schedules.php">Edit classes</a>
       </div>
     </div>
-    <?php if ($openConflicts > 0): ?><div class="notice error"><?= $openConflicts ?> clashes need fixing before you can approve or publish. <a href="conflicts.php">See the clashes</a>.</div><?php endif; ?>
+    <?php if ($openConflicts > 0): ?>
+      <section class="notice error workflow-clashes" id="fix-clashes" aria-labelledby="fix-clashes-title">
+        <h3 id="fix-clashes-title"><?= $openConflicts ?> <?= $openConflicts === 1 ? 'clash' : 'clashes' ?> to fix</h3>
+        <?php if ($affectedMeetings): ?>
+          <p>Choose a class, review the suggested rooms or times, then select <strong>Apply move</strong>.</p>
+          <ul class="workflow-clash-list" aria-label="Affected classes">
+            <?php foreach ($affectedMeetings as $affected): ?>
+              <li>
+                <div><strong><?= e($affected['subject_code'] . ' · ' . $affected['section_code']) ?></strong>
+                <span><?= e(ucfirst(strtolower($affected['day_of_week']))) ?> · <?= e(scheduleTimeLabel($affected['start_time'])) ?>–<?= e(scheduleTimeLabel($affected['end_time'])) ?> · Room <?= e($affected['room_code']) ?></span></div>
+                <a class="workflow-clash-action" href="?<?= e($periodQuery) ?>&amp;preview_move=<?= (int)$affected['id'] ?>#move-preview" aria-label="See suggested moves for <?= e($affected['subject_code'] . ' · ' . $affected['section_code'] . ', meeting ' . $affected['id']) ?>">See suggested moves</a>
+              </li>
+            <?php endforeach; ?>
+          </ul>
+        <?php endif; ?>
+        <a href="conflicts.php">Open the full conflict report</a>
+      </section>
+    <?php endif; ?>
     <?php if ($unlistedScheduleCount > 0): ?><div class="notice error" role="alert"><?= $unlistedScheduleCount ?> class meetings still use unlisted room codes: <strong><?= e(implode(', ', $unlistedRoomCodes)) ?></strong>. They are hidden from the room grid and must be reassigned in <a href="schedules.php">Edit classes</a> before approval or publishing.</div><?php endif; ?>
     <?php if ($moveError): ?><p class="notice error" id="move-preview" role="alert"><?= e($moveError) ?></p><?php endif; ?>
     <?php if ($movePreview): $meeting = $movePreview['meeting']; ?>
