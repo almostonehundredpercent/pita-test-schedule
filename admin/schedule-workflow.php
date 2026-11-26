@@ -149,7 +149,7 @@ function adminSchedule(PDO $pdo, int $id): ?array
 {
     $stmt = $pdo->prepare("
         SELECT s.*, ts.day_of_week, ts.start_time, ts.end_time,
-               sec.capacity AS section_capacity, sub.room_type AS subject_room_type
+               sec.capacity AS section_capacity, sec.section_code, sub.room_type AS subject_room_type
         FROM schedules s
         INNER JOIN time_slots ts ON ts.id = s.time_slot_id
         INNER JOIN sections sec ON sec.id = s.section_id
@@ -438,12 +438,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             flash('Clash check complete. Affected classes are marked on the timetable.');
         }
 
-        if ($action === 'preview_bulk_clashes') {
+        if (in_array($action, ['preview_bulk_clashes', 'preview_rebalance'], true)) {
             if ($yearId <= 0 || $semesterId <= 0) {
                 throw new RuntimeException('Choose an academic year and semester first.');
             }
-            $plan = workflowBulkMovePlan($pdo, $yearId, $semesterId, $officialRoomCodeSet);
+            $plan = workflowBulkMovePlan($pdo, $yearId, $semesterId, $officialRoomCodeSet, $action === 'preview_rebalance');
             $_SESSION['workflow_bulk_plan'] = $plan + [
+                'rebalance' => $action === 'preview_rebalance',
                 'year' => $yearId,
                 'semester' => $semesterId,
                 'token' => bin2hex(random_bytes(24)),
@@ -472,7 +473,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             foreach ($plan['moves'] as $meetingId => $move) {
                 $roomId = (int)$move['option']['room_id'];
                 $slotId = (int)$move['option']['id'];
-                $preview = workflowMoveOptions($pdo, $yearId, $semesterId, $meetingId, $officialRoomCodeSet, $roomId, $slotId, $input);
+                $preview = workflowMoveOptions($pdo, $yearId, $semesterId, $meetingId, $officialRoomCodeSet, $roomId, $slotId, $input, [], 1, !empty($move['balance_day']));
                 $option = $preview['options'][0] ?? null;
                 if (!$option || $preview['meeting'] !== $move['meeting'] || $option !== $move['option']) {
                     throw new RuntimeException('The timetable or availability changed after the preview. Generate a new preview.');
@@ -559,7 +560,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $roomStmt->execute([$roomId]);
                 $newRoom = $roomStmt->fetch(PDO::FETCH_ASSOC);
                 $requirementsStmt = $pdo->prepare("
-                    SELECT sec.capacity AS section_capacity, sub.room_type AS subject_room_type
+                    SELECT sec.capacity AS section_capacity, sec.section_code, sub.room_type AS subject_room_type
                     FROM sections sec CROSS JOIN subjects sub
                     WHERE sec.id = ? AND sub.id = ?
                 ");
@@ -1758,6 +1759,15 @@ html[data-theme="dark"] .schedule-workflow .workflow-preview-loading::after {
         <button class="button secondary" type="submit" data-loading-label="Checking clashes…">Check clashes</button>
       </form>
       <?php endif; ?>
+      <?php if ($schedules): ?>
+      <form method="post">
+        <input type="hidden" name="csrf_token" value="<?= $csrf ?>">
+        <input type="hidden" name="academic_year_id" value="<?= $selectedYearId ?>">
+        <input type="hidden" name="semester_id" value="<?= $selectedSemesterId ?>">
+        <input type="hidden" name="action" value="preview_rebalance">
+        <button class="button secondary" type="submit" data-loading-label="Balancing weekdays…">Preview weekday balance</button>
+      </form>
+      <?php endif; ?>
       <a class="button secondary" href="schedules.php">Edit classes</a>
       </div>
     </div>
@@ -1777,7 +1787,7 @@ html[data-theme="dark"] .schedule-workflow .workflow-preview-loading::after {
     <?php if ($unlistedScheduleCount > 0): ?><div class="notice error" role="alert"><?= $unlistedScheduleCount ?> class meetings still use unlisted room codes: <strong><?= e(implode(', ', $unlistedRoomCodes)) ?></strong>. They are hidden from the room grid and must be reassigned in <a href="schedules.php">Edit classes</a> before approval or publishing.</div><?php endif; ?>
     <?php if ($bulkPlan && $bulkPlan['year'] === $selectedYearId && $bulkPlan['semester'] === $selectedSemesterId): ?>
       <section class="workflow-clashes workflow-bulk-preview" id="bulk-clash-preview" aria-labelledby="bulk-clash-title">
-        <h3 id="bulk-clash-title">Auto-fix preview</h3>
+        <h3 id="bulk-clash-title"><?= $bulkPlan['rebalance'] ?? false ? 'Rebalance preview' : 'Auto-fix preview' ?></h3>
         <p><?= count($bulkPlan['moves']) ?> proposed class moves · <?= count($bulkPlan['remaining']) ?> affected classes still need review.</p>
         <?php if ($bulkPlan['moves']): ?>
           <p>Instructors and class lengths stay the same. Applying moves to published classes updates the published timetable immediately.</p>

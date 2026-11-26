@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 /** Find bounded alternatives for one meeting without changing its instructor or duration. */
-function workflowMoveOptions(PDO $pdo, int $yearId, int $semesterId, int $meetingId, array $officialRooms, int $targetRoom = 0, int $targetSlot = 0, ?array $input = null, array $planned = [], int $limit = 5): array
+function workflowMoveOptions(PDO $pdo, int $yearId, int $semesterId, int $meetingId, array $officialRooms, int $targetRoom = 0, int $targetSlot = 0, ?array $input = null, array $planned = [], int $limit = 5, bool $balanceDay = false): array
 {
     $meeting = adminSchedule($pdo, $meetingId);
     if (!$meeting || (int)$meeting['academic_year_id'] !== $yearId || (int)$meeting['semester_id'] !== $semesterId
@@ -100,7 +100,15 @@ function workflowMoveOptions(PDO $pdo, int $yearId, int $semesterId, int $meetin
             $weekdayOrder[$day] ?? 7, $slot['start_time'], (int)$slot['id']];
     };
     usort($slots, static fn(array $a, array $b): int => $slotRank($a) <=> $slotRank($b));
+    $currentDay = strtoupper($meeting['day_of_week']);
+    $sectionDays = scheduleSectionDays(['section_code' => $meeting['section_code'] ?? '']);
     foreach ($slots as $slot) {
+        $day = strtoupper($slot['day_of_week']);
+        if ($balanceDay && ($day === $currentDay
+            || ($dailyCounts[$currentDay] ?? 0) <= ($dailyCounts[$day] ?? 0)
+            || ($sectionDays !== null && !in_array($day, $sectionDays, true)))) {
+            continue;
+        }
         $slotId = (int)$slot['id'];
         if ($targetSlot && $targetSlot !== $slotId) {
             continue;
@@ -134,7 +142,7 @@ function workflowMoveOptions(PDO $pdo, int $yearId, int $semesterId, int $meetin
 }
 
 /** Plan compatible moves without writing to the timetable. */
-function workflowBulkMovePlan(PDO $pdo, int $yearId, int $semesterId, array $officialRooms): array
+function workflowBulkMovePlan(PDO $pdo, int $yearId, int $semesterId, array $officialRooms, bool $rebalance = false): array
 {
     $stmt = $pdo->prepare("
         SELECT sc.schedule_id, sc.conflict_type, sc.description
@@ -176,6 +184,41 @@ function workflowBulkMovePlan(PDO $pdo, int $yearId, int $semesterId, array $off
         $placements[$id] = array_intersect_key($option, array_flip(['room_id', 'day_of_week', 'start_time', 'end_time']));
         $moves[$id] = ['meeting' => $preview['meeting'], 'option' => $option];
         $groups = array_diff_key($groups, $groupsForMeeting);
+    }
+
+    if ($rebalance) {
+        $stmt = $pdo->prepare("
+            SELECT s.id, ts.day_of_week FROM schedules s JOIN time_slots ts ON ts.id = s.time_slot_id
+            WHERE s.academic_year_id = ? AND s.semester_id = ? AND s.status IN ('DRAFT', 'APPROVED', 'PUBLISHED')
+            ORDER BY s.id
+        ");
+        $stmt->execute([$yearId, $semesterId]);
+        $meetings = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        $dayCounts = scheduleDailyMeetingCounts($meetings);
+        foreach ($placements as $id => $placement) {
+            foreach ($meetings as $meeting) {
+                if ((int)$meeting['id'] === $id) {
+                    $dayCounts[$meeting['day_of_week']]--;
+                    $day = $placement['day_of_week'];
+                    $dayCounts[$day] = ($dayCounts[$day] ?? 0) + 1;
+                    break;
+                }
+            }
+        }
+        usort($meetings, static fn(array $a, array $b): int => $dayCounts[$b['day_of_week']] <=> $dayCounts[$a['day_of_week']]);
+        foreach ($meetings as $meeting) {
+            $id = (int)$meeting['id'];
+            if (isset($moves[$id]) || isset($affected[$id]) || count($moves) >= 96) {
+                continue;
+            }
+            $preview = workflowMoveOptions($pdo, $yearId, $semesterId, $id, $officialRooms, 0, 0, $input, $placements, 1, true);
+            if (!$preview['options']) {
+                continue;
+            }
+            $option = $preview['options'][0];
+            $placements[$id] = array_intersect_key($option, array_flip(['room_id', 'day_of_week', 'start_time', 'end_time']));
+            $moves[$id] = ['meeting' => $preview['meeting'], 'option' => $option, 'balance_day' => true];
+        }
     }
 
     return ['moves' => $moves, 'remaining' => array_values(array_unique(array_merge([], ...$groups)))];
