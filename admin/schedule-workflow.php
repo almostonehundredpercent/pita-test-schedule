@@ -948,7 +948,7 @@ if (($_GET['preview_fragment'] ?? '') === '1') {
 .schedule-workflow + #footer.footer{padding-bottom:96px}
 .schedule-workflow .review-section{padding:26px;background:#fff}
 .schedule-workflow .cohort-legend{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:0 0 18px;padding:14px;border:1px solid #cbd9f0;border-radius:12px;background:#eef4ff}
-.schedule-workflow .cohort-year-group{min-width:0;padding:11px;border:1px solid #cbd9f0;border-radius:9px;background:linear-gradient(var(--year-accent),var(--year-accent)) top/100% 4px no-repeat,#fff}
+.schedule-workflow .cohort-year-group{min-width:0;padding:11px;border:1px solid #cbd9f0;border-radius:9px;background:#fff}
 .schedule-workflow .cohort-year-title{margin:0 0 9px;color:#09266c;font-size:14px;font-weight:800;text-transform:capitalize}
 .schedule-workflow .cohort-blocks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
 .schedule-workflow .cohort-legend-hint{grid-column:1/-1;margin:0 0 1px;color:#29466f;font-size:13px}
@@ -1100,7 +1100,7 @@ html[data-theme="dark"] body .schedule-workflow .requests-section {
     border-color: var(--workflow-line) !important;
 }
 html[data-theme="dark"] body .schedule-workflow .cohort-year-group {
-    background: linear-gradient(var(--year-accent), var(--year-accent)) top / 100% 4px no-repeat, var(--workflow-raised) !important;
+    background: var(--workflow-raised) !important;
     border-color: var(--workflow-line) !important;
 }
 html[data-theme="dark"] body .schedule-workflow .cohort-key {
@@ -1592,8 +1592,8 @@ html[data-theme="dark"] .schedule-workflow .workflow-preview-loading::after {
     <?php if ($schedules): ?>
       <div class="cohort-legend" aria-label="Year and block colors" id="cohort-legend">
         <p class="cohort-legend-hint cohort-filter-status" id="cohort-filter-status" aria-live="polite">Choose a block to highlight its classes. Choose it again to show all classes.</p>
-        <?php foreach ($calendarCohortsByYear as $yearName => $yearCohorts): if (!$yearCohorts) continue; $yearAccent = reset($yearCohorts)['color']; ?>
-          <section class="cohort-year-group" role="group" aria-label="<?= e($yearName) ?> blocks" style="--year-accent:<?= e($yearAccent) ?>">
+        <?php foreach ($calendarCohortsByYear as $yearName => $yearCohorts): if (!$yearCohorts) continue; ?>
+          <section class="cohort-year-group" role="group" aria-label="<?= e($yearName) ?> blocks">
             <h3 class="cohort-year-title"><?= e($yearName) ?></h3>
             <div class="cohort-blocks">
               <?php foreach ($yearCohorts as $block => $cohort): ?><button type="button" class="cohort-key" aria-pressed="false" aria-label="Highlight <?= e($cohort['label']) ?> classes" data-cohort-filter="<?= e($cohort['key']) ?>" data-cohort-count="<?= $calendarCohortCounts[$cohort['key']] ?>" style="--cohort-color:<?= e($cohort['color']) ?>;--cohort-bg:<?= e($cohort['bg']) ?>;--cohort-ink:<?= e($cohort['ink']) ?>"><i class="cohort-swatch" aria-hidden="true"></i><?= $block === 'Other' ? 'Other' : 'Block ' . e($block) ?></button><?php endforeach; ?>
