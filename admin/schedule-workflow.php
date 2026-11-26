@@ -937,19 +937,6 @@ if (($_GET['preview_fragment'] ?? '') === '1') {
 @media(max-width:850px){.schedule-workflow .schedule-hero-layout{grid-template-columns:1fr}.schedule-workflow .generate-panel{max-width:600px}.schedule-workflow .generate-panel .button.generate{min-height:64px}.schedule-workflow .week-calendar{grid-template-columns:repeat(6,minmax(190px,1fr))}}
 
 .schedule-workflow :is(#review-title,#before-generate-title,#move-preview,#fix-clashes){scroll-margin-top:96px}
-.schedule-workflow .week-class.has-workflow-clash{border:2px solid #b42335}
-.schedule-workflow .workflow-clash-link{display:inline-block;margin-top:6px;color:#9d1831;background:#fff0f2;padding:4px 6px;border-radius:4px;font-weight:700}
-html[data-theme="dark"] body .schedule-workflow .week-class a.workflow-clash-link {
-    color: #ffe1e6 !important;
-    background: #592638;
-    border: 1px solid #a85468;
-}
-html[data-theme="dark"] body .schedule-workflow .week-class a.workflow-clash-link:hover {
-    background: #713147;
-}
-html[data-theme="dark"] body .schedule-workflow .week-class a.workflow-clash-link:focus-visible {
-    outline-color: #ffe1e6;
-}
 .schedule-workflow .workflow-publish{margin-block:12px}
 .schedule-workflow .workflow-publish p{margin-top:12px}
 </style>
@@ -983,12 +970,6 @@ html[data-theme="dark"] body .schedule-workflow .week-class a.workflow-clash-lin
 .schedule-workflow .week-room-name .bi{color:#0757d5}
 .schedule-workflow .week-room-count{color:#40577d;font-size:12px;white-space:nowrap}
 .schedule-workflow .week-room-schedules{display:grid;gap:9px;padding:10px}
-.schedule-workflow .week-class{position:relative;min-width:0;padding:13px 12px 11px;border:1px solid #d7dfeb;border-radius:9px;background:#fff;color:#142642}
-.schedule-workflow .week-class::before{position:absolute;top:0;left:9px;right:9px;height:3px;border-radius:0 0 3px 3px;background:var(--cohort-color);content:""}
-.schedule-workflow .week-class-time{margin:0 0 8px;color:#102b5c;font-size:14px;font-weight:800;font-variant-numeric:tabular-nums}
-.schedule-workflow .week-class-section{display:inline-flex;max-width:100%;margin-bottom:8px;padding:4px 8px;border-radius:6px;background:var(--cohort-bg);color:var(--cohort-ink);font-size:12px;font-weight:750;overflow-wrap:anywhere}
-.schedule-workflow .week-class-subject{color:#10244a;font-size:14px;font-weight:700;line-height:1.4;overflow-wrap:anywhere}
-.schedule-workflow .week-class-meta{display:grid;gap:4px;margin-top:8px;color:#40516c;font-size:12px;line-height:1.4;overflow-wrap:anywhere}
 .schedule-workflow .week-day-empty{margin:0;padding:22px 16px;color:#344b70;font-size:14px}
 .schedule-workflow .room-filter-toolbar{display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap;margin:0 0 12px;padding:12px 14px;border:1px solid #cbd9f0;border-radius:10px;background:#f5f8ff}
 .schedule-workflow .room-filter-field{display:grid;gap:5px;color:#17315e;font-size:12px;font-weight:700}
@@ -1021,20 +1002,91 @@ html[data-theme="dark"] body .schedule-workflow .week-class a.workflow-clash-lin
     border-bottom:1px solid #d7e1ef;
 }
 .schedule-workflow .week-room-empty{position:absolute;inset:0;display:flex;align-items:center;padding-left:12px;color:#8794a8;font-size:12px;pointer-events:none}
-.schedule-workflow .week-class{z-index:1;align-self:stretch;min-width:0;overflow:hidden;margin:5px;padding:8px;border:1px solid var(--cohort-color);border-radius:8px;background:var(--cohort-bg);color:#142642;box-shadow:0 2px 6px rgba(6,35,112,.09);position:relative}
+.schedule-workflow .week-class{position:relative;z-index:1;align-self:stretch;min-width:0;overflow:hidden;margin:5px}
 .schedule-workflow .week-class{transition:opacity .2s ease,transform .2s ease,box-shadow .2s ease,filter .2s ease}
 .schedule-workflow .week-class.is-dimmed{opacity:.24;filter:saturate(.45);transform:scale(.985)}
 .schedule-workflow .week-class.is-highlighted{z-index:4;box-shadow:0 0 0 3px var(--cohort-color),0 10px 24px rgba(6,35,112,.2);transform:scale(1.018)}
 .schedule-workflow .week-class.is-animating{animation:cohort-focus .62s cubic-bezier(.16,1,.3,1) both}
 @keyframes cohort-focus{0%{transform:scale(.96);box-shadow:0 0 0 0 color-mix(in srgb,var(--cohort-color) 12%,transparent)}55%{transform:scale(1.035);box-shadow:0 0 0 5px color-mix(in srgb,var(--cohort-color) 30%,transparent),0 12px 26px rgba(6,35,112,.18)}100%{transform:scale(1.018);box-shadow:0 0 0 3px var(--cohort-color),0 10px 24px rgba(6,35,112,.2)}}
 .schedule-workflow .cohort-filter-status{min-height:20px;margin:0 0 2px;color:#29466f;font-size:13px;font-weight:600}
-.schedule-workflow .week-class::before{position:absolute;top:0;left:9px;right:9px;height:3px;border-radius:0 0 3px 3px;background:var(--cohort-color);content:""}
-.schedule-workflow .week-class-time{margin:0 0 4px;color:#102b5c;font-size:13px;font-weight:800;font-variant-numeric:tabular-nums}
-.schedule-workflow .week-class-section{display:inline-flex;max-width:100%;margin-bottom:4px;padding:3px 7px;border:1px solid var(--cohort-color);border-radius:6px;background:var(--cohort-bg);color:var(--cohort-ink);font-size:11px;font-weight:800;overflow-wrap:anywhere}
-.schedule-workflow .week-class-subject{color:#10244a;font-size:12px;font-weight:700;line-height:1.22;overflow-wrap:anywhere}
-.schedule-workflow .week-class-meta{display:flex;flex-wrap:wrap;gap:2px 7px;margin-top:4px;color:#40516c;font-size:10px;line-height:1.2;overflow-wrap:anywhere}
-.schedule-workflow .week-class-instructor{color:#071c63;font-size:12px;font-weight:800;line-height:1.3}
-.schedule-workflow .week-class-status{color:#536582;font-size:10px;font-weight:600}
+.schedule-workflow .week-class {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 9px;
+    border: 1px solid #d6dce5;
+    border-radius: 10px;
+    background: #fafbfd;
+    color: #172132;
+    box-shadow: 0 1px 3px #17213212;
+}
+.schedule-workflow .week-class-header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 3px 6px;
+}
+.schedule-workflow .week-class .week-class-time {
+    margin: 0;
+    color: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+.schedule-workflow .week-class .week-class-section {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    font-size: 11px;
+    font-weight: 650;
+}
+.schedule-workflow .week-class-section::before {
+    content: "";
+    flex: 0 0 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--cohort-color);
+}
+.schedule-workflow .week-class-code,
+.schedule-workflow .week-class-status {
+    color: #536176;
+    font-size: 10px;
+    font-weight: 650;
+    overflow-wrap: anywhere;
+}
+.schedule-workflow .week-class .week-class-subject {
+    color: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 1.2;
+}
+.schedule-workflow .week-class-instructor {
+    color: #465469;
+    font-size: 11px;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+}
+.schedule-workflow .week-class a.workflow-clash-link {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    margin-top: auto;
+    padding: 6px 0 0;
+    border-top: 1px solid #d6dce5;
+    color: #a11e35 !important;
+    font-size: 11px;
+    font-weight: 700;
+    text-decoration: none;
+}
+.schedule-workflow .week-class a.workflow-clash-link span { color: inherit !important; }
+.schedule-workflow .workflow-clash-link .bi-arrow-right { margin-left: auto; }
+.schedule-workflow .workflow-clash-link:hover { text-decoration: underline; }
+.schedule-workflow .workflow-clash-link:focus-visible { outline-offset: -2px; }
 .schedule-workflow .week-day-nav{position:fixed;right:0;bottom:0;left:270px;z-index:995;display:flex;justify-content:safe center;gap:8px;overflow-x:auto;padding:11px 18px calc(11px + env(safe-area-inset-bottom));border-top:1px solid #cbd9f0;background:rgba(255,255,255,.97);box-shadow:0 -8px 24px rgba(6,35,112,.12);scrollbar-width:thin}
 .schedule-workflow .week-day-nav button {
     display: inline-flex;
@@ -1202,23 +1254,20 @@ html[data-theme="dark"] body .schedule-workflow .week-room-count {
     border-color: var(--workflow-line) !important;
 }
 html[data-theme="dark"] body .schedule-workflow .week-class {
-    color: var(--workflow-text) !important;
-    background: color-mix(in srgb, var(--cohort-color) 22%, var(--workflow-surface)) !important;
-    border-color: var(--cohort-color) !important;
-}
-html[data-theme="dark"] body .schedule-workflow .week-class-time,
-html[data-theme="dark"] body .schedule-workflow .week-class-subject,
-html[data-theme="dark"] body .schedule-workflow .week-class-instructor {
     color: #f1f4f8 !important;
+    background: #20242b !important;
+    border-color: #46505e !important;
+    box-shadow: none;
 }
-html[data-theme="dark"] body .schedule-workflow .week-class-meta,
-html[data-theme="dark"] body .schedule-workflow .week-class-status {
-    color: var(--workflow-muted) !important;
+html[data-theme="dark"] body .schedule-workflow .week-class.is-highlighted {
+    box-shadow: 0 0 0 3px var(--cohort-color);
 }
-html[data-theme="dark"] body .schedule-workflow .week-class-section {
-    color: #f1f4f8 !important;
-    background: color-mix(in srgb, var(--cohort-color) 30%, var(--workflow-raised)) !important;
-    border-color: var(--cohort-color) !important;
+html[data-theme="dark"] body .schedule-workflow .week-class :is(.week-class-code,.week-class-section,.week-class-instructor,.week-class-status) {
+    color: #bdc9da !important;
+}
+html[data-theme="dark"] body .schedule-workflow .week-class a.workflow-clash-link {
+    color: #ffadb8 !important;
+    border-top-color: #46505e;
 }
 html[data-theme="dark"] body .schedule-workflow .week-day-timeline-scroll,
 html[data-theme="dark"] body .schedule-workflow .week-day-timeline,
@@ -1651,6 +1700,11 @@ html[data-theme="dark"] .schedule-workflow .workflow-preview-loading::after {
                       $roomTypeLabel = $roomKind === 'lab' ? 'Computer lab' : ($roomKind === 'classroom' ? 'Classroom' : ucwords(strtolower($roomTypeValue)));
                       $roomCapacity = (int)($room['capacity'] ?? 0);
                       $roomRow = $roomIndexes[$roomCode] + 2;
+                      $cardStart = str_replace(':00 ', ' ', scheduleTimeLabel($schedule['start_time']));
+                      $cardEnd = str_replace(':00 ', ' ', scheduleTimeLabel($schedule['end_time']));
+                      if (preg_match('/ (AM|PM)$/', $cardEnd, $meridiem) && str_ends_with($cardStart, $meridiem[0])) {
+                          $cardStart = substr($cardStart, 0, -strlen($meridiem[0]));
+                      }
                       $roomSearchText = trim($roomCode . ' ' . (string)($room['room_name'] ?? '') . ' ' . (string)($room['building'] ?? '') . ' ' . (string)($room['floor'] ?? ''));
                       $roomStatus = strtoupper((string)($room['status'] ?? 'AVAILABLE'));
                       $roomStatusLabel = $roomStatus === 'AVAILABLE' ? '' : ucwords(strtolower(str_replace('_', ' ', $roomStatus)));
@@ -1670,14 +1724,23 @@ html[data-theme="dark"] .schedule-workflow .workflow-preview-loading::after {
                       $startSlot = max(0, (int)floor(($startMinute - ($calendarStartHour * 60)) / 30));
                       $durationSlots = max(1, (int)ceil(($endMinute - $startMinute) / 30));
                       $roomRow = $roomIndexes[$roomCode] + 2;
+                      $cardStart = str_replace(':00 ', ' ', scheduleTimeLabel($schedule['start_time']));
+                      $cardEnd = str_replace(':00 ', ' ', scheduleTimeLabel($schedule['end_time']));
+                      if (preg_match('/ (AM|PM)$/', $cardEnd, $meridiem) && str_ends_with($cardStart, $meridiem[0])) {
+                          $cardStart = substr($cardStart, 0, -strlen($meridiem[0]));
+                      }
                     ?>
-                      <article class="week-class<?= isset($clashMeetings[(int)$schedule['id']]) ? ' has-workflow-clash' : '' ?>" data-room-code="<?= e($roomCode) ?>" data-cohort="<?= e($cohort['key']) ?>" style="grid-column:<?= 2 + $startSlot ?>/span <?= $durationSlots ?>;grid-row:<?= $roomRow ?>;--cohort-color:<?= e($cohort['color']) ?>;--cohort-bg:<?= e($cohort['bg']) ?>;--cohort-ink:<?= e($cohort['ink']) ?>">
-                        <div class="week-class-time"><?= e(scheduleTimeLabel($schedule['start_time'])) ?>–<?= e(scheduleTimeLabel($schedule['end_time'])) ?></div>
-                        <span class="week-class-section" title="<?= e($cohort['label']) ?>" aria-label="<?= e($schedule['section_code'] . ' · ' . $cohort['label']) ?>"><?= e($schedule['section_code']) ?></span>
-                        <div class="week-class-subject"><?= e($schedule['subject_code']) ?> · <?= e($schedule['subject_name']) ?></div>
-                        <div class="week-class-meta"><span class="week-class-instructor"><?= e($schedule['instructor_name']) ?></span><?php if (strtoupper((string)$schedule['status']) !== 'PUBLISHED'): ?><span class="week-class-status"><?= e($schedule['status']) ?></span><?php endif; ?></div>
+                      <article class="week-class" data-room-code="<?= e($roomCode) ?>" data-cohort="<?= e($cohort['key']) ?>" style="grid-column:<?= 2 + $startSlot ?>/span <?= $durationSlots ?>;grid-row:<?= $roomRow ?>;--cohort-color:<?= e($cohort['color']) ?>;--cohort-bg:<?= e($cohort['bg']) ?>;--cohort-ink:<?= e($cohort['ink']) ?>">
+                        <div class="week-class-header">
+                          <div class="week-class-time"><?= e($cardStart) ?>–<?= e($cardEnd) ?></div>
+                          <span class="week-class-section" title="<?= e($cohort['label']) ?>" aria-label="<?= e($schedule['section_code'] . ' · ' . $cohort['label']) ?>"><?= e($schedule['section_code']) ?></span>
+                        </div>
+                        <div class="week-class-code"><?= e($schedule['subject_code']) ?></div>
+                        <div class="week-class-subject"><?= e($schedule['subject_name']) ?></div>
+                        <div class="week-class-instructor"><?= e($schedule['instructor_name']) ?></div>
+                        <?php if (strtoupper((string)$schedule['status']) !== 'PUBLISHED'): ?><span class="week-class-status"><?= e($schedule['status']) ?></span><?php endif; ?>
                         <?php if (isset($clashMeetings[(int)$schedule['id']])): ?>
-                          <a class="workflow-clash-link" href="?<?= e($periodQuery) ?>&amp;preview_move=<?= (int)$schedule['id'] ?>#move-preview" aria-label="Review clash for <?= e($schedule['subject_code'] . ' · ' . $schedule['section_code']) ?>">Fix clash</a>
+                          <a class="workflow-clash-link" href="?<?= e($periodQuery) ?>&amp;preview_move=<?= (int)$schedule['id'] ?>#move-preview" aria-label="Review clash for <?= e($schedule['subject_code'] . ' · ' . $schedule['section_code']) ?>"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i><span>Fix clash</span><i class="bi bi-arrow-right" aria-hidden="true"></i></a>
                         <?php endif; ?>
                       </article>
                     <?php endforeach; endforeach; ?>
