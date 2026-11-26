@@ -1024,12 +1024,48 @@ if (($_GET['preview_fragment'] ?? '') === '1') {
 .schedule-workflow .week-class-meta{display:flex;flex-wrap:wrap;gap:2px 7px;margin-top:4px;color:#40516c;font-size:10px;line-height:1.2;overflow-wrap:anywhere}
 .schedule-workflow .week-class-instructor{color:#071c63;font-size:12px;font-weight:800;line-height:1.3}
 .schedule-workflow .week-class-status{color:#536582;font-size:10px;font-weight:600}
-.schedule-workflow .week-day-nav{position:fixed;right:0;bottom:0;left:270px;z-index:995;display:flex;justify-content:center;gap:8px;overflow-x:auto;padding:11px 18px calc(11px + env(safe-area-inset-bottom));border-top:1px solid #cbd9f0;background:rgba(255,255,255,.97);box-shadow:0 -8px 24px rgba(6,35,112,.12);scrollbar-width:thin}
-.schedule-workflow .week-day-nav button{display:inline-flex;flex:0 0 auto;align-items:center;justify-content:center;gap:8px;min-width:112px;min-height:44px;padding:8px 13px;border:1px solid #cbdafa;border-radius:10px;background:#f5f8ff;color:#123577;font:inherit;font-size:14px;font-weight:700;cursor:pointer;white-space:nowrap}
-.schedule-workflow .week-day-nav button:hover{background:#e7efff}
-.schedule-workflow .week-day-nav button[aria-selected="true"]{border-color:#074db7;border-bottom:4px solid #ffea00;background:linear-gradient(110deg,#082780,#0764cf);color:#fff}
-.schedule-workflow .week-day-nav .day-tab-count{padding:2px 7px;border-radius:999px;background:rgba(255,255,255,.8);color:#073481;font-size:11px}
-.schedule-workflow .week-day-nav button[aria-selected="true"] .day-tab-count{background:#fff;color:#073481}
+.schedule-workflow .week-day-nav{position:fixed;right:0;bottom:0;left:270px;z-index:995;display:flex;justify-content:safe center;gap:8px;overflow-x:auto;padding:11px 18px calc(11px + env(safe-area-inset-bottom));border-top:1px solid #cbd9f0;background:rgba(255,255,255,.97);box-shadow:0 -8px 24px rgba(6,35,112,.12);scrollbar-width:thin}
+.schedule-workflow .week-day-nav button {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-width: 112px;
+    min-height: 44px;
+    padding: 8px 13px;
+    border: 1px solid #cbd9f0;
+    border-radius: 10px;
+    background: #fff;
+    color: #173559;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+}
+.schedule-workflow .week-day-nav button:hover { background: #edf4ff; }
+.schedule-workflow .week-day-nav button[aria-selected="true"] {
+    border-color: #084ab0;
+    background: #084ab0;
+    color: #fff;
+}
+.schedule-workflow .week-day-nav button:focus-visible {
+    outline: 2px solid var(--theme-link, #1769d2);
+    outline-offset: 2px;
+}
+html body .schedule-workflow .week-day-nav button .day-tab-count {
+    min-width: 1.65rem;
+    padding: 2px 5px;
+    border-radius: 6px;
+    background: color-mix(in srgb, currentColor 11%, transparent) !important;
+    color: inherit !important;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.3;
+    text-align: center;
+}
+.schedule-workflow .week-day-nav .bi-exclamation-triangle { font-size: .8em; }
 body.toggle-sidebar .schedule-workflow .week-day-nav{left:0}
 @media(max-width:1199px){.schedule-workflow .week-day-nav{left:0;justify-content:flex-start}}
 @media(max-width:1100px){.schedule-workflow .cohort-legend{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -1187,10 +1223,6 @@ html[data-theme="dark"] body .schedule-workflow .week-day-nav button:not([aria-s
 }
 html[data-theme="dark"] body .schedule-workflow .week-day-nav button:not([aria-selected="true"]):hover {
     background: #1b2736 !important;
-}
-html[data-theme="dark"] body .schedule-workflow .week-day-nav button .day-tab-count {
-    background: #eaf1fa !important;
-    color: #102654 !important;
 }
 html[data-theme="dark"] body .schedule-workflow .schedule-list summary {
     color: #dce8fa !important;
