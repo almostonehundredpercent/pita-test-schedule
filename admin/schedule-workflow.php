@@ -1700,11 +1700,6 @@ html[data-theme="dark"] .schedule-workflow .workflow-preview-loading::after {
                       $roomTypeLabel = $roomKind === 'lab' ? 'Computer lab' : ($roomKind === 'classroom' ? 'Classroom' : ucwords(strtolower($roomTypeValue)));
                       $roomCapacity = (int)($room['capacity'] ?? 0);
                       $roomRow = $roomIndexes[$roomCode] + 2;
-                      $cardStart = str_replace(':00 ', ' ', scheduleTimeLabel($schedule['start_time']));
-                      $cardEnd = str_replace(':00 ', ' ', scheduleTimeLabel($schedule['end_time']));
-                      if (preg_match('/ (AM|PM)$/', $cardEnd, $meridiem) && str_ends_with($cardStart, $meridiem[0])) {
-                          $cardStart = substr($cardStart, 0, -strlen($meridiem[0]));
-                      }
                       $roomSearchText = trim($roomCode . ' ' . (string)($room['room_name'] ?? '') . ' ' . (string)($room['building'] ?? '') . ' ' . (string)($room['floor'] ?? ''));
                       $roomStatus = strtoupper((string)($room['status'] ?? 'AVAILABLE'));
                       $roomStatusLabel = $roomStatus === 'AVAILABLE' ? '' : ucwords(strtolower(str_replace('_', ' ', $roomStatus)));
