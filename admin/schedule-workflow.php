@@ -1065,7 +1065,14 @@ html body .schedule-workflow .week-day-nav button .day-tab-count {
     line-height: 1.3;
     text-align: center;
 }
-.schedule-workflow .week-day-nav .bi-exclamation-triangle { font-size: .8em; }
+.schedule-workflow .week-day-nav .bi-exclamation-triangle {
+    color: #b42335 !important;
+    font-size: .8em;
+}
+html[data-theme="dark"] body .schedule-workflow .week-day-nav .bi-exclamation-triangle,
+.schedule-workflow .week-day-nav button[aria-selected="true"] .bi-exclamation-triangle {
+    color: #ffb4ba !important;
+}
 body.toggle-sidebar .schedule-workflow .week-day-nav{left:0}
 @media(max-width:1199px){.schedule-workflow .week-day-nav{left:0;justify-content:flex-start}}
 @media(max-width:1100px){.schedule-workflow .cohort-legend{grid-template-columns:repeat(2,minmax(0,1fr))}}
