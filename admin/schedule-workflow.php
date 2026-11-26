@@ -1031,6 +1031,7 @@ if (($_GET['preview_fragment'] ?? '') === '1') {
 .schedule-workflow .week-day-heading{min-height:58px;padding:14px 18px;background:linear-gradient(110deg,#082780,#0764cf);border-bottom:4px solid #ffea00}
 .schedule-workflow .week-day-heading h3{margin:0;color:#fff;font-size:18px;font-weight:750}
 .schedule-workflow .week-day-count{padding:4px 10px;border-radius:999px;background:#fff;color:#073481;font-size:13px;font-weight:700}
+html[data-theme="dark"] body .schedule-workflow .week-day-heading .week-day-count{background:#243a53!important;color:#edf5ff!important}
 .schedule-workflow .week-room-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:start;gap:12px;padding:14px}
 .schedule-workflow .week-room{min-width:0;overflow:hidden;border:1px solid #d3def0;border-radius:10px;background:#fff}
 .schedule-workflow .week-room-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;background:#edf3ff;border-bottom:1px solid #d7e3f7}
