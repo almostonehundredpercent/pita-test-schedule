@@ -115,7 +115,7 @@ $pdo->exec("INSERT INTO student_registrations VALUES (11, 101, 1, 1, 1, 1, 1, 'R
 $pdo->exec("INSERT INTO student_subject_enrollments VALUES (99, 11, 10, 'ENROLLED')");
 $pdo->exec("INSERT INTO instructors VALUES (7, 'Information Technology', 'ACTIVE')");
 $pdo->exec("INSERT INTO instructor_availability VALUES (7, 'MONDAY', '08:00:00', '12:00:00', 'AVAILABLE')");
-$pdo->exec("INSERT INTO rooms VALUES (4, '201', 'CLASSROOM', 40, 'AVAILABLE'), (5, 'AVR', 'CLASSROOM', 80, 'AVAILABLE')");
+$pdo->exec("INSERT INTO rooms VALUES (4, '201', 'CLASSROOM', 40, 'AVAILABLE'), (5, 'AVR', 'CLASSROOM', 80, 'AVAILABLE'), (6, 'LIBRARY', 'LIBRARY', 40, 'AVAILABLE')");
 $pdo->exec("INSERT INTO room_availability VALUES (4, 'MONDAY', '08:00:00', '12:00:00', 'AVAILABLE')");
 $pdo->exec("INSERT INTO time_slots VALUES (1, 'MONDAY', '09:00:00', '10:00:00', 'AVAILABLE')");
 $pdo->exec("INSERT INTO time_slots VALUES (2, 'TUESDAY', '09:00:00', '10:00:00', 'AVAILABLE')");
@@ -124,7 +124,7 @@ $loaded = loadScheduleOptimizationInput($pdo, 1, 1);
 dataExpect(count($loaded['demands']) === 1 && $loaded['demands'][0]['duration_minutes'] === 60, 'The PDO loader should expand the selected period curriculum into normalized demands.');
 dataExpect($loaded['demands'][0]['student_ids'] === [101] && $loaded['demands'][0]['enrollment_ids'] === [99], 'The PDO loader should attach active students and course enrollment IDs.');
 dataExpect($loaded['demands'][0]['preferred_instructor_ids'] === [7], 'The PDO loader should prefer an instructor from the course department.');
-dataExpect(array_keys($loaded['rooms']) === [4], 'The AVR must stay out of class scheduling even if marked available.');
+dataExpect(array_keys($loaded['rooms']) === [4], 'The AVR and library must stay out of class scheduling even if marked available.');
 dataExpect(count($loaded['instructors'][7]['availability']) === 1 && count($loaded['rooms'][4]['availability']) === 1, 'Instructor and room availability windows should be loaded for the solver.');
 dataExpect((bool)array_filter($loaded['slots'], static fn(array $slot): bool => $slot['start_time'] === '09:30:00' && $slot['end_time'] === '10:30:00'), 'The loader should offer half-hour-offset starts inside continuous institution windows.');
 dataExpect($loaded['preflight_errors'] === [], 'A fully mapped fixture should pass loader preflight.');

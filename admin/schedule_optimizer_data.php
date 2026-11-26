@@ -332,7 +332,7 @@ function loadScheduleOptimizationInput(PDO $pdo, int $yearId, int $semesterId): 
     unset($instructor);
 
     $rooms = [];
-    foreach (adminPreparedQuery($pdo, "SELECT id, room_type AS type, capacity FROM rooms WHERE UPPER(status) = 'AVAILABLE' AND UPPER(TRIM(room_code)) <> 'AVR'")->fetchAll(PDO::FETCH_ASSOC) as $row) {
+    foreach (adminPreparedQuery($pdo, "SELECT id, room_type AS type, capacity FROM rooms WHERE UPPER(status) = 'AVAILABLE' AND UPPER(TRIM(room_code)) NOT IN ('AVR', 'LIBRARY')")->fetchAll(PDO::FETCH_ASSOC) as $row) {
         $rooms[(int)$row['id']] = ['type' => (string)$row['type'], 'capacity' => (int)$row['capacity'], 'availability' => []];
     }
     foreach (adminPreparedQuery($pdo, 'SELECT room_id, day_of_week, start_time, end_time, availability FROM room_availability')->fetchAll(PDO::FETCH_ASSOC) as $row) {

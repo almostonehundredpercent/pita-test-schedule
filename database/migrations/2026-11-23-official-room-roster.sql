@@ -97,6 +97,7 @@ UPDATE public.rooms
 SET status = 'UNAVAILABLE'
 WHERE room_code IN (
     'AVR',
+    'LIBRARY',
     'MAIN OFFICE',
     'NR102',
     'TEACHERS LOUNGE',
