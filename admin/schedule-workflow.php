@@ -1403,10 +1403,70 @@ html[data-theme="dark"] body .schedule-workflow .notice.error a:focus-visible {
     border: 1px solid var(--theme-border, #d6dce5);
     border-radius: 8px;
 }
-.schedule-workflow :is(.workflow-bulk-loading, .workflow-scan-loading) .workflow-preview-loading {
+.schedule-workflow .workflow-bulk-loading .workflow-preview-loading {
     max-width: none;
     margin: 0;
     padding: 0;
+}
+.schedule-workflow .workflow-scan-loading {
+    --scan-ink: #12447f;
+    --scan-cell: #c4dcfa;
+    --scan-glow: #2378d5;
+    background: #eff6ff;
+}
+html[data-theme="dark"] .schedule-workflow .workflow-scan-loading {
+    --scan-ink: #ddeeff;
+    --scan-cell: #284563;
+    --scan-glow: #82d6ff;
+    background: #142335;
+}
+.schedule-workflow .workflow-scan-layout {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px 18px;
+}
+.schedule-workflow .workflow-scan-grid {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 4px;
+    flex: 0 1 10rem;
+    padding: 5px;
+    overflow: hidden;
+    border: 1px solid var(--scan-cell);
+    border-radius: 6px;
+}
+.schedule-workflow .workflow-scan-grid i {
+    height: 7px;
+    border-radius: 2px;
+    background: var(--scan-cell);
+    animation: workflow-scan-cell 2.2s ease-out infinite;
+    animation-delay: calc(var(--scan-column) * 160ms);
+}
+.schedule-workflow .workflow-scan-grid::after {
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 24%;
+    content: "";
+    background: linear-gradient(90deg, transparent, var(--scan-glow));
+    opacity: .55;
+    animation: workflow-scan-beam 2.2s ease-in-out infinite;
+}
+.schedule-workflow .workflow-scan-copy { min-width: 0; color: var(--scan-ink); }
+.schedule-workflow .workflow-scan-copy p { margin: 0; color: inherit; }
+@keyframes workflow-scan-beam {
+    0% { transform: translateX(-100%); }
+    52%, 100% { transform: translateX(430%); }
+}
+@keyframes workflow-scan-cell {
+    0%, 34%, 100% { background: var(--scan-cell); }
+    12% { background: var(--scan-glow); }
+}
+@media (prefers-reduced-motion: reduce) {
+    .schedule-workflow .workflow-scan-grid i,
+    .schedule-workflow .workflow-scan-grid::after { animation: none; }
+    .schedule-workflow .workflow-scan-grid::after { display: none; }
 }
 .schedule-workflow .workflow-clash-grid {
     display: grid;
@@ -1672,7 +1732,17 @@ html[data-theme="dark"] .schedule-workflow .workflow-preview-loading::after {
       </div>
     </div>
     <div class="workflow-scan-loading" role="status">
-      <p class="workflow-current workflow-preview-loading">Checking the timetable for overlaps and instructor availability…</p>
+      <div class="workflow-scan-layout">
+        <div class="workflow-scan-grid" aria-hidden="true">
+          <?php for ($scanCell = 0; $scanCell < 18; $scanCell++): ?>
+            <i style="--scan-column:<?= $scanCell % 6 ?>"></i>
+          <?php endfor; ?>
+        </div>
+        <div class="workflow-scan-copy">
+          <strong>Scanning the timetable</strong>
+          <p>Checking rooms, sections, and instructor hours for clashes…</p>
+        </div>
+      </div>
     </div>
     <?php if ($unlistedScheduleCount > 0): ?><div class="notice error" role="alert"><?= $unlistedScheduleCount ?> class meetings still use unlisted room codes: <strong><?= e(implode(', ', $unlistedRoomCodes)) ?></strong>. They are hidden from the room grid and must be reassigned in <a href="schedules.php">Edit classes</a> before approval or publishing.</div><?php endif; ?>
     <?php if ($bulkPlan && $bulkPlan['year'] === $selectedYearId && $bulkPlan['semester'] === $selectedSemesterId): ?>
