@@ -96,6 +96,7 @@ WHERE room.room_code = roster.room_code;
 UPDATE public.rooms
 SET status = 'UNAVAILABLE'
 WHERE room_code IN (
+    'AVR',
     'MAIN OFFICE',
     'NR102',
     'TEACHERS LOUNGE',

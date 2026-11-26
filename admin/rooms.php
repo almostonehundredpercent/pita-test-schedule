@@ -132,7 +132,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $_POST['equipment'] ?? ''
             );
 
-            $status = strtoupper(
+            $status = $roomCode === 'AVR' ? 'UNAVAILABLE' : strtoupper(
                 trim($_POST['status'] ?? 'AVAILABLE')
             );
 
@@ -309,7 +309,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $_POST['equipment'] ?? ''
             );
 
-            $status = strtoupper(
+            $status = $roomCode === 'AVR' ? 'UNAVAILABLE' : strtoupper(
                 trim($_POST['status'] ?? 'AVAILABLE')
             );
 
