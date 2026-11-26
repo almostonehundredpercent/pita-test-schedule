@@ -939,6 +939,17 @@ if (($_GET['preview_fragment'] ?? '') === '1') {
 .schedule-workflow :is(#review-title,#before-generate-title,#move-preview,#fix-clashes){scroll-margin-top:96px}
 .schedule-workflow .week-class.has-workflow-clash{border:2px solid #b42335}
 .schedule-workflow .workflow-clash-link{display:inline-block;margin-top:6px;color:#9d1831;background:#fff0f2;padding:4px 6px;border-radius:4px;font-weight:700}
+html[data-theme="dark"] body .schedule-workflow .week-class a.workflow-clash-link {
+    color: #ffe1e6 !important;
+    background: #592638;
+    border: 1px solid #a85468;
+}
+html[data-theme="dark"] body .schedule-workflow .week-class a.workflow-clash-link:hover {
+    background: #713147;
+}
+html[data-theme="dark"] body .schedule-workflow .week-class a.workflow-clash-link:focus-visible {
+    outline-color: #ffe1e6;
+}
 .schedule-workflow .workflow-publish{margin-block:12px}
 .schedule-workflow .workflow-publish p{margin-top:12px}
 </style>
