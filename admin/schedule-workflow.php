@@ -756,12 +756,29 @@ $calendarRoomByCode = [];
 foreach ($calendarRooms as $calendarRoom) {
     $calendarRoomByCode[(string)$calendarRoom['room_code']] = $calendarRoom;
 }
+$calendarFloors = array_fill_keys(['Ground Floor', 'Second Floor', 'Third Floor', 'Fourth Floor'], []);
+foreach ($calendarRoomByCode as $code => $room) {
+    $floor = trim((string)$room['floor']);
+    $calendarFloors[$floor ?: 'Floor not assigned'][] = $code;
+}
+$calendarRoomRows = $calendarFloorStarts = [];
+$calendarTracks = ['52px'];
+foreach ($calendarFloors as $floor => $codes) {
+    if (!$codes) {
+        continue;
+    }
+    $calendarFloorStarts[$codes[0]] = ['label' => $floor, 'row' => count($calendarTracks) + 1];
+    $calendarTracks[] = '36px';
+    foreach ($codes as $code) {
+        $calendarRoomRows[$code] = count($calendarTracks) + 1;
+        $calendarTracks[] = 'minmax(112px,auto)';
+    }
+}
+$calendarRowTemplate = implode(' ', $calendarTracks);
 $weekDayOrder = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY'];
 $weekDays = array_fill_keys($weekDayOrder, []);
 foreach ($weekDays as &$dayRooms) {
-    foreach ($calendarRooms as $calendarRoom) {
-        $dayRooms[(string)$calendarRoom['room_code']] = [];
-    }
+    $dayRooms = array_fill_keys(array_keys($calendarRoomRows), []);
 }
 unset($dayRooms);
 $calendarStartHour = 7;
@@ -1017,6 +1034,22 @@ if (($_GET['preview_fragment'] ?? '') === '1') {
 .schedule-workflow .week-room-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:start;gap:12px;padding:14px}
 .schedule-workflow .week-room{min-width:0;overflow:hidden;border:1px solid #d3def0;border-radius:10px;background:#fff}
 .schedule-workflow .week-room-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;background:#edf3ff;border-bottom:1px solid #d7e3f7}
+.schedule-workflow .week-floor-heading {
+    display: flex;
+    align-items: center;
+    border-block: 1px solid #cbd9ee;
+    background: #e8effb;
+    color: #193b68;
+    font-size: 13px;
+    font-weight: 750;
+}
+.schedule-workflow .week-floor-heading[hidden] { display: none; }
+.schedule-workflow .week-floor-heading span { position: sticky; left: 0; padding-inline: 12px; }
+html[data-theme="dark"] .schedule-workflow .week-floor-heading {
+    border-color: #425973;
+    background: #203247;
+    color: #e5effc;
+}
 .schedule-workflow .week-room-name{display:flex;align-items:center;gap:8px;color:#08276c;font-size:15px;font-weight:750}
 .schedule-workflow .week-room-name .bi{color:#0757d5}
 .schedule-workflow .week-room-count{color:#40577d;font-size:12px;white-space:nowrap}
@@ -1877,7 +1910,6 @@ html[data-theme="dark"] .schedule-workflow .workflow-preview-loading::after {
           <?php $firstVisibleDay = true; foreach ($weekDays as $day => $dayRooms):
             $dayCount = array_sum(array_map('count', $dayRooms));
             $dayOccupiedRoomCount = count(array_filter($dayRooms, static fn(array $roomSchedules): bool => count($roomSchedules) > 0));
-            $roomIndexes = array_flip(array_keys($dayRooms));
           ?>
             <section class="week-day" id="day-panel-<?= e(strtolower($day)) ?>" role="tabpanel" tabindex="0" aria-labelledby="day-<?= e(strtolower($day)) ?>" data-week-panel="<?= e(strtolower($day)) ?>" <?= $firstVisibleDay ? '' : 'hidden' ?>>
               <?php if (!$firstVisibleDay): ?><template><?php endif; ?>
@@ -1885,7 +1917,7 @@ html[data-theme="dark"] .schedule-workflow .workflow-preview-loading::after {
               <?php if (!$dayRooms): ?><p class="week-day-empty">No classes scheduled for this day.</p>
               <?php else: ?>
                 <div class="week-day-timeline-scroll" role="region" aria-label="<?= e(ucfirst(strtolower($day))) ?> classes by time and room">
-                  <div class="week-day-timeline" style="--slot-count:<?= $calendarSlotCount ?>;grid-template-columns:220px repeat(<?= $calendarSlotCount ?>,minmax(62px,1fr));grid-template-rows:52px repeat(<?= count($dayRooms) ?>,minmax(112px,auto));min-width:<?= 220 + ($calendarSlotCount * 62) ?>px">
+                  <div class="week-day-timeline" style="--slot-count:<?= $calendarSlotCount ?>;grid-template-columns:220px repeat(<?= $calendarSlotCount ?>,minmax(62px,1fr));grid-template-rows:<?= e($calendarRowTemplate) ?>;min-width:<?= 220 + ($calendarSlotCount * 62) ?>px">
                     <div class="week-time-heading" style="grid-column:1;grid-row:1">Room / time</div>
                     <?php for ($hour = $calendarStartHour; $hour < $calendarEndHour; $hour++): $hourOffset = ($hour - $calendarStartHour) * 2; ?>
                       <div class="week-hour-label" style="grid-column:<?= 2 + $hourOffset ?>/span 2;grid-row:1"><?= e(scheduleTimeLabel(sprintf('%02d:00:00', $hour))) ?></div>
@@ -1896,12 +1928,17 @@ html[data-theme="dark"] .schedule-workflow .workflow-preview-loading::after {
                       $roomKind = str_contains($roomTypeValue, 'LAB') ? 'lab' : (str_contains($roomTypeValue, 'CLASS') ? 'classroom' : 'other');
                       $roomTypeLabel = $roomKind === 'lab' ? 'Computer lab' : ($roomKind === 'classroom' ? 'Classroom' : ucwords(strtolower($roomTypeValue)));
                       $roomCapacity = (int)($room['capacity'] ?? 0);
-                      $roomRow = $roomIndexes[$roomCode] + 2;
+                      $roomRow = $calendarRoomRows[$roomCode];
                       $roomSearchText = trim($roomCode . ' ' . (string)($room['room_name'] ?? '') . ' ' . (string)($room['building'] ?? '') . ' ' . (string)($room['floor'] ?? ''));
                       $roomStatus = strtoupper((string)($room['status'] ?? 'AVAILABLE'));
                       $roomStatusLabel = $roomStatus === 'AVAILABLE' ? '' : ucwords(strtolower(str_replace('_', ' ', $roomStatus)));
                     ?>
-                      <div class="week-room-heading" data-room-code="<?= e($roomCode) ?>" data-room-kind="<?= e($roomKind) ?>" data-room-search="<?= e($roomSearchText) ?>" data-room-occupied="<?= $roomSchedules ? '1' : '0' ?>" style="grid-column:1;grid-row:<?= $roomRow ?>">
+                      <?php if (isset($calendarFloorStarts[$roomCode])): $floorStart = $calendarFloorStarts[$roomCode]; ?>
+                        <div class="week-floor-heading" data-floor-heading="<?= e($floorStart['label']) ?>" style="grid-column:1/-1;grid-row:<?= $floorStart['row'] ?>">
+                          <span><i class="bi bi-building" aria-hidden="true"></i> <?= e($floorStart['label']) ?></span>
+                        </div>
+                      <?php endif; ?>
+                      <div class="week-room-heading" data-room-code="<?= e($roomCode) ?>" data-room-kind="<?= e($roomKind) ?>" data-room-floor="<?= e(trim((string)$room['floor']) ?: 'Floor not assigned') ?>" data-room-search="<?= e($roomSearchText) ?>" data-room-occupied="<?= $roomSchedules ? '1' : '0' ?>" style="grid-column:1;grid-row:<?= $roomRow ?>">
                         <span class="week-room-name"><i class="bi bi-door-open" aria-hidden="true"></i><?= e($roomCode) ?></span>
                         <span class="week-room-details"><span class="week-room-type"><?= e($roomTypeLabel) ?></span><span class="week-room-capacity"><?= $roomCapacity > 0 ? e($roomCapacity . ' seats') : 'Capacity not set' ?></span><?php if ($roomStatusLabel !== ''): ?><span class="week-room-count"><?= e($roomStatusLabel) ?></span><?php endif; ?><span class="week-room-count"><?= count($roomSchedules) ?> <?= count($roomSchedules) === 1 ? 'class' : 'classes' ?></span></span>
                       </div>
@@ -1915,7 +1952,7 @@ html[data-theme="dark"] .schedule-workflow .workflow-preview-loading::after {
                       $endMinute = scheduleTimeMinutes($schedule['end_time']);
                       $startSlot = max(0, (int)floor(($startMinute - ($calendarStartHour * 60)) / 30));
                       $durationSlots = max(1, (int)ceil(($endMinute - $startMinute) / 30));
-                      $roomRow = $roomIndexes[$roomCode] + 2;
+                      $roomRow = $calendarRoomRows[$roomCode];
                       $cardStart = str_replace(':00 ', ' ', scheduleTimeLabel($schedule['start_time']));
                       $cardEnd = str_replace(':00 ', ' ', scheduleTimeLabel($schedule['end_time']));
                       if (preg_match('/ (AM|PM)$/', $cardEnd, $meridiem) && str_ends_with($cardStart, $meridiem[0])) {
@@ -2139,7 +2176,17 @@ function applyRoomFilters() {
   visiblePanel.querySelectorAll('[data-room-code]').forEach(element => {
     element.hidden = !visibleRooms.has(element.dataset.roomCode);
   });
-  timeline.style.gridTemplateRows = `52px ${roomHeadings.map(room => visibleRooms.has(room.dataset.roomCode) ? 'minmax(112px,auto)' : '0px').join(' ')}`;
+  const visibleFloors = new Set(roomHeadings.filter(room => visibleRooms.has(room.dataset.roomCode)).map(room => room.dataset.roomFloor));
+  const tracks = ['52px'];
+  timeline.querySelectorAll('[data-floor-heading], .week-room-heading').forEach(row => {
+    if (row.hasAttribute('data-floor-heading')) {
+      row.hidden = !visibleFloors.has(row.dataset.floorHeading);
+      tracks.push(row.hidden ? '0px' : '36px');
+    } else {
+      tracks.push(row.hidden ? '0px' : 'minmax(112px,auto)');
+    }
+  });
+  timeline.style.gridTemplateRows = tracks.join(' ');
 
   if (roomFilterStatus) {
     roomFilterStatus.textContent = `Showing ${visibleRooms.size} of ${roomHeadings.length} ${roomHeadings.length === 1 ? 'room' : 'rooms'}`;
