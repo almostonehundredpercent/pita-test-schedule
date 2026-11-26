@@ -551,6 +551,45 @@ if (session_status() === PHP_SESSION_ACTIVE) {
             opacity: 1;
         }
 
+        @media (max-width: 991px) {
+            .login-header.has-mobile-nav #login-navigation.is-open {
+                inset-inline-end: 12px;
+                width: min(350px, calc(100% - 24px));
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 8px;
+            }
+
+            #login-navigation.is-open .directory-heading {
+                grid-column: 1 / -1;
+            }
+
+            #login-navigation.is-open a {
+                grid-template-columns: minmax(0, 1fr) auto;
+                grid-template-rows: 1fr auto;
+                align-items: end;
+                gap: 5px 8px;
+                min-height: 76px;
+                padding: 8px 10px;
+            }
+
+            #login-navigation.is-open .directory-icon {
+                grid-column: 1 / -1;
+                align-self: start;
+            }
+
+            #login-navigation.is-open a::after {
+                align-self: center;
+            }
+
+            #login-navigation.is-open .login-nav-cta {
+                margin-top: 0;
+                background: var(--pita-blue);
+                background-image: repeating-linear-gradient(135deg, transparent 0 8px, #fff2 8px 9px);
+                border-color: var(--pita-blue);
+                box-shadow: none;
+            }
+        }
+
         @media (prefers-reduced-motion: reduce) {
             .login-pointer-glow {
                 display: none;
