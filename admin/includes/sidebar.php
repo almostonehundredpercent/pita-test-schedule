@@ -668,5 +668,5 @@ $currentPage = basename($_SERVER['PHP_SELF']);
 </script>
 
 </aside>
-<script src="../js/theme-mode.min.js?v=23"></script>
+<script src="../js/theme-mode.min.js?v=24"></script>
 <script src="../js/loading.js?v=2" defer></script>

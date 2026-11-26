@@ -18,7 +18,7 @@
         const stylesheet = document.createElement('link');
         stylesheet.id = 'pita-theme-mode-styles';
         stylesheet.rel = 'stylesheet';
-        stylesheet.href = '/css/theme-mode.min.css?v=23';
+        stylesheet.href = '/css/theme-mode.min.css?v=24';
         document.head.appendChild(stylesheet);
     }
 
@@ -62,7 +62,7 @@
 
         updateControl();
 
-        switchButton.addEventListener('click', () => {
+        const toggleMode = () => {
             mode = mode === 'dark' ? 'light' : 'dark';
             root.dataset.theme = mode;
             root.style.colorScheme = mode;
@@ -71,6 +71,37 @@
                 localStorage.setItem(storageKey, mode);
             } catch (_) {
                 // The current page still changes even if storage is disabled.
+            }
+        };
+
+        let transitionActive = false;
+        switchButton.addEventListener('click', () => {
+            if (transitionActive) return;
+            if (!document.startViewTransition || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+                toggleMode();
+                return;
+            }
+
+            const bounds = switchButton.getBoundingClientRect();
+            const x = bounds.left + bounds.width / 2;
+            const y = bounds.top + bounds.height / 2;
+            const radius = Math.hypot(
+                Math.max(x, window.innerWidth - x),
+                Math.max(y, window.innerHeight - y)
+            );
+
+            root.style.setProperty('--pita-reveal-center', `${x}px ${y}px`);
+            root.style.setProperty('--pita-reveal-radius', `${Math.ceil(radius)}px`);
+            root.classList.add('pita-theme-reveal');
+            transitionActive = true;
+
+            document.startViewTransition(toggleMode).finished.then(cleanup, cleanup);
+
+            function cleanup() {
+                transitionActive = false;
+                root.classList.remove('pita-theme-reveal');
+                root.style.removeProperty('--pita-reveal-center');
+                root.style.removeProperty('--pita-reveal-radius');
             }
         });
 

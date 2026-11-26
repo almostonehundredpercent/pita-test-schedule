@@ -882,3 +882,28 @@ html[data-theme="dark"] body .history-modal .modal-close-btn {
     background-color: var(--theme-hover) !important;
     border: 1px solid var(--theme-border) !important;
 }
+
+@media (prefers-reduced-motion: no-preference) {
+    .pita-theme-reveal::view-transition-group(root),
+    .pita-theme-reveal::view-transition-old(root) {
+        animation: none;
+    }
+
+    .pita-theme-reveal::view-transition-old(root),
+    .pita-theme-reveal::view-transition-new(root) {
+        mix-blend-mode: normal;
+    }
+
+    .pita-theme-reveal::view-transition-new(root) {
+        animation: pita-theme-expand 440ms cubic-bezier(.22, 1, .36, 1) both;
+    }
+
+    .pita-theme-reveal::view-transition {
+        pointer-events: none;
+    }
+}
+
+@keyframes pita-theme-expand {
+    from { clip-path: circle(0 at var(--pita-reveal-center)); }
+    to { clip-path: circle(var(--pita-reveal-radius) at var(--pita-reveal-center)); }
+}

@@ -1476,7 +1476,7 @@ document.addEventListener("DOMContentLoaded", function () {
 </script>
 
 
-<script src="/js/theme-mode.min.js?v=23"></script>
+<script src="/js/theme-mode.min.js?v=24"></script>
 <script src="/js/mobile-directory.js?v=1" defer></script>
 <script src="/js/loading.min.js?v=1" defer></script>
 </body>
