@@ -1308,26 +1308,35 @@ html[data-theme="dark"] body .schedule-workflow .notice.error a:focus-visible {
 .schedule-workflow .workflow-move h4 { margin: 0 0 6px; font-size: 1rem; }
 .schedule-workflow .workflow-current { color: var(--theme-muted, #53657f); margin-bottom: 12px; }
 .schedule-workflow .workflow-preview-loading {
-    display: flex;
-    align-items: center;
-    gap: .75rem;
-    padding: .5rem 0;
+    max-width: 32rem;
+    padding-top: .375rem;
 }
-.schedule-workflow .workflow-preview-loading::before {
+.schedule-workflow .workflow-preview-loading::after {
     content: "";
-    flex: 0 0 1.25rem;
-    width: 1.25rem;
-    height: 1.25rem;
-    border: 2px solid currentColor;
-    border-inline-end-color: transparent;
-    border-radius: 50%;
-    animation: workflow-preview-spin .75s linear infinite;
+    display: block;
+    height: .5rem;
+    margin-top: .75rem;
+    border-radius: 999px;
+    background-color: #dbe7fa;
+    background-image:
+        linear-gradient(90deg, transparent, #1769d2 22%, #0076b9 64%, #69d6ff 86%, transparent),
+        linear-gradient(90deg, transparent, #6799e3, transparent);
+    background-size: 45% 100%, 24% 100%;
+    background-repeat: no-repeat;
+    animation: workflow-preview-sweep 1.45s ease-in-out infinite;
 }
-@keyframes workflow-preview-spin {
-    to { transform: rotate(1turn); }
+html[data-theme="dark"] .schedule-workflow .workflow-preview-loading::after {
+    background-color: #25354b;
+}
+@keyframes workflow-preview-sweep {
+    from { background-position: -85% 0, -45% 0; }
+    to { background-position: 185% 0, 165% 0; }
 }
 @media (prefers-reduced-motion: reduce) {
-    .schedule-workflow .workflow-preview-loading::before { animation: none; }
+    .schedule-workflow .workflow-preview-loading::after {
+        animation: none;
+        background-position: 50% 0, 15% 0;
+    }
 }
 .schedule-workflow .workflow-move fieldset { padding: 0; border: 0; min-width: 0; }
 .schedule-workflow .workflow-move legend { float: none; font-size: .875rem; font-weight: 700; }
