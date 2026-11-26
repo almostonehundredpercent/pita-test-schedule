@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 /** Find bounded alternatives for one meeting without changing its instructor or duration. */
-function workflowMoveOptions(PDO $pdo, int $yearId, int $semesterId, int $meetingId, array $officialRooms, int $targetRoom = 0, int $targetSlot = 0): array
+function workflowMoveOptions(PDO $pdo, int $yearId, int $semesterId, int $meetingId, array $officialRooms, int $targetRoom = 0, int $targetSlot = 0, ?array $input = null, array $planned = [], int $limit = 5): array
 {
     $meeting = adminSchedule($pdo, $meetingId);
     if (!$meeting || (int)$meeting['academic_year_id'] !== $yearId || (int)$meeting['semester_id'] !== $semesterId
@@ -10,7 +10,7 @@ function workflowMoveOptions(PDO $pdo, int $yearId, int $semesterId, int $meetin
         throw new RuntimeException('Choose a class from the selected term.');
     }
 
-    $input = loadScheduleOptimizationInput($pdo, $yearId, $semesterId);
+    $input ??= loadScheduleOptimizationInput($pdo, $yearId, $semesterId);
     $result = ['meeting' => $meeting, 'options' => []];
     $instructorId = (int)$meeting['instructor_id'];
     $duration = scheduleTimeMinutes($meeting['end_time']) - scheduleTimeMinutes($meeting['start_time']);
@@ -66,6 +66,7 @@ function workflowMoveOptions(PDO $pdo, int $yearId, int $semesterId, int $meetin
     $other->execute([$yearId, $semesterId, $meetingId]);
     $placements = [];
     foreach ($other->fetchAll(PDO::FETCH_ASSOC) as $class) {
+        $class = array_replace($class, $planned[(int)$class['id']] ?? []);
         $otherRequirement = $requirementFor($class);
         // Include attendees even when an existing manual meeting has a different duration.
         $course = $demands[$class['section_id']][$class['subject_id']] ?? [];
@@ -116,11 +117,59 @@ function workflowMoveOptions(PDO $pdo, int $yearId, int $semesterId, int $meetin
             ];
             if (scheduleCandidateFits($candidate, $state)) {
                 $result['options'][] = $slot + ['room_id' => $roomId, 'room_code' => $roomCode];
-                if ($targetRoom || count($result['options']) >= 5) {
+                if ($targetRoom || count($result['options']) >= $limit) {
                     return $result;
                 }
             }
         }
     }
     return $result;
+}
+
+/** Plan compatible moves without writing to the timetable. */
+function workflowBulkMovePlan(PDO $pdo, int $yearId, int $semesterId, array $officialRooms): array
+{
+    $stmt = $pdo->prepare("
+        SELECT sc.schedule_id, sc.conflict_type, sc.description
+        FROM schedule_conflicts sc JOIN schedules s ON s.id = sc.schedule_id
+        WHERE s.academic_year_id = ? AND s.semester_id = ? AND sc.status = 'OPEN'
+          AND s.status IN ('DRAFT', 'APPROVED', 'PUBLISHED')
+        ORDER BY sc.id
+    ");
+    $stmt->execute([$yearId, $semesterId]);
+    $groups = [];
+    foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $conflict) {
+        $ids = [(int)$conflict['schedule_id']];
+        if ($conflict['conflict_type'] !== 'INSTRUCTOR_AVAILABILITY') {
+            preg_match_all('/Schedule #(\d+)/', (string)$conflict['description'], $references);
+            $ids = array_unique(array_merge($ids, array_map('intval', $references[1])));
+        }
+        $groups[] = $ids;
+    }
+
+    $affected = array_count_values(array_merge([], ...$groups));
+    arsort($affected);
+    $input = loadScheduleOptimizationInput($pdo, $yearId, $semesterId);
+    $moves = $placements = [];
+    foreach (array_keys($affected) as $id) {
+        $groupsForMeeting = array_filter($groups, static fn(array $ids): bool => in_array($id, $ids, true));
+        if (!$groupsForMeeting) {
+            continue;
+        }
+        $meeting = adminSchedule($pdo, $id);
+        if (!$meeting || (int)$meeting['academic_year_id'] !== $yearId || (int)$meeting['semester_id'] !== $semesterId
+            || !in_array($meeting['status'], ['DRAFT', 'APPROVED', 'PUBLISHED'], true)) {
+            continue;
+        }
+        $preview = workflowMoveOptions($pdo, $yearId, $semesterId, $id, $officialRooms, 0, 0, $input, $placements, 1);
+        if (!$preview['options']) {
+            continue;
+        }
+        $option = $preview['options'][0];
+        $placements[$id] = array_intersect_key($option, array_flip(['room_id', 'day_of_week', 'start_time', 'end_time']));
+        $moves[$id] = ['meeting' => $preview['meeting'], 'option' => $option];
+        $groups = array_diff_key($groups, $groupsForMeeting);
+    }
+
+    return ['moves' => $moves, 'remaining' => array_values(array_unique(array_merge([], ...$groups)))];
 }

@@ -439,6 +439,56 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             flash('Clash check complete. Affected classes are marked on the timetable.');
         }
 
+        if ($action === 'preview_bulk_clashes') {
+            if ($yearId <= 0 || $semesterId <= 0) {
+                throw new RuntimeException('Choose an academic year and semester first.');
+            }
+            $plan = workflowBulkMovePlan($pdo, $yearId, $semesterId, $officialRoomCodeSet);
+            $_SESSION['workflow_bulk_plan'] = $plan + [
+                'year' => $yearId,
+                'semester' => $semesterId,
+                'token' => bin2hex(random_bytes(24)),
+            ];
+            header('Location: schedule-workflow.php?' . http_build_query([
+                'academic_year_id' => $yearId, 'semester_id' => $semesterId,
+            ]) . '#bulk-clash-preview', true, 303);
+            exit;
+        }
+
+        if ($action === 'apply_bulk_clashes') {
+            $plan = $_SESSION['workflow_bulk_plan'] ?? null;
+            $token = $_POST['bulk_plan_token'] ?? '';
+            if (!$plan || !$plan['moves'] || $plan['year'] !== $yearId || $plan['semester'] !== $semesterId
+                || !is_string($token) || !hash_equals($plan['token'], $token)) {
+                throw new RuntimeException('Generate a new bulk preview before applying moves.');
+            }
+            unset($_SESSION['workflow_bulk_plan']);
+            $pdo->beginTransaction();
+            if ($pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'pgsql') {
+                $pdo->exec('LOCK TABLE schedules IN SHARE ROW EXCLUSIVE MODE');
+                $pdo->exec('LOCK TABLE rooms, time_slots, room_availability, instructor_availability IN SHARE MODE');
+            }
+            $input = loadScheduleOptimizationInput($pdo, $yearId, $semesterId);
+            $update = $pdo->prepare('UPDATE schedules SET room_id = ?, time_slot_id = ? WHERE id = ?');
+            foreach ($plan['moves'] as $meetingId => $move) {
+                $roomId = (int)$move['option']['room_id'];
+                $slotId = (int)$move['option']['id'];
+                $preview = workflowMoveOptions($pdo, $yearId, $semesterId, $meetingId, $officialRoomCodeSet, $roomId, $slotId, $input);
+                $option = $preview['options'][0] ?? null;
+                if (!$option || $preview['meeting'] !== $move['meeting'] || $option !== $move['option']) {
+                    throw new RuntimeException('The timetable or availability changed after the preview. Generate a new preview.');
+                }
+                $update->execute([$roomId, $slotId, $meetingId]);
+                recordWorkflowHistory($pdo, $meetingId, 'UPDATED', $userId,
+                    ['room_id' => (int)$move['meeting']['room_id'], 'time_slot_id' => (int)$move['meeting']['time_slot_id']],
+                    ['room_id' => $roomId, 'time_slot_id' => $slotId]
+                );
+            }
+            syncScheduleConflicts($pdo);
+            $pdo->commit();
+            flash(sprintf('Moved %d class meetings and refreshed the clash list.', count($plan['moves'])));
+        }
+
         if ($action === 'move_clash') {
             $pdo->beginTransaction();
             if ($pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'pgsql') {
@@ -591,6 +641,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $flashData = $_SESSION['schedule_workflow_flash'] ?? null;
 unset($_SESSION['schedule_workflow_flash']);
 $workflowCsrfToken = (string)$_SESSION['csrf_token'];
+$bulkPlan = $_SESSION['workflow_bulk_plan'] ?? null;
 
 // This is now the read-only GET view; let other requests use the session.
 session_write_close();
@@ -1339,6 +1390,10 @@ html[data-theme="dark"] body .schedule-workflow .notice.error a:focus-visible {
     margin-bottom: 16px;
 }
 .schedule-workflow .workflow-clash-header h3 { margin: 0; }
+.schedule-workflow .workflow-bulk-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
+.schedule-workflow .workflow-bulk-preview { scroll-margin-top: 96px; margin-bottom: 14px; }
+.schedule-workflow .workflow-bulk-preview form { margin-top: 14px; }
+.schedule-workflow .workflow-bulk-table { overflow-x: auto; }
 .schedule-workflow .workflow-clash-grid {
     display: grid;
     grid-template-columns: minmax(15rem, 1fr) minmax(0, 1.8fr);
@@ -1603,11 +1658,63 @@ html[data-theme="dark"] .schedule-workflow .workflow-preview-loading::after {
       </div>
     </div>
     <?php if ($unlistedScheduleCount > 0): ?><div class="notice error" role="alert"><?= $unlistedScheduleCount ?> class meetings still use unlisted room codes: <strong><?= e(implode(', ', $unlistedRoomCodes)) ?></strong>. They are hidden from the room grid and must be reassigned in <a href="schedules.php">Edit classes</a> before approval or publishing.</div><?php endif; ?>
+    <?php if ($bulkPlan && $bulkPlan['year'] === $selectedYearId && $bulkPlan['semester'] === $selectedSemesterId): ?>
+      <section class="workflow-clashes workflow-bulk-preview" id="bulk-clash-preview" aria-labelledby="bulk-clash-title">
+        <h3 id="bulk-clash-title">Auto-fix preview</h3>
+        <p><?= count($bulkPlan['moves']) ?> proposed class moves · <?= count($bulkPlan['remaining']) ?> affected classes still need review.</p>
+        <?php if ($bulkPlan['moves']): ?>
+          <p>Instructors and class lengths stay the same. Applying moves to published classes updates the published timetable immediately.</p>
+          <div class="workflow-bulk-table">
+            <table class="table">
+              <thead><tr><th scope="col">Class</th><th scope="col">Current meeting</th><th scope="col">Proposed meeting</th></tr></thead>
+              <tbody>
+              <?php foreach ($bulkPlan['moves'] as $id => $move): $current = $move['meeting']; $next = $move['option']; ?>
+                <tr>
+                  <th scope="row"><?= e(($meetingsById[$id]['subject_code'] ?? ('#' . $id)) . ' · ' . ($meetingsById[$id]['section_code'] ?? '')) ?></th>
+                  <td><?= e(ucfirst(strtolower($current['day_of_week'])) . ' ' . scheduleTimeLabel($current['start_time']) . '–' . scheduleTimeLabel($current['end_time']) . ' · ' . ($meetingsById[$id]['room_code'] ?? '')) ?></td>
+                  <td><?= e(ucfirst(strtolower($next['day_of_week'])) . ' ' . scheduleTimeLabel($next['start_time']) . '–' . scheduleTimeLabel($next['end_time']) . ' · ' . $next['room_code']) ?></td>
+                </tr>
+              <?php endforeach; ?>
+              </tbody>
+            </table>
+          </div>
+        <?php endif; ?>
+        <?php if ($bulkPlan['remaining']): ?>
+          <details>
+            <summary>Classes that still need review</summary>
+            <ul>
+              <?php foreach ($bulkPlan['remaining'] as $id): $remaining = $meetingsById[$id] ?? null; ?>
+                <li><?php if ($remaining): ?><a href="?<?= e($periodQuery) ?>&amp;preview_move=<?= (int)$id ?>#move-preview"><?= e($remaining['subject_code'] . ' · ' . $remaining['section_code'] . ' · ' . ucfirst(strtolower($remaining['day_of_week'])) . ' ' . scheduleTimeLabel($remaining['start_time'])) ?></a><?php else: ?>Meeting #<?= (int)$id ?><?php endif; ?></li>
+              <?php endforeach; ?>
+            </ul>
+          </details>
+        <?php endif; ?>
+        <?php if ($bulkPlan['moves']): ?>
+          <form method="post" data-loading-action="clash-move">
+            <input type="hidden" name="csrf_token" value="<?= $csrf ?>">
+            <input type="hidden" name="academic_year_id" value="<?= $selectedYearId ?>">
+            <input type="hidden" name="semester_id" value="<?= $selectedSemesterId ?>">
+            <input type="hidden" name="action" value="apply_bulk_clashes">
+            <input type="hidden" name="bulk_plan_token" value="<?= e($bulkPlan['token']) ?>">
+            <button class="button" type="submit" data-loading-label="Applying moves…">Apply proposed moves</button>
+          </form>
+        <?php endif; ?>
+      </section>
+    <?php endif; ?>
     <?php if ($openConflicts > 0): ?>
       <section class="workflow-clashes" id="fix-clashes" aria-labelledby="fix-clashes-title">
         <div class="workflow-clash-header">
           <h3 id="fix-clashes-title">Fix clashes <span class="badge"><?= $openConflicts ?> open</span></h3>
-          <a href="conflicts.php">Full conflict report</a>
+          <div class="workflow-bulk-actions">
+            <form method="post">
+              <input type="hidden" name="csrf_token" value="<?= $csrf ?>">
+              <input type="hidden" name="academic_year_id" value="<?= $selectedYearId ?>">
+              <input type="hidden" name="semester_id" value="<?= $selectedSemesterId ?>">
+              <input type="hidden" name="action" value="preview_bulk_clashes">
+              <button class="button" type="submit" data-loading-label="Finding compatible moves…">Preview auto-fix</button>
+            </form>
+            <a href="conflicts.php">Full conflict report</a>
+          </div>
         </div>
         <?php if ($affectedMeetings): ?>
           <div class="workflow-clash-grid">
