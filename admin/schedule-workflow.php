@@ -1394,15 +1394,16 @@ html[data-theme="dark"] body .schedule-workflow .notice.error a:focus-visible {
 .schedule-workflow .workflow-bulk-preview { scroll-margin-top: 96px; margin-bottom: 14px; }
 .schedule-workflow .workflow-bulk-preview form { margin-top: 14px; }
 .schedule-workflow .workflow-bulk-table { overflow-x: auto; }
-.schedule-workflow .workflow-bulk-loading { display: none; }
-.schedule-workflow .workflow-clashes:has(#workflow-bulk-preview-form[data-pita-submitting="true"]) .workflow-bulk-loading {
+.schedule-workflow :is(.workflow-bulk-loading, .workflow-scan-loading) { display: none; }
+.schedule-workflow .workflow-clashes:has(#workflow-bulk-preview-form[data-pita-submitting="true"]) > .workflow-bulk-loading,
+.schedule-workflow .review-section:has(#workflow-check-clashes-form[data-pita-submitting="true"]) > .workflow-scan-loading {
     display: block;
     margin: 0 0 14px;
     padding: 10px 14px;
     border: 1px solid var(--theme-border, #d6dce5);
     border-radius: 8px;
 }
-.schedule-workflow .workflow-bulk-loading .workflow-preview-loading {
+.schedule-workflow :is(.workflow-bulk-loading, .workflow-scan-loading) .workflow-preview-loading {
     max-width: none;
     margin: 0;
     padding: 0;
@@ -1661,14 +1662,17 @@ html[data-theme="dark"] .schedule-workflow .workflow-preview-loading::after {
     <div class="review-heading"><div><h2 id="review-title">Check and share the schedule</h2><p>See the whole week below. Fix any clashes before you approve and publish.</p></div>
       <div class="actions">
       <?php if ($schedules): ?>
-      <form method="post">
+      <form method="post" id="workflow-check-clashes-form">
         <input type="hidden" name="csrf_token" value="<?= $csrf ?>"><input type="hidden" name="action" value="check_clashes">
         <input type="hidden" name="academic_year_id" value="<?= $selectedYearId ?>"><input type="hidden" name="semester_id" value="<?= $selectedSemesterId ?>">
-        <button class="button secondary" type="submit">Check clashes</button>
+        <button class="button secondary" type="submit" data-loading-label="Checking clashes…">Check clashes</button>
       </form>
       <?php endif; ?>
       <a class="button secondary" href="schedules.php">Edit classes</a>
       </div>
+    </div>
+    <div class="workflow-scan-loading" role="status">
+      <p class="workflow-current workflow-preview-loading">Checking the timetable for overlaps and instructor availability…</p>
     </div>
     <?php if ($unlistedScheduleCount > 0): ?><div class="notice error" role="alert"><?= $unlistedScheduleCount ?> class meetings still use unlisted room codes: <strong><?= e(implode(', ', $unlistedRoomCodes)) ?></strong>. They are hidden from the room grid and must be reassigned in <a href="schedules.php">Edit classes</a> before approval or publishing.</div><?php endif; ?>
     <?php if ($bulkPlan && $bulkPlan['year'] === $selectedYearId && $bulkPlan['semester'] === $selectedSemesterId): ?>
