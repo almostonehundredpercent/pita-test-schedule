@@ -445,8 +445,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $pdo->exec('LOCK TABLE schedules IN SHARE ROW EXCLUSIVE MODE');
             }
             $meetingId = (int)($_POST['schedule_id'] ?? 0);
-            $roomId = (int)($_POST['room_id'] ?? 0);
-            $slotId = (int)($_POST['time_slot_id'] ?? 0);
+            $move = $_POST['move_option'] ?? '';
+            if (!is_string($move) || !preg_match('/^([1-9][0-9]*):([1-9][0-9]*)$/D', $move, $parts)) {
+                throw new RuntimeException('Choose a suggested move first.');
+            }
+            $roomId = (int)$parts[1];
+            $slotId = (int)$parts[2];
             $preview = workflowMoveOptions($pdo, $yearId, $semesterId, $meetingId, $officialRoomCodeSet, $roomId, $slotId);
             if (!$preview['options']) {
                 throw new RuntimeException('That move is no longer available. Open the class again to see its current options.');
@@ -794,9 +798,9 @@ foreach ($conflictRows as $conflict) {
     }
 }
 
-$affectedMeetings = array_filter($schedules, static fn(array $meeting): bool =>
+$affectedMeetings = array_column(array_filter($schedules, static fn(array $meeting): bool =>
     isset($clashMeetings[(int)$meeting['id']]) && strtoupper((string)$meeting['status']) !== 'REJECTED'
-);
+), null, 'id');
 $counts = ['DRAFT' => 0, 'APPROVED' => 0, 'PUBLISHED' => 0];
 foreach ($schedules as $schedule) {
     $status = strtoupper((string)$schedule['status']);
@@ -872,9 +876,6 @@ $csrf = e($workflowCsrfToken);
 .schedule-workflow :is(#review-title,#before-generate-title,#move-preview,#fix-clashes){scroll-margin-top:96px}
 .schedule-workflow .week-class.has-workflow-clash{border:2px solid #b42335}
 .schedule-workflow .workflow-clash-link{display:inline-block;margin-top:6px;color:#9d1831;background:#fff0f2;padding:4px 6px;border-radius:4px;font-weight:700}
-.schedule-workflow .workflow-move{border:1px solid currentColor}
-.schedule-workflow .workflow-move-options{list-style:none;padding:0}
-.schedule-workflow .workflow-move-options form{display:flex;align-items:center;flex-wrap:wrap;gap:8px 16px;margin-block:8px}
 .schedule-workflow .workflow-publish{margin-block:12px}
 .schedule-workflow .workflow-publish p{margin-top:12px}
 </style>
@@ -1156,30 +1157,59 @@ html[data-theme="dark"] body .schedule-workflow .notice.error a:focus-visible {
     font-size: 1.125rem;
     margin-bottom: 6px;
 }
-.schedule-workflow .workflow-clash-list {
-    list-style: none;
-    margin: 0 0 12px;
-    padding: 0 4px 0 0;
-    max-height: 18rem;
-    overflow-y: auto;
+.schedule-workflow .workflow-clashes {
+    margin-bottom: 18px;
+    padding: clamp(14px, 2vw, 22px);
+    border: 1px solid var(--theme-border, #cbd9f0);
+    border-radius: 12px;
+    background: var(--theme-surface-raised, #f8faff);
 }
-.schedule-workflow .workflow-clash-list li {
+.schedule-workflow .workflow-clash-header {
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
     justify-content: space-between;
-    gap: 4px 12px;
-    padding: 8px 0;
-    border-top: 1px solid currentColor;
+    align-items: baseline;
+    gap: 6px 16px;
+    margin-bottom: 16px;
 }
-.schedule-workflow .workflow-clash-list span {
-    display: block;
+.schedule-workflow .workflow-clash-header h3 { margin: 0; }
+.schedule-workflow .workflow-clash-grid {
+    display: grid;
+    grid-template-columns: minmax(15rem, 1fr) minmax(0, 1.8fr);
+    gap: 16px;
 }
-.schedule-workflow .workflow-clash-list .workflow-clash-action {
-    display: inline-flex;
+.schedule-workflow .workflow-clash-picker label { display: block; margin: 0 0 6px; }
+.schedule-workflow .workflow-clash-picker .button { margin-top: 8px; }
+.schedule-workflow .workflow-move {
+    min-width: 0;
+    padding: 16px;
+    border: 1px solid var(--theme-border, #cbd9f0);
+    border-radius: 10px;
+    background: var(--theme-surface, #fff);
+    scroll-margin-top: 96px;
+}
+.schedule-workflow .workflow-move h4 { margin: 0 0 6px; font-size: 1rem; }
+.schedule-workflow .workflow-current { color: var(--theme-muted, #53657f); margin-bottom: 12px; }
+.schedule-workflow .workflow-move fieldset { padding: 0; border: 0; min-width: 0; }
+.schedule-workflow .workflow-move legend { float: none; font-size: .875rem; font-weight: 700; }
+.schedule-workflow .workflow-move-choice {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
     align-items: center;
+    gap: 10px;
     min-height: 44px;
-    font-weight: 700;
+    padding: 6px 10px;
+    margin-bottom: 6px;
+    border: 1px solid var(--theme-border, #cbd9f0);
+    border-radius: 8px;
+    cursor: pointer;
+}
+.schedule-workflow .workflow-move-choice:focus-within,
+.schedule-workflow .workflow-move-choice:has(input:checked) { border-color: var(--theme-link, #1769d2); }
+.schedule-workflow .workflow-move-choice input { width: 1rem; min-height: 0; margin: 0; accent-color: #0757d5; }
+.schedule-workflow .workflow-move form > .button { margin-top: 8px; }
+@media (max-width: 740px) {
+    .schedule-workflow .workflow-clash-grid { grid-template-columns: 1fr; }
 }
 </style>
     <link href="/css/ibm-plex-sans-v23.css" rel="stylesheet">
@@ -1292,48 +1322,59 @@ html[data-theme="dark"] body .schedule-workflow .notice.error a:focus-visible {
       <a class="button secondary" href="schedules.php">Edit classes</a>
       </div>
     </div>
-    <?php if ($openConflicts > 0): ?>
-      <section class="notice error workflow-clashes" id="fix-clashes" aria-labelledby="fix-clashes-title">
-        <h3 id="fix-clashes-title"><?= $openConflicts ?> <?= $openConflicts === 1 ? 'clash' : 'clashes' ?> to fix</h3>
-        <?php if ($affectedMeetings): ?>
-          <p>Choose a class, review the suggested rooms or times, then select <strong>Apply move</strong>.</p>
-          <ul class="workflow-clash-list" aria-label="Affected classes">
-            <?php foreach ($affectedMeetings as $affected): ?>
-              <li>
-                <div><strong><?= e($affected['subject_code'] . ' · ' . $affected['section_code']) ?></strong>
-                <span><?= e(ucfirst(strtolower($affected['day_of_week']))) ?> · <?= e(scheduleTimeLabel($affected['start_time'])) ?>–<?= e(scheduleTimeLabel($affected['end_time'])) ?> · Room <?= e($affected['room_code']) ?></span></div>
-                <a class="workflow-clash-action" href="?<?= e($periodQuery) ?>&amp;preview_move=<?= (int)$affected['id'] ?>#move-preview" aria-label="See suggested moves for <?= e($affected['subject_code'] . ' · ' . $affected['section_code'] . ', meeting ' . $affected['id']) ?>">See suggested moves</a>
-              </li>
-            <?php endforeach; ?>
-          </ul>
-        <?php endif; ?>
-        <a href="conflicts.php">Open the full conflict report</a>
-      </section>
-    <?php endif; ?>
     <?php if ($unlistedScheduleCount > 0): ?><div class="notice error" role="alert"><?= $unlistedScheduleCount ?> class meetings still use unlisted room codes: <strong><?= e(implode(', ', $unlistedRoomCodes)) ?></strong>. They are hidden from the room grid and must be reassigned in <a href="schedules.php">Edit classes</a> before approval or publishing.</div><?php endif; ?>
-    <?php if ($moveError): ?><p class="notice error" id="move-preview" role="alert"><?= e($moveError) ?></p><?php endif; ?>
-    <?php if ($movePreview): $meeting = $movePreview['meeting']; ?>
-      <section class="notice workflow-move" id="move-preview" aria-labelledby="move-title">
-        <h3 id="move-title">Preview an alternative</h3>
-        <p>Current meeting #<?= (int)$meeting['id'] ?> · <?= e($meeting['day_of_week']) ?> · <?= e(scheduleTimeLabel($meeting['start_time'])) ?>–<?= e(scheduleTimeLabel($meeting['end_time'])) ?><?php foreach ($schedules as $row): if ((int)$row['id'] === (int)$meeting['id']): ?> · <?= e($row['subject_code'] . ' · ' . $row['section_code'] . ' · Room ' . $row['room_code']) ?><?php break; endif; endforeach; ?></p>
-        <?php if (!$movePreview['options']): ?>
-          <p>No suitable alternative was found in the saved slots. Check room and instructor hours, or edit the class manually.</p>
-        <?php else: ?>
-          <p>These options keep the instructor and meeting length. <?= $meeting['status'] === 'PUBLISHED' ? 'Applying a move updates the published timetable immediately.' : 'Choose a move to update the timetable.' ?></p>
-          <ul class="workflow-move-options">
-          <?php foreach ($movePreview['options'] as $option): ?>
-            <li><form method="post">
-              <input type="hidden" name="csrf_token" value="<?= $csrf ?>"><input type="hidden" name="action" value="move_clash">
+    <?php if ($openConflicts > 0): $selectedMeeting = $affectedMeetings[$previewId] ?? null; ?>
+      <section class="workflow-clashes" id="fix-clashes" aria-labelledby="fix-clashes-title">
+        <div class="workflow-clash-header">
+          <h3 id="fix-clashes-title">Fix clashes <span class="badge"><?= $openConflicts ?> open</span></h3>
+          <a href="conflicts.php">Full conflict report</a>
+        </div>
+        <?php if ($affectedMeetings): ?>
+          <div class="workflow-clash-grid">
+            <form class="workflow-clash-picker" method="get" action="#move-preview">
               <input type="hidden" name="academic_year_id" value="<?= $selectedYearId ?>"><input type="hidden" name="semester_id" value="<?= $selectedSemesterId ?>">
-              <input type="hidden" name="schedule_id" value="<?= (int)$meeting['id'] ?>"><input type="hidden" name="room_id" value="<?= (int)$option['room_id'] ?>"><input type="hidden" name="time_slot_id" value="<?= (int)$option['id'] ?>">
-              <input type="hidden" name="previous_room_id" value="<?= (int)$meeting['room_id'] ?>"><input type="hidden" name="previous_slot_id" value="<?= (int)$meeting['time_slot_id'] ?>"><input type="hidden" name="previous_status" value="<?= e($meeting['status']) ?>">
-              <span><?= e(ucfirst(strtolower($option['day_of_week']))) ?> · <?= e(scheduleTimeLabel($option['start_time'])) ?>–<?= e(scheduleTimeLabel($option['end_time'])) ?> · Room <?= e($option['room_code']) ?></span>
-              <button class="button" type="submit">Apply move</button>
-            </form></li>
-          <?php endforeach; ?>
-          </ul>
+              <label for="clash-meeting">Affected class</label>
+              <select name="preview_move" id="clash-meeting" required>
+                <option value="">Choose a class</option>
+                <?php foreach ($affectedMeetings as $affected): ?>
+                  <option value="<?= (int)$affected['id'] ?>" <?= $previewId === (int)$affected['id'] ? 'selected' : '' ?>><?= e($affected['subject_code'] . ' · ' . $affected['section_code'] . ' · ' . ucfirst(strtolower($affected['day_of_week'])) . ' ' . scheduleTimeLabel($affected['start_time'])) ?></option>
+                <?php endforeach; ?>
+              </select>
+              <button class="button secondary" type="submit">See suggested moves</button>
+            </form>
+            <div class="workflow-move" id="move-preview">
+              <?php if ($moveError): ?><p class="notice error" role="alert"><?= e($moveError) ?></p>
+              <?php elseif ($movePreview): $meeting = $movePreview['meeting']; ?>
+                <h4>Suggested moves</h4>
+                <p class="workflow-current">Current: <?= e(ucfirst(strtolower($meeting['day_of_week']))) ?> · <?= e(scheduleTimeLabel($meeting['start_time'])) ?>–<?= e(scheduleTimeLabel($meeting['end_time'])) ?> · Room <?= e($selectedMeeting['room_code'] ?? '') ?></p>
+                <?php if (!$movePreview['options']): ?>
+                  <p>No suitable move was found. Check room and instructor hours, or <a href="schedules.php">edit the class</a>.</p>
+                <?php else: ?>
+                  <form method="post">
+                    <input type="hidden" name="csrf_token" value="<?= $csrf ?>"><input type="hidden" name="action" value="move_clash">
+                    <input type="hidden" name="academic_year_id" value="<?= $selectedYearId ?>"><input type="hidden" name="semester_id" value="<?= $selectedSemesterId ?>">
+                    <input type="hidden" name="schedule_id" value="<?= (int)$meeting['id'] ?>"><input type="hidden" name="previous_room_id" value="<?= (int)$meeting['room_id'] ?>"><input type="hidden" name="previous_slot_id" value="<?= (int)$meeting['time_slot_id'] ?>"><input type="hidden" name="previous_status" value="<?= e($meeting['status']) ?>">
+                    <fieldset>
+                      <legend>Choose a new time and room</legend>
+                      <?php foreach ($movePreview['options'] as $option): ?>
+                        <label class="workflow-move-choice">
+                          <input type="radio" name="move_option" value="<?= (int)$option['room_id'] ?>:<?= (int)$option['id'] ?>" required>
+                          <span><?= e(ucfirst(strtolower($option['day_of_week']))) ?> · <?= e(scheduleTimeLabel($option['start_time'])) ?>–<?= e(scheduleTimeLabel($option['end_time'])) ?></span>
+                          <strong><?= e($option['room_code']) ?></strong>
+                        </label>
+                      <?php endforeach; ?>
+                    </fieldset>
+                    <?php if ($meeting['status'] === 'PUBLISHED'): ?><p class="workflow-current">This updates the published timetable immediately.</p><?php endif; ?>
+                    <button class="button" type="submit">Apply move</button>
+                  </form>
+                <?php endif; ?>
+              <?php else: ?>
+                <h4>Suggested moves</h4>
+                <p class="workflow-current">Choose an affected class to see available rooms and times.</p>
+              <?php endif; ?>
+            </div>
+          </div>
         <?php endif; ?>
-        <a href="?<?= e($periodQuery) ?>#review-title">Back to the timetable</a>
       </section>
     <?php endif; ?>
     <?php if ($canPublish): ?>
