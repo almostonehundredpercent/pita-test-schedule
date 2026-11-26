@@ -104,6 +104,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 (string)($_POST['room_code'] ?? '')
             );
 
+            if (in_array($roomCode, ['102', '103', '104', '105'], true)) {
+                throw new RuntimeException('This room code is retired. Choose a room from the official building roster.');
+            }
+
             $roomName = trim(
                 $_POST['room_name'] ?? ''
             );
@@ -276,6 +280,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $roomCode = normalizeRoomCode(
                 (string)($_POST['room_code'] ?? '')
             );
+
+            if (in_array($roomCode, ['102', '103', '104', '105'], true)) {
+                throw new RuntimeException('This room code is retired. Choose a room from the official building roster.');
+            }
 
             $roomName = trim(
                 $_POST['room_name'] ?? ''
