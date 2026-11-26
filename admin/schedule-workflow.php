@@ -1307,6 +1307,28 @@ html[data-theme="dark"] body .schedule-workflow .notice.error a:focus-visible {
 }
 .schedule-workflow .workflow-move h4 { margin: 0 0 6px; font-size: 1rem; }
 .schedule-workflow .workflow-current { color: var(--theme-muted, #53657f); margin-bottom: 12px; }
+.schedule-workflow .workflow-preview-loading {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+    padding: .5rem 0;
+}
+.schedule-workflow .workflow-preview-loading::before {
+    content: "";
+    flex: 0 0 1.25rem;
+    width: 1.25rem;
+    height: 1.25rem;
+    border: 2px solid currentColor;
+    border-inline-end-color: transparent;
+    border-radius: 50%;
+    animation: workflow-preview-spin .75s linear infinite;
+}
+@keyframes workflow-preview-spin {
+    to { transform: rotate(1turn); }
+}
+@media (prefers-reduced-motion: reduce) {
+    .schedule-workflow .workflow-preview-loading::before { animation: none; }
+}
 .schedule-workflow .workflow-move fieldset { padding: 0; border: 0; min-width: 0; }
 .schedule-workflow .workflow-move legend { float: none; font-size: .875rem; font-weight: 700; }
 .schedule-workflow .workflow-move-choice {
@@ -1645,18 +1667,18 @@ if (clashMeetingPicker) {
   let pendingPreview;
   fallbackButton.hidden = true;
 
-  function showPreviewStatus(message) {
+  function showPreviewStatus(message, loading = false) {
     const heading = document.createElement('h4');
     heading.textContent = 'Suggested moves';
     const status = document.createElement('p');
     status.className = 'workflow-current';
+    status.classList.toggle('workflow-preview-loading', loading);
     status.textContent = message;
     previewPanel.replaceChildren(heading, status);
   }
 
   clashMeetingPicker.addEventListener('change', async () => {
     pendingPreview?.abort();
-    previewPanel.removeAttribute('aria-busy');
     fallbackButton.hidden = true;
 
     const id = clashMeetingPicker.value;
@@ -1676,8 +1698,7 @@ if (clashMeetingPicker) {
     url.search = new URLSearchParams(new FormData(pickerForm)).toString();
     url.searchParams.set('preview_fragment', '1');
     url.hash = '';
-    previewPanel.setAttribute('aria-busy', 'true');
-    showPreviewStatus('Finding suggested moves…');
+    showPreviewStatus('Finding suggested moves…', true);
 
     try {
       const response = await fetch(url, { signal: request.signal });
@@ -1693,7 +1714,6 @@ if (clashMeetingPicker) {
       fallbackButton.hidden = false;
     } finally {
       if (pendingPreview === request) {
-        previewPanel.removeAttribute('aria-busy');
         pendingPreview = null;
       }
     }
