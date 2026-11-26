@@ -184,7 +184,6 @@ function recordWorkflowHistory(PDO $pdo, int $scheduleId, string $action, int $u
 $officialRoomCodeOrder = [
     'LAB A', '101', 'NR101', 'NR102',
     '201', '202', '203', '204', '205', 'CHEM LAB', 'PHYSICS LAB',
-    'AVR', 'TEACHERS LOUNGE', 'STAFF RESTROOM', 'LIBRARY', 'PRESIDENT OFFICE',
     '501', 'SCO OFFICE', '502', '503', '504', '505', '506'
 ];
 $officialRoomCodeSet = array_fill_keys($officialRoomCodeOrder, true);
@@ -734,7 +733,6 @@ $calendarRoomStmt = $pdo->query("
     WHERE room.room_code IN (
         'LAB A', '101', 'NR101', 'NR102',
         '201', '202', '203', '204', '205', 'CHEM LAB', 'PHYSICS LAB',
-        'AVR', 'TEACHERS LOUNGE', 'STAFF RESTROOM', 'LIBRARY', 'PRESIDENT OFFICE',
         '501', 'SCO OFFICE', '502', '503', '504', '505', '506'
     )
     ORDER BY CASE room.room_code
@@ -742,9 +740,7 @@ $calendarRoomStmt = $pdo->query("
         WHEN '101' THEN 3 WHEN 'NR101' THEN 4 WHEN 'NR102' THEN 5
         WHEN '201' THEN 6 WHEN '202' THEN 7 WHEN '203' THEN 8
         WHEN '204' THEN 9 WHEN '205' THEN 10 WHEN 'CHEM LAB' THEN 11
-        WHEN 'PHYSICS LAB' THEN 12 WHEN 'AVR' THEN 13
-        WHEN 'TEACHERS LOUNGE' THEN 14 WHEN 'STAFF RESTROOM' THEN 15
-        WHEN 'LIBRARY' THEN 16 WHEN 'PRESIDENT OFFICE' THEN 17
+        WHEN 'PHYSICS LAB' THEN 12
         WHEN '501' THEN 18 WHEN 'SCO OFFICE' THEN 19
         WHEN '502' THEN 20 WHEN '503' THEN 21 WHEN '504' THEN 22
         WHEN '505' THEN 23 WHEN '506' THEN 24
@@ -756,7 +752,7 @@ $calendarRoomByCode = [];
 foreach ($calendarRooms as $calendarRoom) {
     $calendarRoomByCode[(string)$calendarRoom['room_code']] = $calendarRoom;
 }
-$calendarFloors = array_fill_keys(['Ground Floor', 'Second Floor', 'Third Floor', 'Fourth Floor'], []);
+$calendarFloors = array_fill_keys(['Ground Floor', 'Second Floor', 'Fourth Floor'], []);
 foreach ($calendarRoomByCode as $code => $room) {
     $floor = trim((string)$room['floor']);
     $calendarFloors[$floor ?: 'Floor not assigned'][] = $code;
