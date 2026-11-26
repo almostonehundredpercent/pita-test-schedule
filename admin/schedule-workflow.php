@@ -1125,6 +1125,29 @@ html[data-theme="dark"] body .schedule-workflow .schedule-list summary {
     color: #dce8fa !important;
 }
 @media(prefers-reduced-motion:reduce){html[data-theme="dark"] body .schedule-workflow .week-day-nav button{transition:none}}
+.schedule-workflow .notice.error a {
+    text-decoration: underline;
+    text-underline-offset: .15em;
+}
+
+html[data-theme="dark"] body .schedule-workflow .notice.error {
+    background: #321c24;
+    border: 1px solid #a76b7b;
+    color: #ffd9df !important;
+}
+
+html[data-theme="dark"] body .schedule-workflow .notice.error strong {
+    color: inherit !important;
+}
+
+html[data-theme="dark"] body .schedule-workflow .notice.error a {
+    color: #ffb6c6 !important;
+}
+
+html[data-theme="dark"] body .schedule-workflow .notice.error a:focus-visible {
+    outline: 2px solid #ffb6c6;
+    outline-offset: 3px;
+}
 </style>
     <link href="/css/ibm-plex-sans-v23.css" rel="stylesheet">
     <link href="../bootstrap/css/bootstrap.min.css" rel="stylesheet">
