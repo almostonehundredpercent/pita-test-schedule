@@ -46,6 +46,10 @@ $firstName = $nameParts[0] ?? $fullname;
 // =====================================================
 
 require_once __DIR__ . '/../config/database.php';
+require_once __DIR__ . '/schedule_conflict_helper.php';
+
+$canSetAvailability = in_array($role, ['SUPER_ADMIN', 'SCHEDULING_ADMIN'], true);
+$teachingDays = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY'];
 
 // =====================================================
 // FLASH MESSAGE
@@ -231,6 +235,46 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
 
 
+            $periods = [];
+            if ($canSetAvailability && $status === 'ACTIVE') {
+                $subjectId = filter_input(INPUT_POST, 'availability_subject_id', FILTER_VALIDATE_INT);
+                $yearId = filter_input(INPUT_POST, 'availability_year_id', FILTER_VALIDATE_INT);
+                $semesterId = filter_input(INPUT_POST, 'availability_semester_id', FILTER_VALIDATE_INT);
+                $selectedDays = $_POST['availability_days'] ?? [];
+                $hours = $_POST['availability_hours'] ?? [];
+                if (!$subjectId || !$yearId || !$semesterId ||
+                    !is_array($selectedDays) || !$selectedDays || !is_array($hours)) {
+                    throw new RuntimeException('Choose a subject, academic year, semester, and at least one teaching day.');
+                }
+
+                foreach ($selectedDays as $day) {
+                    if (!in_array($day, $teachingDays, true) || isset($periods[$day])) {
+                        throw new RuntimeException('Choose teaching days from Monday through Saturday.');
+                    }
+                    $start = $hours[$day]['start'] ?? '';
+                    $end = $hours[$day]['end'] ?? '';
+                    $timePattern = '/^(?:[01]\d|2[0-3]):[0-5]\d$/';
+                    if (!is_string($start) || !is_string($end) ||
+                        !preg_match($timePattern, $start) || !preg_match($timePattern, $end) || $start >= $end) {
+                        throw new RuntimeException('Enter a start and later end time for ' . ucfirst(strtolower($day)) . '.');
+                    }
+                    $periods[$day] = [$start, $end];
+                }
+
+                $checkSelection = $pdo->prepare("
+                    SELECT EXISTS(SELECT 1 FROM subjects WHERE id = ? AND status = 'ACTIVE')
+                        AND EXISTS(SELECT 1 FROM academic_years WHERE id = ?)
+                        AND EXISTS(SELECT 1 FROM semesters WHERE id = ?)
+                ");
+                $checkSelection->execute([$subjectId, $yearId, $semesterId]);
+                if (!(int)$checkSelection->fetchColumn()) {
+                    throw new RuntimeException('Select an active subject and an existing academic year and semester.');
+                }
+
+                upgradeInstructorAvailability($pdo);
+                $pdo->beginTransaction();
+            }
+
             $stmt = $pdo->prepare(
                 "INSERT INTO instructors
                 (
@@ -298,18 +342,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $status
             ]);
 
-            if ($status === 'ACTIVE' && in_array($role, ['SUPER_ADMIN', 'SCHEDULING_ADMIN'], true)) {
+            if ($periods) {
                 $newInstructorId = (int)$pdo->lastInsertId();
-                $_SESSION['availability_flash_message'] = [
-                    'message' => 'Instructor added. Choose a subject and set their availability.',
-                    'type' => 'success'
-                ];
-                header('Location: instructor-availability.php?instructor_id=' . $newInstructorId);
-                exit;
+                $insertAvailability = $pdo->prepare("
+                    INSERT INTO instructor_availability
+                        (instructor_id, subject_id, academic_year_id, semester_id, day_of_week, start_time, end_time, availability)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, 'AVAILABLE')
+                ");
+                foreach ($periods as $day => [$start, $end]) {
+                    $insertAvailability->execute([$newInstructorId, $subjectId, $yearId, $semesterId, $day, $start, $end]);
+                }
+                $pdo->commit();
             }
 
             setInstructorFlashMessage(
-                'Instructor successfully added.',
+                $periods ? 'Instructor and semester availability saved.' : 'Instructor successfully added.',
                 'success'
             );
 
@@ -577,6 +624,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     } catch (PDOException $e) {
 
+        if ($pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+
         setInstructorFlashMessage(
             'Database error: ' . $e->getMessage(),
             'danger'
@@ -589,6 +640,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         exit;
 
     } catch (Exception $e) {
+
+        if ($pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
 
         setInstructorFlashMessage(
             $e->getMessage(),
@@ -605,6 +660,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 
 $instructors = [];
+$availabilitySubjects = $availabilityYears = $availabilitySemesters = [];
+if ($canSetAvailability) {
+    $availabilitySubjects = $pdo->query("
+        SELECT id, subject_code, subject_name FROM subjects WHERE status = 'ACTIVE' ORDER BY subject_code
+    ")->fetchAll();
+    $availabilityYears = $pdo->query('SELECT id, academic_year FROM academic_years ORDER BY academic_year DESC')->fetchAll();
+    $availabilitySemesters = $pdo->query('SELECT id, semester_name FROM semesters ORDER BY id')->fetchAll();
+}
 
 try {
 
@@ -710,7 +773,7 @@ foreach ($instructors as $instructor) {
     >
 
     <link
-        href="../assets/vendor/bootstrap/css/bootstrap.min.css"
+        href="../bootstrap/css/bootstrap.min.css"
         rel="stylesheet"
     >
 
@@ -740,6 +803,9 @@ foreach ($instructors as $instructor) {
     >
 
     <style>
+        .teaching-day { position: absolute; opacity: 0; width: 1px; height: 1px; }
+        .teaching-day:checked + .btn { background: #0d6efd; border-color: #0d6efd; color: #fff; }
+        .teaching-day:focus-visible + .btn { outline: 2px solid #0d6efd; outline-offset: 2px; }
 
         body {
             background: #f6f9ff;
@@ -2347,6 +2413,70 @@ include __DIR__ . '/includes/sidebar.php';
 
                 </div>
 
+                <?php if ($canSetAvailability): ?>
+                    <fieldset id="newInstructorAvailability" class="mt-4" hidden disabled>
+                        <legend class="fs-5">Semester Availability</legend>
+                        <div class="row g-3">
+                            <div class="col-12">
+                                <label class="form-label" for="newInstructorSubject">Subject</label>
+                                <select id="newInstructorSubject" name="availability_subject_id" class="form-select" required>
+                                    <option value=""><?= $availabilitySubjects ? 'Choose a subject' : 'No active subjects' ?></option>
+                                    <?php foreach ($availabilitySubjects as $subject): ?>
+                                        <option value="<?= (int)$subject['id'] ?>">
+                                            <?= htmlspecialchars($subject['subject_code'] . ' · ' . $subject['subject_name']) ?>
+                                        </option>
+                                    <?php endforeach; ?>
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label" for="newInstructorYear">Academic year</label>
+                                <select id="newInstructorYear" name="availability_year_id" class="form-select" required>
+                                    <option value="">Choose an academic year</option>
+                                    <?php foreach ($availabilityYears as $year): ?>
+                                        <option value="<?= (int)$year['id'] ?>"><?= htmlspecialchars($year['academic_year']) ?></option>
+                                    <?php endforeach; ?>
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label" for="newInstructorSemester">Semester</label>
+                                <select id="newInstructorSemester" name="availability_semester_id" class="form-select" required>
+                                    <option value="">Choose a semester</option>
+                                    <?php foreach ($availabilitySemesters as $semester): ?>
+                                        <option value="<?= (int)$semester['id'] ?>"><?= htmlspecialchars(ucwords(strtolower($semester['semester_name']))) ?></option>
+                                    <?php endforeach; ?>
+                                </select>
+                            </div>
+                        </div>
+                        <fieldset id="newInstructorTeachingDays" class="mt-3" hidden disabled>
+                            <legend class="fs-6">Teaching days</legend>
+                            <div class="d-flex flex-wrap gap-2">
+                                <?php foreach ($teachingDays as $day): ?>
+                                    <input class="teaching-day" id="new-teaching-<?= $day ?>" type="checkbox"
+                                           name="availability_days[]" value="<?= $day ?>" aria-controls="new-hours-<?= $day ?>">
+                                    <label class="btn btn-sm btn-outline-primary" for="new-teaching-<?= $day ?>"><?= ucfirst(strtolower($day)) ?></label>
+                                <?php endforeach; ?>
+                            </div>
+                            <?php foreach ($teachingDays as $day): ?>
+                                <fieldset class="mt-3" id="new-hours-<?= $day ?>" hidden disabled>
+                                    <legend class="fs-6"><?= ucfirst(strtolower($day)) ?></legend>
+                                    <div class="row g-2">
+                                        <div class="col-6">
+                                            <label class="form-label" for="new-start-<?= $day ?>">Start time</label>
+                                            <input class="form-control" type="time" id="new-start-<?= $day ?>"
+                                                   name="availability_hours[<?= $day ?>][start]" required>
+                                        </div>
+                                        <div class="col-6">
+                                            <label class="form-label" for="new-end-<?= $day ?>">End time</label>
+                                            <input class="form-control" type="time" id="new-end-<?= $day ?>"
+                                                   name="availability_hours[<?= $day ?>][end]" required>
+                                        </div>
+                                    </div>
+                                </fieldset>
+                            <?php endforeach; ?>
+                            <p class="text-danger mt-2 mb-0" id="newInstructorDaysError" role="alert" hidden>Choose at least one teaching day.</p>
+                        </fieldset>
+                    </fieldset>
+                <?php endif; ?>
             </form>
 
         </div>
@@ -2757,6 +2887,45 @@ const instructorForm =
         "instructorForm"
     );
 
+const newInstructorAvailability = document.getElementById('newInstructorAvailability');
+const newInstructorDays = document.getElementById('newInstructorTeachingDays');
+const newInstructorDaysError = document.getElementById('newInstructorDaysError');
+const newTeachingDayButtons = [...instructorForm.querySelectorAll('.teaching-day')];
+
+function refreshNewInstructorAvailability() {
+    if (!newInstructorAvailability) return;
+
+    const isActiveAddition = document.getElementById('formAction').value === 'add' &&
+        document.getElementById('instructorStatus').value === 'ACTIVE';
+    const hasName = document.getElementById('firstName').value.trim() &&
+        document.getElementById('lastName').value.trim();
+    const showAvailability = Boolean(isActiveAddition && hasName);
+    newInstructorAvailability.hidden = !showAvailability;
+    newInstructorAvailability.disabled = !showAvailability;
+
+    const hasSubject = Boolean(document.getElementById('newInstructorSubject').value);
+    newInstructorDays.hidden = !hasSubject;
+    newInstructorDays.disabled = !hasSubject;
+    newTeachingDayButtons.forEach((day) => {
+        const hours = document.getElementById(day.getAttribute('aria-controls'));
+        hours.hidden = !day.checked;
+        hours.disabled = !day.checked;
+    });
+    newInstructorDaysError.hidden = true;
+}
+
+instructorForm.addEventListener('input', refreshNewInstructorAvailability);
+instructorForm.addEventListener('change', refreshNewInstructorAvailability);
+instructorForm.addEventListener('submit', (event) => {
+    if (!newInstructorAvailability || newInstructorAvailability.disabled ||
+        newTeachingDayButtons.some((day) => day.checked)) {
+        return;
+    }
+    event.preventDefault();
+    newInstructorDaysError.hidden = false;
+    newTeachingDayButtons[0].focus();
+});
+
 const instructorModalTitle =
     document.getElementById(
         "instructorModalTitle"
@@ -3165,6 +3334,7 @@ function editInstructor(instructor) {
     instructorModalTitle.textContent =
         "Edit Instructor";
 
+    refreshNewInstructorAvailability();
     instructorModalOverlay.classList.add(
         "show"
     );
@@ -3204,6 +3374,7 @@ addInstructorButton.addEventListener(
         instructorModalTitle.textContent =
             "Add Instructor";
 
+        refreshNewInstructorAvailability();
         instructorModalOverlay.classList.add(
             "show"
         );
