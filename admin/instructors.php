@@ -1771,17 +1771,17 @@ include __DIR__ . '/includes/sidebar.php';
                             </div>
 
 
-                            <button
-                                type="button"
-                                class="btn btn-primary btn-add-instructor"
-                                id="addInstructorBtn"
-                            >
-
-                                <i class="bi bi-plus-lg"></i>
-
-                                Add Instructor
-
-                            </button>
+                            <div class="d-flex flex-wrap gap-2">
+                                <?php if ($canSetAvailability): ?>
+                                    <a href="instructor-availability.php" class="btn btn-outline-primary btn-add-instructor">
+                                        Set Instructor Availability
+                                    </a>
+                                <?php endif; ?>
+                                <button type="button" class="btn btn-primary btn-add-instructor" id="addInstructorBtn">
+                                    <i class="bi bi-plus-lg" aria-hidden="true"></i>
+                                    Add Instructor
+                                </button>
+                            </div>
 
                         </div>
 
