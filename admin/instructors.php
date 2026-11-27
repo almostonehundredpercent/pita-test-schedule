@@ -2416,7 +2416,6 @@ include __DIR__ . '/includes/sidebar.php';
                 <?php if ($canSetAvailability): ?>
                     <fieldset id="newInstructorAvailability" class="mt-4" hidden disabled>
                         <legend class="fs-5">Semester Availability</legend>
-                        <p id="newInstructorNameHint" class="small text-muted mb-3">Enter the first and last name to choose a subject and teaching hours.</p>
                         <div class="row g-3">
                             <div class="col-12">
                                 <label class="form-label" for="newInstructorSubject">Subject</label>
@@ -2900,9 +2899,9 @@ function refreshNewInstructorAvailability() {
         document.getElementById('instructorStatus').value === 'ACTIVE';
     const hasName = document.getElementById('firstName').value.trim() &&
         document.getElementById('lastName').value.trim();
-    newInstructorAvailability.hidden = !isActiveAddition;
-    newInstructorAvailability.disabled = !isActiveAddition || !hasName;
-    document.getElementById('newInstructorNameHint').hidden = Boolean(hasName);
+    const showAvailability = Boolean(isActiveAddition && hasName);
+    newInstructorAvailability.hidden = !showAvailability;
+    newInstructorAvailability.disabled = !showAvailability;
 
     const hasSubject = Boolean(document.getElementById('newInstructorSubject').value);
     newInstructorDays.hidden = !hasSubject;
