@@ -1,6 +1,8 @@
 <?php
 declare(strict_types=1);
 
+require_once __DIR__ . '/instructor_availability_scope.php';
+
 /**
  * Bounded PHP constraint search for recurring weekly class meetings.
  * Inputs are normalized by schedule_optimizer_data.php; no database calls are
@@ -26,10 +28,10 @@ function scheduleWindowContains(array $window, array $candidate): bool
         && scheduleTimeMinutes((string)$candidate['end_time']) <= scheduleTimeMinutes((string)$window['end_time']);
 }
 
-function scheduleAvailabilityAllows(array $records, array $candidate): bool
+function scheduleAvailabilityAllows(array $records, array $candidate, bool $requiresHours = false): bool
 {
     if (!$records) {
-        return true;
+        return !$requiresHours;
     }
 
     $day = strtoupper((string)$candidate['day_of_week']);
@@ -38,7 +40,7 @@ function scheduleAvailabilityAllows(array $records, array $candidate): bool
         static fn(array $record): bool => strtoupper((string)($record['day_of_week'] ?? '')) === $day
     ));
     if (!$dayRecords) {
-        return true;
+        return !$requiresHours;
     }
 
     $available = array_values(array_filter(
@@ -53,7 +55,7 @@ function scheduleAvailabilityAllows(array $records, array $candidate): bool
     }
 
     if (!$available) {
-        return true;
+        return !$requiresHours;
     }
 
     foreach ($available as $window) {
@@ -98,7 +100,8 @@ function scheduleCandidateFits(array $candidate, array $state): bool
     }
 
     $instructorRecords = $state['instructor_availability'][(int)$candidate['instructor_id']] ?? [];
-    if (!scheduleAvailabilityAllows($instructorRecords, $candidate)) {
+    [$instructorRecords, $requiresHours] = instructorAvailabilityForClass($instructorRecords, $candidate);
+    if (!scheduleAvailabilityAllows($instructorRecords, $candidate, $requiresHours)) {
         return false;
     }
     $roomRecords = $state['room_availability'][(int)$candidate['room_id']] ?? [];
@@ -161,6 +164,11 @@ function scheduleDemandCandidates(array $demand, array $input): array
     $studentIds = array_values(array_unique(array_map('intval', $demand['student_ids'] ?? [])));
     $enrollmentIds = array_values(array_unique(array_map('intval', $demand['enrollment_ids'] ?? [])));
     $candidates = [];
+    $hoursByInstructor = [];
+    foreach ($instructorIds as $instructorId) {
+        $records = $instructors[$instructorId]['availability'] ?? [];
+        $hoursByInstructor[$instructorId] = instructorAvailabilityForClass($records, $demand);
+    }
 
     foreach ($input['slots'] ?? [] as $slotIndex => $slot) {
         $slotDay = strtoupper((string)$slot['day_of_week']);
@@ -178,7 +186,8 @@ function scheduleDemandCandidates(array $demand, array $input): array
                 continue;
             }
             $instructorAvailability = $instructor['availability'] ?? [];
-            if (!scheduleAvailabilityAllows($instructorAvailability, $slot)) {
+            [$subjectHours, $requiresHours] = $hoursByInstructor[$instructorId];
+            if (!scheduleAvailabilityAllows($subjectHours, $slot, $requiresHours)) {
                 continue;
             }
             $validInstructors[$instructorId] = [

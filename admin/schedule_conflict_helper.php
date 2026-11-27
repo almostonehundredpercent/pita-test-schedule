@@ -1,5 +1,7 @@
 <?php
 
+require_once __DIR__ . '/instructor_availability_scope.php';
+
 function scheduleConflictFormatTime(?string $time): string
 {
     if (!$time) {
@@ -481,7 +483,7 @@ function instructorScheduleFitsAvailablePeriod(
 function getInstructorAvailabilityConflicts(
     PDO $pdo,
     array $schedule,
-    ?array $availabilityByInstructorAndDay = null
+    ?array $availabilityByInstructor = null
 ): array {
 
     if (
@@ -497,9 +499,17 @@ function getInstructorAvailabilityConflicts(
 
     $dayOfWeek = (string)$schedule['day_of_week'];
 
-    $allAvailability = $availabilityByInstructorAndDay === null
-        ? getInstructorAvailabilityRecords($pdo, $instructorId, $dayOfWeek)
-        : ($availabilityByInstructorAndDay[$instructorId][strtoupper($dayOfWeek)] ?? []);
+    if ($availabilityByInstructor === null) {
+        $stmt = $pdo->prepare('SELECT * FROM instructor_availability WHERE instructor_id = ?');
+        $stmt->execute([$instructorId]);
+        $records = $stmt->fetchAll(PDO::FETCH_ASSOC);
+    } else {
+        $records = $availabilityByInstructor[$instructorId] ?? [];
+    }
+    [$records, $requiresSubjectHours] = instructorAvailabilityForClass($records, $schedule);
+    $allAvailability = array_filter($records, static fn(array $record): bool =>
+        strtoupper((string)$record['day_of_week']) === strtoupper($dayOfWeek)
+    );
 
     $conflicts = [];
 
@@ -534,7 +544,7 @@ function getInstructorAvailabilityConflicts(
         }
     }
 
-    if (!empty($availablePeriods)) {
+    if ($availablePeriods || $requiresSubjectHours) {
 
         $fitsAvailablePeriod = false;
 
@@ -1175,15 +1185,15 @@ function syncScheduleConflicts(PDO $pdo): int
 
     try {
         $schedules = loadAllSchedulesForConflict($pdo);
-        $availabilityByInstructorAndDay = [];
+        $availabilityByInstructor = [];
         if ($schedules) {
             $availabilityRows = $pdo->query("
-                SELECT instructor_id, day_of_week, start_time, end_time, availability, id
+                SELECT instructor_id, day_of_week, start_time, end_time, availability, id, academic_year_id, semester_id, subject_id
                 FROM instructor_availability
                 ORDER BY instructor_id, day_of_week, start_time, id
             ")->fetchAll(PDO::FETCH_ASSOC);
             foreach ($availabilityRows as $row) {
-                $availabilityByInstructorAndDay[(int)$row['instructor_id']][strtoupper((string)$row['day_of_week'])][] = $row;
+                $availabilityByInstructor[(int)$row['instructor_id']][] = $row;
             }
         }
 
@@ -1249,7 +1259,7 @@ function syncScheduleConflicts(PDO $pdo): int
 
         foreach ($schedules as $schedule) {
             $id = (int)$schedule['id'];
-            foreach (getInstructorAvailabilityConflicts($pdo, $schedule, $availabilityByInstructorAndDay) as $conflict) {
+            foreach (getInstructorAvailabilityConflicts($pdo, $schedule, $availabilityByInstructor) as $conflict) {
                 // A schedule has one availability record. Preserve the last explanation
                 // the original scan used when several unavailable windows overlapped.
                 $desired[$id . '|INSTRUCTOR_AVAILABILITY|AVAILABILITY'] = [

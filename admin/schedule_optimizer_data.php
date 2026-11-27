@@ -323,8 +323,16 @@ function loadScheduleOptimizationInput(PDO $pdo, int $yearId, int $semesterId): 
     foreach (adminPreparedQuery($pdo, "SELECT id, department FROM instructors WHERE UPPER(status) = 'ACTIVE'")->fetchAll(PDO::FETCH_ASSOC) as $row) {
         $instructors[(int)$row['id']] = ['department' => (string)($row['department'] ?? ''), 'availability' => []];
     }
-    foreach (adminPreparedQuery($pdo, 'SELECT instructor_id, day_of_week, start_time, end_time, availability FROM instructor_availability')->fetchAll(PDO::FETCH_ASSOC) as $row) {
-        $instructors[(int)$row['instructor_id']]['availability'][] = $row;
+    $availability = $pdo->prepare('SELECT instructor_id, day_of_week, start_time, end_time, availability, subject_id
+        FROM instructor_availability
+        WHERE (academic_year_id IS NULL AND semester_id IS NULL)
+           OR (academic_year_id = ? AND semester_id = ?)');
+    $availability->execute([$yearId, $semesterId]);
+    foreach ($availability->fetchAll(PDO::FETCH_ASSOC) as $row) {
+        $instructorId = (int)$row['instructor_id'];
+        if (isset($instructors[$instructorId])) {
+            $instructors[$instructorId]['availability'][] = $row;
+        }
     }
     foreach ($instructors as &$instructor) {
         $instructor['department_match'] = false;

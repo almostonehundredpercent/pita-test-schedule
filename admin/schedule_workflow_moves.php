@@ -132,6 +132,7 @@ function workflowMoveOptions(PDO $pdo, int $yearId, int $semesterId, int $meetin
                 continue;
             }
             $candidate = $slot + $requirement + [
+                'subject_id' => (int)$meeting['subject_id'],
                 'instructor_id' => $instructorId,
                 'room_id' => $roomId,
                 'room_type' => $room['type'],

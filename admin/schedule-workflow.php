@@ -909,21 +909,29 @@ $availableHours = [];
 foreach (array_chunk(array_values(array_unique(array_column($affectedMeetings, 'instructor_id'))), 500) as $ids) {
     $marks = implode(',', array_fill(0, count($ids), '?'));
     $hoursStmt = $pdo->prepare("
-        SELECT instructor_id, day_of_week, start_time, end_time
+        SELECT instructor_id, day_of_week, start_time, end_time, availability, subject_id
         FROM instructor_availability
         WHERE UPPER(availability) = 'AVAILABLE' AND instructor_id IN ($marks)
+          AND ((academic_year_id IS NULL AND semester_id IS NULL)
+               OR (academic_year_id = ? AND semester_id = ?))
         ORDER BY start_time, end_time
     ", $workflowQueryOptions);
-    $hoursStmt->execute($ids);
+    $hoursStmt->execute(array_merge($ids, [$selectedYearId, $selectedSemesterId]));
     foreach ($hoursStmt->fetchAll(PDO::FETCH_ASSOC) as $window) {
-        $label = scheduleTimeLabel($window['start_time']) . '–' . scheduleTimeLabel($window['end_time']);
-        $availableHours[(int)$window['instructor_id']][strtoupper($window['day_of_week'])][$label] = $label;
+        $availableHours[(int)$window['instructor_id']][] = $window;
     }
 }
 $clashHours = [];
 foreach ($affectedMeetings as $meetingId => $meeting) {
     $day = strtoupper($meeting['day_of_week']);
-    $windows = $availableHours[(int)$meeting['instructor_id']][$day] ?? [];
+    [$hours] = instructorAvailabilityForClass($availableHours[(int)$meeting['instructor_id']] ?? [], $meeting);
+    $windows = [];
+    foreach ($hours as $window) {
+        if (strtoupper($window['day_of_week']) === $day) {
+            $label = scheduleTimeLabel($window['start_time']) . '–' . scheduleTimeLabel($window['end_time']);
+            $windows[$label] = $label;
+        }
+    }
     $clashHours[$meetingId] = [
         'day' => ucfirst(strtolower($day)),
         'hours' => $windows ? implode(', ', $windows) : 'No available hours recorded.',
@@ -948,15 +956,19 @@ if (!$readiness['has_instructors']) {
 }
 $missingHours = [];
 if ($readiness['has_instructors'] && !$schedules) {
-    $instructorHours = $pdo->query("
+    $instructorHoursStmt = $pdo->prepare("
         SELECT i.id, i.first_name, i.last_name,
                CASE WHEN EXISTS (
                    SELECT 1 FROM instructor_availability ia
                    WHERE ia.instructor_id = i.id AND UPPER(ia.availability) = 'AVAILABLE'
+                     AND ((ia.academic_year_id IS NULL AND ia.semester_id IS NULL)
+                          OR (ia.academic_year_id = ? AND ia.semester_id = ?))
                ) THEN 1 ELSE 0 END AS has_hours
         FROM instructors i WHERE UPPER(i.status) = 'ACTIVE'
         ORDER BY i.last_name, i.first_name
-    ")->fetchAll(PDO::FETCH_ASSOC);
+    ");
+    $instructorHoursStmt->execute([$selectedYearId, $selectedSemesterId]);
+    $instructorHours = $instructorHoursStmt->fetchAll(PDO::FETCH_ASSOC);
     $missingHours = array_filter($instructorHours, static fn(array $row): bool => !(int)$row['has_hours']);
     if ($instructorHours && count($missingHours) === count($instructorHours)) {
         $setup['instructor-availability.php'] = 'Add teaching hours for the instructors listed below.';
