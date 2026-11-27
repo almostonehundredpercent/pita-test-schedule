@@ -15,6 +15,14 @@ if (!in_array($_SESSION['role'] ?? '', ['SUPER_ADMIN', 'SCHEDULING_ADMIN'], true
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/schedule_conflict_helper.php';
 
+try {
+    upgradeInstructorAvailability($pdo);
+} catch (Throwable $e) {
+    error_log('Instructor availability setup failed: ' . $e->getMessage());
+    http_response_code(503);
+    exit('Instructor Availability could not complete its database setup. Check the server logs and try again.');
+}
+
 function availabilityEscape(?string $value): string
 {
     return htmlspecialchars($value ?? '', ENT_QUOTES, 'UTF-8');

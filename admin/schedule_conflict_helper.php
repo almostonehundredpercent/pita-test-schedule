@@ -288,6 +288,46 @@ function getScheduleConflictTypes(array $a, array $b): array
     return $types;
 }
 
+function instructorAvailabilityColumns(PDO $pdo, bool $refresh = false): array
+{
+    static $columns = null;
+    if ($columns === null || $refresh) {
+        $columns = $pdo->query('SHOW COLUMNS FROM instructor_availability')->fetchAll(PDO::FETCH_COLUMN);
+    }
+    return $columns;
+}
+
+function upgradeInstructorAvailability(PDO $pdo): void
+{
+    $migrations = [
+        'semester_id' => '2026-11-25-instructor-availability-term-scope.sql',
+        'subject_id' => '2026-11-27-instructor-availability-subject.sql'
+    ];
+    if (!array_diff(array_keys($migrations), instructorAvailabilityColumns($pdo))) {
+        return;
+    }
+    if ((int)$pdo->query("SELECT GET_LOCK('pita_instructor_availability_schema', 10)")->fetchColumn() !== 1) {
+        throw new RuntimeException('Availability setup is busy. Try again shortly.');
+    }
+
+    try {
+        $columns = instructorAvailabilityColumns($pdo, true);
+        foreach ($migrations as $column => $filename) {
+            if (in_array($column, $columns, true)) {
+                continue;
+            }
+            $sql = file_get_contents(__DIR__ . '/../database/migrations/' . $filename);
+            if ($sql === false) {
+                throw new RuntimeException('The availability database update is missing.');
+            }
+            $pdo->exec($sql);
+        }
+        instructorAvailabilityColumns($pdo, true);
+    } finally {
+        $pdo->query("SELECT RELEASE_LOCK('pita_instructor_availability_schema')")->closeCursor();
+    }
+}
+
 function getInstructorAvailabilityRecords(
     PDO $pdo,
     int $instructorId,
@@ -305,13 +345,15 @@ function getInstructorAvailabilityRecords(
         return [];
     }
 
+    $columns = instructorAvailabilityColumns($pdo);
+    $hasTerm = in_array('semester_id', $columns, true);
+    $subjectColumn = in_array('subject_id', $columns, true) ? 'subject_id' : 'NULL AS subject_id';
+    $termFilter = $hasTerm ? 'AND academic_year_id = ? AND semester_id = ?' : '';
     $stmt = $pdo->prepare("
         SELECT
             id,
             instructor_id,
-            academic_year_id,
-            semester_id,
-            subject_id,
+            {$subjectColumn},
             day_of_week,
             start_time,
             end_time,
@@ -319,20 +361,16 @@ function getInstructorAvailabilityRecords(
         FROM instructor_availability
         WHERE
             instructor_id = ?
-            AND academic_year_id = ?
-            AND semester_id = ?
+            {$termFilter}
             AND UPPER(day_of_week) = UPPER(?)
         ORDER BY
             start_time ASC,
             id ASC
     ");
 
-    $stmt->execute([
-        $instructorId,
-        $academicYearId,
-        $semesterId,
-        $dayOfWeek
-    ]);
+    $params = $hasTerm ? [$instructorId, $academicYearId, $semesterId] : [$instructorId];
+    $params[] = $dayOfWeek;
+    $stmt->execute($params);
 
     return $stmt->fetchAll(PDO::FETCH_ASSOC);
 }
@@ -567,7 +605,7 @@ function getInstructorAvailabilityConflicts(
 
     if (empty($availablePeriods)) {
 
-        if (empty($unavailablePeriods)) {
+        if (empty($unavailablePeriods) && in_array('semester_id', instructorAvailabilityColumns($pdo), true)) {
             $conflicts[] = [
                 'mode' => 'NO_AVAILABILITY',
                 'availability' => [
