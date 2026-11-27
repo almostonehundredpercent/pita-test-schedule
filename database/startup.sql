@@ -70,3 +70,5 @@ CROSS JOIN (VALUES ('A'), ('B'), ('C'), ('D')) AS block(section_name)
 WHERE p.status = 'ACTIVE'
   AND p.program_code IN ('BSEE', 'BSIT', 'BSBA', 'BEED')
 ON CONFLICT (section_code) DO NOTHING;
+
+\ir migrations/2026-11-28-course-program-reference.sql

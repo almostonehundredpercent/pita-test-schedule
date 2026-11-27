@@ -134,7 +134,7 @@ function getWorkflowReadiness(PDO $pdo, string $semesterName): array
             INNER JOIN subjects sub ON sub.id = ps.subject_id
             WHERE sec.status = 'ACTIVE'
               AND sub.status = 'ACTIVE'
-              AND UPPER(COALESCE(ps.semester_number, '')) IN ($marks)
+              AND (ps.semester_number IS NULL OR UPPER(COALESCE(ps.semester_number, '')) IN ($marks))
         ) course_assignments
     ";
     $options = $pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'pgsql'

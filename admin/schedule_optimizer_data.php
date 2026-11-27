@@ -299,7 +299,7 @@ function loadScheduleOptimizationInput(PDO $pdo, int $yearId, int $semesterId): 
         FROM sections sec JOIN year_levels yl ON yl.id = sec.year_level_id JOIN programs p ON p.id = sec.program_id
         JOIN program_subjects ps ON ps.program_id = sec.program_id AND (ps.year_level_id IS NULL OR ps.year_level_id = sec.year_level_id)
         JOIN subjects sub ON sub.id = ps.subject_id
-        WHERE sec.status = 'ACTIVE' AND sub.status = 'ACTIVE' AND UPPER(COALESCE(ps.semester_number,'')) IN ($courseMarks)
+        WHERE sec.status = 'ACTIVE' AND sub.status = 'ACTIVE' AND (ps.semester_number IS NULL OR UPPER(COALESCE(ps.semester_number,'')) IN ($courseMarks))
         ORDER BY sec.section_code, sub.subject_code");
     $coursesStmt->execute($semesterCodes);
     $courses = $coursesStmt->fetchAll(PDO::FETCH_ASSOC);

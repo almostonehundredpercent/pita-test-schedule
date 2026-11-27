@@ -82,7 +82,7 @@ function prepareAvailabilityBooking(
     $matchingSemester = array_values(array_filter(
         $sectionAssignments,
         static fn(array $assignment): bool =>
-            in_array(strtoupper(trim((string)$assignment['semester_number'])), $codes, true)
+            ($assignment['semester_number'] === null || in_array(strtoupper(trim((string)$assignment['semester_number'])), $codes, true))
     ));
 
     if (!$matchingSemester) {

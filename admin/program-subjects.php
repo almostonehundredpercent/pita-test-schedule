@@ -55,6 +55,10 @@ function e($value)
 
 function semesterLabel($semester)
 {
+    if ($semester === null || trim((string)$semester) === '') {
+        return 'Not specified';
+    }
+
     switch ($semester) {
 
         case '1ST':
