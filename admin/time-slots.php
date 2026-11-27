@@ -745,12 +745,12 @@ foreach (
     >
 
     <link
-        href="../assets/img/pita.ico"
+        href="../img/pita.ico"
         rel="icon"
     >
 
     <link
-        href="../assets/img/pita.png"
+        href="../img/pita.png"
         rel="apple-touch-icon"
     >
 
@@ -765,12 +765,12 @@ foreach (
     >
 
     <link
-        href="../assets/vendor/bootstrap/css/bootstrap.min.css"
+        href="../bootstrap/css/bootstrap.min.css"
         rel="stylesheet"
     >
 
     <link
-        href="../assets/vendor/bootstrap-icons/bootstrap-icons.css"
+        href="../bootstrap-icons/bootstrap-icons.css"
         rel="stylesheet"
     >
 
@@ -800,7 +800,7 @@ foreach (
     >
 
     <link
-        href="../assets/css/style.css"
+        href="../css/style.css"
         rel="stylesheet"
     >
 
@@ -1589,6 +1589,7 @@ foreach (
         }
 
     </style>
+    <link href="../css/planning-admin.css" rel="stylesheet">
 
 </head>
 
@@ -1613,7 +1614,7 @@ foreach (
         >
 
             <img
-                src="../assets/img/pita.png"
+                src="../img/pita.png"
                 alt="Polytechnic Institute of Tabaco Logo"
             >
 
@@ -2209,7 +2210,7 @@ include __DIR__ . '/includes/sidebar.php';
                                                         class="day-badge"
                                                     >
 
-                                                        <i class="bi bi-calendar-day"></i>
+                                                        <i class="bi bi-calendar-week" aria-hidden="true"></i>
 
                                                         <?= htmlspecialchars(
                                                             ucfirst(
@@ -3070,7 +3071,8 @@ include __DIR__ . '/includes/sidebar.php';
 
 <script src="../assets/vendor/php-email-form/validate.js"></script>
 
-<script src="../assets/js/main.js"></script>
+<script src="../js/main.js"></script>
+<script src="../js/planning-admin.js"></script>
 
 
 <script>

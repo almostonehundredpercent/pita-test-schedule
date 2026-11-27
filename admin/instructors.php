@@ -298,6 +298,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $status
             ]);
 
+            if ($status === 'ACTIVE' && in_array($role, ['SUPER_ADMIN', 'SCHEDULING_ADMIN'], true)) {
+                $newInstructorId = (int)$pdo->lastInsertId();
+                $_SESSION['availability_flash_message'] = [
+                    'message' => 'Instructor added. Choose a subject and set their availability.',
+                    'type' => 'success'
+                ];
+                header('Location: instructor-availability.php?instructor_id=' . $newInstructorId);
+                exit;
+            }
+
             setInstructorFlashMessage(
                 'Instructor successfully added.',
                 'success'
@@ -1952,6 +1962,13 @@ include __DIR__ . '/includes/sidebar.php';
                                                 <td>
 
                                                     <div class="instructor-actions">
+
+                                                        <?php if ($instructor['status'] === 'ACTIVE' && in_array($role, ['SUPER_ADMIN', 'SCHEDULING_ADMIN'], true)): ?>
+                                                            <a class="btn btn-sm btn-outline-primary text-nowrap"
+                                                               href="instructor-availability.php?instructor_id=<?= (int)$instructor['id'] ?>">
+                                                                Set Availability
+                                                            </a>
+                                                        <?php endif; ?>
 
                                                         <button
                                                             type="button"

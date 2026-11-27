@@ -291,12 +291,16 @@ function getScheduleConflictTypes(array $a, array $b): array
 function getInstructorAvailabilityRecords(
     PDO $pdo,
     int $instructorId,
-    string $dayOfWeek
+    string $dayOfWeek,
+    int $academicYearId,
+    int $semesterId
 ): array {
 
     if (
         $instructorId <= 0 ||
-        trim($dayOfWeek) === ''
+        trim($dayOfWeek) === '' ||
+        $academicYearId <= 0 ||
+        $semesterId <= 0
     ) {
         return [];
     }
@@ -305,6 +309,9 @@ function getInstructorAvailabilityRecords(
         SELECT
             id,
             instructor_id,
+            academic_year_id,
+            semester_id,
+            subject_id,
             day_of_week,
             start_time,
             end_time,
@@ -312,6 +319,8 @@ function getInstructorAvailabilityRecords(
         FROM instructor_availability
         WHERE
             instructor_id = ?
+            AND academic_year_id = ?
+            AND semester_id = ?
             AND UPPER(day_of_week) = UPPER(?)
         ORDER BY
             start_time ASC,
@@ -320,6 +329,8 @@ function getInstructorAvailabilityRecords(
 
     $stmt->execute([
         $instructorId,
+        $academicYearId,
+        $semesterId,
         $dayOfWeek
     ]);
 
@@ -331,14 +342,18 @@ function getInstructorUnavailablePeriods(
     int $instructorId,
     string $dayOfWeek,
     string $startTime,
-    string $endTime
+    string $endTime,
+    int $academicYearId,
+    int $semesterId
 ): array {
 
     if (
         $instructorId <= 0 ||
         trim($dayOfWeek) === '' ||
         trim($startTime) === '' ||
-        trim($endTime) === ''
+        trim($endTime) === '' ||
+        $academicYearId <= 0 ||
+        $semesterId <= 0
     ) {
         return [];
     }
@@ -346,7 +361,9 @@ function getInstructorUnavailablePeriods(
     $records = getInstructorAvailabilityRecords(
         $pdo,
         $instructorId,
-        $dayOfWeek
+        $dayOfWeek,
+        $academicYearId,
+        $semesterId
     );
 
     $conflicts = [];
@@ -402,12 +419,16 @@ function getInstructorUnavailablePeriods(
 function getInstructorAvailablePeriods(
     PDO $pdo,
     int $instructorId,
-    string $dayOfWeek
+    string $dayOfWeek,
+    int $academicYearId,
+    int $semesterId
 ): array {
 
     if (
         $instructorId <= 0 ||
-        trim($dayOfWeek) === ''
+        trim($dayOfWeek) === '' ||
+        $academicYearId <= 0 ||
+        $semesterId <= 0
     ) {
         return [];
     }
@@ -415,7 +436,9 @@ function getInstructorAvailablePeriods(
     $records = getInstructorAvailabilityRecords(
         $pdo,
         $instructorId,
-        $dayOfWeek
+        $dayOfWeek,
+        $academicYearId,
+        $semesterId
     );
 
     $available = [];
@@ -494,6 +517,9 @@ function getInstructorAvailabilityConflicts(
     $instructorId = (int)$schedule['instructor_id'];
 
     $dayOfWeek = (string)$schedule['day_of_week'];
+    $academicYearId = (int)($schedule['academic_year_id'] ?? 0);
+    $semesterId = (int)($schedule['semester_id'] ?? 0);
+    $subjectId = (int)($schedule['subject_id'] ?? 0);
 
     $conflicts = [];
 
@@ -503,7 +529,9 @@ function getInstructorAvailabilityConflicts(
             $instructorId,
             $dayOfWeek,
             (string)$schedule['start_time'],
-            (string)$schedule['end_time']
+            (string)$schedule['end_time'],
+            $academicYearId,
+            $semesterId
         );
 
     foreach ($unavailablePeriods as $availability) {
@@ -518,7 +546,9 @@ function getInstructorAvailabilityConflicts(
         getInstructorAvailabilityRecords(
             $pdo,
             $instructorId,
-            $dayOfWeek
+            $dayOfWeek,
+            $academicYearId,
+            $semesterId
         );
 
     $availablePeriods = [];
@@ -528,13 +558,32 @@ function getInstructorAvailabilityConflicts(
         if (
             strtoupper(
                 trim($record['availability'] ?? '')
-            ) === 'AVAILABLE'
+            ) === 'AVAILABLE' &&
+            ($record['subject_id'] === null || (int)$record['subject_id'] === $subjectId)
         ) {
             $availablePeriods[] = $record;
         }
     }
 
-    if (!empty($availablePeriods)) {
+    if (empty($availablePeriods)) {
+
+        if (empty($unavailablePeriods)) {
+            $conflicts[] = [
+                'mode' => 'NO_AVAILABILITY',
+                'availability' => [
+                    'id' => 0,
+                    'instructor_id' => $instructorId,
+                    'academic_year_id' => $academicYearId,
+                    'semester_id' => $semesterId,
+                    'day_of_week' => $dayOfWeek,
+                    'start_time' => '',
+                    'end_time' => '',
+                    'availability' => 'AVAILABLE'
+                ]
+            ];
+        }
+
+    } else {
 
         $fitsAvailablePeriod = false;
 
@@ -558,6 +607,8 @@ function getInstructorAvailabilityConflicts(
                 'availability' => [
                     'id' => 0,
                     'instructor_id' => $instructorId,
+                    'academic_year_id' => $academicYearId,
+                    'semester_id' => $semesterId,
                     'day_of_week' => $dayOfWeek,
                     'start_time' => $schedule['start_time'],
                     'end_time' => $schedule['end_time'],
@@ -777,13 +828,23 @@ function buildScheduleConflictMessage(
                     );
 
                 $messages[] =
-                    'The instructor does not have an available period covering the entire requested schedule on ' .
+                    'The instructor does not have an available period for this subject covering the entire requested schedule on ' .
                     $day .
                     ' from ' .
                     $scheduleStart .
                     ' to ' .
                     $scheduleEnd .
+                    ' in the selected academic year and semester' .
                     '.';
+
+                continue;
+            }
+
+            if ($mode === 'NO_AVAILABILITY') {
+                $messages[] =
+                    'No availability has been entered for this instructor and subject on ' .
+                    $day .
+                    ' for the selected academic year and semester. Add an available period before scheduling this class.';
 
                 continue;
             }
@@ -873,12 +934,37 @@ function buildScheduleConflictMessage(
                     $room = 'the same room';
                 }
 
+                $instructor = trim(
+                    (string)($existing['instructor_name'] ?? '')
+                );
+
+                if ($instructor === '') {
+                    $instructor = 'an instructor';
+                }
+
+                $section = trim(
+                    ($existing['section_code'] ?? '') .
+                    (
+                        !empty($existing['section_name'])
+                            ? ' - ' . $existing['section_name']
+                            : ''
+                    )
+                );
+
+                if ($section === '') {
+                    $section = 'the selected class';
+                }
+
                 $messages[] =
                     'Room ' .
                     $room .
-                    ' is already occupied by ' .
+                    ' is already occupied by Instructor ' .
+                    $instructor .
+                    ' for ' .
                     $subject .
-                    ' on ' .
+                    ' (' .
+                    $section .
+                    ') on ' .
                     $day .
                     ' from ' .
                     $start .
@@ -1134,6 +1220,34 @@ function buildInstructorAvailabilityConflictDescription(
             ', but no single AVAILABLE period covers the entire requested schedule.';
     }
 
+    if ($mode === 'NO_AVAILABILITY') {
+
+        $academicTerm = trim(
+            ($schedule['academic_year'] ?? '') .
+            (
+                !empty($schedule['semester_name'])
+                    ? ' ' . $schedule['semester_name']
+                    : ''
+            )
+        );
+
+        return
+            'Instructor availability conflict: Instructor ' .
+            $instructor .
+            ' has no AVAILABLE period recorded on ' .
+            $day .
+            (
+                $academicTerm !== ''
+                    ? ' for ' . $academicTerm
+                    : ''
+            ) .
+            '. Enter an availability period before assigning ' .
+            $subject .
+            ' (Schedule #' .
+            $schedule['id'] .
+            ').';
+    }
+
     return
         'Instructor availability conflict: ' .
         $subject .
@@ -1262,7 +1376,11 @@ function syncScheduleConflicts(PDO $pdo): int
              */
             if (
                 $row['conflict_type'] ===
-                'INSTRUCTOR_AVAILABILITY'
+                'INSTRUCTOR_AVAILABILITY' ||
+                (
+                    $row['conflict_type'] === 'INSTRUCTOR' &&
+                    strpos($row['description'] ?? '', 'Instructor availability conflict:') === 0
+                )
             ) {
 
                 $key =
@@ -1531,7 +1649,7 @@ function syncScheduleConflicts(PDO $pdo): int
 
                     $insert->execute([
                         $scheduleId,
-                        'INSTRUCTOR_AVAILABILITY',
+                        'INSTRUCTOR',
                         $description
                     ]);
 

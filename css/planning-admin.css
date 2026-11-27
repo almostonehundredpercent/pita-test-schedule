@@ -1,0 +1,97 @@
+/* Shared controls for the scheduling admin pages. */
+:root {
+    --planning-surface: #fff;
+    --planning-raised: #f4f7fb;
+    --planning-line: #dce4ef;
+    --planning-text: #162844;
+    --planning-muted: #536783;
+    --planning-accent: #174fba;
+    --planning-good: #146c43;
+    --planning-bad: #a12638;
+}
+
+html[data-bs-theme="dark"], html[data-theme="dark"] {
+    color-scheme: dark;
+    --planning-surface: #101720;
+    --planning-raised: #192432;
+    --planning-line: #41536b;
+    --planning-text: #e8f0fc;
+    --planning-muted: #b1c0d4;
+    --planning-accent: #99bfff;
+    --planning-good: #81dfad;
+    --planning-bad: #ffa8b4;
+}
+
+.time-slot-card, .availability-card {
+    background: var(--planning-surface);
+    color: var(--planning-text);
+}
+
+.availability-card :is(.card-title, .help-copy, .text-muted),
+.time-slot-card .time-display {
+    color: var(--planning-text) !important;
+}
+
+.time-slot-card :is(.form-control, .form-select),
+.availability-card :is(.form-control, .form-select) {
+    background-color: var(--planning-surface);
+    color: var(--planning-text);
+    border-color: var(--planning-line);
+}
+
+.time-slot-card .form-control::placeholder {
+    color: var(--planning-muted);
+}
+
+:is(.time-slot-table, .availability-table) :is(th, td) {
+    --bs-table-bg: var(--planning-surface);
+    --bs-table-color: var(--planning-text);
+    background-color: var(--planning-surface);
+    color: var(--planning-text);
+    border-color: var(--planning-line);
+}
+
+:is(.time-slot-table, .availability-table) thead th,
+:is(.time-slot-table, .availability-table) tbody tr:hover td {
+    --bs-table-bg: var(--planning-raised);
+    background-color: var(--planning-raised);
+}
+
+.time-slot-card :is(.day-badge, .time-slot-action-btn),
+.availability-card .status-pill,
+.time-slot-card .status-badge {
+    background: var(--planning-raised);
+    color: var(--planning-muted);
+}
+
+.time-slot-card .day-badge { color: var(--planning-accent); }
+.time-slot-card .status-badge.available,
+.availability-card .status-pill.available { color: var(--planning-good); }
+.availability-card .status-pill.unavailable { color: var(--planning-bad); }
+
+.time-slot-toolbar .time-slot-toolbar-left {
+    flex: 1 1 36rem;
+    min-width: 0;
+}
+.time-slot-toolbar .time-slot-search { flex: 1 1 15rem; min-width: 0; }
+.time-slot-toolbar .time-slot-search input { width: 100%; }
+.time-slot-toolbar .filter-select { flex: 1 1 8rem; width: 0; min-width: 8rem; }
+.time-slot-toolbar .btn-add-time-slot { flex-shrink: 0; }
+.time-slot-table-wrapper { overflow-x: auto; }
+.time-slot-card .time-slot-table { min-width: 42rem; }
+.availability-card .availability-table { min-width: 46rem; }
+
+.availability-hours {
+    padding: .75rem;
+    border: 1px solid var(--planning-line);
+    border-radius: .5rem;
+}
+
+.availability-day + label {
+    border-color: var(--planning-line);
+    color: var(--planning-accent);
+}
+
+@media (max-width: 575.98px) {
+    .time-slot-toolbar .time-slot-search { flex-basis: 100%; }
+}

@@ -190,6 +190,21 @@ $currentPage = basename($_SERVER['PHP_SELF']);
 
                 </li>
 
+                <li>
+
+                    <a href="instructor-availability.php"
+                    class="<?= $currentPage === 'instructor-availability.php' ? 'active' : '' ?>">
+
+                        <i class="bi bi-circle"></i>
+
+                        <span>
+                            Instructor Availability
+                        </span>
+
+                    </a>
+
+                </li>
+
 
                 <li>
 

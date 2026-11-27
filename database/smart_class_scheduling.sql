@@ -194,7 +194,10 @@ CREATE TABLE `instructors` (
 
 CREATE TABLE `instructor_availability` (
   `id` bigint(20) UNSIGNED NOT NULL,
+  `academic_year_id` bigint(20) UNSIGNED NOT NULL,
+  `semester_id` bigint(20) UNSIGNED NOT NULL,
   `instructor_id` bigint(20) UNSIGNED NOT NULL,
+  `subject_id` bigint(20) UNSIGNED DEFAULT NULL,
   `day_of_week` enum('MONDAY','TUESDAY','WEDNESDAY','THURSDAY','FRIDAY','SATURDAY','SUNDAY') NOT NULL,
   `start_time` time NOT NULL,
   `end_time` time NOT NULL,
@@ -688,7 +691,11 @@ ALTER TABLE `instructors`
 --
 ALTER TABLE `instructor_availability`
   ADD PRIMARY KEY (`id`),
-  ADD KEY `idx_availability_instructor` (`instructor_id`);
+  ADD KEY `idx_availability_instructor` (`instructor_id`),
+  ADD KEY `idx_availability_year` (`academic_year_id`),
+  ADD KEY `idx_availability_semester` (`semester_id`),
+  ADD KEY `idx_availability_subject` (`subject_id`),
+  ADD KEY `idx_availability_term` (`instructor_id`,`academic_year_id`,`semester_id`,`day_of_week`);
 
 --
 -- Indexes for table `notifications`
@@ -1028,6 +1035,9 @@ ALTER TABLE `instructors`
 -- Constraints for table `instructor_availability`
 --
 ALTER TABLE `instructor_availability`
+  ADD CONSTRAINT `fk_availability_academic_year` FOREIGN KEY (`academic_year_id`) REFERENCES `academic_years` (`id`) ON UPDATE CASCADE,
+  ADD CONSTRAINT `fk_availability_semester` FOREIGN KEY (`semester_id`) REFERENCES `semesters` (`id`) ON UPDATE CASCADE,
+  ADD CONSTRAINT `fk_availability_subject` FOREIGN KEY (`subject_id`) REFERENCES `subjects` (`id`) ON UPDATE CASCADE,
   ADD CONSTRAINT `fk_availability_instructor` FOREIGN KEY (`instructor_id`) REFERENCES `instructors` (`id`) ON DELETE CASCADE ON UPDATE CASCADE;
 
 --
