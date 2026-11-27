@@ -883,11 +883,20 @@ function buildScheduleConflictMessage(
                     $room = 'the same room';
                 }
 
+                $occupant = trim((string)($existing['instructor_name'] ?? '')) ?: 'the assigned instructor';
+                $class = trim((string)($existing['section_code'] ?? ''));
+                if ($class === '') {
+                    $class = trim((string)($existing['section_name'] ?? ''));
+                }
+
                 $messages[] =
                     'Room ' .
                     $room .
                     ' is already occupied by ' .
+                    $occupant .
+                    ' teaching ' .
                     $subject .
+                    ($class !== '' ? ' for ' . $class : '') .
                     ' on ' .
                     $day .
                     ' from ' .

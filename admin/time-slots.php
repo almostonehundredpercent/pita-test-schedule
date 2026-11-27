@@ -438,6 +438,36 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 );
             }
 
+            $pdo->beginTransaction();
+            $isPostgres = $pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'pgsql';
+            if ($isPostgres) {
+                // Serialize time changes with schedule creation, edits, and generation.
+                $pdo->exec('LOCK TABLE schedules IN SHARE ROW EXCLUSIVE MODE');
+            }
+
+            $originalStmt = $pdo->prepare('SELECT day_of_week, start_time, end_time FROM time_slots WHERE id = ? FOR UPDATE');
+            $originalStmt->execute([$id]);
+            $original = $originalStmt->fetch(PDO::FETCH_ASSOC);
+            if (!$original) {
+                throw new RuntimeException('This time slot no longer exists.');
+            }
+
+            $timeChanged = $dayOfWeek !== strtoupper((string)$original['day_of_week'])
+                || $startTime !== substr((string)$original['start_time'], 0, 5)
+                || $endTime !== substr((string)$original['end_time'], 0, 5);
+            if ($timeChanged) {
+                $booking = $pdo->prepare('SELECT 1 FROM schedules WHERE time_slot_id = ? LIMIT 1');
+                $booking->execute([$id]);
+                if ($booking->fetchColumn()) {
+                    throw new RuntimeException('This time slot is already used by a class. Move the class in Class Schedules so room conflicts are checked.');
+                }
+            } else {
+                // A status-only edit preserves the stored weekday and exact times.
+                $dayOfWeek = $original['day_of_week'];
+                $startTime = $original['start_time'];
+                $endTime = $original['end_time'];
+            }
+
             // ---------------------------------------------
             // CHECK DUPLICATE
             // ---------------------------------------------
@@ -501,6 +531,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             ]);
 
+            $pdo->commit();
             setTimeSlotFlashMessage(
                 'Time Slot successfully updated.',
                 'success'
@@ -608,6 +639,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     catch (PDOException $e) {
 
+        if ($pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+
         setTimeSlotFlashMessage(
             'Database error: ' .
             $e->getMessage(),
@@ -627,6 +662,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     // =====================================================
 
     catch (Exception $e) {
+
+        if ($pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
 
         setTimeSlotFlashMessage(
             $e->getMessage(),
