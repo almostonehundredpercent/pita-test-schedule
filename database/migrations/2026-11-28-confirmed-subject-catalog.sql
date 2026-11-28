@@ -2,9 +2,8 @@
 -- GE Elec 3 has different titles in BSIT and BSBA. Qualify the BSBA catalog entry.
 BEGIN;
 
-INSERT INTO public.subjects (subject_code, subject_name)
-SELECT source.subject_code, source.subject_name
-FROM (VALUES
+CREATE TEMP TABLE confirmed_subject_catalog ON COMMIT DROP AS
+SELECT * FROM (VALUES
     ('BUSLAW 2', 'Law on Business Organizations'),
     ('BUSLAW 3', 'Law on Sales, Agencies &…'),
     ('CBME 2', 'Strategic Management'),
@@ -81,12 +80,35 @@ FROM (VALUES
     ('Research 1', 'Research Methods'),
     ('Research 2', 'Research Project/Capstone'),
     ('Speech 1', 'Speech & Advanced Grammar')
-) AS source(subject_code, subject_name)
+) AS source(subject_code, subject_name);
+
+INSERT INTO public.subjects (subject_code, subject_name)
+SELECT source.subject_code, source.subject_name
+FROM confirmed_subject_catalog AS source
 WHERE NOT EXISTS (
     SELECT 1
     FROM public.subjects AS existing
     WHERE lower(btrim(existing.subject_code)) = lower(source.subject_code)
 )
 ON CONFLICT (subject_code) DO NOTHING;
+
+-- Fill zero-hour catalog placeholders while preserving configured workloads.
+-- Keep the lecture room type as recorded. A positive lab workload adds a lab meeting.
+UPDATE public.subjects AS subject
+SET lecture_hours = 1,
+    laboratory_hours = CASE
+        WHEN upper(btrim(subject.room_type)) LIKE '%LAB%'
+          OR upper(btrim(subject.subject_code)) IN (
+              'CCE 1', 'CCE 4', 'CCE 10', 'COMP 2', 'EE 2', 'EE 6',
+              'IT 8', 'IT 9', 'IT 10', 'IT 19', 'IT ELEC 3'
+          ) THEN 1
+        ELSE 0
+    END
+FROM confirmed_subject_catalog AS source
+WHERE lower(btrim(subject.subject_code)) = lower(source.subject_code)
+  AND subject.status = 'ACTIVE'
+  AND COALESCE(subject.lecture_hours, 0) = 0
+  AND COALESCE(subject.laboratory_hours, 0) = 0
+  AND upper(btrim(subject.subject_code)) <> 'EE 9';
 
 COMMIT;
