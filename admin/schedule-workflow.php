@@ -231,6 +231,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
 
             $input = loadScheduleOptimizationInput($pdo, $yearId, $semesterId);
+            $unmapped = [];
+            if ($addMissing) {
+                $unmapped = array_values(array_filter($input['preflight_errors'], static fn(string $error): bool =>
+                    str_ends_with($error, 'has no active curriculum subjects mapped for this semester.')
+                ));
+                $input['preflight_errors'] = array_diff($input['preflight_errors'], $unmapped);
+                $input['allow_partial'] = true;
+            }
             if ($input['preflight_errors']) {
                 throw new RuntimeException('Resolve enrollment data first: ' . implode(' ', array_slice($input['preflight_errors'], 0, 4)));
             }
@@ -299,7 +307,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
 
             $result = optimizeSchedule($input, 10000);
-            if (!$result['complete']) {
+            if (!$result['complete'] && (!$addMissing || !$result['placements'])) {
                 $reasons = [];
                 foreach (array_slice($result['unplaced'], 0, 4) as $item) {
                     $label = trim((string)($item['section_code'] ?? '') . ' ' . (string)($item['subject_code'] ?? '') . ' ' . (string)($item['session_type'] ?? ''));
@@ -376,6 +384,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             syncScheduleConflicts($pdo);
             $pdo->commit();
+            if ($addMissing) {
+                $details = array_map(static fn(array $item): string =>
+                    trim($item['section_code'] . ' ' . $item['subject_code'] . ' ' . $item['session_type']) . ': ' . $item['reason'],
+                    array_slice($result['unplaced'], 0, 5)
+                );
+                flash($inserted . ' missing meetings saved as drafts. '
+                    . count($result['unplaced']) . ' meetings still need attention. '
+                    . count($unmapped) . ' sections have no curriculum mapped. '
+                    . implode(' ', $details));
+            }
             flash('Your schedule draft is ready: ' . $inserted . ' class meetings across ' . $input['summary']['section_count'] . ' sections. Check it below before approving.');
         }
 

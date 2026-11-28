@@ -387,9 +387,10 @@ function optimizeSchedule(array $input, int $budgetMs = 2500): array
 
     $domains = [];
     $unplaced = [];
+    $allowPartial = !empty($input['allow_partial']);
     foreach ($demands as $demand) {
         if (((microtime(true) - $startedAt) * 1000) >= $budgetMs) {
-            return [
+            $timeout = [
                 'complete' => false,
                 'placements' => [],
                 'unplaced' => [[
@@ -402,6 +403,11 @@ function optimizeSchedule(array $input, int $budgetMs = 2500): array
                 'score' => PHP_INT_MAX,
                 'summary' => ['search_nodes' => 0, 'search_ms' => (int)((microtime(true) - $startedAt) * 1000)],
             ];
+            if (!$allowPartial) {
+                return $timeout;
+            }
+            $unplaced[] = $timeout['unplaced'][0];
+            continue;
         }
         $candidates = scheduleDemandCandidates($demand, $input);
         if (!$candidates) {
@@ -415,11 +421,69 @@ function optimizeSchedule(array $input, int $budgetMs = 2500): array
         }
         $domains[] = ['demand' => $demand, 'candidates' => $candidates];
     }
-    if ($unplaced) {
+    if ($unplaced && !$allowPartial) {
         return ['complete' => false, 'placements' => [], 'unplaced' => $unplaced, 'score' => PHP_INT_MAX, 'summary' => ['search_nodes' => 0, 'search_ms' => (int)((microtime(true) - $startedAt) * 1000)]];
     }
 
     usort($domains, static fn(array $a, array $b): int => count($a['candidates']) <=> count($b['candidates']));
+    if ($allowPartial) {
+        $state = $baseState;
+        $groups = [];
+        foreach ($domains as $domain) {
+            $demand = $domain['demand'];
+            $groups[$demand['recurrence_key'] ?: $demand['demand_id']][] = $domain;
+        }
+        $failedRecurrences = [];
+        foreach ($unplaced as $item) {
+            $failedRecurrences[$item['demand_id']] = true;
+        }
+        foreach ($groups as $key => $group) {
+            $trial = $state;
+            foreach ($group as $domain) {
+                $fit = null;
+                $counts = scheduleDailyMeetingCounts($trial['placements']);
+                $score = PHP_INT_MAX;
+                foreach ($domain['candidates'] as $candidate) {
+                    if (!scheduleCandidateFits($candidate, $trial)) {
+                        continue;
+                    }
+                    $cost = schedulePlacementCost($candidate, $trial['placements'], $counts);
+                    if ($cost < $score) {
+                        $fit = $candidate;
+                        $score = $cost;
+                    }
+                }
+                if ($fit === null) {
+                    break;
+                }
+                $trial['placements'][] = $fit;
+            }
+            $incompleteGroup = count($trial['placements']) - count($state['placements']) !== count($group);
+            foreach ($demands as $demand) {
+                if (($demand['recurrence_key'] ?? '') === $key && isset($failedRecurrences[$demand['demand_id']])) {
+                    $incompleteGroup = true;
+                    break;
+                }
+            }
+            if (!$incompleteGroup) {
+                $state = $trial;
+                continue;
+            }
+            foreach ($group as $domain) {
+                $demand = $domain['demand'];
+                if (!isset($failedRecurrences[$demand['demand_id']])) {
+                    $unplaced[] = $demand + ['reason' => 'No compatible opening remained around the existing bookings.'];
+                }
+            }
+        }
+        return [
+            'complete' => !$unplaced,
+            'placements' => array_slice($state['placements'], count($existing)),
+            'unplaced' => $unplaced,
+            'score' => 0,
+            'summary' => ['search_nodes' => 0, 'search_ms' => (int)((microtime(true) - $startedAt) * 1000)],
+        ];
+    }
     $nodeLimit = 12000;
     $nodes = 0;
     $best = null;
