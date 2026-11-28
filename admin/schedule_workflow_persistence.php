@@ -47,7 +47,7 @@ function insertPostgresWorkflowDraft(PDO $pdo, int $yearId, int $semesterId, int
             FROM enrollment_links ORDER BY enrollment_id, ordinal
         ), updated_enrollments AS (
             UPDATE student_subject_enrollments AS enrollment
-            SET schedule_id = first_meeting.schedule_id
+            SET schedule_id = COALESCE(enrollment.schedule_id, first_meeting.schedule_id)
             FROM first_meeting WHERE enrollment.id = first_meeting.enrollment_id
         )
         SELECT COUNT(*) FROM inserted

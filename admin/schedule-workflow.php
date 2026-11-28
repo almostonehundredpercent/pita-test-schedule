@@ -201,7 +201,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $yearId = (int)($_POST['academic_year_id'] ?? 0);
         $semesterId = (int)($_POST['semester_id'] ?? 0);
 
-        if ($action === 'generate') {
+        if (in_array($action, ['generate', 'add_missing'], true)) {
+            $addMissing = $action === 'add_missing';
             if ($yearId <= 0 || $semesterId <= 0) {
                 throw new RuntimeException('Choose an academic year and semester first.');
             }
@@ -222,16 +223,56 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $hasNonDraft = true;
                 }
             }
-            if ($hasNonDraft) {
+            if ($hasNonDraft && !$addMissing) {
                 throw new RuntimeException('This academic period already has approved or published classes. Create a different period to generate a fresh timetable.');
             }
-            if ($hasDraft && empty($_POST['replace_drafts'])) {
+            if (!$addMissing && $hasDraft && empty($_POST['replace_drafts'])) {
                 throw new RuntimeException('Draft classes already exist for this period. Check “Replace existing draft meetings” to regenerate them.');
             }
 
             $input = loadScheduleOptimizationInput($pdo, $yearId, $semesterId);
             if ($input['preflight_errors']) {
                 throw new RuntimeException('Resolve enrollment data first: ' . implode(' ', array_slice($input['preflight_errors'], 0, 4)));
+            }
+            if ($addMissing) {
+                $bookings = $pdo->prepare("
+                    SELECT s.section_id, s.subject_id, s.instructor_id, s.room_id,
+                           ts.day_of_week, ts.start_time, ts.end_time, r.room_type
+                    FROM schedules s
+                    JOIN time_slots ts ON ts.id = s.time_slot_id
+                    JOIN rooms r ON r.id = s.room_id
+                    WHERE s.academic_year_id = ? AND s.semester_id = ?
+                      AND s.status IN ('DRAFT', 'APPROVED', 'PUBLISHED')
+                ");
+                $bookings->execute([$yearId, $semesterId]);
+                $input['existing'] = $bookings->fetchAll(PDO::FETCH_ASSOC);
+                $studentsByCourse = [];
+                foreach ($input['demands'] as $demand) {
+                    $courseKey = $demand['section_id'] . ':' . $demand['subject_id'];
+                    $studentsByCourse[$courseKey] = $demand['student_ids'] ?? [];
+                }
+                $covered = [];
+                foreach ($input['existing'] as &$booking) {
+                    $courseKey = $booking['section_id'] . ':' . $booking['subject_id'];
+                    $booking['student_ids'] = $studentsByCourse[$courseKey] ?? [];
+                    $roomKind = stripos((string)$booking['room_type'], 'LAB') !== false ? 'LABORATORY' : 'CLASSROOM';
+                    $duration = (int)((strtotime($booking['end_time']) - strtotime($booking['start_time'])) / 60);
+                    $key = $courseKey . ':' . $roomKind . ':' . $duration;
+                    $covered[$key] = ($covered[$key] ?? 0) + 1;
+                }
+                unset($booking);
+                $input['demands'] = array_values(array_filter($input['demands'], static function (array $demand) use (&$covered): bool {
+                    $key = $demand['section_id'] . ':' . $demand['subject_id'] . ':' . $demand['required_room_type'] . ':' . $demand['duration_minutes'];
+                    if (($covered[$key] ?? 0) < 1) {
+                        return true;
+                    }
+                    $covered[$key]--;
+                    return false;
+                }));
+                if (!$input['demands']) {
+                    $pdo->commit();
+                    flash('All required meetings are already on this timetable.');
+                }
             }
             if (!$input['demands']) {
                 throw new RuntimeException('No active curriculum subjects are mapped to active sections for this semester. Add the program subjects first.');
@@ -269,7 +310,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             // Keep existing drafts until a full solution exists; replacement and
             // insertion happen together so failures roll back to the prior draft.
-            if ($hasDraft) {
+            if ($hasDraft && !$addMissing) {
                 $resetEnrollments = $pdo->prepare("UPDATE student_subject_enrollments SET schedule_id = NULL WHERE registration_id IN (SELECT id FROM student_registrations WHERE academic_year_id = ? AND semester_id = ?)");
                 $resetEnrollments->execute([$yearId, $semesterId]);
                 $delete = $pdo->prepare("DELETE FROM schedules WHERE academic_year_id = ? AND semester_id = ? AND status = 'DRAFT'");
@@ -327,7 +368,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if ($isPostgres) {
                 $inserted = insertPostgresWorkflowDraft($pdo, $yearId, $semesterId, $userId, $postgresPlacements);
             } elseif ($enrollmentFirstSchedule) {
-                $setEnrollmentSchedule = $pdo->prepare('UPDATE student_subject_enrollments SET schedule_id = ? WHERE id = ?');
+                $setEnrollmentSchedule = $pdo->prepare('UPDATE student_subject_enrollments SET schedule_id = COALESCE(schedule_id, ?) WHERE id = ?');
                 foreach ($enrollmentFirstSchedule as $enrollmentId => $scheduleId) {
                     $setEnrollmentSchedule->execute([$scheduleId, $enrollmentId]);
                 }
@@ -1712,6 +1753,15 @@ html[data-theme="dark"] .schedule-workflow .workflow-preview-loading::after {
       </div>
     <?php if ($schedules): ?>
       <div class="generate-panel"><a class="button generate" href="<?= $openConflicts > 0 ? '#fix-clashes' : '#review-title' ?>"><?= $openConflicts > 0 ? 'Fix clashes' : ($hasDraftToPublish ? 'Review draft' : 'View published schedule') ?></a>
+        <?php if ($counts['APPROVED'] || $counts['PUBLISHED']): ?>
+          <form method="post" class="hero-actions">
+            <input type="hidden" name="csrf_token" value="<?= $csrf ?>">
+            <input type="hidden" name="action" value="add_missing">
+            <input type="hidden" name="academic_year_id" value="<?= $selectedYearId ?>">
+            <input type="hidden" name="semester_id" value="<?= $selectedSemesterId ?>">
+            <button class="button secondary" type="submit" data-loading-label="Finding time for missing classes…">Add missing classes</button>
+          </form>
+        <?php endif; ?>
         <?php if ($counts['DRAFT'] && !$counts['APPROVED'] && !$counts['PUBLISHED']): ?>
           <details class="period-change">
             <summary>Replace the draft</summary>
