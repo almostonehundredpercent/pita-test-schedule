@@ -436,6 +436,47 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             box-shadow: 0 0 0 0.2rem rgba(13, 110, 253, 0.10);
         }
 
+        .password-field {
+            position: relative;
+        }
+
+        .password-field .form-control {
+            padding-right: 46px;
+        }
+
+        .password-field .form-control.is-invalid {
+            padding-right: 68px;
+            background-position: right 46px center;
+        }
+
+        .password-field input::-ms-reveal {
+            display: none;
+        }
+
+        .password-toggle {
+            position: absolute;
+            inset: 1px 1px 1px auto;
+            width: 44px;
+            padding: 0;
+            border: 0;
+            border-radius: 7px;
+            background: transparent;
+            color: var(--theme-muted, #53657f);
+            font-size: 18px;
+            line-height: 1;
+        }
+
+        .password-toggle:hover,
+        .password-toggle:focus-visible {
+            color: var(--theme-link, #1769d2);
+            background: rgba(80, 140, 255, .1);
+        }
+
+        .password-toggle:focus-visible {
+            outline: 2px solid currentColor;
+            outline-offset: -3px;
+        }
+
         .register-body .form-select {
             appearance: none;
             -webkit-appearance: none;
@@ -1087,33 +1128,45 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                         <div class="col-md-4">
                             <label for="password" class="form-label">Password <span class="required">*</span></label>
-                            <input
-                                type="password"
-                                class="form-control <?= registrationFieldClass('password') ?>"
-                                aria-invalid="<?= registrationFieldInvalid('password') ?>"
-                                <?= registrationFieldDescribedBy('password') ?>
-                                id="password"
-                                name="password"
-                                placeholder="At least 8 characters"
-                                minlength="8"
-                                required
-                            >
+                            <div class="password-field">
+                                <input
+                                    type="password"
+                                    class="form-control <?= registrationFieldClass('password') ?>"
+                                    aria-invalid="<?= registrationFieldInvalid('password') ?>"
+                                    <?= registrationFieldDescribedBy('password') ?>
+                                    id="password"
+                                    name="password"
+                                    autocomplete="new-password"
+                                    placeholder="At least 8 characters"
+                                    minlength="8"
+                                    required
+                                >
+                                <button type="button" class="password-toggle" aria-controls="password" aria-label="Show password" hidden>
+                                    <i class="bi bi-eye" aria-hidden="true"></i>
+                                </button>
+                            </div>
                             <?= registrationFieldNote('password') ?>
                         </div>
 
                         <div class="col-md-4">
                             <label for="confirm_password" class="form-label">Confirm Password <span class="required">*</span></label>
-                            <input
-                                type="password"
-                                class="form-control <?= registrationFieldClass('confirm_password') ?>"
-                                aria-invalid="<?= registrationFieldInvalid('confirm_password') ?>"
-                                <?= registrationFieldDescribedBy('confirm_password') ?>
-                                id="confirm_password"
-                                name="confirm_password"
-                                placeholder="Repeat password"
-                                minlength="8"
-                                required
-                            >
+                            <div class="password-field">
+                                <input
+                                    type="password"
+                                    class="form-control <?= registrationFieldClass('confirm_password') ?>"
+                                    aria-invalid="<?= registrationFieldInvalid('confirm_password') ?>"
+                                    <?= registrationFieldDescribedBy('confirm_password') ?>
+                                    id="confirm_password"
+                                    name="confirm_password"
+                                    autocomplete="new-password"
+                                    placeholder="Repeat password"
+                                    minlength="8"
+                                    required
+                                >
+                                <button type="button" class="password-toggle" aria-controls="confirm_password" aria-label="Show password confirmation" hidden>
+                                    <i class="bi bi-eye" aria-hidden="true"></i>
+                                </button>
+                            </div>
                             <?= registrationFieldNote('confirm_password') ?>
                         </div>
                     </div>
@@ -1166,6 +1219,20 @@ document.addEventListener('DOMContentLoaded', function () {
         this.value = digits.length > 2
             ? digits.slice(0, 2) + '-' + digits.slice(2)
             : digits;
+    });
+
+    document.querySelectorAll('.password-toggle').forEach(button => {
+        const input = document.getElementById(button.getAttribute('aria-controls'));
+        const icon = button.querySelector('i');
+        const fieldName = input.id === 'password' ? 'password' : 'password confirmation';
+        button.hidden = false;
+        button.addEventListener('click', () => {
+            const reveal = input.type === 'password';
+            input.type = reveal ? 'text' : 'password';
+            icon.classList.toggle('bi-eye', !reveal);
+            icon.classList.toggle('bi-eye-slash', reveal);
+            button.setAttribute('aria-label', (reveal ? 'Hide ' : 'Show ') + fieldName);
+        });
     });
 
     const password = document.getElementById('password');
