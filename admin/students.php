@@ -10,6 +10,7 @@ if (!isset($_SESSION['user_id'])) {
 date_default_timezone_set('Asia/Manila');
 
 require_once __DIR__ . '/../config/database.php';
+require_once __DIR__ . '/../config/activity-log.php';
 
 $fullname = $_SESSION['fullname'] ?? $_SESSION['username'] ?? 'User';
 $username = $_SESSION['username'] ?? '';
@@ -102,7 +103,7 @@ function studentName(string $first, string $middle, string $last): string
 try {
     /*
     |--------------------------------------------------------------------------
-    | ADD / EDIT / DEACTIVATE STUDENT
+    | ADD / EDIT / DEACTIVATE / DELETE STUDENT
     |--------------------------------------------------------------------------
     */
 
@@ -372,7 +373,8 @@ try {
                 studentRedirect();
             }
 
-            if ($action === 'delete') {
+            // Older tabs submit "delete" for deactivation. Never treat that as permanent removal.
+            if ($action === 'deactivate' || $action === 'delete') {
                 $id = (int)($_POST['id'] ?? 0);
 
                 if ($id <= 0) {
@@ -399,16 +401,75 @@ try {
                 studentRedirect();
             }
 
+            if ($action === 'delete_permanently') {
+                $id = filter_var($_POST['id'] ?? null, FILTER_VALIDATE_INT);
+                if (!$id || $id < 1) {
+                    throw new InvalidArgumentException('Invalid student record.');
+                }
+
+                $pdo->beginTransaction();
+                // Lock the roster row before checking dependencies or the linked login.
+                $stmt = $pdo->prepare('SELECT student_number, user_id, updated_at FROM students WHERE id = ? FOR UPDATE');
+                $stmt->execute([$id]);
+                $target = $stmt->fetch(PDO::FETCH_ASSOC);
+                if (!$target) {
+                    throw new InvalidArgumentException('This student is no longer on the roster.');
+                }
+                if (normalizeStudentNumber($target['student_number']) !== studentPostString('student_number')
+                    || (string)$target['user_id'] !== studentPostString('linked_user_id')
+                    || (string)$target['updated_at'] !== studentPostString('updated_at')) {
+                    throw new InvalidArgumentException('This student record changed. Review it before deleting.');
+                }
+
+                // The registration foreign key cascades on delete, so guard academic history explicitly.
+                $history = $pdo->prepare('
+                    SELECT 1 WHERE EXISTS (SELECT 1 FROM student_registrations WHERE student_id = ?)
+                                OR EXISTS (SELECT 1 FROM student_transfer_credits WHERE student_id = ?)
+                ');
+                $history->execute([$id, $id]);
+                if ($history->fetchColumn()) {
+                    throw new InvalidArgumentException('This student has registrations or transfer credits. Use Deactivate to keep their academic history.');
+                }
+
+                if ($target['user_id'] !== null) {
+                    $disable = $pdo->prepare("
+                        UPDATE users SET status = 'INACTIVE', updated_at = CURRENT_TIMESTAMP
+                        WHERE id = ? AND role = 'STUDENT' AND status = 'ACTIVE'
+                    ");
+                    $disable->execute([$target['user_id']]);
+                }
+
+                $delete = $pdo->prepare('DELETE FROM students WHERE id = ?');
+                $delete->execute([$id]);
+                if ($delete->rowCount() !== 1) {
+                    throw new InvalidArgumentException('The student could not be deleted. Refresh and try again.');
+                }
+                if (!logActivity($pdo, (int)$_SESSION['user_id'], 'DELETE_STUDENT', 'Students', "Deleted student roster record #{$id}.")) {
+                    throw new InvalidArgumentException('The deletion could not be logged. The student was kept.');
+                }
+                $pdo->commit();
+                setStudentFlashMessage('Student deleted from the roster.');
+                studentRedirect();
+            }
+
             throw new InvalidArgumentException('Invalid request action.');
 
         } catch (InvalidArgumentException $e) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
             setStudentFlashMessage($e->getMessage(), 'error');
             studentRedirect();
 
         } catch (PDOException $e) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
             error_log('Student save error: ' . $e->getMessage());
 
-            if (($e->errorInfo[1] ?? null) === 1062) {
+            if ($action === 'delete_permanently') {
+                setStudentFlashMessage('Unable to delete this student. Refresh the roster and try again.', 'error');
+            } elseif (($e->errorInfo[1] ?? null) === 1062) {
                 setStudentFlashMessage(
                     'A record with that student number already exists.',
                     'error'
@@ -467,6 +528,10 @@ try {
             yl.year_name,
             sec.section_name,
             sec.section_code,
+            (
+                SELECT tc.id FROM student_transfer_credits tc
+                WHERE tc.student_id = s.id LIMIT 1
+            ) AS transfer_credit_id,
             (
                 SELECT sr.id
                 FROM student_registrations sr
@@ -733,7 +798,10 @@ try {
         .student-action-btn:hover { transform: translateY(-1px); }
         .student-action-btn.view:hover { background: #eaf2ff; color: #0d6efd; }
         .student-action-btn.edit:hover { background: #fff7df; color: #d6a000; }
-        .student-action-btn.delete:hover { background: #ffe9e9; color: #dc3545; }
+        .student-action-btn.deactivate:hover { background: #fff1de; color: #994500; }
+        .student-action-btn.delete { background: #ffebed; color: #b42332; }
+        html[data-theme="dark"] .student-action-btn.delete { background: #441e28; color: #ffadb5; }
+        .student-actions .student-action-btn.delete:is(:hover, :focus-visible) { background: #bb2636; color: #fff; }
         .student-action-btn.subjects { background: #e8f7f5; color: #198754; }
         .student-action-btn.subjects:hover { background: #198754; color: #fff; }
         .student-action-btn.disabled { opacity: .4; cursor: not-allowed; pointer-events: none; }
@@ -835,6 +903,19 @@ try {
         .modal-close-btn:hover { background: #ffe9e9; color: #dc3545; }
         .custom-modal-body { padding: 24px; }
         .custom-modal-footer { padding: 18px 24px; border-top: 1px solid #edf1f6; display: flex; justify-content: flex-end; gap: 10px; }
+        .student-confirm {
+            width: min(460px, calc(100% - 32px));
+            margin: auto;
+            padding: 0;
+            border: 0;
+            color: var(--theme-text, #142b4c);
+        }
+        .student-confirm::backdrop { background: rgba(3, 10, 24, .58); backdrop-filter: blur(2px); }
+        .student-confirm .custom-modal-footer { flex-wrap: wrap; }
+        .student-confirm .custom-modal-body { font-size: 14px; overflow-wrap: anywhere; }
+        .student-confirm .custom-modal-title { display: flex; align-items: center; gap: 10px; }
+        .student-confirm .custom-modal-title i { color: #dc3545; }
+        html[data-theme="dark"] .student-confirm .custom-modal-title i { color: #ffadb5; }
         .form-label { font-size: 12px; font-weight: 700; color: #495057; margin-bottom: 7px; }
 
         .form-control, .form-select {
@@ -1247,11 +1328,23 @@ try {
 
                                                     <button
                                                         type="button"
-                                                        class="student-action-btn delete"
+                                                        class="student-action-btn deactivate"
                                                         title="Deactivate"
-                                                        onclick='deleteStudent(<?= $studentJson ?>)'
+                                                        aria-label="Deactivate <?= htmlspecialchars($displayName) ?>"
+                                                        onclick='confirmStudentAction(<?= $studentJson ?>, "deactivate")'
                                                     >
-                                                        <i class="bi bi-person-x"></i>
+                                                        <i class="bi bi-person-x" aria-hidden="true"></i>
+                                                    </button>
+
+                                                    <button
+                                                        type="button"
+                                                        class="student-action-btn delete"
+                                                        title="Delete Student"
+                                                        aria-label="Delete student <?= htmlspecialchars($displayName) ?>"
+                                                        aria-haspopup="dialog"
+                                                        onclick='confirmStudentAction(<?= $studentJson ?>, "delete_permanently")'
+                                                    >
+                                                        <i class="bi bi-trash" aria-hidden="true"></i>
                                                     </button>
                                                 </div>
                                             </td>
@@ -1460,40 +1553,34 @@ try {
     </div>
 </div>
 
-<!-- DEACTIVATE STUDENT MODAL -->
-<div id="deleteStudentModalOverlay" class="modal-overlay">
-    <div class="custom-modal" style="max-width:480px;">
+<dialog id="studentActionDialog" class="custom-modal student-confirm"
+        aria-labelledby="studentActionTitle" aria-describedby="studentActionName studentActionDetails">
+    <form method="post" id="studentActionForm">
+        <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($_SESSION['admin_csrf_token'], ENT_QUOTES, 'UTF-8') ?>">
+        <input type="hidden" name="action">
+        <input type="hidden" name="id">
+        <input type="hidden" name="student_number">
+        <input type="hidden" name="linked_user_id">
+        <input type="hidden" name="updated_at">
         <div class="custom-modal-header">
-            <div>
-                <h5 class="custom-modal-title">Deactivate Student</h5>
-                <p class="custom-modal-subtitle">Confirm student deactivation.</p>
-            </div>
-            <button type="button" class="modal-close-btn" id="closeDeleteStudentModal">
-                <i class="bi bi-x-lg"></i>
+            <h2 class="custom-modal-title">
+                <i id="studentActionIcon" aria-hidden="true"></i>
+                <span id="studentActionTitle"></span>
+            </h2>
+            <button type="button" class="modal-close-btn" aria-label="Close" onclick="studentActionDialog.close()">
+                <i class="bi bi-x-lg" aria-hidden="true"></i>
             </button>
         </div>
-
         <div class="custom-modal-body">
-            <div class="text-center">
-                <div class="rounded-circle d-flex align-items-center justify-content-center mx-auto mb-3"
-                    style="width:55px;height:55px;background:#ffe9e9;color:#dc3545;font-size:24px;">
-                    <i class="bi bi-exclamation-triangle"></i>
-                </div>
-                <h5 style="color:#012970;font-weight:700;">Deactivate this student?</h5>
-                <p class="text-muted" style="font-size:13px;">
-                    <strong id="deleteStudentName">—</strong> will be marked as inactive.
-                </p>
-            </div>
+            <strong id="studentActionName"></strong>
+            <p id="studentActionDetails" class="text-muted mt-2 mb-0"></p>
         </div>
-
         <div class="custom-modal-footer">
-            <button type="button" class="btn btn-light" id="cancelDeleteStudentModal">Cancel</button>
-            <button type="button" class="btn btn-danger" id="confirmDeleteStudentBtn">
-                <i class="bi bi-person-x me-1"></i> Deactivate
-            </button>
+            <button type="button" class="btn btn-light" id="cancelStudentAction" onclick="studentActionDialog.close()" autofocus>Cancel</button>
+            <button type="submit" class="btn btn-danger" id="confirmStudentActionBtn"></button>
         </div>
-    </div>
-</div>
+    </form>
+</dialog>
 
 <footer id="footer" class="footer">
     <div class="copyright">
@@ -1540,14 +1627,12 @@ const viewStudentOverlay = document.getElementById('viewStudentModalOverlay');
 const closeViewStudentButton = document.getElementById('closeViewStudentModal');
 const closeViewStudentButtonBottom = document.getElementById('closeViewStudentModalButton');
 
-const deleteStudentOverlay = document.getElementById('deleteStudentModalOverlay');
-const closeDeleteStudentButton = document.getElementById('closeDeleteStudentModal');
-const cancelDeleteStudentButton = document.getElementById('cancelDeleteStudentModal');
-const confirmDeleteStudentButton = document.getElementById('confirmDeleteStudentBtn');
+const studentActionDialog = document.getElementById('studentActionDialog');
+const studentActionForm = document.getElementById('studentActionForm');
+const confirmStudentActionButton = document.getElementById('confirmStudentActionBtn');
 
 const ROWS_PER_PAGE = 10;
 let currentStudentPage = 1;
-let studentToDelete = null;
 
 
 const uppercaseStudentFields = [
@@ -1851,44 +1936,43 @@ viewStudentOverlay.addEventListener('click', event => {
     if (event.target === viewStudentOverlay) closeViewStudentModal();
 });
 
-function deleteStudent(student) {
-    studentToDelete = student;
-    setText('deleteStudentName', getStudentName(student));
-    openModal(deleteStudentOverlay);
+function confirmStudentAction(student, action) {
+    const deleting = action === 'delete_permanently';
+    const protectedRecord = deleting && Boolean(student.registration_id || student.transfer_credit_id);
+    const fields = studentActionForm.elements;
+    fields.namedItem('action').value = protectedRecord ? '' : action;
+    fields.namedItem('id').value = student.id;
+    fields.namedItem('student_number').value = student.student_number;
+    fields.namedItem('linked_user_id').value = student.user_id ?? '';
+    fields.namedItem('updated_at').value = student.updated_at;
+
+    let title = 'Deactivate student?';
+    let details = 'This student will be marked inactive and stay on the roster.';
+    if (protectedRecord) {
+        title = 'Student cannot be deleted';
+        details = 'This student has registrations or transfer credits. Use Deactivate to keep their academic history.';
+    } else if (deleting) {
+        title = 'Delete student?';
+        details = 'This permanently removes the student from the roster.';
+        if (student.user_id) {
+            details += ' The linked student login will be disabled. Verified numbers stay reserved.';
+        }
+        details += ' This cannot be undone.';
+    }
+
+    document.getElementById('studentActionIcon').className = deleting ? 'bi bi-trash' : 'bi bi-person-x';
+    setText('studentActionTitle', title);
+    setText('studentActionName', getStudentName(student) + ' (' + student.student_number + ')');
+    setText('studentActionDetails', details);
+    setText('cancelStudentAction', protectedRecord ? 'Close' : 'Cancel');
+    confirmStudentActionButton.textContent = deleting ? 'Delete Student' : 'Deactivate';
+    confirmStudentActionButton.hidden = protectedRecord;
+    confirmStudentActionButton.disabled = protectedRecord;
+    studentActionDialog.showModal();
 }
 
-function closeDeleteStudentModal() {
-    closeModal(deleteStudentOverlay);
-    studentToDelete = null;
-}
-
-closeDeleteStudentButton.addEventListener('click', closeDeleteStudentModal);
-cancelDeleteStudentButton.addEventListener('click', closeDeleteStudentModal);
-
-deleteStudentOverlay.addEventListener('click', event => {
-    if (event.target === deleteStudentOverlay) closeDeleteStudentModal();
-});
-
-confirmDeleteStudentButton.addEventListener('click', function () {
-    if (!studentToDelete) return;
-
-    const form = document.createElement('form');
-    form.method = 'POST';
-    form.action = '';
-
-    const actionInput = document.createElement('input');
-    actionInput.type = 'hidden';
-    actionInput.name = 'action';
-    actionInput.value = 'delete';
-
-    const idInput = document.createElement('input');
-    idInput.type = 'hidden';
-    idInput.name = 'id';
-    idInput.value = studentToDelete.id;
-
-    form.append(actionInput, idInput);
-    document.body.appendChild(form);
-    form.submit();
+studentActionDialog.addEventListener('click', event => {
+    if (event.target === studentActionDialog) studentActionDialog.close();
 });
 
 function getStudentRows() {
@@ -2059,8 +2143,6 @@ document.addEventListener('keydown', event => {
         closeStudentModal();
     } else if (viewStudentOverlay.classList.contains('show')) {
         closeViewStudentModal();
-    } else if (deleteStudentOverlay.classList.contains('show')) {
-        closeDeleteStudentModal();
     }
 });
 
