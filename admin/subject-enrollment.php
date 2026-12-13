@@ -1845,7 +1845,14 @@ $completedSubjectsCount = count(array_filter(
                                         <option value="IRREGULAR" <?= strtoupper((string)($selectedRegistration['enrollment_type'] ?? 'REGULAR')) === 'IRREGULAR' ? 'selected' : '' ?>>
                                             Irregular Student
                                         </option>
+                                        <option value="TRANSFEREE" <?= strtoupper((string)($selectedRegistration['enrollment_type'] ?? 'REGULAR')) === 'TRANSFEREE' ? 'selected' : '' ?>>
+                                            Transferee
+                                        </option>
+                                        <option value="RETURNEE" <?= strtoupper((string)($selectedRegistration['enrollment_type'] ?? 'REGULAR')) === 'RETURNEE' ? 'selected' : '' ?>>
+                                            Returnee
+                                        </option>
                                     </select>
+                                    <small class="text-muted">Regular students follow their curriculum. Other types use their individually selected subjects.</small>
                                 </div>
 
                                 <div class="student-toolbar-left">

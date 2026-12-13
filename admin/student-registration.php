@@ -95,7 +95,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         $enrollmentType = normalizeRegistrationType((string)($_POST['enrollment_type'] ?? 'REGULAR'));
         if ($enrollmentType === null) {
-            throw new RuntimeException('Choose whether the student is regular or irregular.');
+            throw new RuntimeException('Choose a valid student type: regular, irregular, transferee, or returnee.');
         }
 
         if (
@@ -636,7 +636,12 @@ function h(mixed $value): string
                         <select name="enrollment_type" id="enrollment_type" class="form-select" required>
                             <option value="REGULAR">Regular student</option>
                             <option value="IRREGULAR">Irregular student</option>
+                            <option value="TRANSFEREE">Transferee</option>
+                            <option value="RETURNEE">Returnee</option>
                         </select>
+                        <small class="text-muted">
+                            Regular students follow their curriculum. Irregular, transferee, and returnee subjects are assigned individually under Manage Subjects.
+                        </small>
                     </div>
 
                 </div>

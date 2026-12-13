@@ -77,7 +77,7 @@ if (($_GET['view'] ?? '') === 'building-data') {
     if ($activeYearId > 0 && $activeSemesterId > 0) {
         $isOwnClassSql = 'CASE WHEN s.section_id = ? THEN 1 ELSE 0 END';
         $ownerId = $sectionId;
-        if ($enrollmentType === 'IRREGULAR' && $registrationId > 0) {
+        if ($enrollmentType !== 'REGULAR' && $registrationId > 0) {
             $isOwnClassSql = "CASE WHEN EXISTS (
                 SELECT 1 FROM schedule_enrollment_assignments sea
                 INNER JOIN student_subject_enrollments sse ON sse.id = sea.enrollment_id
@@ -155,7 +155,7 @@ $scheduleSql = "
         ts.start_time, sub.subject_code
 ";
 $scheduleParams = [(int)($student['year_id'] ?? 0), (int)($student['semester_id'] ?? 0)];
-if ($enrollmentType === 'IRREGULAR' && $registrationId > 0) {
+if ($enrollmentType !== 'REGULAR' && $registrationId > 0) {
     $scheduleSql = str_replace('    WHERE s.status', "    INNER JOIN schedule_enrollment_assignments sea ON sea.schedule_id = s.id
     INNER JOIN student_subject_enrollments sse ON sse.id = sea.enrollment_id
     WHERE sse.registration_id = ? AND s.status", $scheduleSql);
@@ -238,6 +238,7 @@ foreach ($schedules as $schedule) {
             <span class="directory-heading" aria-hidden="true">Student portal</span>
             <a class="directory-schedule" href="#schedule"><i class="directory-icon bi bi-calendar-week" aria-hidden="true"></i><span>My schedule</span></a>
             <a class="directory-building" href="#building"><i class="directory-icon bi bi-building" aria-hidden="true"></i><span>Building</span></a>
+            <a href="/portal/profile.php"><i class="directory-icon bi bi-person-circle" aria-hidden="true"></i><span>Profile</span></a>
             <a href="/logout.php" class="login-badge"><i class="directory-icon bi bi-box-arrow-right" aria-hidden="true"></i><span>Log out</span></a>
         </nav>
       </div>
@@ -251,9 +252,9 @@ foreach ($schedules as $schedule) {
       <div class="student-hero-content">
         <p class="student-kicker">STUDENT PORTAL</p>
         <h1 id="student-welcome-title" class="student-hero-title">Hello, <?= e($fullName) ?></h1>
-        <p class="student-hero-description"><?= e(($student['program_code'] ?: 'Student') . ($student['year_name'] ? ' · ' . $student['year_name'] : '')) ?>. <?= $enrollmentType === 'IRREGULAR' ? 'Your schedule follows your enrolled subjects.' : 'Your schedule follows your section curriculum.' ?></p>
+        <p class="student-hero-description"><?= e(($student['program_code'] ?: 'Student') . ($student['year_name'] ? ' · ' . $student['year_name'] : '')) ?>. <?= $enrollmentType !== 'REGULAR' ? 'Your schedule follows your enrolled subjects.' : 'Your schedule follows your section curriculum.' ?></p>
         <div class="student-hero-details">
-          <span><i class="bi bi-mortarboard" aria-hidden="true"></i><?= e($student['section_code'] ?: ($enrollmentType === 'IRREGULAR' ? 'Irregular enrollment' : 'Section not assigned')) ?></span>
+          <span><i class="bi bi-mortarboard" aria-hidden="true"></i><?= e($student['section_code'] ?: ($enrollmentType !== 'REGULAR' ? ucfirst(strtolower($enrollmentType)) . ' enrollment' : 'Section not assigned')) ?></span>
           <?php if ($periodLabel !== ''): ?><span><i class="bi bi-calendar3" aria-hidden="true"></i><?= e($periodLabel) ?></span><?php endif; ?>
         </div>
         <div class="student-hero-actions">
@@ -270,10 +271,10 @@ foreach ($schedules as $schedule) {
           </div>
           <span class="student-sample-badge"><i class="bi bi-check2-circle" aria-hidden="true"></i>Published</span>
         </div>
-        <?php if ($enrollmentType !== 'IRREGULAR' && $sectionId <= 0): ?>
+        <?php if ($enrollmentType === 'REGULAR' && $sectionId <= 0): ?>
           <div class="student-empty">No section is linked to your account yet. Contact the scheduling administrator to assign your section.</div>
         <?php elseif (!$schedules): ?>
-          <div class="student-empty">There is no published schedule for <?= $enrollmentType === 'IRREGULAR' ? 'your enrolled subjects' : 'your section' ?> in the active academic period yet.</div>
+          <div class="student-empty">There is no published schedule for <?= $enrollmentType !== 'REGULAR' ? 'your enrolled subjects' : 'your section' ?> in the active academic period yet.</div>
         <?php else: ?>
           <div class="student-calendar-viewport" tabindex="0" role="region" aria-label="Weekly class calendar. Scroll horizontally to see all days.">
             <div class="student-calendar" style="--calendar-days:<?= count($calendarDays) ?>;">

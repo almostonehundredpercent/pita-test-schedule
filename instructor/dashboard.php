@@ -192,7 +192,7 @@ $fullName = trim($instructor['first_name'] . ' ' . ($instructor['middle_name'] ?
 </style>
 </head>
 <body>
-<header><div class="brand">PITA · Instructor portal</div><nav class="nav"><a href="dashboard.php">My schedule</a><a href="../logout.php">Log out</a></nav></header>
+<header><div class="brand">PITA · Instructor portal</div><nav class="nav"><a href="dashboard.php">My schedule</a><a href="../portal/profile.php">Profile</a><a href="../logout.php">Log out</a></nav></header>
 <main>
   <h1>Welcome, <?= e($fullName) ?></h1>
   <p class="muted"><?= e($instructor['department'] ?: 'Instructor') ?> · Published teaching schedule for the active academic period.</p>

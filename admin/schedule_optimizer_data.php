@@ -74,9 +74,8 @@ function buildScheduleOptimizationInput(array $records): array
         }
     }
 
-    // Explicit course enrollments can be irregular or regular. Irregular students
-    // are placed into a same-program offering of that subject, favoring their
-    // registered section when it is one of the eligible offerings.
+    // Irregular, transferee, and returnee students follow explicit course
+    // enrollments and are placed into an eligible same-program subject offering.
     foreach ($records['student_enrollments'] ?? [] as $enrollment) {
         $registrationId = (int)($enrollment['registration_id'] ?? 0);
         $registration = $activeRegistrations[$registrationId] ?? null;

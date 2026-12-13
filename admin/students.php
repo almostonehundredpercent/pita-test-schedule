@@ -480,7 +480,14 @@ try {
                 WHERE sr.student_id = s.id
                 ORDER BY sr.registered_at DESC, sr.id DESC
                 LIMIT 1
-            ) AS registration_status
+            ) AS registration_status,
+            (
+                SELECT sr.enrollment_type
+                FROM student_registrations sr
+                WHERE sr.student_id = s.id
+                ORDER BY sr.registered_at DESC, sr.id DESC
+                LIMIT 1
+            ) AS enrollment_type
         FROM students s
         LEFT JOIN programs p
             ON p.id = s.program_id
@@ -1053,6 +1060,14 @@ try {
                                     <option value="DROPPED">Dropped</option>
                                 </select>
 
+                                <select id="studentTypeFilter" class="form-select filter-select" aria-label="Filter by student type">
+                                    <option value="ALL">All Student Types</option>
+                                    <option value="REGULAR">Regular</option>
+                                    <option value="IRREGULAR">Irregular</option>
+                                    <option value="TRANSFEREE">Transferee</option>
+                                    <option value="RETURNEE">Returnee</option>
+                                </select>
+
                                 <select id="programFilter" class="form-select filter-select">
                                     <option value="ALL">All Programs</option>
                                     <?php foreach ($programs as $program): ?>
@@ -1082,6 +1097,7 @@ try {
                                         <th>Program</th>
                                         <th>Year Level</th>
                                         <th>Section</th>
+                                        <th>Student Type</th>
                                         <th>Status</th>
                                         <th>Actions</th>
                                     </tr>
@@ -1090,7 +1106,7 @@ try {
                                 <tbody id="studentTableBody">
                                 <?php if (empty($students)): ?>
                                     <tr>
-                                        <td colspan="9" class="text-center text-muted py-4">
+                                        <td colspan="10" class="text-center text-muted py-4">
                                             No students have been added yet.
                                         </td>
                                     </tr>
@@ -1147,6 +1163,10 @@ try {
 
                                         $statusClass = $statusClasses[$student['status']] ?? 'inactive';
                                         $statusText = ucfirst(strtolower($student['status'] ?? 'Unknown'));
+                                        $studentType = strtoupper(trim((string)($student['enrollment_type'] ?? '')));
+                                        $studentTypeText = $studentType !== ''
+                                            ? ucwords(strtolower(str_replace('_', ' ', $studentType)))
+                                            : (!empty($student['registration_id']) ? 'Unclassified' : 'Not registered');
 
                                         $studentJson = json_encode(
                                             $student,
@@ -1156,6 +1176,7 @@ try {
                                         <tr
                                             data-student-row="1"
                                             data-status="<?= htmlspecialchars($student['status']) ?>"
+                                            data-student-type="<?= htmlspecialchars($studentType) ?>"
                                             data-program="<?= (int)($student['program_id'] ?? 0) ?>"
                                             data-search="<?= htmlspecialchars($searchData) ?>"
                                         >
@@ -1176,6 +1197,7 @@ try {
                                             <td><span class="program-name"><?= htmlspecialchars($programDisplay ?: '—') ?></span></td>
                                             <td><span class="year-level-name"><?= htmlspecialchars($yearDisplay ?: '—') ?></span></td>
                                             <td><span class="section-name"><?= htmlspecialchars($sectionDisplay ?: '—') ?></span></td>
+                                            <td><?= htmlspecialchars($studentTypeText) ?></td>
                                             <td>
                                                 <span class="status-badge <?= $statusClass ?>">
                                                     <span class="status-dot"></span>
@@ -1504,6 +1526,7 @@ const cancelStudentButton = document.getElementById('cancelStudentModal');
 const studentTableBody = document.getElementById('studentTableBody');
 const studentSearch = document.getElementById('studentSearch');
 const statusFilter = document.getElementById('statusFilter');
+const studentTypeFilter = document.getElementById('studentTypeFilter');
 const programFilter = document.getElementById('programFilter');
 const studentPagination = document.getElementById('studentPagination');
 const studentPaginationInfo = document.getElementById('studentPaginationInfo');
@@ -1877,18 +1900,21 @@ function getStudentRows() {
 function getFilteredStudentRows() {
     const searchValue = (studentSearch.value || '').toLowerCase().trim();
     const selectedStatus = statusFilter.value;
+    const selectedStudentType = studentTypeFilter.value;
     const selectedProgram = programFilter.value;
 
     return getStudentRows().filter(row => {
         const searchData = (row.dataset.search || '').toLowerCase().trim();
         const rowStatus = row.dataset.status || '';
+        const rowStudentType = row.dataset.studentType || '';
         const rowProgram = row.dataset.program || '';
 
         const matchesSearch = !searchValue || searchData.includes(searchValue);
         const matchesStatus = selectedStatus === 'ALL' || rowStatus === selectedStatus;
+        const matchesStudentType = selectedStudentType === 'ALL' || rowStudentType === selectedStudentType;
         const matchesProgram = selectedProgram === 'ALL' || rowProgram === selectedProgram;
 
-        return matchesSearch && matchesStatus && matchesProgram;
+        return matchesSearch && matchesStatus && matchesStudentType && matchesProgram;
     });
 }
 
@@ -2012,6 +2038,11 @@ studentSearch.addEventListener('input', () => {
 });
 
 statusFilter.addEventListener('change', () => {
+    currentStudentPage = 1;
+    renderStudents();
+});
+
+studentTypeFilter.addEventListener('change', () => {
     currentStudentPage = 1;
     renderStudents();
 });
