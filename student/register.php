@@ -13,6 +13,8 @@ $studentNumber = '';
 $email = '';
 $contactNumber = '';
 $username = '';
+$usernamePattern = '[A-Za-z0-9._ \-]{4,50}';
+$usernameHint = 'Use 4–50 characters. Letters, numbers, spaces, periods, underscores and hyphens are allowed.';
 
 
 function registrationFieldNote(string $field): string
@@ -87,8 +89,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     if ($username === '') {
         $setFieldError('username', 'Create a username.');
-    } elseif (!preg_match('/^[A-Za-z0-9._-]{4,50}$/', $username)) {
-        $setFieldError('username', 'Use 4–50 characters: letters, numbers, periods, underscores, or hyphens.');
+    } elseif (!preg_match('/^' . $usernamePattern . '$/', $username)) {
+        $setFieldError('username', $usernameHint);
     }
 
     if (strlen($password) < 8) {
@@ -1027,7 +1029,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                 <?php if ($success === ''): ?>
 
-                <form method="POST" action="" autocomplete="off" novalidate>
+                <form method="POST" action="" autocomplete="off">
                     <input type="hidden" name="csrf_token" value="<?= htmlspecialchars((string)$_SESSION['student_register_csrf'], ENT_QUOTES, 'UTF-8') ?>">
 
                     <div class="section-heading">
@@ -1119,8 +1121,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                                 id="username"
                                 name="username"
                                 value="<?= htmlspecialchars($username ?? '', ENT_QUOTES, 'UTF-8') ?>"
+                                pattern="<?= htmlspecialchars($usernamePattern, ENT_QUOTES, 'UTF-8') ?>"
+                                title="<?= htmlspecialchars($usernameHint, ENT_QUOTES, 'UTF-8') ?>"
+                                autocapitalize="none"
+                                spellcheck="false"
+                                minlength="4"
                                 maxlength="50"
-                                placeholder="4+ characters"
+                                placeholder="e.g. Juan D. Cruz"
                                 required
                             >
                             <?= registrationFieldNote('username') ?>
@@ -1219,6 +1226,11 @@ document.addEventListener('DOMContentLoaded', function () {
         this.value = digits.length > 2
             ? digits.slice(0, 2) + '-' + digits.slice(2)
             : digits;
+    });
+
+    const username = document.getElementById('username');
+    username?.addEventListener('change', function () {
+        this.value = this.value.trim();
     });
 
     document.querySelectorAll('.password-toggle').forEach(button => {
