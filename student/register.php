@@ -8,6 +8,99 @@ $errors = [];
 $success = '';
 
 /*
+|---------------------------------------------------------------------------
+| ROSTER LOOKUP
+|---------------------------------------------------------------------------
+*/
+
+if ($_SERVER['REQUEST_METHOD'] === 'GET' && ($_GET['lookup'] ?? '') === '1') {
+    header('Content-Type: application/json; charset=utf-8');
+    header('Cache-Control: no-store, private');
+
+    $studentNumberLookup = trim((string)($_GET['student_number'] ?? ''));
+    $emailLookup = trim((string)($_GET['email'] ?? ''));
+
+    if (
+        $studentNumberLookup === '' ||
+        !filter_var($emailLookup, FILTER_VALIDATE_EMAIL)
+    ) {
+        http_response_code(400);
+        echo json_encode([
+            'success' => false,
+            'message' => 'Enter your student ID and the email address on your roster.'
+        ]);
+        exit;
+    }
+
+    try {
+        $stmt = $pdo->prepare("
+            SELECT
+                s.id,
+                s.user_id,
+                s.student_number,
+                s.first_name,
+                s.middle_name,
+                s.last_name,
+                s.email,
+                s.contact_number,
+                s.program_id,
+                s.year_level_id,
+                s.section_id,
+                p.program_code,
+                p.program_name,
+                yl.year_name,
+                sec.section_code,
+                sec.section_name
+            FROM students s
+            LEFT JOIN programs p ON p.id = s.program_id
+            LEFT JOIN year_levels yl ON yl.id = s.year_level_id
+            LEFT JOIN sections sec ON sec.id = s.section_id
+            WHERE s.student_number = ?
+              AND LOWER(TRIM(s.email)) = LOWER(TRIM(?))
+              AND s.status = 'ACTIVE'
+            LIMIT 1
+        ");
+        $stmt->execute([$studentNumberLookup, $emailLookup]);
+        $student = $stmt->fetch(PDO::FETCH_ASSOC);
+
+        if (!$student || $student['user_id'] !== null) {
+            http_response_code(404);
+            echo json_encode([
+                'success' => false,
+                'message' => 'We could not verify this student record. Check your ID and roster email, or contact the registrar.'
+            ]);
+            exit;
+        }
+
+        echo json_encode([
+            'success' => true,
+            'student' => [
+                'student_number' => $student['student_number'],
+                'first_name' => $student['first_name'],
+                'middle_name' => $student['middle_name'] ?? '',
+                'last_name' => $student['last_name'],
+                'email' => $student['email'],
+                'contact_number' => $student['contact_number'] ?? '',
+                'program_id' => (int)($student['program_id'] ?? 0),
+                'year_level_id' => (int)($student['year_level_id'] ?? 0),
+                'section_id' => (int)($student['section_id'] ?? 0),
+                'program_label' => trim(($student['program_code'] ?? '') . ' - ' . ($student['program_name'] ?? '')),
+                'year_label' => $student['year_name'] ?? 'Not assigned',
+                'section_label' => $student['section_code'] ?? 'Not assigned'
+            ]
+        ]);
+    } catch (PDOException $e) {
+        http_response_code(500);
+        echo json_encode([
+            'success' => false,
+            'message' => 'Unable to check the student roster right now. Please try again.'
+        ]);
+    }
+
+    exit;
+}
+
+/*
 |--------------------------------------------------------------------------
 | Load Programs
 |--------------------------------------------------------------------------
@@ -65,57 +158,20 @@ try {
 */
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-
-    $studentNumber = trim($_POST['student_number'] ?? '');
-    $firstName     = trim($_POST['first_name'] ?? '');
-    $middleName    = trim($_POST['middle_name'] ?? '');
-    $lastName      = trim($_POST['last_name'] ?? '');
-    $email         = trim($_POST['email'] ?? '');
-    $contactNumber = trim($_POST['contact_number'] ?? '');
-
-    $programId     = (int) ($_POST['program_id'] ?? 0);
-    $yearLevelId   = (int) ($_POST['year_level_id'] ?? 0);
-    $sectionId     = (int) ($_POST['section_id'] ?? 0);
-
-    $username      = trim($_POST['username'] ?? '');
-    $password      = $_POST['password'] ?? '';
-    $confirmPassword = $_POST['confirm_password'] ?? '';
-
-
-    /*
-    |--------------------------------------------------------------------------
-    | Validation
-    |--------------------------------------------------------------------------
-    */
+    $studentNumber = trim((string)($_POST['student_number'] ?? ''));
+    $email = trim((string)($_POST['email'] ?? ''));
+    $username = trim((string)($_POST['username'] ?? ''));
+    $password = (string)($_POST['password'] ?? '');
+    $confirmPassword = (string)($_POST['confirm_password'] ?? '');
 
     if ($studentNumber === '') {
-        $errors[] = 'Student number is required.';
-    }
-
-    if ($firstName === '') {
-        $errors[] = 'First name is required.';
-    }
-
-    if ($lastName === '') {
-        $errors[] = 'Last name is required.';
+        $errors[] = 'Student ID is required.';
     }
 
     if ($email === '') {
-        $errors[] = 'Email address is required.';
+        $errors[] = 'Use the email address already recorded by the registrar.';
     } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
         $errors[] = 'Please enter a valid email address.';
-    }
-
-    if ($programId <= 0) {
-        $errors[] = 'Please select your program.';
-    }
-
-    if ($yearLevelId <= 0) {
-        $errors[] = 'Please select your year level.';
-    }
-
-    if ($sectionId <= 0) {
-        $errors[] = 'Please select your section/block.';
     }
 
     if ($username === '') {
@@ -134,135 +190,54 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $errors[] = 'Passwords do not match.';
     }
 
-
-    /*
-    |--------------------------------------------------------------------------
-    | Check Existing Accounts
-    |--------------------------------------------------------------------------
-    */
-
     if (empty($errors)) {
-
         try {
-
-            /*
-             * Check student number
-             */
-
-            $stmt = $pdo->prepare("
-                SELECT id
-                FROM students
-                WHERE student_number = ?
-                LIMIT 1
-            ");
-
-            $stmt->execute([$studentNumber]);
-
-            if ($stmt->fetch()) {
-                $errors[] = 'This student number is already registered.';
-            }
-
-
-            /*
-             * Check username
-             */
-
             $stmt = $pdo->prepare("
                 SELECT id
                 FROM users
                 WHERE username = ?
                 LIMIT 1
             ");
-
             $stmt->execute([$username]);
 
             if ($stmt->fetch()) {
                 $errors[] = 'This username is already taken.';
             }
-
-
-            /*
-             * Check email
-             */
-
-            $stmt = $pdo->prepare("
-                SELECT id
-                FROM students
-                WHERE email = ?
-                LIMIT 1
-            ");
-
-            $stmt->execute([$email]);
-
-            if ($stmt->fetch()) {
-                $errors[] = 'This email address is already registered.';
-            }
-
         } catch (PDOException $e) {
-
-            $errors[] = 'Unable to validate registration information.';
+            $errors[] = 'Unable to validate your account information.';
         }
     }
 
-
-    /*
-    |--------------------------------------------------------------------------
-    | Validate Section
-    |--------------------------------------------------------------------------
-    */
-
     if (empty($errors)) {
-
         try {
-
-            $stmt = $pdo->prepare("
-                SELECT id
-                FROM sections
-                WHERE id = ?
-                  AND program_id = ?
-                  AND year_level_id = ?
-                  AND status = 'ACTIVE'
-                LIMIT 1
-            ");
-
-            $stmt->execute([
-                $sectionId,
-                $programId,
-                $yearLevelId
-            ]);
-
-            if (!$stmt->fetch()) {
-                $errors[] = 'The selected section does not belong to the selected program and year level.';
-            }
-
-        } catch (PDOException $e) {
-
-            $errors[] = 'Unable to validate the selected section.';
-        }
-    }
-
-
-    /*
-    |--------------------------------------------------------------------------
-    | Create Account
-    |--------------------------------------------------------------------------
-    */
-
-    if (empty($errors)) {
-
-        try {
-
             $pdo->beginTransaction();
 
+            // Lock the roster record and recheck it before linking an account.
+            $stmt = $pdo->prepare("
+                SELECT id, user_id
+                FROM students
+                WHERE student_number = ?
+                  AND LOWER(TRIM(email)) = LOWER(TRIM(?))
+                  AND status = 'ACTIVE'
+                LIMIT 1
+                FOR UPDATE
+            ");
+            $stmt->execute([$studentNumber, $email]);
+            $student = $stmt->fetch(PDO::FETCH_ASSOC);
 
-            /*
-             * Create USER account
-             */
+            if (!$student) {
+                throw new RuntimeException(
+                    'We could not verify this student record. Check your ID and roster email, or contact the registrar.'
+                );
+            }
 
-            $passwordHash = password_hash(
-                $password,
-                PASSWORD_DEFAULT
-            );
+            if ($student['user_id'] !== null) {
+                throw new RuntimeException(
+                    'This student record already has an account. Contact the registrar if you need help signing in.'
+                );
+            }
+
+            $passwordHash = password_hash($password, PASSWORD_DEFAULT);
 
             $stmt = $pdo->prepare("
                 INSERT INTO users (
@@ -271,105 +246,41 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     role,
                     status
                 )
-                VALUES (
-                    ?,
-                    ?,
-                    'STUDENT',
-                    'ACTIVE'
-                )
+                VALUES (?, ?, 'STUDENT', 'ACTIVE')
             ");
-
-            $stmt->execute([
-                $username,
-                $passwordHash
-            ]);
+            $stmt->execute([$username, $passwordHash]);
 
             $userId = $pdo->lastInsertId();
 
-
-            /*
-             * Create STUDENT record
-             */
-
             $stmt = $pdo->prepare("
-                INSERT INTO students (
-                    user_id,
-                    student_number,
-                    first_name,
-                    middle_name,
-                    last_name,
-                    email,
-                    contact_number,
-                    program_id,
-                    year_level_id,
-                    section_id,
-                    status
-                )
-                VALUES (
-                    ?,
-                    ?,
-                    ?,
-                    ?,
-                    ?,
-                    ?,
-                    ?,
-                    ?,
-                    ?,
-                    ?,
-                    'ACTIVE'
-                )
+                UPDATE students
+                SET user_id = ?
+                WHERE id = ?
+                  AND user_id IS NULL
+                  AND status = 'ACTIVE'
             ");
+            $stmt->execute([$userId, $student['id']]);
 
-            $stmt->execute([
-                $userId,
-                $studentNumber,
-                $firstName,
-                $middleName !== '' ? $middleName : null,
-                $lastName,
-                $email,
-                $contactNumber !== '' ? $contactNumber : null,
-                $programId,
-                $yearLevelId,
-                $sectionId
-            ]);
-
-
-            /*
-             * Commit
-             */
+            if ($stmt->rowCount() !== 1) {
+                throw new RuntimeException(
+                    'This student record has already been linked to an account.'
+                );
+            }
 
             $pdo->commit();
 
-
-            /*
-             * Success message
-             */
-
             $success = 'Your student account has been created successfully. You may now log in.';
-
-
-            /*
-             * Clear form
-             */
-
             $studentNumber = '';
-            $firstName = '';
-            $middleName = '';
-            $lastName = '';
             $email = '';
-            $contactNumber = '';
-            $programId = 0;
-            $yearLevelId = 0;
-            $sectionId = 0;
             $username = '';
-
-        } catch (PDOException $e) {
-
+        } catch (Throwable $e) {
             if ($pdo->inTransaction()) {
                 $pdo->rollBack();
             }
 
-            $errors[] = 'Registration failed. Please try again.';
+            $errors[] = $e instanceof RuntimeException
+                ? $e->getMessage()
+                : 'Registration failed. Please try again.';
         }
     }
 }
@@ -744,7 +655,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                                 class="form-label"
                             >
 
-                                Student Number
+                                Student ID
                                 <span class="required">*</span>
 
                             </label>
@@ -755,7 +666,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                                 id="student_number"
                                 name="student_number"
                                 value="<?= htmlspecialchars($studentNumber ?? '') ?>"
-                                placeholder="Enter student number"
+                                placeholder="Enter student ID"
                                 required
                             >
 
@@ -782,9 +693,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                                 id="email"
                                 name="email"
                                 value="<?= htmlspecialchars($email ?? '') ?>"
-                                placeholder="Enter email address"
+                                placeholder="Email recorded by the registrar"
                                 required
                             >
+
+                            <div class="d-flex flex-wrap align-items-center gap-2 mt-2">
+                                <button type="button" class="btn btn-outline-primary btn-sm" id="verifyStudentButton">
+                                    <i class="bi bi-search me-1"></i>Find student record
+                                </button>
+                                <span id="studentLookupMessage" class="small text-muted" role="status" aria-live="polite">
+                                    Enter your student ID and roster email to load your saved information.
+                                </span>
+                            </div>
 
                         </div>
 
@@ -808,6 +728,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                                 class="form-control"
                                 id="first_name"
                                 name="first_name"
+                                disabled
                                 value="<?= htmlspecialchars($firstName ?? '') ?>"
                                 placeholder="First name"
                                 required
@@ -834,6 +755,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                                 class="form-control"
                                 id="middle_name"
                                 name="middle_name"
+                                disabled
                                 value="<?= htmlspecialchars($middleName ?? '') ?>"
                                 placeholder="Middle name"
                             >
@@ -860,6 +782,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                                 class="form-control"
                                 id="last_name"
                                 name="last_name"
+                                disabled
                                 value="<?= htmlspecialchars($lastName ?? '') ?>"
                                 placeholder="Last name"
                                 required
@@ -886,6 +809,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                                 class="form-control"
                                 id="contact_number"
                                 name="contact_number"
+                                disabled
                                 value="<?= htmlspecialchars($contactNumber ?? '') ?>"
                                 placeholder="09XXXXXXXXX"
                             >
@@ -929,6 +853,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                                 class="form-select"
                                 id="program_id"
                                 name="program_id"
+                                disabled
                                 required
                             >
 
@@ -974,6 +899,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                                 class="form-select"
                                 id="year_level_id"
                                 name="year_level_id"
+                                disabled
                                 required
                             >
 
@@ -1017,6 +943,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                                 class="form-select"
                                 id="section_id"
                                 name="section_id"
+                                disabled
                                 required
                             >
 
@@ -1221,6 +1148,102 @@ document.addEventListener('DOMContentLoaded', function () {
     const programSelect = document.getElementById('program_id');
     const yearLevelSelect = document.getElementById('year_level_id');
     const sectionSelect = document.getElementById('section_id');
+    const studentNumberInput = document.getElementById('student_number');
+    const emailInput = document.getElementById('email');
+    const verifyStudentButton = document.getElementById('verifyStudentButton');
+    const lookupMessage = document.getElementById('studentLookupMessage');
+    let studentVerified = false;
+
+    async function verifyStudent() {
+        const studentNumber = studentNumberInput.value.trim();
+        const email = emailInput.value.trim();
+
+        if (!studentNumber || !emailInput.checkValidity()) {
+            lookupMessage.textContent = 'Enter your student ID and a valid roster email first.';
+            lookupMessage.className = 'small text-danger';
+            return;
+        }
+
+        lookupMessage.textContent = 'Checking the student roster...';
+        lookupMessage.className = 'small text-muted';
+        verifyStudentButton.disabled = true;
+
+        try {
+            const response = await fetch(
+                'register.php?lookup=1&student_number=' +
+                encodeURIComponent(studentNumber) +
+                '&email=' +
+                encodeURIComponent(email)
+            );
+            const data = await response.json();
+
+            if (!response.ok || !data.success) {
+                lookupMessage.textContent =
+                    data.message ||
+                    'We could not verify this student record. Contact the registrar.';
+                lookupMessage.className = 'small text-danger';
+                return;
+            }
+
+            const student = data.student;
+            studentNumberInput.value = student.student_number;
+            emailInput.value = student.email;
+            document.getElementById('first_name').value = student.first_name;
+            document.getElementById('middle_name').value = student.middle_name || '';
+            document.getElementById('last_name').value = student.last_name;
+            document.getElementById('contact_number').value = student.contact_number || '';
+
+            programSelect.value = String(student.program_id || '');
+            yearLevelSelect.value = String(student.year_level_id || '');
+            loadSections(student.section_id);
+
+            studentNumberInput.readOnly = true;
+            emailInput.readOnly = true;
+            studentVerified = true;
+            verifyStudentButton.textContent = 'Change ID / email';
+            lookupMessage.textContent =
+                'Record found: ' +
+                (student.program_label || 'Program not assigned') +
+                ', ' +
+                student.year_label +
+                ', ' +
+                student.section_label +
+                '. Your saved details are read-only.';
+            lookupMessage.className = 'small text-success';
+        } catch (error) {
+            lookupMessage.textContent = 'Unable to check the roster right now. Please try again.';
+            lookupMessage.className = 'small text-danger';
+        } finally {
+            verifyStudentButton.disabled = false;
+        }
+    }
+
+    verifyStudentButton.addEventListener('click', function () {
+        if (studentVerified) {
+            studentVerified = false;
+            studentNumberInput.readOnly = false;
+            emailInput.readOnly = false;
+            studentNumberInput.value = '';
+            emailInput.value = '';
+            document.getElementById('first_name').value = '';
+            document.getElementById('middle_name').value = '';
+            document.getElementById('last_name').value = '';
+            document.getElementById('contact_number').value = '';
+            programSelect.value = '';
+            yearLevelSelect.value = '';
+            sectionSelect.innerHTML = '<option value="">Find your student record first</option>';
+            verifyStudentButton.textContent = 'Find student record';
+            lookupMessage.textContent = 'Enter your student ID and roster email to load your saved information.';
+            lookupMessage.className = 'small text-muted';
+            return;
+        }
+
+        verifyStudent();
+    });
+
+    if (studentNumberInput.value.trim() && emailInput.value.trim()) {
+        verifyStudent();
+    }
 
     /*
     |--------------------------------------------------------------------------
@@ -1228,7 +1251,7 @@ document.addEventListener('DOMContentLoaded', function () {
     |--------------------------------------------------------------------------
     */
 
-    function loadSections() {
+    function loadSections(selectedSectionId = '') {
 
         const programId = programSelect.value;
         const yearLevelId = yearLevelSelect.value;
@@ -1255,7 +1278,7 @@ document.addEventListener('DOMContentLoaded', function () {
         sectionSelect.appendChild(loadingOption);
 
 
-        fetch(
+        return fetch(
             'get-sections.php?program_id=' +
             encodeURIComponent(programId) +
             '&year_level_id=' +
@@ -1304,6 +1327,9 @@ document.addEventListener('DOMContentLoaded', function () {
 
             });
 
+            if (selectedSectionId) {
+                sectionSelect.value = String(selectedSectionId);
+            }
         })
 
         .catch(error => {

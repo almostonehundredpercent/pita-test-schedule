@@ -1,12 +1,23 @@
 RewriteEngine On
-RewriteBase /pita-schedule/
+Options -Indexes
+
+# Keep SQL dumps, environment files, and deployment config out of public URLs.
+RewriteRule ^database(/|$) - [F,L,NC]
+
+<FilesMatch "\.(sql|env|log|ini|bak|old)$">
+    Require all denied
+</FilesMatch>
+
+<FilesMatch "^\.">
+    Require all denied
+</FilesMatch>
 
 # -------------------------------------------------
 # Redirect direct .php requests to extensionless URL
 # -------------------------------------------------
 
-RewriteCond %{THE_REQUEST} \s/+pita-schedule/(.+?)\.php[\s?] [NC]
-RewriteRule ^(.+)\.php$ /pita-schedule/$1 [R=301,L]
+RewriteCond %{THE_REQUEST} \s/+(.+?)\.php[\s?] [NC]
+RewriteRule ^(.+)\.php$ /$1 [R=301,L]
 
 # -------------------------------------------------
 # Internally load .php files

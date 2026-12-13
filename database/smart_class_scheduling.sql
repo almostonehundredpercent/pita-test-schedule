@@ -466,6 +466,7 @@ CREATE TABLE `student_registrations` (
   `program_id` bigint(20) UNSIGNED NOT NULL,
   `year_level_id` bigint(20) UNSIGNED NOT NULL,
   `section_id` bigint(20) UNSIGNED DEFAULT NULL,
+  `student_type` enum('REGULAR','IRREGULAR','TRANSFEREE','RETURNEE') DEFAULT NULL,
   `status` enum('PENDING','ACTIVE','DROPPED','COMPLETED') NOT NULL DEFAULT 'PENDING',
   `registered_at` timestamp NOT NULL DEFAULT current_timestamp()
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

@@ -57,6 +57,53 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             );
         }
 
+        if (($_POST['registration_action'] ?? '') === 'update_student_type') {
+            $registrationIdToUpdate = filter_input(
+                INPUT_POST,
+                'registration_id',
+                FILTER_VALIDATE_INT
+            ) ?: 0;
+            $studentTypeToUpdate = strtoupper(trim((string)($_POST['student_type'] ?? '')));
+
+            if (
+                $registrationIdToUpdate <= 0 ||
+                !in_array(
+                    $studentTypeToUpdate,
+                    ['REGULAR', 'IRREGULAR', 'TRANSFEREE', 'RETURNEE'],
+                    true
+                )
+            ) {
+                throw new RuntimeException(
+                    'Choose a valid student type for this registration.'
+                );
+            }
+
+            $stmt = $pdo->prepare(
+                'SELECT id FROM student_registrations WHERE id = ? LIMIT 1'
+            );
+            $stmt->execute([$registrationIdToUpdate]);
+
+            if (!$stmt->fetchColumn()) {
+                throw new RuntimeException(
+                    'The selected registration could not be found.'
+                );
+            }
+
+            $stmt = $pdo->prepare(
+                'UPDATE student_registrations SET student_type = ? WHERE id = ?'
+            );
+            $stmt->execute([
+                $studentTypeToUpdate,
+                $registrationIdToUpdate
+            ]);
+
+            registrationFlash(
+                'Student type updated successfully.',
+                'success'
+            );
+            redirectRegistration();
+        }
+
         $studentId = filter_input(
             INPUT_POST,
             'student_id',
@@ -93,6 +140,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             FILTER_VALIDATE_INT
         ) ?: 0;
 
+        $studentType = strtoupper(trim((string)($_POST['student_type'] ?? '')));
+        $allowedStudentTypes = [
+            'REGULAR',
+            'IRREGULAR',
+            'TRANSFEREE',
+            'RETURNEE'
+        ];
+
         if (
             !$studentId ||
             !$academicYearId ||
@@ -102,6 +157,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         ) {
             throw new RuntimeException(
                 'Please complete all required registration fields.'
+            );
+        }
+
+        if (!in_array($studentType, $allowedStudentTypes, true)) {
+            throw new RuntimeException(
+                'Please select the student classification for this term.'
             );
         }
 
@@ -244,8 +305,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 program_id,
                 year_level_id,
                 section_id,
+                student_type,
                 status
-            ) VALUES (?, ?, ?, ?, ?, ?, 'PENDING')"
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, 'PENDING')"
         );
 
         $stmt->execute([
@@ -254,7 +316,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $semesterId,
             $programId,
             $yearLevelId,
-            $sectionId
+            $sectionId,
+            $studentType
         ]);
 
         // Update the student's current academic placement.
@@ -357,6 +420,7 @@ try {
         "SELECT
             r.id,
             r.status,
+            r.student_type,
             r.registered_at,
             s.student_number,
             s.first_name,
@@ -540,6 +604,20 @@ function h(mixed $value): string
                     </div>
 
                     <div class="col-md-6">
+                        <label for="student_type" class="form-label">
+                            Student Type <span class="text-danger">*</span>
+                        </label>
+                        <select name="student_type" id="student_type"
+                                class="form-select" required>
+                            <option value="">Select student type</option>
+                            <option value="REGULAR">Regular</option>
+                            <option value="IRREGULAR">Irregular</option>
+                            <option value="TRANSFEREE">Transferee</option>
+                            <option value="RETURNEE">Returnee</option>
+                        </select>
+                    </div>
+
+                    <div class="col-md-6">
                         <label for="academic_year_id" class="form-label">
                             Academic Year <span class="text-danger">*</span>
                         </label>
@@ -656,6 +734,7 @@ function h(mixed $value): string
                         <tr>
                             <th>Student Number</th>
                             <th>Student Name</th>
+                            <th>Student Type</th>
                             <th>Academic Year</th>
                             <th>Semester</th>
                             <th>Program</th>
@@ -668,7 +747,7 @@ function h(mixed $value): string
                     <tbody>
                     <?php if (!$registrations): ?>
                         <tr>
-                            <td colspan="9" class="text-center text-muted py-4">
+                            <td colspan="10" class="text-center text-muted py-4">
                                 No registrations found.
                             </td>
                         </tr>
@@ -678,6 +757,24 @@ function h(mixed $value): string
                                 <td><?= h($registration['student_number']) ?></td>
                                 <td>
                                     <?= h($registration['last_name'] . ', ' . $registration['first_name'] . ' ' . ($registration['middle_name'] ?? '')) ?>
+                                </td>
+                                <td>
+                                    <form method="POST" action="" class="d-flex align-items-center gap-2">
+                                        <input type="hidden" name="registration_action" value="update_student_type">
+                                        <input type="hidden" name="registration_id" value="<?= (int)$registration['id'] ?>">
+                                        <select name="student_type" class="form-select form-select-sm" aria-label="Student type for <?= h($registration['student_number']) ?>" required>
+                                            <option value="" <?= empty($registration['student_type']) ? 'selected' : '' ?>>
+                                                Select type
+                                            </option>
+                                            <option value="REGULAR" <?= ($registration['student_type'] ?? '') === 'REGULAR' ? 'selected' : '' ?>>Regular</option>
+                                            <option value="IRREGULAR" <?= ($registration['student_type'] ?? '') === 'IRREGULAR' ? 'selected' : '' ?>>Irregular</option>
+                                            <option value="TRANSFEREE" <?= ($registration['student_type'] ?? '') === 'TRANSFEREE' ? 'selected' : '' ?>>Transferee</option>
+                                            <option value="RETURNEE" <?= ($registration['student_type'] ?? '') === 'RETURNEE' ? 'selected' : '' ?>>Returnee</option>
+                                        </select>
+                                        <button type="submit" class="btn btn-sm btn-outline-primary">
+                                            Save
+                                        </button>
+                                    </form>
                                 </td>
                                 <td><?= h($registration['academic_year']) ?></td>
                                 <td><?= h($registration['semester_name']) ?></td>

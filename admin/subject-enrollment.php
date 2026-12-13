@@ -553,6 +553,7 @@ try {
         "SELECT
             r.id,
             r.status,
+            r.student_type,
             r.program_id,
             r.year_level_id,
             r.section_id,
@@ -1614,6 +1615,7 @@ $completedSubjectsCount = count(array_filter(
                                                 $r['program_code'] . ' | ' .
                                                 $r['academic_year'] . ' | ' .
                                                 $r['semester_name'] . ' | ' .
+                                                ($r['student_type'] ?? 'Unclassified') . ' | ' .
                                                 $r['status']
                                             ) ?>
                                         </option>
@@ -1708,6 +1710,20 @@ $completedSubjectsCount = count(array_filter(
 
                                 <div class="information-value">
                                     <?= h($selectedRegistration['year_name']) ?>
+                                </div>
+                            </div>
+
+                            <div class="information-item">
+                                <div class="information-label">
+                                    Student Type
+                                </div>
+
+                                <div class="information-value">
+                                    <?= h(
+                                        $selectedRegistration['student_type']
+                                            ? ucwords(strtolower($selectedRegistration['student_type']))
+                                            : 'Unclassified'
+                                    ) ?>
                                 </div>
                             </div>
 
@@ -1842,14 +1858,27 @@ $completedSubjectsCount = count(array_filter(
                                         id="enrollment_type"
                                         class="form-select"
                                     >
-                                        <option value="REGULAR">
+                                        <option
+                                            value="REGULAR"
+                                            <?= ($selectedRegistration['student_type'] ?? '') === 'REGULAR' ? 'selected' : '' ?>
+                                        >
                                             Regular Student
                                         </option>
 
-                                        <option value="IRREGULAR">
-                                            Irregular Student
+                                        <option
+                                            value="IRREGULAR"
+                                            <?= in_array(
+                                                $selectedRegistration['student_type'] ?? '',
+                                                ['IRREGULAR', 'TRANSFEREE', 'RETURNEE'],
+                                                true
+                                            ) ? 'selected' : '' ?>
+                                        >
+                                            Irregular / Individual Selection
                                         </option>
                                     </select>
+                                    <div class="form-text">
+                                        Regular students follow the registered year curriculum. Irregular students, transferees, and returnees use individual subject selection; review prerequisites and approved transfer credits.
+                                    </div>
                                 </div>
 
                                 <div class="student-toolbar-left">
