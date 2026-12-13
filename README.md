@@ -16,7 +16,7 @@ Creating or editing a class in the manual schedule editor returns it to draft. D
 
 ## Student account verification
 
-Students can register only by claiming an active, unlinked student record already in the admin roster. Registration reads the uploaded PITA ID card and requires its student number and first/last name to match that roster entry. The card image is processed temporarily and is not saved. Email is optional and is not used for verification; each student ID can be claimed once. Add the school's official roster in **Students** before opening registration.
+Students can create an account by entering a student number and their login details. The number is marked **Unverified** until the student opens **Profile** and uploads separate photos of the front and back of their PITA ID. The system checks the front's ID number and name against the active official roster and checks the back for PITA card markers before linking the account. Images are processed temporarily and not saved; email is optional and is not used for verification. Add the school's official roster in **Students** for accounts to verify against.
 
 
 ## Deploy a test copy on Render with Supabase

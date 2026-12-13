@@ -501,6 +501,19 @@ CREATE TABLE "users" (
   "updated_at" timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
+CREATE TABLE "student_account_claims" (
+  "user_id" BIGINT NOT NULL,
+  "student_number" varchar(50) NOT NULL CHECK ("student_number" ~ '^[0-9]{2}-[0-9]{4}$'),
+  "email" varchar(150) DEFAULT NULL,
+  "contact_number" varchar(30) DEFAULT NULL,
+  "verification_status" VARCHAR(20) NOT NULL DEFAULT 'UNVERIFIED' CHECK ("verification_status" IN ('UNVERIFIED', 'VERIFIED')),
+  "created_at" timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "verified_at" timestamp DEFAULT NULL,
+  PRIMARY KEY ("user_id")
+);
+
+CREATE INDEX "idx_student_account_claim_number" ON "student_account_claims" ("student_number");
+
 INSERT INTO "users" ("id", "fullname", "username", "password_hash", "role", "status", "last_login", "created_at", "updated_at") VALUES
 (1, 'Administrator', 'admin', '$2y$10$RjZxq60IHgGpTmsixd3FjOKbBDrgml.BSmKQAig8aEf1alXvrevo2', 'SCHEDULING_ADMIN', 'ACTIVE', '2026-11-13 08:53:37', '2026-09-25 09:07:00', '2026-11-13 00:53:37');
 
@@ -713,6 +726,8 @@ ALTER TABLE "year_levels" ADD PRIMARY KEY ("id");
 CREATE UNIQUE INDEX "uk_year_number_period_type" ON "year_levels" ("year_number","period_type");
 
 ALTER TABLE "activity_logs" ADD CONSTRAINT "fk_activity_user" FOREIGN KEY ("user_id") REFERENCES "users" ("id") ON DELETE SET NULL ON UPDATE CASCADE;
+
+ALTER TABLE "student_account_claims" ADD CONSTRAINT "fk_student_account_claim_user" FOREIGN KEY ("user_id") REFERENCES "users" ("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 ALTER TABLE "instructors" ADD CONSTRAINT "fk_instructors_user" FOREIGN KEY ("user_id") REFERENCES "users" ("id") ON DELETE SET NULL ON UPDATE CASCADE;
 

@@ -59,8 +59,8 @@ $studentStmt->execute([$userId]);
 $student = $studentStmt->fetch(PDO::FETCH_ASSOC);
 
 if (!$student) {
-    http_response_code(403);
-    exit('Your student account is not linked to an active student profile. Contact the scheduling administrator.');
+    header('Location: /portal/profile.php?verify=required');
+    exit;
 }
 
 $sectionId = (int)($student['section_id'] ?? 0);

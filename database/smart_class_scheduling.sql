@@ -693,6 +693,18 @@ CREATE TABLE `users` (
   `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+CREATE TABLE `student_account_claims` (
+  `user_id` bigint(20) UNSIGNED NOT NULL,
+  `student_number` varchar(50) NOT NULL,
+  `email` varchar(150) DEFAULT NULL,
+  `contact_number` varchar(30) DEFAULT NULL,
+  `verification_status` enum('UNVERIFIED','VERIFIED') NOT NULL DEFAULT 'UNVERIFIED',
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `verified_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`user_id`),
+  KEY `idx_student_account_claim_number` (`student_number`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 --
 -- Dumping data for table `users`
 --
@@ -1093,6 +1105,9 @@ ALTER TABLE `activity_logs`
 --
 ALTER TABLE `instructors`
   ADD CONSTRAINT `fk_instructors_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE SET NULL ON UPDATE CASCADE;
+
+ALTER TABLE `student_account_claims`
+  ADD CONSTRAINT `fk_student_account_claim_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE ON UPDATE CASCADE;
 
 --
 -- Constraints for table `instructor_availability`
