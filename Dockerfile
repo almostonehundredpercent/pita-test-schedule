@@ -3,6 +3,8 @@ FROM php:8.2-apache-bookworm
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
         postgresql-client \
+        tesseract-ocr \
+        tesseract-ocr-eng \
         libpq-dev \
         libfreetype6-dev \
         libjpeg62-turbo-dev \
@@ -18,6 +20,7 @@ WORKDIR /var/www/html
 COPY --chown=www-data:www-data . /var/www/html/
 COPY docker/entrypoint.sh /usr/local/bin/pita-entrypoint
 COPY docker/php-opcache.ini /usr/local/etc/php/conf.d/99-opcache.ini
+COPY docker/php-upload.ini /usr/local/etc/php/conf.d/98-upload.ini
 RUN chmod 0755 /usr/local/bin/pita-entrypoint \
     && mkdir -p assets/vendor \
     && ln -s ../img assets/img \

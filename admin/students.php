@@ -1257,7 +1257,7 @@ try {
         <div class="custom-modal-header">
             <div>
                 <h5 class="custom-modal-title" id="studentModalTitle">Add Student</h5>
-                <p class="custom-modal-subtitle" id="studentModalSubtitle">Add a student to the scheduling system.</p>
+                <p class="custom-modal-subtitle" id="studentModalSubtitle">Add an official roster record. Students can claim it after their ID card matches.</p>
             </div>
             <button type="button" class="modal-close-btn" id="closeStudentModal">
                 <i class="bi bi-x-lg"></i>
@@ -1803,7 +1803,7 @@ function resetStudentForm() {
     resetSectionOptions();
 
     studentModalTitle.textContent = 'Add Student';
-    studentModalSubtitle.textContent = 'Add a student to the scheduling system.';
+    studentModalSubtitle.textContent = 'Add an official roster record. Students can claim it after their ID card matches.';
     studentSaveLabel.textContent = 'Save Student';
 }
 
@@ -2037,4 +2037,3 @@ renderStudents();
 </script>
 </body>
 </html>
-

@@ -14,6 +14,10 @@ PHP web app for managing academic schedules, classrooms, instructors, subjects, 
 
 Creating or editing a class in the manual schedule editor returns it to draft. Drafts can be regenerated only when selected explicitly. Approved or published periods are protected from regeneration.
 
+## Student account verification
+
+Students can register only by claiming an active, unlinked student record already in the admin roster. Registration reads the uploaded PITA ID card and requires its student number and first/last name to match that roster entry. The card image is processed temporarily and is not saved. Email is optional and is not used for verification; each student ID can be claimed once. Add the school's official roster in **Students** before opening registration.
+
 
 ## Deploy a test copy on Render with Supabase
 

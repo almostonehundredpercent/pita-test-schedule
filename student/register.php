@@ -9,6 +9,81 @@ require_once __DIR__ . '/../config/database.php';
 $errors = [];
 $fieldErrors = [];
 $success = '';
+$studentNumber = '';
+$email = '';
+$contactNumber = '';
+$username = '';
+
+
+/**
+ * Read a school ID image and match the printed ID number and name.
+ * The image remains in PHP's temporary upload directory and is never retained.
+ */
+function verifyStudentIdImage(array $file, string $studentNumber, string $firstName, string $lastName): array
+{
+    if (!isset($file['error'], $file['tmp_name'], $file['size']) || $file['error'] !== UPLOAD_ERR_OK) {
+        return ['valid' => false, 'message' => 'Upload a clear photo of your PITA student ID.'];
+    }
+
+    $temporaryPath = (string)$file['tmp_name'];
+    $fileSize = (int)$file['size'];
+    if ($fileSize <= 0 || $fileSize > 5 * 1024 * 1024 || !is_uploaded_file($temporaryPath)) {
+        return ['valid' => false, 'message' => 'The ID image must be a valid upload no larger than 5 MB.'];
+    }
+
+    $imageInfo = @getimagesize($temporaryPath);
+    if ($imageInfo === false || !in_array((int)$imageInfo[2], [IMAGETYPE_JPEG, IMAGETYPE_PNG, IMAGETYPE_WEBP], true)) {
+        return ['valid' => false, 'message' => 'Upload a JPEG, PNG, or WebP image of your student ID.'];
+    }
+
+    $width = (int)$imageInfo[0];
+    $height = (int)$imageInfo[1];
+    if ($width < 240 || $height < 120 || $width > 8000 || $height > 8000 || $width * $height > 24000000) {
+        return ['valid' => false, 'message' => 'The image dimensions are not supported. Upload a clear, cropped photo of the card.'];
+    }
+
+    if (!function_exists('exec')) {
+        error_log('Student ID verification is unavailable: PHP exec is disabled.');
+        return ['valid' => false, 'message' => 'Automatic ID reading is temporarily unavailable. Please try again later.'];
+    }
+
+    $command = 'timeout 8s tesseract ' . escapeshellarg($temporaryPath) . ' stdout -l eng --psm 6 2>/dev/null';
+    $output = [];
+    $exitCode = 1;
+    exec($command, $output, $exitCode);
+
+    if ($exitCode !== 0 || $output === []) {
+        return ['valid' => false, 'message' => 'The system could not read the card. Retake the photo in good light with the full card in focus.'];
+    }
+
+    $ocrText = implode("\n", $output);
+    preg_match_all('/(?<!\d)(\d{2})[\s\-‐‑–—]{0,3}(\d{4})(?!\d)/u', $ocrText, $numberMatches, PREG_SET_ORDER);
+    $detectedNumbers = [];
+    foreach ($numberMatches as $match) {
+        $detectedNumbers[] = $match[1] . '-' . $match[2];
+    }
+
+    if (!in_array($studentNumber, $detectedNumbers, true)) {
+        return ['valid' => false, 'message' => 'The number on the uploaded ID does not match the student number entered.'];
+    }
+
+    $normalizeText = static function (string $value): string {
+        $ascii = function_exists('iconv') ? iconv('UTF-8', 'ASCII//TRANSLIT//IGNORE', $value) : $value;
+        return preg_replace('/[^A-Z0-9]/', '', strtoupper((string)$ascii)) ?? '';
+    };
+
+    $normalizedOcr = $normalizeText($ocrText);
+    $firstNameKey = $normalizeText($firstName);
+    $lastNameKey = $normalizeText($lastName);
+
+    if (strlen($firstNameKey) < 2 || strlen($lastNameKey) < 2
+        || strpos($normalizedOcr, $firstNameKey) === false
+        || strpos($normalizedOcr, $lastNameKey) === false) {
+        return ['valid' => false, 'message' => 'The name on the ID could not be matched to the official student record. Upload a clearer photo of the card.'];
+    }
+
+    return ['valid' => true];
+}
 
 function registrationFieldNote(string $field): string
 {
@@ -41,93 +116,28 @@ function registrationFieldInvalid(string $field): string
     return isset($fieldErrors[$field]) ? 'true' : 'false';
 }
 
-/*
-|--------------------------------------------------------------------------
-| Load Programs
-|--------------------------------------------------------------------------
-*/
-
-$programs = [];
-
-try {
-    $stmt = $pdo->query("
-        SELECT
-            id,
-            program_code,
-            program_name
-        FROM programs
-        WHERE status = 'ACTIVE'
-          AND program_code IN ('BSEE', 'BSIT', 'BSBA', 'BEED')
-        ORDER BY program_code ASC
-    ");
-
-    $programs = $stmt->fetchAll(PDO::FETCH_ASSOC);
-
-} catch (PDOException $e) {
-    $errors[] = 'Unable to load academic programs.';
+if (empty($_SESSION['student_register_csrf'])) {
+    $_SESSION['student_register_csrf'] = bin2hex(random_bytes(32));
 }
 
-
-/*
-|--------------------------------------------------------------------------
-| Load Year Levels
-|--------------------------------------------------------------------------
-*/
-
-$yearLevels = [];
-
-try {
-    $stmt = $pdo->query("
-        SELECT
-            id,
-            year_number,
-            year_name
-        FROM year_levels
-        ORDER BY year_number ASC
-    ");
-
-    $yearLevels = $stmt->fetchAll(PDO::FETCH_ASSOC);
-
-} catch (PDOException $e) {
-    $errors[] = 'Unable to load year levels.';
-}
-
-
-/*
-|--------------------------------------------------------------------------
-| Registration
-|--------------------------------------------------------------------------
-*/
+$setFieldError = static function (string $field, string $message) use (&$fieldErrors, &$errors): void {
+    $fieldErrors[$field] = $message;
+    if (!in_array($message, $errors, true)) {
+        $errors[] = $message;
+    }
+};
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $studentNumber = normalizeStudentNumber(trim((string)($_POST['student_number'] ?? '')));
+    $email = trim((string)($_POST['email'] ?? ''));
+    $contactNumber = trim((string)($_POST['contact_number'] ?? ''));
+    $username = trim((string)($_POST['username'] ?? ''));
+    $password = (string)($_POST['password'] ?? '');
+    $confirmPassword = (string)($_POST['confirm_password'] ?? '');
 
-    $studentNumber = normalizeStudentNumber(trim($_POST['student_number'] ?? ''));
-    $firstName     = trim($_POST['first_name'] ?? '');
-    $middleName    = trim($_POST['middle_name'] ?? '');
-    $lastName      = trim($_POST['last_name'] ?? '');
-    $email         = trim($_POST['email'] ?? '');
-    $contactNumber = trim($_POST['contact_number'] ?? '');
-
-    $programId     = (int) ($_POST['program_id'] ?? 0);
-    $yearLevelId   = (int) ($_POST['year_level_id'] ?? 0);
-    $sectionId     = (int) ($_POST['section_id'] ?? 0);
-
-    $username      = trim($_POST['username'] ?? '');
-    $password      = $_POST['password'] ?? '';
-    $confirmPassword = $_POST['confirm_password'] ?? '';
-
-    $setFieldError = static function (string $field, string $message) use (&$fieldErrors, &$errors): void {
-        $fieldErrors[$field] = $message;
-        if (!in_array($message, $errors, true)) {
-            $errors[] = $message;
-        }
-    };
-
-    /*
-    |--------------------------------------------------------------------------
-    | Validation
-    |--------------------------------------------------------------------------
-    */
+    if (!hash_equals((string)$_SESSION['student_register_csrf'], (string)($_POST['csrf_token'] ?? ''))) {
+        $errors[] = 'This registration form expired. Refresh the page and try again.';
+    }
 
     if ($studentNumber === '') {
         $setFieldError('student_number', 'Enter your official student number.');
@@ -135,40 +145,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $setFieldError('student_number', 'Use the format 00-0000: two digits, a hyphen, then four digits.');
     }
 
-    if ($firstName === '') {
-        $setFieldError('first_name', 'Enter your given name.');
-    } elseif ((function_exists('mb_strlen') ? mb_strlen($firstName, 'UTF-8') : strlen($firstName)) > 100) {
-        $setFieldError('first_name', 'First name must be 100 characters or fewer.');
-    }
-
-    if ($middleName !== '' && (function_exists('mb_strlen') ? mb_strlen($middleName, 'UTF-8') : strlen($middleName)) > 100) {
-        $setFieldError('middle_name', 'Middle name must be 100 characters or fewer.');
-    }
-
-    if ($lastName === '') {
-        $setFieldError('last_name', 'Enter your family name.');
-    } elseif ((function_exists('mb_strlen') ? mb_strlen($lastName, 'UTF-8') : strlen($lastName)) > 100) {
-        $setFieldError('last_name', 'Last name must be 100 characters or fewer.');
-    }
-
-    if ($email === '') {
-        $setFieldError('email', 'Enter an email address you can access.');
-    } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
-        $setFieldError('email', 'Enter a valid email address, such as name@example.com.');
+    if ($email !== '' && !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+        $setFieldError('email', 'Enter a valid email address, or leave this optional field blank.');
     } elseif (strlen($email) > 150) {
         $setFieldError('email', 'Email address must be 150 characters or fewer.');
     }
 
-    if ($programId <= 0) {
-        $setFieldError('program_id', 'Choose your program: BSEE, BSIT, BSBA, or BEED.');
-    }
-
-    if ($yearLevelId <= 0) {
-        $setFieldError('year_level_id', 'Choose your current year level.');
-    }
-
-    if ($sectionId <= 0) {
-        $setFieldError('section_id', 'Choose the section/block assigned to you.');
+    if (strlen($contactNumber) > 30) {
+        $setFieldError('contact_number', 'Contact number must be 30 characters or fewer.');
     }
 
     if ($username === '') {
@@ -177,12 +161,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $setFieldError('username', 'Use 4–50 characters: letters, numbers, periods, underscores, or hyphens.');
     }
 
-    if ($password === '') {
-        $setFieldError('password', 'Enter a password with at least 8 characters.');
-    } elseif (strlen($password) < 8) {
+    if (strlen($password) < 8) {
         $setFieldError('password', 'Password must contain at least 8 characters.');
     }
-
     if ($confirmPassword === '') {
         $setFieldError('confirm_password', 'Re-enter your password to confirm it.');
     } elseif ($password !== $confirmPassword) {
@@ -190,278 +171,112 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $setFieldError('confirm_password', 'Passwords do not match. Re-enter the same password.');
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Check Existing Accounts
-    |--------------------------------------------------------------------------
-    */
-
     if (empty($errors)) {
-
         try {
+            $pdo->beginTransaction();
 
-            /*
-             * Check student number
-             */
-
+            // Only an unclaimed, active record already in the official roster can register.
             $stmt = $pdo->prepare("
-                SELECT id
+                SELECT id, user_id, student_number, first_name, middle_name, last_name, status
                 FROM students
                 WHERE student_number = ?
                 LIMIT 1
+                FOR UPDATE
             ");
-
             $stmt->execute([$studentNumber]);
+            $rosterStudent = $stmt->fetch(PDO::FETCH_ASSOC);
 
-            if ($stmt->fetch()) {
-                $setFieldError('student_number', 'This student number is already registered. Check it or contact the registrar.');
+            if (!$rosterStudent) {
+                $setFieldError('student_number', 'This ID is not on the official PITA student roster. Contact the registrar to correct the roster.');
+            } elseif (strtoupper((string)$rosterStudent['status']) !== 'ACTIVE') {
+                $setFieldError('student_number', 'This student record is inactive. Contact the registrar.');
+            } elseif (!empty($rosterStudent['user_id'])) {
+                $setFieldError('student_number', 'This student ID has already been claimed by an account.');
+            } else {
+                $idCheck = verifyStudentIdImage(
+                    $_FILES['student_id_image'] ?? [],
+                    $studentNumber,
+                    (string)$rosterStudent['first_name'],
+                    (string)$rosterStudent['last_name']
+                );
+                if (!$idCheck['valid']) {
+                    $setFieldError('student_id_image', (string)($idCheck['message'] ?? 'The uploaded ID could not be verified.'));
+                }
+
+                $stmt = $pdo->prepare('SELECT id FROM users WHERE username = ? LIMIT 1');
+                $stmt->execute([$username]);
+                if ($stmt->fetchColumn()) {
+                    $setFieldError('username', 'This username is already taken. Choose another username.');
+                }
+
+                if ($email !== '') {
+                    $stmt = $pdo->prepare('SELECT id FROM students WHERE email = ? AND id <> ? LIMIT 1');
+                    $stmt->execute([$email, (int)$rosterStudent['id']]);
+                    if ($stmt->fetchColumn()) {
+                        $setFieldError('email', 'This email address is already used by another student. Use another address or leave it blank.');
+                    }
+                }
+
+                $fullName = trim(implode(' ', array_filter([
+                    (string)$rosterStudent['first_name'],
+                    (string)($rosterStudent['middle_name'] ?? ''),
+                    (string)$rosterStudent['last_name'],
+                ], static fn($part) => trim($part) !== '')));
+
+                if ((function_exists('mb_strlen') ? mb_strlen($fullName, 'UTF-8') : strlen($fullName)) > 150) {
+                    $errors[] = 'The official roster name is too long for an account. Contact the registrar.';
+                }
+
+                if (empty($errors)) {
+                    $driver = strtolower((string)$pdo->getAttribute(PDO::ATTR_DRIVER_NAME));
+                    $insertUserSql = "
+                        INSERT INTO users (fullname, username, password_hash, role, status)
+                        VALUES (?, ?, ?, 'STUDENT', 'ACTIVE')
+                    " . ($driver === 'pgsql' ? ' RETURNING id' : '');
+                    $stmt = $pdo->prepare($insertUserSql);
+                    $stmt->execute([$fullName, $username, password_hash($password, PASSWORD_DEFAULT)]);
+                    $userId = $driver === 'pgsql' ? (int)$stmt->fetchColumn() : (int)$pdo->lastInsertId();
+                    if ($userId <= 0) {
+                        throw new RuntimeException('The account record could not be created.');
+                    }
+
+                    $stmt = $pdo->prepare("
+                        UPDATE students
+                        SET user_id = ?,
+                            email = COALESCE(NULLIF(?, ''), email),
+                            contact_number = COALESCE(NULLIF(?, ''), contact_number),
+                            id_card_verified_at = CURRENT_TIMESTAMP,
+                            updated_at = CURRENT_TIMESTAMP
+                        WHERE id = ? AND user_id IS NULL
+                    ");
+                    $stmt->execute([$userId, $email, $contactNumber, (int)$rosterStudent['id']]);
+                    if ($stmt->rowCount() !== 1) {
+                        throw new RuntimeException('The student roster record was already claimed.');
+                    }
+
+                    $pdo->commit();
+                    $success = 'Your ID matched the official PITA student roster. Your verified student account is ready to use.';
+                    $studentNumber = $email = $contactNumber = $username = '';
+                    $_SESSION['student_register_csrf'] = bin2hex(random_bytes(32));
+                }
             }
-
-
-            /*
-             * Check username
-             */
-
-            $stmt = $pdo->prepare("
-                SELECT id
-                FROM users
-                WHERE username = ?
-                LIMIT 1
-            ");
-
-            $stmt->execute([$username]);
-
-            if ($stmt->fetch()) {
-                $setFieldError('username', 'This username is already taken. Choose another username.');
-            }
-
-
-            /*
-             * Check email
-             */
-
-            $stmt = $pdo->prepare("
-                SELECT id
-                FROM students
-                WHERE email = ?
-                LIMIT 1
-            ");
-
-            $stmt->execute([$email]);
-
-            if ($stmt->fetch()) {
-                $setFieldError('email', 'This email address is already registered. Use another email or contact the registrar.');
-            }
-
-        } catch (PDOException $e) {
-
-            $errors[] = 'Unable to validate registration information.';
-        }
-    }
-
-
-    /*
-    |--------------------------------------------------------------------------
-    | Validate Section
-    |--------------------------------------------------------------------------
-    */
-
-    if (empty($errors)) {
-
-        try {
-
-            $stmt = $pdo->prepare("
-                SELECT s.id
-                FROM sections AS s
-                INNER JOIN programs AS p ON p.id = s.program_id
-                WHERE s.id = ?
-                  AND s.program_id = ?
-                  AND s.year_level_id = ?
-                  AND s.status = 'ACTIVE'
-                  AND p.status = 'ACTIVE'
-                  AND p.program_code IN ('BSEE', 'BSIT', 'BSBA', 'BEED')
-                LIMIT 1
-            ");
-
-            $stmt->execute([
-                $sectionId,
-                $programId,
-                $yearLevelId
-            ]);
-
-            if (!$stmt->fetch()) {
-                $setFieldError('section_id', 'That section does not match the selected program and year level. Choose a matching section.');
-            }
-
-        } catch (PDOException $e) {
-
-            $errors[] = 'Unable to validate the selected section.';
-        }
-    }
-
-
-    $fullName = trim(implode(' ', array_filter([$firstName, $middleName, $lastName], static fn($part) => trim((string)$part) !== '')));
-    if ((function_exists('mb_strlen') ? mb_strlen($fullName, 'UTF-8') : strlen($fullName)) > 150) {
-        $setFieldError('last_name', 'Your complete name must be 150 characters or fewer.');
-    }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Create Account
-    |--------------------------------------------------------------------------
-    */
-
-    if (empty($errors)) {
-
-        try {
-
-            $pdo->beginTransaction();
-
-
-            /*
-             * Create USER account
-             */
-
-            $passwordHash = password_hash($password, PASSWORD_DEFAULT);
-            $driver = strtolower((string)$pdo->getAttribute(PDO::ATTR_DRIVER_NAME));
-
-            $insertUserSql = "
-                INSERT INTO users (
-                    fullname,
-                    username,
-                    password_hash,
-                    role,
-                    status
-                )
-                VALUES (
-                    ?,
-                    ?,
-                    ?,
-                    'STUDENT',
-                    'ACTIVE'
-                )" . ($driver === 'pgsql' ? ' RETURNING id' : '');
-
-            $stmt = $pdo->prepare($insertUserSql);
-            $stmt->execute([
-                $fullName,
-                $username,
-                $passwordHash
-            ]);
-
-            $userId = $driver === 'pgsql'
-                ? (int)$stmt->fetchColumn()
-                : (int)$pdo->lastInsertId();
-            if ($userId <= 0) {
-                throw new RuntimeException('The account record could not be created.');
-            }
-
-
-            /*
-             * Create STUDENT record
-             */
-
-            $stmt = $pdo->prepare("
-                INSERT INTO students (
-                    user_id,
-                    student_number,
-                    first_name,
-                    middle_name,
-                    last_name,
-                    email,
-                    contact_number,
-                    program_id,
-                    year_level_id,
-                    section_id,
-                    status
-                )
-                VALUES (
-                    ?,
-                    ?,
-                    ?,
-                    ?,
-                    ?,
-                    ?,
-                    ?,
-                    ?,
-                    ?,
-                    ?,
-                    'ACTIVE'
-                )
-            ");
-
-            $stmt->execute([
-                $userId,
-                $studentNumber,
-                $firstName,
-                $middleName !== '' ? $middleName : null,
-                $lastName,
-                $email,
-                $contactNumber !== '' ? $contactNumber : null,
-                $programId,
-                $yearLevelId,
-                $sectionId
-            ]);
-
-
-            /*
-             * Commit
-             */
-
-            $pdo->commit();
-
-
-            /*
-             * Success message
-             */
-
-            $success = 'Your student account has been created successfully. You may now log in.';
-
-
-            /*
-             * Clear form
-             */
-
-            $studentNumber = '';
-            $firstName = '';
-            $middleName = '';
-            $lastName = '';
-            $email = '';
-            $contactNumber = '';
-            $programId = 0;
-            $yearLevelId = 0;
-            $sectionId = 0;
-            $username = '';
-
-        } catch (Throwable $e) {
 
             if ($pdo->inTransaction()) {
                 $pdo->rollBack();
             }
-
+        } catch (Throwable $e) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
             $errorText = strtolower($e->getMessage());
-            if (str_contains($errorText, 'uk_student_number')) {
-                $setFieldError('student_number', 'This student number is already registered.');
-            } elseif (str_contains($errorText, 'uk_users_username')) {
-                $setFieldError('username', 'This username is already taken.');
+            if (str_contains($errorText, 'uk_users_username')) {
+                $setFieldError('username', 'This username is already taken. Choose another username.');
             } else {
-                error_log('Student registration save failed: ' . $e->getMessage());
-                $errors[] = 'We could not create the account just now. Your other details were kept; please try again in a moment.';
+                error_log('Student ID registration failed: ' . $e->getMessage());
+                $errors[] = 'We could not complete registration. Please retry, or ask the registrar to check your roster record.';
             }
         }
     }
-}
-
-foreach ($fieldErrors as $field => $message) {
-    if ($field === 'student_number') $studentNumber = '';
-    if ($field === 'email') $email = '';
-    if ($field === 'first_name') $firstName = '';
-    if ($field === 'middle_name') $middleName = '';
-    if ($field === 'last_name') $lastName = '';
-    if ($field === 'contact_number') $contactNumber = '';
-    if ($field === 'program_id') $programId = 0;
-    if ($field === 'year_level_id') $yearLevelId = 0;
-    if ($field === 'section_id') $sectionId = 0;
-    if ($field === 'username') $username = '';
 }
 
 ?>
@@ -1279,44 +1094,21 @@ foreach ($fieldErrors as $field => $message) {
 
                 <?php if ($success === ''): ?>
 
-                <form
-                    method="POST"
-                    action=""
-                    autocomplete="off"
-                    novalidate
-                >
-
-
-                    <!-- =================================================
-                         STUDENT INFORMATION
-                    ================================================== -->
+                <form method="POST" action="" autocomplete="off" enctype="multipart/form-data" novalidate>
+                    <input type="hidden" name="csrf_token" value="<?= htmlspecialchars((string)$_SESSION['student_register_csrf'], ENT_QUOTES, 'UTF-8') ?>">
 
                     <div class="section-heading">
-
                         <i class="bi bi-person-vcard me-2"></i>
-
-                        Student Information
-
+                        Verify Your Student Record
                     </div>
 
+                    <div class="alert alert-info border-0" role="note">
+                        Enter the student number and upload a clear photo of your PITA ID. The system reads the number and name, checks both against the official active student roster, then links your account to that existing record. The ID image is processed for this check and is not saved.
+                    </div>
 
                     <div class="row g-3">
-
-
-                        <!-- STUDENT NUMBER -->
-
-                        <div class="col-md-4">
-
-                            <label
-                                for="student_number"
-                                class="form-label"
-                            >
-
-                                Student Number
-                                <span class="required">*</span>
-
-                            </label>
-
+                        <div class="col-md-5">
+                            <label for="student_number" class="form-label">Student Number <span class="required">*</span></label>
                             <input
                                 type="text"
                                 class="form-control <?= registrationFieldClass('student_number') ?>"
@@ -1324,35 +1116,47 @@ foreach ($fieldErrors as $field => $message) {
                                 <?= registrationFieldDescribedBy('student_number') ?>
                                 id="student_number"
                                 name="student_number"
-                                value="<?= htmlspecialchars($studentNumber ?? '') ?>"
+                                value="<?= htmlspecialchars($studentNumber ?? '', ENT_QUOTES, 'UTF-8') ?>"
                                 inputmode="numeric"
                                 autocomplete="off"
                                 pattern="[0-9]{2}-[0-9]{4}"
                                 title="Enter two digits, a hyphen, then four digits."
                                 maxlength="7"
-                                placeholder="00-0000"
+                                placeholder="20-0075"
                                 required
                             >
-
-
                             <?= registrationFieldNote('student_number') ?>
                         </div>
 
-
-                        <!-- EMAIL -->
-
-                        <div class="col-md-4">
-
-                            <label
-                                for="email"
-                                class="form-label"
+                        <div class="col-md-7">
+                            <label for="student_id_image" class="form-label">Photo of PITA Student ID <span class="required">*</span></label>
+                            <input
+                                type="file"
+                                class="form-control <?= registrationFieldClass('student_id_image') ?>"
+                                aria-invalid="<?= registrationFieldInvalid('student_id_image') ?>"
+                                <?= registrationFieldDescribedBy('student_id_image') ?>
+                                id="student_id_image"
+                                name="student_id_image"
+                                accept="image/jpeg,image/png,image/webp"
+                                capture="environment"
+                                required
                             >
+                            <div class="form-text">JPEG, PNG, or WebP; up to 5 MB. Keep the ID number and full name readable.</div>
+                            <?= registrationFieldNote('student_id_image') ?>
+                            <div id="id-card-preview" class="mt-2" hidden>
+                                <img id="id-card-preview-image" alt="Preview of uploaded student ID" style="max-width: 100%; max-height: 180px; border-radius: 10px; border: 1px solid #d9e2f0;">
+                            </div>
+                        </div>
+                    </div>
 
-                                Email Address
-                                <span class="required">*</span>
+                    <div class="section-heading mt-4">
+                        <i class="bi bi-person-lines-fill me-2"></i>
+                        Contact Information <span class="small text-muted ms-2">(optional)</span>
+                    </div>
 
-                            </label>
-
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label for="email" class="form-label">Email Address</label>
                             <input
                                 type="email"
                                 class="form-control <?= registrationFieldClass('email') ?>"
@@ -1360,364 +1164,40 @@ foreach ($fieldErrors as $field => $message) {
                                 <?= registrationFieldDescribedBy('email') ?>
                                 id="email"
                                 name="email"
-                                value="<?= htmlspecialchars($email ?? '') ?>"
+                                value="<?= htmlspecialchars($email ?? '', ENT_QUOTES, 'UTF-8') ?>"
                                 maxlength="150"
-                                placeholder="name@example.com"
-                                required
+                                placeholder="Personal email (optional)"
                             >
-
-
+                            <div class="form-text">No school email or email verification is required.</div>
                             <?= registrationFieldNote('email') ?>
                         </div>
 
-
-                        <!-- CONTACT -->
-
-                        <div class="col-md-4">
-
-                            <label
-                                for="contact_number"
-                                class="form-label"
-                            >
-
-                                Contact Number
-
-                            </label>
-
+                        <div class="col-md-6">
+                            <label for="contact_number" class="form-label">Contact Number</label>
                             <input
-                                type="text"
+                                type="tel"
                                 class="form-control <?= registrationFieldClass('contact_number') ?>"
                                 aria-invalid="<?= registrationFieldInvalid('contact_number') ?>"
                                 <?= registrationFieldDescribedBy('contact_number') ?>
                                 id="contact_number"
                                 name="contact_number"
-                                value="<?= htmlspecialchars($contactNumber ?? '') ?>"
-                                maxlength="30" inputmode="tel"
+                                value="<?= htmlspecialchars($contactNumber ?? '', ENT_QUOTES, 'UTF-8') ?>"
+                                maxlength="30"
+                                inputmode="tel"
                                 placeholder="09XXXXXXXXX"
                             >
-
-
                             <?= registrationFieldNote('contact_number') ?>
                         </div>
-
-
-                        
-
-
-                        <!-- FIRST NAME -->
-
-                        <div class="col-md-4">
-
-                            <label
-                                for="first_name"
-                                class="form-label"
-                            >
-
-                                First Name
-                                <span class="required">*</span>
-
-                            </label>
-
-                            <input
-                                type="text"
-                                class="form-control <?= registrationFieldClass('first_name') ?>"
-                                aria-invalid="<?= registrationFieldInvalid('first_name') ?>"
-                                <?= registrationFieldDescribedBy('first_name') ?>
-                                id="first_name"
-                                name="first_name"
-                                value="<?= htmlspecialchars($firstName ?? '') ?>"
-                                maxlength="100"
-                                placeholder="Given name"
-                                required
-                            >
-
-
-                            <?= registrationFieldNote('first_name') ?>
-                        </div>
-
-
-                        <!-- MIDDLE NAME -->
-
-                        <div class="col-md-4">
-
-                            <label
-                                for="middle_name"
-                                class="form-label"
-                            >
-
-                                Middle Name
-
-                            </label>
-
-                            <input
-                                type="text"
-                                class="form-control <?= registrationFieldClass('middle_name') ?>"
-                                aria-invalid="<?= registrationFieldInvalid('middle_name') ?>"
-                                <?= registrationFieldDescribedBy('middle_name') ?>
-                                id="middle_name"
-                                name="middle_name"
-                                value="<?= htmlspecialchars($middleName ?? '') ?>"
-                                maxlength="100"
-                                placeholder="Middle name (optional)"
-                            >
-
-
-                            <?= registrationFieldNote('middle_name') ?>
-                        </div>
-
-
-                        <!-- LAST NAME -->
-
-                        <div class="col-md-4">
-
-                            <label
-                                for="last_name"
-                                class="form-label"
-                            >
-
-                                Last Name
-                                <span class="required">*</span>
-
-                            </label>
-
-                            <input
-                                type="text"
-                                class="form-control <?= registrationFieldClass('last_name') ?>"
-                                aria-invalid="<?= registrationFieldInvalid('last_name') ?>"
-                                <?= registrationFieldDescribedBy('last_name') ?>
-                                id="last_name"
-                                name="last_name"
-                                value="<?= htmlspecialchars($lastName ?? '') ?>"
-                                maxlength="100"
-                                placeholder="Family name"
-                                required
-                            >
-
-
-                            <?= registrationFieldNote('last_name') ?>
-                        </div>
-
-
-                        
-
                     </div>
-
-
-                    <!-- =================================================
-                         ACADEMIC INFORMATION
-                    ================================================== -->
 
                     <div class="section-heading mt-4">
-
-                        <i class="bi bi-mortarboard me-2"></i>
-
-                        Academic Information
-
-                    </div>
-
-
-                    <div class="row g-3">
-
-
-                        <!-- PROGRAM -->
-
-                        <div class="col-md-4">
-
-                            <label
-                                for="program_id"
-                                class="form-label"
-                                id="program_picker_label"
-                            >
-
-                                Program
-                                <span class="required">*</span>
-
-                            </label>
-
-                            <div class="section-picker academic-picker <?= isset($fieldErrors['program_id']) ? 'has-error' : '' ?>" id="program_picker">
-                                <button
-                                    type="button"
-                                    class="section-picker-trigger"
-                                    id="program_picker_trigger"
-                                    aria-invalid="<?= registrationFieldInvalid('program_id') ?>"
-                                    <?= registrationFieldDescribedBy('program_id') ?>
-                                    aria-labelledby="program_picker_label program_picker_value"
-                                    aria-haspopup="listbox"
-                                    aria-expanded="false"
-                                    aria-controls="program_picker_menu"
-                                    aria-required="true"
-                                >
-                                    <span id="program_picker_value">Select Program</span>
-                                    <i class="bi bi-chevron-down section-picker-chevron" aria-hidden="true"></i>
-                                </button>
-                                <div class="section-picker-menu" id="program_picker_menu" hidden>
-                                    <div class="section-picker-menu-heading" id="program_picker_heading">Choose a program</div>
-                                    <div id="program_picker_options" role="listbox" aria-labelledby="program_picker_heading"></div>
-                                </div>
-                                <select class="section-picker-native" id="program_id" name="program_id" tabindex="-1" aria-hidden="true">
-                                    <option value="">Select Program</option>
-                                    <?php foreach ($programs as $program): ?>
-                                        <option
-                                            value="<?= (int) $program['id'] ?>"
-                                            <?= (($programId ?? 0) == $program['id']) ? 'selected' : '' ?>
-                                        ><?= htmlspecialchars($program['program_code']) ?> - <?= htmlspecialchars($program['program_name']) ?></option>
-                                    <?php endforeach; ?>
-                                </select>
-                                <div class="section-picker-message" id="program_picker_message" aria-live="polite"></div>
-                                <?= registrationFieldNote('program_id') ?>
-                            </div>
-
-                        </div>
-
-
-                        <!-- YEAR LEVEL -->
-
-                        <div class="col-md-4">
-
-                            <label
-                                for="year_level_id"
-                                class="form-label"
-                                id="year_picker_label"
-                            >
-
-                                Year Level
-                                <span class="required">*</span>
-
-                            </label>
-
-                            <div class="section-picker academic-picker <?= isset($fieldErrors['year_level_id']) ? 'has-error' : '' ?>" id="year_picker">
-                                <button
-                                    type="button"
-                                    class="section-picker-trigger"
-                                    id="year_picker_trigger"
-                                    aria-invalid="<?= registrationFieldInvalid('year_level_id') ?>"
-                                    <?= registrationFieldDescribedBy('year_level_id') ?>
-                                    aria-labelledby="year_picker_label year_picker_value"
-                                    aria-haspopup="listbox"
-                                    aria-expanded="false"
-                                    aria-controls="year_picker_menu"
-                                    aria-required="true"
-                                >
-                                    <span id="year_picker_value">Select Year Level</span>
-                                    <i class="bi bi-chevron-down section-picker-chevron" aria-hidden="true"></i>
-                                </button>
-                                <div class="section-picker-menu" id="year_picker_menu" hidden>
-                                    <div class="section-picker-menu-heading" id="year_picker_heading">Choose a year level</div>
-                                    <div id="year_picker_options" role="listbox" aria-labelledby="year_picker_heading"></div>
-                                </div>
-                                <select class="section-picker-native" id="year_level_id" name="year_level_id" tabindex="-1" aria-hidden="true">
-                                    <option value="">Select Year Level</option>
-                                    <?php foreach ($yearLevels as $yearLevel): ?>
-                                        <option
-                                            value="<?= (int) $yearLevel['id'] ?>"
-                                            <?= (($yearLevelId ?? 0) == $yearLevel['id']) ? 'selected' : '' ?>
-                                        ><?= htmlspecialchars($yearLevel['year_name']) ?></option>
-                                    <?php endforeach; ?>
-                                </select>
-                                <div class="section-picker-message" id="year_picker_message" aria-live="polite"></div>
-                                <?= registrationFieldNote('year_level_id') ?>
-                            </div>
-
-                        </div>
-
-
-                        <!-- SECTION -->
-
-                        <div class="col-md-4">
-
-                            <label
-                                for="section_id"
-                                class="form-label"
-                                id="section_label"
-                            >
-
-                                Section / Block
-                                <span class="required">*</span>
-
-                            </label>
-
-                            <div
-                                class="section-picker <?= isset($fieldErrors['section_id']) ? 'has-error' : '' ?>"
-                                id="section_picker"
-                                data-selected-section="<?= (int) ($sectionId ?? 0) ?>"
-                            >
-                                <button
-                                    type="button"
-                                    class="section-picker-trigger"
-                                    id="section_picker_trigger"
-                                    aria-invalid="<?= registrationFieldInvalid('section_id') ?>"
-                                    <?= registrationFieldDescribedBy('section_id') ?>
-                                    aria-labelledby="section_label section_picker_value"
-                                    aria-haspopup="listbox"
-                                    aria-expanded="false"
-                                    aria-controls="section_picker_menu"
-                                    aria-required="true"
-                                    disabled
-                                >
-                                    <span id="section_picker_value">Select program and year level first</span>
-                                    <i class="bi bi-chevron-down section-picker-chevron" aria-hidden="true"></i>
-                                </button>
-
-                                <div
-                                    class="section-picker-menu"
-                                    id="section_picker_menu"
-                                    hidden
-                                >
-                                    <div class="section-picker-menu-heading" id="section_picker_menu_heading">Choose a block</div>
-                                    <div
-                                        id="section_picker_options"
-                                        role="listbox"
-                                        aria-labelledby="section_picker_menu_heading"
-                                    ></div>
-                                </div>
-
-                                <select
-                                    class="section-picker-native"
-                                    id="section_id"
-                                    name="section_id"
-                                    tabindex="-1"
-                                    aria-hidden="true"
-                                    disabled
-                                ></select>
-                                <div class="section-picker-message" id="section_picker_message" aria-live="polite"></div>
-                                <?= registrationFieldNote('section_id') ?>
-                            </div>
-
-                        </div>
-
-                    </div>
-
-
-                    <!-- =================================================
-                         ACCOUNT INFORMATION
-                    ================================================== -->
-
-                    <div class="section-heading mt-4">
-
                         <i class="bi bi-shield-lock me-2"></i>
-
-                        Login Information
-
+                        Create Your Login
                     </div>
 
-
                     <div class="row g-3">
-
-
-                        <!-- USERNAME -->
-
                         <div class="col-md-4">
-
-                            <label
-                                for="username"
-                                class="form-label"
-                            >
-
-                                Username
-                                <span class="required">*</span>
-
-                            </label>
-
+                            <label for="username" class="form-label">Username <span class="required">*</span></label>
                             <input
                                 type="text"
                                 class="form-control <?= registrationFieldClass('username') ?>"
@@ -1725,31 +1205,16 @@ foreach ($fieldErrors as $field => $message) {
                                 <?= registrationFieldDescribedBy('username') ?>
                                 id="username"
                                 name="username"
-                                value="<?= htmlspecialchars($username ?? '') ?>"
+                                value="<?= htmlspecialchars($username ?? '', ENT_QUOTES, 'UTF-8') ?>"
                                 maxlength="50"
-                                placeholder="4+ chars: letters, numbers, . _ -"
+                                placeholder="4+ characters"
                                 required
                             >
-
-
                             <?= registrationFieldNote('username') ?>
                         </div>
 
-
-                        <!-- PASSWORD -->
-
                         <div class="col-md-4">
-
-                            <label
-                                for="password"
-                                class="form-label"
-                            >
-
-                                Password
-                                <span class="required">*</span>
-
-                            </label>
-
+                            <label for="password" class="form-label">Password <span class="required">*</span></label>
                             <input
                                 type="password"
                                 class="form-control <?= registrationFieldClass('password') ?>"
@@ -1761,27 +1226,11 @@ foreach ($fieldErrors as $field => $message) {
                                 minlength="8"
                                 required
                             >
-
-
                             <?= registrationFieldNote('password') ?>
-
                         </div>
 
-
-                        <!-- CONFIRM PASSWORD -->
-
                         <div class="col-md-4">
-
-                            <label
-                                for="confirm_password"
-                                class="form-label"
-                            >
-
-                                Confirm Password
-                                <span class="required">*</span>
-
-                            </label>
-
+                            <label for="confirm_password" class="form-label">Confirm Password <span class="required">*</span></label>
                             <input
                                 type="password"
                                 class="form-control <?= registrationFieldClass('confirm_password') ?>"
@@ -1793,75 +1242,31 @@ foreach ($fieldErrors as $field => $message) {
                                 minlength="8"
                                 required
                             >
-
-
                             <?= registrationFieldNote('confirm_password') ?>
                         </div>
-
                     </div>
-
-
-                    <!-- =================================================
-                         BUTTONS
-                    ================================================== -->
 
                     <div class="row mt-4">
-
                         <div class="col-md-6 mb-2">
-
-                            <button
-                                type="submit"
-                                class="btn btn-primary w-100 register-button"
-                            >
-
-                                <i class="bi bi-person-plus me-2"></i>
-
-                                Create Student Account
-
+                            <button type="submit" class="btn btn-primary w-100 register-button">
+                                <i class="bi bi-person-check me-2"></i>
+                                Verify ID and Create Account
                             </button>
-
                         </div>
-
                         <div class="col-md-6 mb-2">
-
-                            <a
-                                href="../login.php"
-                                class="btn btn-outline-secondary w-100 register-button d-flex align-items-center justify-content-center"
-                            >
-
+                            <a href="../login.php" class="btn btn-outline-secondary w-100 register-button d-flex align-items-center justify-content-center">
                                 <i class="bi bi-arrow-left me-2"></i>
-
                                 Back to Login
-
                             </a>
-
                         </div>
-
                     </div>
-
-
-                    <!-- LOGIN -->
 
                     <div class="text-center mt-3">
-
                         <p class="small mb-0">
-
                             Already have an account?
-
-                            <a
-                                href="../login.php"
-                                class="login-link"
-                            >
-
-                                Sign in
-
-                            </a>
-
+                            <a href="../login.php" class="login-link">Sign in</a>
                         </p>
-
                     </div>
-
-
                 </form>
 
                 <?php endif; ?>
@@ -1882,7 +1287,6 @@ foreach ($fieldErrors as $field => $message) {
 <script src="../assets/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
 
 <script>
-
 document.addEventListener('DOMContentLoaded', function () {
     const studentNumberInput = document.getElementById('student_number');
     studentNumberInput?.addEventListener('input', function () {
@@ -1892,311 +1296,38 @@ document.addEventListener('DOMContentLoaded', function () {
             : digits;
     });
 
-    const programSelect = document.getElementById('program_id');
-    const yearLevelSelect = document.getElementById('year_level_id');
-    const sectionSelect = document.getElementById('section_id');
-    const picker = document.getElementById('section_picker');
-    const pickerTrigger = document.getElementById('section_picker_trigger');
-    const pickerValue = document.getElementById('section_picker_value');
-    const pickerMenu = document.getElementById('section_picker_menu');
-    const pickerOptions = document.getElementById('section_picker_options');
-    const pickerMessage = document.getElementById('section_picker_message');
-    const registrationForm = document.querySelector('form[method="POST"]');
-
-    function initializeAcademicPicker(selectId, pickerId, type) {
-        const select = document.getElementById(selectId);
-        const picker = document.getElementById(pickerId);
-        if (!select || !picker) return;
-
-        const trigger = picker.querySelector('.section-picker-trigger');
-        const value = picker.querySelector('.section-picker-trigger span');
-        const menu = picker.querySelector('.section-picker-menu');
-        const list = picker.querySelector('[role="listbox"]');
-        const message = picker.querySelector('.section-picker-message');
-        const options = Array.from(select.options).filter(option => option.value !== '');
-
-        function close(returnFocus = false) {
-            menu.hidden = true;
-            menu.classList.remove('opens-up');
-            trigger.setAttribute('aria-expanded', 'false');
-            if (returnFocus) trigger.focus();
+    const studentIdFile = document.getElementById('student_id_image');
+    const idCardPreview = document.getElementById('id-card-preview');
+    const idCardPreviewImage = document.getElementById('id-card-preview-image');
+    studentIdFile?.addEventListener('change', function () {
+        const image = this.files?.[0];
+        if (!image || !image.type.startsWith('image/')) {
+            idCardPreview.hidden = true;
+            idCardPreviewImage.removeAttribute('src');
+            return;
         }
-
-        function open(focusFirst = false) {
-            if (trigger.disabled) return;
-            menu.hidden = false;
-            const rect = trigger.getBoundingClientRect();
-            const desiredHeight = menu.scrollHeight;
-            const below = window.innerHeight - rect.bottom - 12;
-            const above = rect.top - 12;
-            menu.classList.toggle('opens-up', desiredHeight > below && above > below);
-            trigger.setAttribute('aria-expanded', 'true');
-            if (focusFirst) list.querySelector('.section-picker-option')?.focus();
-        }
-
-        function choose(option, returnFocus = true) {
-            select.value = option.dataset.value;
-            value.textContent = option.dataset.label;
-            trigger.setAttribute('aria-invalid', 'false');
-            message.textContent = '';
-            list.querySelectorAll('[role="option"]').forEach(item => {
-                item.setAttribute('aria-selected', item === option ? 'true' : 'false');
-            });
-            close(returnFocus);
-            select.dispatchEvent(new Event('change', { bubbles: true }));
-        }
-
-        options.forEach((option, index) => {
-            const label = option.textContent.trim().replace(/\s+/g, ' ');
-            const parts = type === 'program' ? label.split(/\s+-\s+/, 2) : [label.match(/^\d+(?:st|nd|rd|th)?/i)?.[0] || 'Year', label];
-            const button = document.createElement('button');
-            button.type = 'button';
-            button.className = 'section-picker-option';
-            button.id = pickerId + '-option-' + index;
-            button.dataset.value = option.value;
-            button.dataset.label = label;
-            button.setAttribute('role', 'option');
-            button.setAttribute('aria-selected', option.selected ? 'true' : 'false');
-            button.innerHTML = '<span class="section-picker-option-copy"><strong></strong><small></small></span>';
-            button.querySelector('.section-picker-option-copy strong').textContent = label;
-            button.querySelector('.section-picker-option-copy small').textContent = type === 'program' ? 'Program' : 'Year level';
-            button.addEventListener('click', () => choose(button));
-            list.appendChild(button);
-            if (option.selected) value.textContent = label;
-        });
-
-        trigger.addEventListener('click', () => menu.hidden ? open(true) : close());
-        trigger.addEventListener('keydown', event => {
-            if (['ArrowDown', 'Enter', ' '].includes(event.key)) {
-                event.preventDefault();
-                open(true);
-            }
-        });
-        list.addEventListener('keydown', event => {
-            const items = Array.from(list.querySelectorAll('.section-picker-option'));
-            const current = items.indexOf(document.activeElement);
-            let next = current;
-            if (event.key === 'ArrowDown') next = (current + 1) % items.length;
-            else if (event.key === 'ArrowUp') next = (current - 1 + items.length) % items.length;
-            else if (event.key === 'Home') next = 0;
-            else if (event.key === 'End') next = items.length - 1;
-            else if (event.key === 'Escape') {
-                event.preventDefault();
-                close(true);
-                return;
-            } else return;
-            event.preventDefault();
-            items[next]?.focus();
-        });
-
-        document.addEventListener('click', event => {
-            if (!picker.contains(event.target)) close();
-        });
-
-        return {
-            validate() {
-                const valid = Boolean(select.value);
-                trigger.setAttribute('aria-invalid', valid ? 'false' : 'true');
-                message.textContent = valid ? '' : 'Choose ' + (type === 'program' ? 'a program' : 'a year level') + ' to continue.';
-                return valid;
-            },
-            focus() { trigger.focus(); }
+        const reader = new FileReader();
+        reader.onload = () => {
+            idCardPreviewImage.src = String(reader.result || '');
+            idCardPreview.hidden = false;
         };
-    }
-
-    const programPicker = initializeAcademicPicker('program_id', 'program_picker', 'program');
-    const yearPicker = initializeAcademicPicker('year_level_id', 'year_picker', 'year');
-
-    if (programSelect && yearLevelSelect && sectionSelect && picker) {
-        const initialSectionId = picker.dataset.selectedSection || '';
-        let activeRequest = 0;
-
-        function closePicker(returnFocus = false) {
-            pickerMenu.hidden = true;
-            pickerTrigger.setAttribute('aria-expanded', 'false');
-            if (returnFocus) pickerTrigger.focus();
-        }
-
-        function openPicker(focusFirst = false) {
-            if (pickerTrigger.disabled) return;
-            pickerMenu.hidden = false;
-            const rect = pickerTrigger.getBoundingClientRect();
-            const desiredHeight = pickerMenu.scrollHeight;
-            const below = window.innerHeight - rect.bottom - 12;
-            const above = rect.top - 12;
-            pickerMenu.classList.toggle('opens-up', desiredHeight > below && above > below);
-            pickerTrigger.setAttribute('aria-expanded', 'true');
-            if (focusFirst) pickerOptions.querySelector('.section-picker-option')?.focus();
-        }
-
-        function setMessage(message, isError = false) {
-            pickerMessage.textContent = message;
-            pickerMessage.classList.toggle('is-error', isError);
-        }
-
-        function chooseSection(id, label) {
-            sectionSelect.value = id;
-            pickerValue.textContent = label;
-            pickerTrigger.setAttribute('aria-invalid', 'false');
-            setMessage('');
-            pickerOptions.querySelectorAll('[role="option"]').forEach(option => {
-                option.setAttribute('aria-selected', option.dataset.value === id ? 'true' : 'false');
-            });
-            closePicker(true);
-        }
-
-        function renderSections(sections) {
-            pickerOptions.replaceChildren();
-            sectionSelect.replaceChildren(new Option('', ''));
-
-            if (!sections.length) {
-                pickerTrigger.disabled = true;
-                sectionSelect.disabled = true;
-                pickerValue.textContent = 'No blocks available';
-                setMessage('No blocks are available for this program and year.');
-                return;
-            }
-
-            sections.forEach((section, index) => {
-                const letter = String(section.section_name || '').trim().toUpperCase();
-                const label = 'Block ' + letter;
-                const option = new Option(label, String(section.id));
-                sectionSelect.add(option);
-
-                const button = document.createElement('button');
-                button.type = 'button';
-                button.className = 'section-picker-option';
-                button.id = 'section-picker-option-' + index;
-                button.dataset.value = String(section.id);
-                button.setAttribute('role', 'option');
-                button.setAttribute('aria-selected', 'false');
-                button.innerHTML = '<span class="section-picker-option-copy"><strong></strong><small>Class block</small></span>';
-                button.querySelector('.section-picker-option-copy strong').textContent = label;
-                button.addEventListener('click', () => chooseSection(String(section.id), label));
-                pickerOptions.appendChild(button);
-            });
-
-            sectionSelect.disabled = false;
-            pickerTrigger.disabled = false;
-            pickerValue.textContent = 'Select Section / Block';
-            setMessage('');
-
-            const savedOption = Array.from(sectionSelect.options).find(option => option.value === initialSectionId);
-            if (savedOption) chooseSection(savedOption.value, savedOption.textContent);
-        }
-
-        async function loadSections() {
-            const requestId = ++activeRequest;
-            const programId = programSelect.value;
-            const yearLevelId = yearLevelSelect.value;
-            sectionSelect.disabled = true;
-            sectionSelect.replaceChildren(new Option('', ''));
-            pickerOptions.replaceChildren();
-            pickerTrigger.disabled = true;
-            pickerTrigger.setAttribute('aria-invalid', 'false');
-            closePicker();
-
-            if (!programId || !yearLevelId) {
-                pickerValue.textContent = 'Select program and year level first';
-                setMessage('');
-                return;
-            }
-
-            pickerValue.textContent = 'Loading blocks…';
-            setMessage('Loading available blocks');
-
-            try {
-                const response = await fetch(
-                    'get-sections.php?program_id=' + encodeURIComponent(programId) +
-                    '&year_level_id=' + encodeURIComponent(yearLevelId),
-                    { headers: { 'Accept': 'application/json' } }
-                );
-                if (!response.ok) throw new Error('Section lookup returned ' + response.status);
-                const data = await response.json();
-                if (requestId !== activeRequest) return;
-                if (!data.success) throw new Error(data.message || 'Unable to load blocks');
-                renderSections(Array.isArray(data.sections) ? data.sections : []);
-            } catch (error) {
-                if (requestId !== activeRequest) return;
-                console.error(error);
-                pickerValue.textContent = 'Blocks unavailable';
-                setMessage('Could not load blocks. Please try again.', true);
-            }
-        }
-
-        pickerTrigger.addEventListener('click', () => {
-            pickerMenu.hidden ? openPicker(true) : closePicker();
-        });
-
-        pickerTrigger.addEventListener('keydown', event => {
-            if (['ArrowDown', 'Enter', ' '].includes(event.key)) {
-                event.preventDefault();
-                openPicker(true);
-            }
-        });
-
-        pickerOptions.addEventListener('keydown', event => {
-            const options = Array.from(pickerOptions.querySelectorAll('.section-picker-option'));
-            const currentIndex = options.indexOf(document.activeElement);
-            let nextIndex = currentIndex;
-            if (event.key === 'ArrowDown') nextIndex = (currentIndex + 1) % options.length;
-            else if (event.key === 'ArrowUp') nextIndex = (currentIndex - 1 + options.length) % options.length;
-            else if (event.key === 'Home') nextIndex = 0;
-            else if (event.key === 'End') nextIndex = options.length - 1;
-            else if (event.key === 'Escape') {
-                event.preventDefault();
-                closePicker(true);
-                return;
-            } else return;
-            event.preventDefault();
-            options[nextIndex]?.focus();
-        });
-
-        document.addEventListener('click', event => {
-            if (!picker.contains(event.target)) closePicker();
-        });
-
-        programSelect.addEventListener('change', loadSections);
-        yearLevelSelect.addEventListener('change', loadSections);
-
-        if (programSelect.value && yearLevelSelect.value) loadSections();
-
-        if (registrationForm) {
-            registrationForm.addEventListener('submit', event => {
-                const programValid = programPicker ? programPicker.validate() : Boolean(programSelect.value);
-                const yearValid = yearPicker ? yearPicker.validate() : Boolean(yearLevelSelect.value);
-                if (!programValid || !yearValid) {
-                    event.preventDefault();
-                    (!programValid ? programPicker : yearPicker)?.focus();
-                    return;
-                }
-
-                if (!sectionSelect.value) {
-                    event.preventDefault();
-                    pickerTrigger.setAttribute('aria-invalid', 'true');
-                    setMessage('Choose a block to continue.', true);
-                    openPicker();
-                    pickerTrigger.focus();
-                }
-            });
-        }
-    }
+        reader.readAsDataURL(image);
+    });
 
     const password = document.getElementById('password');
     const confirmPassword = document.getElementById('confirm_password');
     if (password && confirmPassword) {
-        function checkPasswordMatch() {
+        const checkPasswordMatch = () => {
             confirmPassword.setCustomValidity(
                 confirmPassword.value !== '' && password.value !== confirmPassword.value
                     ? 'Passwords do not match.'
                     : ''
             );
-        }
+        };
         password.addEventListener('input', checkPasswordMatch);
         confirmPassword.addEventListener('input', checkPasswordMatch);
     }
 });
-
 </script>
 
 <script>

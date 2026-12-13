@@ -469,6 +469,7 @@ CREATE TABLE `students` (
   `program_id` bigint(20) UNSIGNED DEFAULT NULL,
   `year_level_id` bigint(20) UNSIGNED DEFAULT NULL,
   `section_id` bigint(20) UNSIGNED DEFAULT NULL,
+  `id_card_verified_at` timestamp NULL DEFAULT NULL,
   `status` enum('ACTIVE','INACTIVE','GRADUATED','DROPPED') NOT NULL DEFAULT 'ACTIVE',
   `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
   `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()

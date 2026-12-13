@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/includes/require-admin.php';
 require_once __DIR__ . '/../config/database.php';
+require_once __DIR__ . '/../config/student-number.php';
 
 $type = strtolower(trim((string)($_POST['type'] ?? $_GET['type'] ?? 'students')));
 if (!in_array($type, ['students', 'instructors'], true)) {
@@ -327,7 +328,7 @@ function bulkImportReadFile(array $file): array
 function bulkImportHeaderMap(array $headerCells, string $type): array
 {
     $required = $type === 'students'
-        ? ['studentname' => 'Student Name', 'block' => 'Block', 'course' => 'Course', 'year' => 'Year']
+        ? ['studentnumber' => 'Student Number', 'studentname' => 'Student Name', 'block' => 'Block', 'course' => 'Course', 'year' => 'Year']
         : ['instructorname' => 'Instructor Name', 'subjectcode' => 'Subject Code', 'course' => 'Course', 'block' => 'Block'];
 
     $available = [];
@@ -368,14 +369,16 @@ function bulkImportDatabaseCatalog(PDO $pdo): array
     }
 
     $students = [];
+    $studentNumbers = [];
     $studentRows = $pdo->query("
-        SELECT s.first_name, s.middle_name, s.last_name, p.program_code, yl.year_number, sec.section_name
+        SELECT s.student_number, s.first_name, s.middle_name, s.last_name, p.program_code, yl.year_number, sec.section_name
         FROM students s
         LEFT JOIN programs p ON p.id = s.program_id
         LEFT JOIN year_levels yl ON yl.id = s.year_level_id
         LEFT JOIN sections sec ON sec.id = s.section_id
     ")->fetchAll(PDO::FETCH_ASSOC);
     foreach ($studentRows as $row) {
+        $studentNumbers[normalizeStudentNumber((string)$row['student_number'])] = true;
         $name = bulkImportNameKey(implode(' ', array_filter([
             (string)($row['first_name'] ?? ''),
             (string)($row['middle_name'] ?? ''),
@@ -425,6 +428,7 @@ function bulkImportDatabaseCatalog(PDO $pdo): array
         'years' => $years,
         'sections' => $sections,
         'students' => $students,
+        'student_numbers' => $studentNumbers,
         'instructors' => $instructors,
         'assignments' => $assignments,
     ];
@@ -452,11 +456,21 @@ function bulkImportValidate(PDO $pdo, string $type, array $rawRows, array $heade
         $display = ['line' => (int)$rawRow['line']];
 
         if ($type === 'students') {
+            $studentNumber = normalizeStudentNumber($get('Student Number'));
             $name = $get('Student Name');
             $block = bulkImportNormalize($get('Block'));
             $courseInput = bulkImportNormalize($get('Course'));
             $yearInput = $get('Year');
-            $display += ['name' => $name, 'block' => $block, 'course' => $courseInput, 'year' => $yearInput];
+            $display += ['student_number' => $studentNumber, 'name' => $name, 'block' => $block, 'course' => $courseInput, 'year' => $yearInput];
+
+            if ($studentNumber === '') {
+                $issues[] = 'Student Number is required.';
+            } elseif (!hasValidStudentNumberFormat($studentNumber)) {
+                $issues[] = 'Student Number must use the format 00-0000.';
+            } elseif (isset($catalog['student_numbers'][$studentNumber]) || isset($seen['student-number:' . $studentNumber])) {
+                $issues[] = 'Student Number already exists in the system or appears more than once in this file.';
+            }
+            $seen['student-number:' . $studentNumber] = true;
 
             if ($name === '') {
                 $issues[] = 'Student Name is required.';
@@ -654,20 +668,6 @@ function bulkImportEnsureSection(PDO $pdo, string $driver, int $programId, int $
     return (int)$sectionId;
 }
 
-function bulkImportStudentNumber(PDO $pdo): string
-{
-    $check = $pdo->prepare('SELECT 1 FROM students WHERE student_number = ? LIMIT 1');
-    for ($attempt = 0; $attempt < 50; $attempt++) {
-        $number = sprintf('%02d-%04d', random_int(10, 99), random_int(0, 9999));
-        $check->execute([$number]);
-        if ($check->fetchColumn() === false) {
-            return $number;
-        }
-    }
-
-    throw new RuntimeException('Could not generate a unique student number. Try importing fewer rows.');
-}
-
 function bulkImportSave(PDO $pdo, string $driver, string $type, array $rows): array
 {
     $pdo->beginTransaction();
@@ -694,7 +694,7 @@ function bulkImportSave(PDO $pdo, string $driver, string $type, array $rows): ar
                     (string)$row['block']
                 );
                 $insertStudent->execute([
-                    bulkImportStudentNumber($pdo),
+                    (string)$row['student_number'],
                     (string)$row['first_name'],
                     (string)$row['middle_name'] !== '' ? (string)$row['middle_name'] : null,
                     (string)$row['last_name'],
@@ -798,7 +798,7 @@ if (isset($_GET['template'])) {
     }
 
     $headers = $templateType === 'students'
-        ? ['Student Name', 'Block', 'Course', 'Year']
+        ? ['Student Number', 'Student Name', 'Block', 'Course', 'Year']
         : ['Instructor Name', 'Subject Code', 'Course', 'Block'];
     header('Content-Type: text/csv; charset=UTF-8');
     header('Content-Disposition: attachment; filename="' . $templateType . '-import-template.csv"');
@@ -858,7 +858,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $saved = bulkImportSave($pdo, $driver, $type, $rows);
                     unset($_SESSION['bulk_import_preview']);
                     $message = $type === 'students'
-                        ? $saved['students'] . ' student record(s) imported. Student numbers were generated automatically.'
+                        ? $saved['students'] . ' official student roster record(s) imported.'
                         : $saved['assignments'] . ' teaching assignment(s) imported; ' . $saved['instructors'] . ' new instructor record(s) created.';
                     $_SESSION['bulk_import_flash'] = ['message' => $message];
                     header('Location: import-data.php?type=' . rawurlencode($type));
@@ -897,7 +897,7 @@ if (is_array($preview)) {
 $pageTitle = $type === 'students' ? 'Import Students' : 'Import Instructors';
 $backPage = $type === 'students' ? 'students.php' : 'instructors.php';
 $example = $type === 'students'
-    ? 'Example: Juan Dela Cruz, A, BSIT, 1'
+    ? 'Example: 20-0075, Juan Dela Cruz, A, BSIT, 1'
     : 'Example: Maria Santos, IT 17, BSIT 3, A';
 ?>
 <!doctype html>
@@ -963,7 +963,7 @@ $example = $type === 'students'
             <h2 id="upload-title" class="h5 text-primary">1. Choose a file</h2>
             <p class="import-help mb-3">
                 <?= $type === 'students'
-                    ? 'Required columns: Student Name, Block, Course, Year. Course is the program code (for example BSIT); enter the year separately.'
+                    ? 'Required columns: Student Number, Student Name, Block, Course, Year. Use the official student ID (00-0000 format). Course is the program code (for example BSIT); enter the year separately.'
                     : 'Required columns: Instructor Name, Subject Code, Course, Block. Course includes its year, as in BSIT 3.'
                 ?>
                 <?= bulkImportEscape($example) ?>.
@@ -1005,7 +1005,7 @@ $example = $type === 'students'
                             <tr>
                                 <th scope="col">Row</th>
                                 <?php if ($type === 'students'): ?>
-                                    <th scope="col">Student Name</th><th scope="col">Block</th><th scope="col">Course</th><th scope="col">Year</th>
+                                    <th scope="col">Student Number</th><th scope="col">Student Name</th><th scope="col">Block</th><th scope="col">Course</th><th scope="col">Year</th>
                                 <?php else: ?>
                                     <th scope="col">Instructor Name</th><th scope="col">Subject Code</th><th scope="col">Course</th><th scope="col">Block</th>
                                 <?php endif; ?>
@@ -1016,6 +1016,9 @@ $example = $type === 'students'
                             <?php foreach ($preview['rows'] as $row): ?>
                                 <tr class="<?= empty($row['valid']) ? 'table-danger' : (!empty($row['notes']) ? 'table-warning' : '') ?>">
                                     <td><?= (int)$row['line'] ?></td>
+                                    <?php if ($type === 'students'): ?>
+                                        <td><?= bulkImportEscape($row['student_number'] ?? '') ?></td>
+                                    <?php endif; ?>
                                     <td><?= bulkImportEscape($row['name'] ?? '') ?></td>
                                     <?php if ($type === 'students'): ?>
                                         <td><?= bulkImportEscape($row['block'] ?? '') ?></td>
@@ -1057,7 +1060,7 @@ $example = $type === 'students'
         <section class="import-card">
             <h2 class="h6 text-primary">Validation and records</h2>
             <ul class="mb-0">
-                <li>Required values are checked, and duplicate students or duplicate instructor teaching assignments are flagged.</li>
+                <li>Student roster imports require each official, unique student number. Duplicate IDs and duplicate students are flagged before saving.</li>
                 <li>Course/block combinations and instructor subject assignments are checked against the confirmed reference data.</li>
                 <li>Student records are linked to the matching program, year, and block. A missing section is created during import with capacity 40.</li>
                 <li>Existing instructor names are reused when there is one exact name match; a duplicate instructor name in the database is flagged.</li>

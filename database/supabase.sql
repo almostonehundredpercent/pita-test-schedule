@@ -332,6 +332,7 @@ CREATE TABLE "students" (
   "program_id" BIGINT DEFAULT NULL,
   "year_level_id" BIGINT DEFAULT NULL,
   "section_id" BIGINT DEFAULT NULL,
+  "id_card_verified_at" timestamp DEFAULT NULL,
   "status" VARCHAR(100) NOT NULL DEFAULT 'ACTIVE',
   "created_at" timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
   "updated_at" timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP

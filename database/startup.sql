@@ -20,6 +20,7 @@ SELECT to_regclass('public.users') IS NOT NULL AS has_users \gset
 \ir migrations/2026-11-27-reserve-non-classroom-spaces.sql
 \ir migrations/2026-11-28-confirmed-subject-catalog.sql
 \ir migrations/2026-11-28-semester-subject-availability.sql
+\ir migrations/2026-12-13-student-id-verification.sql
 
 -- Add BSEE to the catalog while preserving existing program records.
 SELECT setval(
