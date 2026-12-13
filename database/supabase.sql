@@ -506,7 +506,7 @@ CREATE TABLE "student_account_claims" (
   "student_number" varchar(50) NOT NULL CHECK ("student_number" ~ '^[0-9]{2}-[0-9]{4}$'),
   "email" varchar(150) DEFAULT NULL,
   "contact_number" varchar(30) DEFAULT NULL,
-  "verification_status" VARCHAR(20) NOT NULL DEFAULT 'UNVERIFIED' CHECK ("verification_status" IN ('UNVERIFIED', 'VERIFIED')),
+  "verification_status" VARCHAR(20) NOT NULL DEFAULT 'UNVERIFIED' CHECK ("verification_status" IN ('UNVERIFIED', 'VERIFIED', 'REJECTED')),
   "created_at" timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
   "verified_at" timestamp DEFAULT NULL,
   PRIMARY KEY ("user_id")

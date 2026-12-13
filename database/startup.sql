@@ -22,6 +22,7 @@ SELECT to_regclass('public.users') IS NOT NULL AS has_users \gset
 \ir migrations/2026-11-28-semester-subject-availability.sql
 \ir migrations/2026-12-13-student-id-verification.sql
 \ir migrations/2026-12-13-student-account-claims.sql
+\ir migrations/2026-12-13-reject-duplicate-student-claims.sql
 
 -- Add BSEE to the catalog while preserving existing program records.
 SELECT setval(
@@ -74,3 +75,4 @@ WHERE p.status = 'ACTIVE'
 ON CONFLICT (section_code) DO NOTHING;
 
 \ir migrations/2026-11-28-course-program-reference.sql
+

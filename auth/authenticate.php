@@ -161,28 +161,6 @@ try {
 
 
     // =================================================
-    // CHECK ACCOUNT STATUS
-    // =================================================
-
-    if ($user['status'] !== 'ACTIVE') {
-
-        logActivity(
-            $pdo,
-            (int) $user['id'],
-            'LOGIN_FAILED',
-            'AUTH',
-            'Login attempt blocked because the account is not active.'
-        );
-
-
-        $_SESSION['login_error'] =
-            'Your account is not active.';
-
-        redirect('login.php');
-    }
-
-
-    // =================================================
     // VERIFY PASSWORD
     // =================================================
 
@@ -202,6 +180,34 @@ try {
 
         $_SESSION['login_error'] =
             'Invalid username or password.';
+
+        redirect('login.php');
+    }
+
+
+    // =================================================
+    // CHECK ACCOUNT STATUS AFTER PASSWORD VALIDATION
+    // =================================================
+
+    if ($user['status'] !== 'ACTIVE') {
+        $claimStmt = $pdo->prepare('SELECT verification_status FROM student_account_claims WHERE user_id = ? LIMIT 1');
+        $claimStmt->execute([(int) $user['id']]);
+        $claimStatus = strtoupper((string) $claimStmt->fetchColumn());
+        $isRejectedDuplicate = strtoupper((string) $user['role']) === 'STUDENT' && $claimStatus === 'REJECTED';
+
+        logActivity(
+            $pdo,
+            (int) $user['id'],
+            'LOGIN_FAILED',
+            'AUTH',
+            $isRejectedDuplicate
+                ? 'Student login blocked because this student number is already verified on another account.'
+                : 'Login attempt blocked because the account is not active.'
+        );
+
+        $_SESSION['login_error'] = $isRejectedDuplicate
+            ? 'This student number has already been verified on another account. Use your own student ID or contact the registrar.'
+            : 'Your account is not active.';
 
         redirect('login.php');
     }
@@ -342,3 +348,4 @@ try {
 
     redirect('login.php');
 }
+

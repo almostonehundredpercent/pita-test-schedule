@@ -119,28 +119,42 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             if (empty($errors)) {
                 $pdo->beginTransaction();
-                $driver = strtolower((string)$pdo->getAttribute(PDO::ATTR_DRIVER_NAME));
-                $insertUserSql = "
-                    INSERT INTO users (fullname, username, password_hash, role, status)
-                    VALUES (?, ?, ?, 'STUDENT', 'ACTIVE')
-                " . ($driver === 'pgsql' ? ' RETURNING id' : '');
-                $stmt = $pdo->prepare($insertUserSql);
-                $stmt->execute(['Unverified Student', $username, password_hash($password, PASSWORD_DEFAULT)]);
-                $userId = $driver === 'pgsql' ? (int)$stmt->fetchColumn() : (int)$pdo->lastInsertId();
-                if ($userId <= 0) {
-                    throw new RuntimeException('The account record could not be created.');
+                $verifiedStudentStmt = $pdo->prepare('SELECT user_id, id_card_verified_at FROM students WHERE student_number = ? LIMIT 1 FOR UPDATE');
+                $verifiedStudentStmt->execute([$studentNumber]);
+                $verifiedStudent = $verifiedStudentStmt->fetch(PDO::FETCH_ASSOC);
+
+                $verifiedClaimStmt = $pdo->prepare("SELECT user_id FROM student_account_claims WHERE student_number = ? AND verification_status = 'VERIFIED' LIMIT 1 FOR UPDATE");
+                $verifiedClaimStmt->execute([$studentNumber]);
+                $verifiedClaimUserId = $verifiedClaimStmt->fetchColumn();
+
+                if (($verifiedStudent && (!empty($verifiedStudent['user_id']) || !empty($verifiedStudent['id_card_verified_at'])))
+                    || $verifiedClaimUserId !== false) {
+                    $pdo->rollBack();
+                    $setFieldError('student_number', 'This student number has already been verified and cannot be used to create another account. Check the number or contact the registrar if you believe this is an error.');
+                } else {
+                    $driver = strtolower((string)$pdo->getAttribute(PDO::ATTR_DRIVER_NAME));
+                    $insertUserSql = "
+                        INSERT INTO users (fullname, username, password_hash, role, status)
+                        VALUES (?, ?, ?, 'STUDENT', 'ACTIVE')
+                    " . ($driver === 'pgsql' ? ' RETURNING id' : '');
+                    $stmt = $pdo->prepare($insertUserSql);
+                    $stmt->execute(['Unverified Student', $username, password_hash($password, PASSWORD_DEFAULT)]);
+                    $userId = $driver === 'pgsql' ? (int)$stmt->fetchColumn() : (int)$pdo->lastInsertId();
+                    if ($userId <= 0) {
+                        throw new RuntimeException('The account record could not be created.');
+                    }
+
+                    $stmt = $pdo->prepare("
+                        INSERT INTO student_account_claims (user_id, student_number, email, contact_number)
+                        VALUES (?, ?, NULLIF(?, ''), NULLIF(?, ''))
+                    ");
+                    $stmt->execute([$userId, $studentNumber, $email, $contactNumber]);
+                    $pdo->commit();
+
+                    $success = 'Your account was created. Student number ' . $studentNumber . ' is unverified. Sign in, open Profile, and upload the front and back of your school ID to verify it.';
+                    $studentNumber = $email = $contactNumber = $username = '';
+                    $_SESSION['student_register_csrf'] = bin2hex(random_bytes(32));
                 }
-
-                $stmt = $pdo->prepare("
-                    INSERT INTO student_account_claims (user_id, student_number, email, contact_number)
-                    VALUES (?, ?, NULLIF(?, ''), NULLIF(?, ''))
-                ");
-                $stmt->execute([$userId, $studentNumber, $email, $contactNumber]);
-                $pdo->commit();
-
-                $success = 'Your account was created. Student number ' . $studentNumber . ' is unverified. Sign in, open Profile, and upload the front and back of your school ID to verify it.';
-                $studentNumber = $email = $contactNumber = $username = '';
-                $_SESSION['student_register_csrf'] = bin2hex(random_bytes(32));
             }
         } catch (Throwable $e) {
             if ($pdo->inTransaction()) {
@@ -1281,3 +1295,4 @@ document.addEventListener("DOMContentLoaded", function () {
 <script src="/js/theme-mode.min.js?v=24"></script>
 </body>
 </html>
+

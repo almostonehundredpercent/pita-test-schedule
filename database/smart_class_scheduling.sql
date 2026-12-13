@@ -698,7 +698,7 @@ CREATE TABLE `student_account_claims` (
   `student_number` varchar(50) NOT NULL,
   `email` varchar(150) DEFAULT NULL,
   `contact_number` varchar(30) DEFAULT NULL,
-  `verification_status` enum('UNVERIFIED','VERIFIED') NOT NULL DEFAULT 'UNVERIFIED',
+  `verification_status` enum('UNVERIFIED','VERIFIED','REJECTED') NOT NULL DEFAULT 'UNVERIFIED',
   `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
   `verified_at` timestamp NULL DEFAULT NULL,
   PRIMARY KEY (`user_id`),

@@ -16,7 +16,7 @@ Creating or editing a class in the manual schedule editor returns it to draft. D
 
 ## Student account verification
 
-Students can create an account by entering a student number and their login details. The number is marked **Unverified** until the student opens **Profile** and uploads separate photos of the front and back of their PITA ID. The system checks the front's ID number and name against the active official roster and checks the back for PITA card markers before linking the account. Images are processed temporarily and not saved; email is optional and is not used for verification. Add the school's official roster in **Students** for accounts to verify against.
+Students can create an account by entering a student number and their login details. Multiple accounts may claim the same number while it is unverified. The first account to upload matching front and back ID photos and match the active official roster is verified and linked. Other pending claims for that number are rejected and disabled; the verified number is blocked from future account creation. Images are processed temporarily and not saved; email is optional and is not used for verification. Add the school's official roster in **Students** for accounts to verify against.
 
 
 ## Deploy a test copy on Render with Supabase
@@ -41,3 +41,4 @@ The Supabase Free plan includes a 500 MB database and may pause projects after o
 ## Docker
 
 The Render image contains no database server. Set Supabase `PG*` values, mount the Supabase root certificate, and set `DEMO_ADMIN_PASSWORD` before starting the container. Never commit a filled-in `.env` file.
+
