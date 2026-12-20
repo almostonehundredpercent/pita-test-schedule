@@ -1,8 +1,30 @@
 <?php
 declare(strict_types=1);
 
+function workflowSlotKey(array $slot): string
+{
+    return strtoupper($slot['day_of_week']).':'.scheduleTimeMinutes($slot['start_time']).':'.scheduleTimeMinutes($slot['end_time']);
+}
+
+// An edit preview is read-only. Resolve new teaching windows only on confirmation,
+// under the schedule write lock, using the current term's recomputed candidates.
+function workflowResolveSlot(PDO $pdo, array $input, string $key): int
+{
+    foreach ($input['slots'] as $slot) {
+        if (workflowSlotKey($slot) !== $key) continue;
+        $values = [$slot['day_of_week'], $slot['start_time'], $slot['end_time']];
+        $find = $pdo->prepare("SELECT id FROM time_slots WHERE UPPER(day_of_week)=? AND start_time=? AND end_time=? AND UPPER(status)='AVAILABLE' ORDER BY id LIMIT 1");
+        $find->execute($values);
+        if ($id = $find->fetchColumn()) return (int)$id;
+        $insert = $pdo->prepare("INSERT INTO time_slots (day_of_week,start_time,end_time,status) VALUES (?,?,?,'AVAILABLE') RETURNING id");
+        $insert->execute($values);
+        return (int)$insert->fetchColumn();
+    }
+    throw new RuntimeException('Teaching hours changed. Open the class again to see available times.');
+}
+
 /** Find bounded alternatives for one meeting without changing its instructor or duration. */
-function workflowMoveOptions(PDO $pdo, int $yearId, int $semesterId, int $meetingId, array $officialRooms, int $targetRoom = 0, int $targetSlot = 0, ?array $input = null, array $planned = [], int $limit = 5, bool $balanceDay = false, array &$cache = [], array $destination = []): array
+function workflowMoveOptions(PDO $pdo, int $yearId, int $semesterId, int $meetingId, array $officialRooms, int $targetRoom = 0, int $targetSlot = 0, ?array $input = null, array $planned = [], int $limit = 5, bool $balanceDay = false, array &$cache = [], array $destination = [], bool $includeNewHours = false): array
 {
     $meeting = $cache['meetings'][$meetingId] ?? adminSchedule($pdo, $meetingId);
     if (!$meeting || (int)$meeting['academic_year_id'] !== $yearId || (int)$meeting['semester_id'] !== $semesterId
@@ -96,19 +118,27 @@ function workflowMoveOptions(PDO $pdo, int $yearId, int $semesterId, int $meetin
         $rooms = [$currentRoom => $rooms[$currentRoom]] + $rooms;
     }
     $slots = $cache['slots'] ??= $pdo->query("SELECT id, day_of_week, start_time, end_time FROM time_slots WHERE UPPER(status) = 'AVAILABLE' ORDER BY day_of_week, start_time, id")->fetchAll(PDO::FETCH_ASSOC);
+    if ($includeNewHours) {
+        $known = array_fill_keys(array_map('workflowSlotKey', $slots), true);
+        foreach ($input['slots'] as $slot) {
+            if (!isset($known[workflowSlotKey($slot)])) $slots[] = ['id'=>0] + $slot;
+        }
+    }
     $currentSlot = (int)$meeting['time_slot_id'];
     $dailyCounts = scheduleDailyMeetingCounts($placements);
     $weekdayOrder = array_flip(['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY']);
     $slotRank = static function (array $slot) use ($currentSlot, $dailyCounts, $weekdayOrder): array {
         $day = strtoupper($slot['day_of_week']);
-        return [(int)$slot['id'] === $currentSlot ? 0 : 1, $dailyCounts[$day] ?? 0,
+        return [(int)$slot['id'] === $currentSlot ? 0 : (empty($slot['id']) ? 1 : 2), $dailyCounts[$day] ?? 0,
             $weekdayOrder[$day] ?? 7, $slot['start_time'], (int)$slot['id']];
     };
     usort($slots, static fn(array $a, array $b): int => $slotRank($a) <=> $slotRank($b));
     $currentDay = strtoupper($meeting['day_of_week']);
     $sectionDays = scheduleSectionDays($requirement);
     if (isset($requirement['instructor_ids']) && !in_array($instructorId,$requirement['instructor_ids'],true)) return $result;
+    $otherRooms = [];
     foreach ($slots as $slot) {
+        $offeredTime = false;
         $day = strtoupper($slot['day_of_week']);
         foreach ($input['blocked_slots'][$day] ?? [] as $closed) {
             if (scheduleIntervalsOverlap($slot, $closed)) continue 2;
@@ -145,13 +175,22 @@ function workflowMoveOptions(PDO $pdo, int $yearId, int $semesterId, int $meetin
             ];
             [$hours] = instructorAvailabilityForClass($state['instructor_availability'][$instructorId], $candidate);
             if (scheduleAvailabilityAllows($hours, $candidate, true) && scheduleCandidateFits($candidate, $state)) {
-                $result['options'][] = $slot + ['room_id' => $roomId, 'room_code' => $roomCode];
+                $option = $slot + ['room_id' => $roomId, 'room_code' => $roomCode];
+                // Give the editor distinct start times before filling it with alternate rooms.
+                if ($includeNewHours && $offeredTime) {
+                    if (count($otherRooms) < $limit) $otherRooms[] = $option;
+                    if (count($otherRooms) >= $limit) break;
+                    continue;
+                }
+                $result['options'][] = $option;
+                $offeredTime = true;
                 if ($targetRoom || count($result['options']) >= $limit) {
                     return $result;
                 }
             }
         }
     }
+    $result['options'] = array_slice(array_merge($result['options'], $otherRooms), 0, $limit);
     return $result;
 }
 

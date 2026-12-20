@@ -613,12 +613,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
             $meetingId = (int)($_POST['schedule_id'] ?? 0);
             $move = $_POST['move_option'] ?? '';
-            if (!is_string($move) || !preg_match('/^([1-9][0-9]*):([1-9][0-9]*)$/D', $move, $parts)) {
+            if (!is_string($move) || !preg_match('/^([1-9][0-9]*):([1-9][0-9]*|[A-Z]+:[0-9]{1,4}:[0-9]{1,4})$/D', $move, $parts)) {
                 throw new RuntimeException('Choose a suggested move first.');
             }
             $roomId = (int)$parts[1];
-            $slotId = (int)$parts[2];
-            $preview = workflowMoveOptions($pdo, $yearId, $semesterId, $meetingId, $officialRoomCodeSet, $roomId, $slotId);
+            $moveInput = loadScheduleOptimizationInput($pdo, $yearId, $semesterId);
+            $slotId = str_contains($parts[2], ':') ? workflowResolveSlot($pdo, $moveInput, $parts[2]) : (int)$parts[2];
+            $preview = workflowMoveOptions($pdo, $yearId, $semesterId, $meetingId, $officialRoomCodeSet, $roomId, $slotId, $moveInput);
             if (!$preview['options']) {
                 throw new RuntimeException('That move is no longer available. Open the class again to see its current options.');
             }
@@ -980,7 +981,7 @@ $destination = isset($_GET['drop_day']) ? [
 ] : [];
 if ($selectedMeeting) {
     try {
-        $movePreview = workflowMoveOptions($pdo, $selectedYearId, $selectedSemesterId, $previewId, $officialRoomCodeSet, limit: 24, destination: $destination);
+        $movePreview = workflowMoveOptions($pdo, $selectedYearId, $selectedSemesterId, $previewId, $officialRoomCodeSet, limit: 24, destination: $destination, includeNewHours: true);
     } catch (RuntimeException $error) {
         $moveError = $error->getMessage();
     }

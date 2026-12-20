@@ -10,7 +10,7 @@ if (!isset($workflowCsrfToken)) {
                 <h4>Edit <?= e($selectedMeeting['subject_code'] ?? '') ?> · <?= e($selectedMeeting['section_code'] ?? '') ?></h4>
                 <p class="workflow-current">Current: <?= e(ucfirst(strtolower($meeting['day_of_week']))) ?> · <?= e(scheduleTimeLabel($meeting['start_time'])) ?>–<?= e(scheduleTimeLabel($meeting['end_time'])) ?> · Room <?= e($selectedMeeting['room_code'] ?? '') ?></p>
                 <?php if (!$movePreview['options']): ?>
-                  <p>That move is unavailable. Check the room, time slot and faculty hours. <?php if (!empty($destination)): ?><a href="?preview_move=<?= (int)$meeting['id'] ?>#move-preview">Show other options</a><?php endif; ?></p>
+                  <p>That move is unavailable. Check the room, time slot and faculty hours. <?php if (!empty($destination)): ?><a href="?<?= e($periodQuery) ?>&amp;preview_move=<?= (int)$meeting['id'] ?>#move-preview">Show other options</a><?php endif; ?></p>
                 <?php else: ?>
                   <form method="post" data-loading-action="clash-move">
                     <input type="hidden" name="csrf_token" value="<?= $csrf ?>"><input type="hidden" name="action" value="move_clash">
@@ -20,7 +20,7 @@ if (!isset($workflowCsrfToken)) {
                       <legend>Choose a new time and room</legend>
                       <?php foreach ($movePreview['options'] as $option): ?>
                         <label class="workflow-move-choice">
-                          <input type="radio" name="move_option" value="<?= (int)$option['room_id'] ?>:<?= (int)$option['id'] ?>" required>
+                          <input type="radio" name="move_option" value="<?= (int)$option['room_id'] ?>:<?= $option['id'] ? (int)$option['id'] : e(workflowSlotKey($option)) ?>" required>
                           <span class="workflow-move-mark" aria-hidden="true"><i class="bi bi-check-lg"></i></span>
                           <span><?= e(ucfirst(strtolower($option['day_of_week']))) ?> · <?= e(scheduleTimeLabel($option['start_time'])) ?>–<?= e(scheduleTimeLabel($option['end_time'])) ?></span>
                           <strong><?= e($option['room_code']) ?></strong>
