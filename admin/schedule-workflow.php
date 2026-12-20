@@ -741,7 +741,8 @@ $unlistedRoomCodes = array_keys($unlistedRoomCodes);
 $calendarRoomStmt = $pdo->query("
     SELECT room.room_code, room.room_name, room.building, room.floor, room.room_type, room.capacity, room.status
     FROM rooms AS room
-    WHERE UPPER(TRIM(room.room_code)) NOT IN ('AVR','LIBRARY')
+    WHERE UPPER(TRIM(room.room_code)) NOT IN ('AVR','LIBRARY','SCO OFFICE','PRESIDENT OFFICE','STAFF RESTROOM','TEACHERS LOUNGE')
+      AND UPPER(TRIM(COALESCE(room.room_name, ''))) NOT IN ('SCO OFFICE','PRESIDENT OFFICE','STAFF RESTROOM','TEACHERS LOUNGE')
     ORDER BY room.floor, room.room_code
 ");
 $calendarRooms = $calendarRoomStmt->fetchAll(PDO::FETCH_ASSOC);
@@ -798,12 +799,13 @@ $calendarCohortCounts = [];
 foreach ($schedules as $schedule) {
     $day = strtoupper((string)$schedule['day_of_week']);
     $scheduleRoomCode = strtoupper(trim((string)$schedule['room_code']));
-    if (!isset($weekDays[$day]) || !isset($officialRoomCodeSet[$scheduleRoomCode])) {
+    $calendarRoomCode = (string)$schedule['room_code'];
+    if (!isset($weekDays[$day][$calendarRoomCode], $officialRoomCodeSet[$scheduleRoomCode])) {
         continue;
     }
     $cohort = scheduleCohort((string)$schedule['section_code']);
     $schedule['cohort'] = $cohort;
-    $weekDays[$day][(string)$schedule['room_code']][] = $schedule;
+    $weekDays[$day][$calendarRoomCode][] = $schedule;
     $calendarCohorts[$cohort['label']] = $cohort;
     $key = $cohort['key'];
     $calendarCohortCounts[$key] = ($calendarCohortCounts[$key] ?? 0) + 1;
