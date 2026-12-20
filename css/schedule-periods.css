@@ -1,27 +1,39 @@
 .schedule-workflow .week-period-controls {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin-block: 0 12px;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    width: min(100%, 420px);
+    margin-block: 4px 18px;
+    padding: 6px;
+    box-sizing: border-box;
+    border: 1px solid var(--theme-border);
+    border-radius: 12px;
+    background: var(--theme-page);
 }
 .schedule-workflow .week-period-controls button {
-    min-height: 42px;
-    padding: 6px 14px;
-    border: 1px solid var(--theme-border);
+    min-height: 50px;
+    padding: 8px 12px;
+    border: 1px solid transparent;
     border-radius: 8px;
     background: var(--theme-surface);
     color: var(--theme-text);
-    font-size: 14px;
-    font-weight: 600;
+    font-size: 16px;
+    font-weight: 700;
     cursor: pointer;
 }
-.schedule-workflow .week-period-controls button:hover { border-color: var(--theme-link); }
+.schedule-workflow .week-period-controls button:not([aria-pressed="true"]):hover {
+    border-color: var(--theme-link);
+}
 .schedule-workflow .week-period-controls button[aria-pressed="true"] {
     background: var(--pita-blue);
     border-color: var(--pita-blue);
     color: white;
+    box-shadow: inset 0 -3px 0 rgb(255 255 255 / 35%);
 }
-.schedule-workflow .week-period-controls button:focus-visible { outline: 2px solid var(--theme-link); outline-offset: 3px; }
+.schedule-workflow .week-period-controls button:focus-visible {
+    outline: 2px solid var(--theme-link);
+    outline-offset: 2px;
+}
 
 .schedule-workflow .week-calendar-wrap.has-week-periods,
 .schedule-workflow .has-week-periods .week-day-timeline-scroll { overflow: visible; }

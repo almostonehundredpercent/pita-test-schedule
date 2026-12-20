@@ -1712,7 +1712,7 @@ html[data-theme="dark"] .schedule-workflow .workflow-preview-loading::after {
     <link rel="preload" as="style" href="../css/style.min.css">
     <link href="../css/admin-theme.min.css?v=2" rel="stylesheet">
 <link rel="stylesheet" href="/css/scheduling-intro.css?v=2">
-<link rel="stylesheet" href="/css/schedule-periods.css?v=4">
+<link rel="stylesheet" href="/css/schedule-periods.css?v=5">
 </head>
 <body>
 <?php $showSchedulingBreadcrumb = true; include __DIR__ . '/includes/admin-header.php'; ?>
