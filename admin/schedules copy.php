@@ -1010,27 +1010,9 @@ body {
 
 <body>
 
-<header id="header" class="header fixed-top d-flex align-items-center">
 
-    <div class="d-flex align-items-center justify-content-between">
+<?php require __DIR__ . '/includes/admin-header.php'; ?>
 
-        <a href="dashboard.php" class="logo d-flex align-items-center">
-
-            <img src="../img/pita-optimized.png" alt="PITA Logo" width="60" height="60">
-
-            <span class="d-none d-lg-block">
-                PITA - Smart Scheduler
-            </span>
-
-        </a>
-
-        <i class="bi bi-list toggle-sidebar-btn"></i>
-
-    </div>
-
-</header>
-
-<?php include __DIR__ . '/includes/sidebar.php'; ?>
 
 <main id="main" class="main">
 

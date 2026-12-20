@@ -139,17 +139,9 @@ $firstName = preg_split('/\s+/', trim($fullname))[0] ?? $fullname;
     <link href="../css/admin-theme.min.css?v=2" rel="stylesheet">
 </head>
 <body>
-<header id="header" class="header fixed-top d-flex align-items-center">
-    <div class="d-flex align-items-center justify-content-between">
-        <a href="dashboard.php" class="logo d-flex align-items-center">
-            <img src="../img/pita-optimized.png" alt="PITA" width="60" height="60">
-            <span class="d-none d-lg-block">PITA - Smart Scheduler</span>
-        </a>
-        <i class="bi bi-list toggle-sidebar-btn" aria-label="Toggle navigation"></i>
-    </div>
-    <nav class="header-nav ms-auto pe-3"><span class="fw-semibold text-primary"><?= semesterEscape($firstName) ?></span></nav>
-</header>
-<?php require __DIR__ . '/includes/sidebar.php'; ?>
+
+<?php require __DIR__ . '/includes/admin-header.php'; ?>
+
 <main id="main" class="main">
     <div class="pagetitle">
         <h1>Semester Management</h1>
