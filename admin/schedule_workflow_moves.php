@@ -12,12 +12,13 @@ function workflowMoveOptions(PDO $pdo, int $yearId, int $semesterId, int $meetin
 
     $input ??= loadScheduleOptimizationInput($pdo, $yearId, $semesterId);
     $grid = !empty($destination['grid']);
-    $result = ['meeting' => $meeting, 'options' => [], 'rejections' => [], 'grid' => [], 'time_rejections' => []];
+    $result = ['meeting' => $meeting, 'options' => [], 'rejections' => [], 'grid' => [], 'time_rejections' => [], 'class_issue' => null];
     $instructorId = (int)$meeting['instructor_id'];
     $duration = scheduleTimeMinutes($meeting['end_time']) - scheduleTimeMinutes($meeting['start_time']);
     if (!isset($input['instructors'][$instructorId]['department'])
         || empty($input['instructors'][$instructorId]['availability'])) {
         $result['rejections'][] = 'The instructor has no recorded teaching hours for this term.';
+        $result['class_issue'] = 'faculty_hours';
         return $result;
     }
 
@@ -43,6 +44,7 @@ function workflowMoveOptions(PDO $pdo, int $yearId, int $semesterId, int $meetin
     }
     $requirement = $requirementFor($meeting);
     if (!$requirement) {
+        $result['class_issue'] = 'curriculum';
         $course = $demands[$meeting['section_id']][$meeting['subject_id']] ?? [];
         $durations = array_keys($course);
         sort($durations, SORT_NUMERIC);

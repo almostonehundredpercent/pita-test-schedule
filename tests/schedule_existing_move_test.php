@@ -35,6 +35,7 @@ $cache = [
 $grid = workflowMoveOptions($pdo, 1, 1, 1, ['202' => true], input: $input, cache: $cache,
     destination: ['day' => 'MONDAY', 'period' => 'morning', 'starts' => [510, 555, 690], 'grid' => true]);
 $starts = $grid['grid']['202'] ?? [];
+if ($grid['class_issue'] !== null) throw new RuntimeException('Room and time results must not be treated as class-wide issues.');
 if (!array_key_exists(555, $starts) || $starts[555] !== null) {
     throw new RuntimeException('A qualification-list change blocked a valid move with the current instructor.');
 }
@@ -60,7 +61,7 @@ if ($move['options'] || !str_contains($move['rejections'][0] ?? '', '60 minutes 
 
 $input['demands'] = [];
 $move = workflowMoveOptions($pdo, 1, 1, 1, ['202' => true], input: $input, cache: $cache);
-if ($move['options'] || !str_contains($move['rejections'][0] ?? '', 'program, year level, and semester')) {
+if ($move['options'] || $move['class_issue'] !== 'curriculum' || !str_contains($move['rejections'][0] ?? '', 'program, year level, and semester')) {
     throw new RuntimeException('A missing curriculum entry must explain what to check.');
 }
 

@@ -1019,7 +1019,12 @@ if ($dropGrid) {
     echo json_encode([
         'rooms' => (object)($movePreview['grid'] ?? []),
         'times' => (object)($movePreview['time_rejections'] ?? []),
-        'fallback' => ($movePreview['rejections'][0] ?? null) ?: ($moveError ?: 'This room is not available for class scheduling.'),
+        'class_issue' => !empty($movePreview['class_issue']) ? [
+            'type' => $movePreview['class_issue'],
+            'message' => $movePreview['rejections'][0],
+            'class_label' => $selectedMeeting['subject_code'] . ' / ' . $selectedMeeting['section_code'],
+        ] : null,
+        'fallback' => 'This room is not available for class scheduling.',
     ], JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE);
     exit;
 }
@@ -1712,7 +1717,7 @@ html[data-theme="dark"] .schedule-workflow .workflow-preview-loading::after {
     <link rel="preload" as="style" href="../css/style.min.css">
     <link href="../css/admin-theme.min.css?v=2" rel="stylesheet">
 <link rel="stylesheet" href="/css/scheduling-intro.css?v=2">
-<link rel="stylesheet" href="/css/schedule-periods.css?v=5">
+<link rel="stylesheet" href="/css/schedule-periods.css?v=6">
 </head>
 <body>
 <?php $showSchedulingBreadcrumb = true; include __DIR__ . '/includes/admin-header.php'; ?>
@@ -1954,6 +1959,13 @@ html[data-theme="dark"] .schedule-workflow .workflow-preview-loading::after {
         <button type="button" data-week-period="morning" aria-pressed="true">Morning</button>
         <button type="button" data-week-period="afternoon" aria-pressed="false">Afternoon</button>
       </div>
+      <div class="week-drag-banner" id="week-drag-banner" hidden>
+        <div role="status">
+          <strong id="week-drag-banner-title"></strong>
+          <p id="week-drag-banner-message"></p>
+        </div>
+        <a id="week-drag-banner-link" href="program-subjects.php">Check curriculum</a>
+      </div>
       <p class="week-drag-guide" id="week-drag-guide" role="status" hidden></p>
       <div class="week-drag-tooltip" id="week-drag-tooltip" aria-hidden="true" hidden></div>
       <div class="week-calendar-wrap" role="region" aria-label="Weekly class schedule, with room rows aligned to a shared time axis.">
@@ -2085,6 +2097,8 @@ timetable?.addEventListener('dragstart', event => {
   const card = event.target.closest('.week-class[data-meeting]');
   if (!card) return;
   movingClass = card.dataset.meeting;
+  delete dragBanner.dataset.keepVisible;
+  showClassDragIssue(null);
   timetable.classList.add('is-dragging-class');
   event.dataTransfer.setData('text/plain', movingClass);
   event.dataTransfer.effectAllowed = 'move';
@@ -2122,6 +2136,20 @@ function showDropError(reasons, alternatives = '', context = '') {
 
 const dragGuide = document.getElementById('week-drag-guide');
 const dragTooltip = document.getElementById('week-drag-tooltip');
+const dragBanner = document.getElementById('week-drag-banner');
+const dragBannerTitle = document.getElementById('week-drag-banner-title');
+const dragBannerMessage = document.getElementById('week-drag-banner-message');
+const dragBannerLink = document.getElementById('week-drag-banner-link');
+
+function showClassDragIssue(issue) {
+  dragBanner.hidden = !issue;
+  if (!issue) return;
+  const curriculum = issue.type === 'curriculum';
+  dragBannerTitle.textContent = 'Cannot move ' + issue.class_label;
+  dragBannerMessage.textContent = issue.message;
+  dragBannerLink.textContent = curriculum ? 'Check curriculum' : 'Check faculty hours';
+  dragBannerLink.href = curriculum ? 'program-subjects.php' : 'instructor-availability.php';
+}
 let dragGuideRequest;
 let dragGuideKey = '';
 let dragChecks;
@@ -2140,6 +2168,7 @@ function clearDragGuidance() {
   hoveredDrop = undefined;
   lastDragPoint = undefined;
   if (dragGuide) dragGuide.hidden = true;
+  if (dragBanner && !dragBanner.dataset.keepVisible) dragBanner.hidden = true;
   if (dragTooltip) dragTooltip.hidden = true;
   clearDragHighlights();
 }
@@ -2168,7 +2197,7 @@ function roomDragAvailability(row) {
 
 function paintDragHighlights(panel) {
   clearDragHighlights();
-  if (!dragChecks) return;
+  if (!dragChecks || dragChecks.class_issue) return;
   const timeline = panel.querySelector('.week-day-timeline');
   if (!timeline) return;
   if (timeline.classList.contains('is-compact-period')) {
@@ -2195,6 +2224,7 @@ function paintDragHighlights(panel) {
 async function refreshDragGuidance() {
   const panel = timetable?.querySelector('[data-week-panel]:not([hidden])');
   if (!movingClass || !panel || !dragGuide) return;
+  if (dragChecks?.class_issue) return;
   const key = [movingClass, panel.dataset.weekPanel, activePeriod].join(':');
   if (key === dragGuideKey) {
     paintDragHighlights(panel);
@@ -2217,6 +2247,13 @@ async function refreshDragGuidance() {
     const checks = await response.json();
     if (request.signal.aborted || dragGuideKey !== key) return;
     dragChecks = checks;
+    if (checks.class_issue) {
+      dragGuide.hidden = true;
+      timetable.querySelectorAll('.drag-target').forEach(row => row.classList.remove('drag-target'));
+      showClassDragIssue(checks.class_issue);
+      updateDragTooltip();
+      return;
+    }
     paintDragHighlights(panel);
     const visibleRooms = Array.from(panel.querySelectorAll('.week-room-heading:not([hidden])'));
     const hasValidDrop = visibleRooms.some(room => roomDragAvailability(room).includes(null));
@@ -2232,7 +2269,7 @@ async function refreshDragGuidance() {
 }
 
 function updateDragTooltip() {
-  if (!dragTooltip || !hoveredDrop || !lastDragPoint || !dragChecks) {
+  if (!dragTooltip || !hoveredDrop || !lastDragPoint || !dragChecks || dragChecks.class_issue) {
     if (dragTooltip) dragTooltip.hidden = true;
     return;
   }
@@ -2268,7 +2305,7 @@ timetable?.addEventListener('dragover', event => {
   event.preventDefault();
   hoveredDrop = timetableDropTarget(event.target);
   lastDragPoint = { x: event.clientX, y: event.clientY };
-  hoveredDrop?.classList.add('drag-target');
+  if (!dragChecks?.class_issue) hoveredDrop?.classList.add('drag-target');
   updateDragTooltip();
 });
 timetable?.addEventListener('dragleave', event => {
@@ -2285,6 +2322,11 @@ timetable?.addEventListener('drop', async event => {
   if (!movingClass) return;
   event.preventDefault();
   pendingDrop?.abort();
+  if (dragChecks?.class_issue) {
+    dragBanner.dataset.keepVisible = 'true';
+    dragBannerLink.focus({ preventScroll: true });
+    return;
+  }
   const row = timetableDropTarget(event.target);
   if (!row) {
     showDropError(['Drop the class onto a room and time in the grid, or onto a room name in the stacked view.']);
