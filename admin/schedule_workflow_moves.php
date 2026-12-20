@@ -153,10 +153,8 @@ function workflowMoveOptions(PDO $pdo, int $yearId, int $semesterId, int $meetin
     usort($slots, static fn(array $a, array $b): int => $slotRank($a) <=> $slotRank($b));
     $currentDay = strtoupper($meeting['day_of_week']);
     $sectionDays = scheduleSectionDays($requirement);
-    if (isset($requirement['instructor_ids']) && !in_array($instructorId, $requirement['instructor_ids'], true)) {
-        $result['rejections'][] = 'The instructor is not assigned to teach this class.';
-        return $result;
-    }
+    // A room/time move retains the meeting's instructor. Eligibility for new
+    // assignments is enforced by generation and publication, not by this move.
     foreach ($slots as $slot) {
         $day = strtoupper($slot['day_of_week']);
         $slotMinute = scheduleTimeMinutes($slot['start_time']);

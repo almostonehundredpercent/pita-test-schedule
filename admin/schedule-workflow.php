@@ -2213,7 +2213,11 @@ async function refreshDragGuidance() {
     if (request.signal.aborted || dragGuideKey !== key) return;
     dragChecks = checks;
     paintDragHighlights(panel);
-    dragGuide.textContent = 'Green means available. Point at a blocked time or room to see why.';
+    const visibleRooms = Array.from(panel.querySelectorAll('.week-room-heading:not([hidden])'));
+    const hasValidDrop = visibleRooms.some(room => roomDragAvailability(room).includes(null));
+    dragGuide.textContent = hasValidDrop
+      ? 'Green means available. Point at a blocked time or room to see why.'
+      : 'No available starts in this view. Point at a blocked time or room for the reason, or try another period.';
     updateDragTooltip();
   } catch {
     if (request.signal.aborted) return;
