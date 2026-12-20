@@ -2811,7 +2811,7 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
 </head>
 
 
-<body id="home">
+<body id="home" class="home-hero">
 
 <div id="pita-navigation-progress" class="pita-navigation-progress" aria-hidden="true"></div>
 <p id="pita-navigation-status" class="pita-navigation-status" role="status" aria-live="polite"></p>
@@ -3332,9 +3332,10 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
 
 
 
-<script>document.documentElement.dataset.theme="light";</script><link rel="stylesheet" href="/css/theme-mode.min.css?v=27">
+<script>document.documentElement.dataset.theme="light";</script><link rel="stylesheet" href="/css/theme-mode.min.css?v=28">
 <script src="/js/loading.min.js?v=1" defer></script>
 <script src="/js/hero-pressure.js?v=1" defer></script>
+<script src="/js/home-header.js?v=1" defer></script>
 </body>
 
 </html>

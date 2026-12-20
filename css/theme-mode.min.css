@@ -117,3 +117,63 @@ body .pressure-hero :is(.hero-title, .hero-description, .hero-buttons) { animati
         to { opacity: 1; transform: translateY(0); filter: blur(0); }
     }
 }
+
+.home-hero { --header-h: var(--site-header-height); }
+html[data-theme] body.home-hero .site-header, body.home-hero .site-header {
+    position: fixed;
+    inset: 0 0 auto;
+    width: 100%;
+    z-index: 1030;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+    animation: none;
+    transition: background-color 250ms ease, color 250ms ease, box-shadow 250ms ease;
+}
+body.home-hero .pressure-hero {
+    min-height: 100svh;
+    padding-top: calc(var(--header-h) + clamp(2.25rem, 5vw, 4rem));
+}
+.home-hero :is(#about, #benefits) { scroll-margin-top: calc(var(--header-h) + 8px); }
+.home-hero .site-header :is(.institution-name strong, .institution-name span, .main-navigation a, .navigation-toggle) {
+    transition: color 250ms ease, background-color 250ms ease, box-shadow 250ms ease, transform 250ms ease;
+}
+html[data-theme] body.home-hero .site-header:is(.is-scrolled, :has(.navigation-toggle[aria-expanded="true"])),
+body.home-hero .site-header:is(.is-scrolled, :has(.navigation-toggle[aria-expanded="true"])) {
+    background: var(--theme-surface);
+    backdrop-filter: blur(12px);
+    box-shadow: inset 0 -1px var(--theme-border), 0 8px 24px color-mix(in srgb, var(--pita-deep-blue) 12%, transparent);
+}
+.home-hero .site-header:is(.is-scrolled, :has(.navigation-toggle[aria-expanded="true"])) .institution-name strong { color: var(--theme-text); }
+.home-hero .site-header:is(.is-scrolled, :has(.navigation-toggle[aria-expanded="true"])) .institution-name span { color: var(--theme-muted); }
+.home-hero .site-header:is(.is-scrolled, :has(.navigation-toggle[aria-expanded="true"])) .main-navigation a:not(.login-badge) { color: var(--theme-text); }
+.home-hero .site-header:not(.is-scrolled, :has(.navigation-toggle[aria-expanded="true"])) .institution-name strong { color: white; }
+.home-hero .site-header:not(.is-scrolled, :has(.navigation-toggle[aria-expanded="true"])) .institution-name span { color: color-mix(in srgb, white 70%, transparent); }
+html[data-theme] body.home-hero .site-header:not(.is-scrolled, :has(.navigation-toggle[aria-expanded="true"])) .main-navigation a:not(.login-badge),
+body.home-hero .site-header:not(.is-scrolled, :has(.navigation-toggle[aria-expanded="true"])) .main-navigation a:not(.login-badge) { color: color-mix(in srgb, white 80%, transparent) !important; }
+html[data-theme] body.home-hero .site-header:not(.is-scrolled, :has(.navigation-toggle[aria-expanded="true"])) .main-navigation a:is(:hover, :focus-visible, .is-active):not(.login-badge),
+body.home-hero .site-header:not(.is-scrolled, :has(.navigation-toggle[aria-expanded="true"])) .main-navigation a:is(:hover, :focus-visible, .is-active):not(.login-badge) { color: white !important; }
+.home-hero .site-header:not(.is-scrolled, :has(.navigation-toggle[aria-expanded="true"])) .main-navigation a.is-active:not(.login-badge) { box-shadow: inset 0 -3px var(--pita-highlight); }
+.home-hero .site-header:not(.is-scrolled, :has(.navigation-toggle[aria-expanded="true"])) .login-badge {
+    color: var(--pita-deep-blue);
+    background: white;
+    box-shadow: none;
+}
+.home-hero .site-header .login-badge:hover { transform: translateY(-2px); }
+.home-hero .site-header:not(.is-scrolled, :has(.navigation-toggle[aria-expanded="true"])) .navigation-toggle {
+    background: transparent;
+    color: white;
+    border-color: color-mix(in srgb, white 55%, transparent);
+}
+.home-hero .site-header:not(.is-scrolled, :has(.navigation-toggle[aria-expanded="true"])) :where(a, button):focus-visible {
+    outline: 2px solid var(--pita-highlight);
+    outline-offset: 4px;
+}
+.home-hero .site-header:is(.is-scrolled, :has(.navigation-toggle[aria-expanded="true"])) :where(a, button):focus-visible {
+    outline: 2px solid var(--theme-link);
+    outline-offset: 4px;
+}
+@media (prefers-reduced-motion: reduce) {
+    .home-hero .site-header, .home-hero .site-header * { transition: none !important; }
+    .home-hero .site-header .login-badge:hover { transform: none; }
+}
