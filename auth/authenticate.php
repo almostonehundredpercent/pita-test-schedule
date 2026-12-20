@@ -2,7 +2,7 @@
 require_once __DIR__ . '/../config/session.php';
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-    redirect('login.php');
+    redirect('login');
 }
 
 startApplicationSession();
@@ -106,7 +106,7 @@ if ($username === '' || $password === '') {
     $_SESSION['login_error'] =
         'Please enter your username and password.';
 
-    redirect('login.php');
+    redirect('login');
 }
 
 
@@ -156,7 +156,7 @@ try {
         $_SESSION['login_error'] =
             'Invalid username or password.';
 
-        redirect('login.php');
+        redirect('login');
     }
 
 
@@ -181,7 +181,7 @@ try {
         $_SESSION['login_error'] =
             'Invalid username or password.';
 
-        redirect('login.php');
+        redirect('login');
     }
 
 
@@ -209,7 +209,7 @@ try {
             ? 'This student number has already been verified on another account. Use your own student ID or contact the registrar.'
             : 'Your account is not active.';
 
-        redirect('login.php');
+        redirect('login');
     }
 
 
@@ -219,7 +219,7 @@ try {
 
     if (!in_array($user['role'], ['SUPER_ADMIN','SCHEDULING_ADMIN'], true)) {
         $_SESSION['login_error'] = 'Only scheduling administrators can sign in.';
-        redirect('login.php');
+        redirect('login');
         exit;
     }
     session_regenerate_id(true);
@@ -328,7 +328,7 @@ try {
             $_SESSION['login_error'] =
                 'Invalid account role.';
 
-            redirect('login.php');
+            redirect('login');
 
             break;
     }
@@ -351,6 +351,6 @@ try {
     $_SESSION['login_error'] =
         'Unable to process your login at this time. Please try again.';
 
-    redirect('login.php');
+    redirect('login');
 }
 
