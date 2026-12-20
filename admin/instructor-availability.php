@@ -154,26 +154,11 @@ $firstName = $nameParts[0] ?? $fullname;
     <link href="../bootstrap/css/bootstrap.min.css" rel="stylesheet">
     <link href="../bootstrap-icons/bootstrap-icons.css" rel="stylesheet">
     <link href="../css/style.min.css" rel="stylesheet">
-    <style>
-        .availability-intro { color:#5b6b82; margin-bottom:20px; }
-        .availability-card { border:1px solid #e5eaf2; border-radius:14px; box-shadow:0 8px 24px rgba(1,41,112,.05); }
-        .availability-card .card-body { padding:22px; }
-        .availability-table th { color:#52647d; font-size:12px; text-transform:uppercase; letter-spacing:.04em; }
-        .availability-table td, .availability-table th { vertical-align:middle; }
-        .availability-scroll { overflow:auto; max-height:var(--availability-visible-height, 44rem); }
-        .availability-scroll:focus-visible { outline:2px solid var(--theme-link); outline-offset:3px; }
-        .availability-scroll .availability-table { margin-bottom:0; }
-        .availability-scroll thead th { position:sticky; top:0; z-index:1; background:var(--theme-surface-raised); }
-        .availability-type { display:inline-flex; align-items:center; border-radius:999px; padding:5px 10px; font-size:12px; font-weight:700; }
-        .availability-type.available { background:#e8f7ef; color:#167244; }
-        .availability-type.unavailable { background:#fff0ee; color:#b42318; }
-        .availability-help { color:#65758b; font-size:13px; }
-        @media(max-width:767px) { .availability-card .card-body { padding:16px; } }
-    </style>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link href="../css/admin-theme.min.css?v=2" rel="stylesheet">
+    <link rel="stylesheet" href="/css/faculty-hours.css?v=1">
 </head>
 <body>
 <header id="header" class="header fixed-top d-flex align-items-center">
@@ -191,7 +176,7 @@ $firstName = $nameParts[0] ?? $fullname;
 
 <?php require __DIR__ . '/includes/sidebar.php'; ?>
 
-<main id="main" class="main">
+<main id="main" class="main faculty-hours-page">
     <div class="pagetitle">
         <h1>Instructor Availability</h1>
         <nav aria-label="breadcrumb">
@@ -209,16 +194,14 @@ $firstName = $nameParts[0] ?? $fullname;
             </div>
         <?php endif; ?>
 
-        <div class="row g-4">
-            <div class="col-lg-4">
-                <div class="card availability-card">
-                    <div class="card-body">
-                        <h2 class="h5 mb-2">Weekly availability</h2>
-                        <p>Save hours, then <a id="faculty-link" href="faculty-preferences">choose preferred subjects</a>.</p>
+        <div class="faculty-hours-layout">
+            <section class="faculty-hours-panel faculty-hours-editor" aria-labelledby="weekly-availability-title">
+                        <h2 id="weekly-availability-title">Weekly availability</h2>
+                        <p class="availability-help">Save hours, then <a id="faculty-link" href="faculty-preferences">choose preferred subjects</a>.</p>
                         <form method="post" id="add-availability">
                             <input type="hidden" name="csrf_token" value="<?= availabilityEscape($_SESSION['instructor_availability_csrf']) ?>">
                             <input type="hidden" name="action" value="add">
-                            <div class="mb-3">
+                            <div class="faculty-hours-field">
                                 <label class="form-label" for="instructor_id">Instructor</label>
                                 <select class="form-select" id="instructor_id" name="instructor_id" required>
                                     <option value="">Select an instructor</option>
@@ -228,7 +211,7 @@ $firstName = $nameParts[0] ?? $fullname;
                                     <?php endforeach; ?>
                                 </select>
                             </div>
-                            <div class="row"><div class="col-md-6">
+                            <div class="faculty-hours-pair"><div>
                                     <label class="form-label" for="academic_year_id">Academic year</label>
                                     <select class="form-select" id="academic_year_id" name="academic_year_id" required>
                                         <option value="">Select year</option>
@@ -237,48 +220,48 @@ $firstName = $nameParts[0] ?? $fullname;
                                         <?php endforeach; ?>
                                     </select>
                                 </div>
-                                <div class="col-sm-6">
+                                <div>
                                     <label class="form-label" for="semester_id">Semester</label>
                                     <select class="form-select" id="semester_id" name="semester_id" required>
                                         <option value="">Select semester</option>
                                         <?php foreach ($semesters as $semester): ?>
-                                            <option value="<?= (int)$semester['id'] ?>" selected><?= availabilityEscape($semester['semester_name']) ?></option>
+                                            <option value="<?= (int)$semester['id'] ?>" selected><?= availabilityEscape(strtolower($semester['semester_name'])) ?></option>
                                         <?php endforeach; ?>
                                     </select>
                                 </div>
                             </div>
-                            <div class="mb-3">
+                            <div class="faculty-hours-field">
                                 <label class="form-label" for="availability">Time status</label>
                                 <select class="form-select" id="availability" name="availability" required>
                                     <option value="AVAILABLE">Available</option>
                                     <option value="UNAVAILABLE" <?= ($_POST['availability'] ?? '') === 'UNAVAILABLE' ? 'selected' : '' ?>>Unavailable</option>
                                 </select>
                             </div>
-                            <fieldset class="mb-3">
-                                <legend class="fs-6">Weekly teaching hours</legend>
+                            <fieldset class="faculty-hours-week">
+                                <legend>Weekly teaching hours</legend>
                                 <p class="availability-help">Select every teaching day. This term’s hours replace the weekly defaults. Blocked times still apply.</p>
-                                <details class="mb-2">
-                                    <summary class="text-primary">Find a weekday by date</summary>
+                                <details class="faculty-date-disclosure">
+                                    <summary>Find a weekday by date</summary>
                                     <label for="preferred-date" class="small mt-2">Selects a repeating weekday for the semester.</label>
                                     <input type="date" id="preferred-date" class="form-control">
                                 </details>
-                                <div class="d-flex gap-2 flex-wrap mb-2">
+                                <div class="faculty-weekdays">
                                 <?php foreach ($days as $day): ?>
                                     <input class="btn-check teaching-day" id="day-<?= $day ?>" name="days[]" value="<?= $day ?>"
                                            type="checkbox" aria-controls="hours-<?= $day ?>" <?= in_array($day, $formDays, true) ? 'checked' : '' ?>>
-                                    <label class="btn btn-sm btn-outline-primary" for="day-<?= $day ?>"><?= ucfirst(strtolower($day)) ?></label>
+                                    <label class="faculty-weekday-chip" for="day-<?= $day ?>"><?= ucfirst(strtolower($day)) ?></label>
                                 <?php endforeach; ?>
                                 </div>
                                 <?php foreach ($days as $day): ?>
-                                    <fieldset class="border rounded p-2 mt-3" id="hours-<?= $day ?>" hidden disabled>
-                                        <legend class="fs-6"><?= ucfirst(strtolower($day)) ?></legend>
-                                        <div class="row g-2">
-                                            <div class="col-6">
+                                    <fieldset class="faculty-day-hours" id="hours-<?= $day ?>" hidden disabled>
+                                        <legend><?= ucfirst(strtolower($day)) ?></legend>
+                                        <div class="faculty-hours-pair">
+                                            <div>
                                                 <label class="form-label" for="start-<?= $day ?>">From</label>
                                                 <input class="form-control" type="time" id="start-<?= $day ?>" name="hours[<?= $day ?>][start]"
                                                        value="<?= availabilityEscape(is_string($_POST['hours'][$day]['start'] ?? null) ? $_POST['hours'][$day]['start'] : '') ?>" required>
                                             </div>
-                                            <div class="col-6">
+                                            <div>
                                                 <label class="form-label" for="end-<?= $day ?>">To</label>
                                                 <input class="form-control" type="time" id="end-<?= $day ?>" name="hours[<?= $day ?>][end]"
                                                        value="<?= availabilityEscape(is_string($_POST['hours'][$day]['end'] ?? null) ? $_POST['hours'][$day]['end'] : '') ?>" required>
@@ -289,51 +272,57 @@ $firstName = $nameParts[0] ?? $fullname;
                                 <button class="btn btn-sm btn-outline-primary mt-2" type="button" id="copy-hours" hidden>Copy hours to blank days</button>
                                 <div class="small text-muted mt-2" id="hours-summary" role="status"></div>
                             </fieldset>
-                            <button type="submit" class="btn btn-primary w-100"><i class="bi bi-plus-circle me-1" aria-hidden="true"></i> <span id="availability-save-label">Save time periods</span></button>
+                            <div class="faculty-save">
+                                <p id="availability-save-help" class="availability-help" aria-live="polite" hidden></p>
+                                <button type="submit" class="btn faculty-save-button" aria-describedby="availability-save-help"><span id="availability-save-label">Save time periods</span></button>
+                            </div>
                         </form>
-                    </div>
-                </div>
-            </div>
+            </section>
 
-            <div class="col-lg-8">
-                <div class="card availability-card">
-                    <div class="card-body">
-                        <div class="d-flex justify-content-between align-items-center gap-3 mb-3">
-                            <div><h2 id="recorded-availability-title" class="h5 mb-1">Recorded availability</h2><p id="period-count" role="status" class="availability-help mb-0"><?= count($periods) ?> time period(s)</p></div>
-                        </div>
-                        <?php if (!$periods): ?>
-                            <div class="alert alert-info mb-0">No availability periods have been entered. Enter available hours before generating a timetable.</div>
-                        <?php else: ?>
-                            <div class="table-responsive availability-scroll" role="region" aria-labelledby="recorded-availability-title" tabindex="0">
-                                <table class="table availability-table">
-                                    <thead><tr><th>Instructor</th><th>Subject</th><th>Semester</th><th>Day</th><th>Time</th><th>Status</th><th class="text-end">Action</th></tr></thead>
-                                    <tbody>
+            <section class="faculty-hours-panel faculty-hours-records" aria-labelledby="recorded-availability-title">
+                        <h2 id="recorded-availability-title">Recorded availability</h2>
+                        <p id="period-count" role="status" class="availability-help"><?= count($periods) ?> time period(s)</p>
+                        <p id="availability-empty" class="faculty-hours-empty"<?= $periods ? ' hidden' : '' ?>>No availability periods have been entered. Enter available hours before generating a timetable.</p>
+                        <?php if ($periods): ?>
+                                <table class="table availability-table" role="table" aria-labelledby="recorded-availability-title">
+                                    <colgroup><col><col><col><col><col><col><col></colgroup>
+                                    <thead role="rowgroup"><tr role="row"><th scope="col">Instructor</th><th scope="col">Subject</th><th scope="col">Semester</th><th scope="col">Day</th><th scope="col">Time</th><th scope="col">Status</th><th scope="col" class="text-end">Action</th></tr></thead>
+                                    <tbody role="rowgroup">
+                                    <?php $previousInstructorId = null; ?>
                                     <?php foreach ($periods as $period): ?>
-                                        <?php $instructorName = trim($period['first_name'] . ' ' . ($period['middle_name'] ?? '') . ' ' . $period['last_name']); $isAvailable = strtoupper((string)$period['availability']) === 'AVAILABLE'; ?>
-                                        <tr data-faculty="<?= (int)$period['instructor_id'] ?>">
-                                            <td><strong><?= availabilityEscape($instructorName) ?></strong><?php if (!empty($period['employee_number'])): ?><div class="small text-muted"><?= availabilityEscape($period['employee_number']) ?></div><?php endif; ?></td>
-                                            <td><?= availabilityEscape($period['subject_code'] ? $period['subject_code'] . ' · ' . $period['subject_name'] : 'All subjects') ?></td>
-                                            <td><?= availabilityEscape($period['academic_year'] ? $period['academic_year'] . ' · ' . $period['semester_name'] : 'All semesters') ?></td>
-                                            <td><?= availabilityEscape(ucwords(strtolower((string)$period['day_of_week']))) ?></td>
-                                            <td><?= availabilityEscape(date('g:i A', strtotime((string)$period['start_time']))) ?>–<?= availabilityEscape(date('g:i A', strtotime((string)$period['end_time']))) ?></td>
-                                            <td><span class="availability-type <?= $isAvailable ? 'available' : 'unavailable' ?>"><?= $isAvailable ? 'Available' : 'Unavailable' ?></span></td>
-                                            <td class="text-end">
+                                        <?php
+                                        $instructorId = (int)$period['instructor_id'];
+                                        $newInstructor = $instructorId !== $previousInstructorId;
+                                        $previousInstructorId = $instructorId;
+                                        $instructorName = trim($period['first_name'] . ' ' . ($period['middle_name'] ?? '') . ' ' . $period['last_name']);
+                                        $isAvailable = strtoupper((string)$period['availability']) === 'AVAILABLE';
+                                        $subject = $period['subject_code'] ? $period['subject_code'] . ' · ' . $period['subject_name'] : 'All subjects';
+                                        $semester = $period['academic_year'] ? $period['academic_year'] . ' · ' . strtolower($period['semester_name']) : 'All semesters';
+                                        $shortSemester = preg_replace('/\bsemester$/i', 'sem.', $semester);
+                                        $dayLabel = ucwords(strtolower((string)$period['day_of_week']));
+                                        $timeLabel = date('g:i A', strtotime((string)$period['start_time'])) . '–' . date('g:i A', strtotime((string)$period['end_time']));
+                                        ?>
+                                        <tr role="row" data-faculty="<?= (int)$period['instructor_id'] ?>"<?= $newInstructor ? ' class="faculty-group-start"' : '' ?>>
+                                            <td role="cell" class="faculty-person"><div<?= $newInstructor ? '' : ' class="visually-hidden"' ?>><strong><?= availabilityEscape($instructorName) ?></strong><?php if (!empty($period['employee_number'])): ?><div class="faculty-employee-number"><?= availabilityEscape($period['employee_number']) ?></div><?php endif; ?></div></td>
+                                            <td role="cell" class="faculty-subject"><span title="<?= availabilityEscape($subject) ?>"><?= availabilityEscape($subject) ?></span></td>
+                                            <td role="cell" class="faculty-semester"><span title="<?= availabilityEscape($semester) ?>" aria-label="<?= availabilityEscape($semester) ?>"><?= availabilityEscape($shortSemester) ?></span></td>
+                                            <td role="cell" class="faculty-day"><?= availabilityEscape($dayLabel) ?></td>
+                                            <td role="cell" class="faculty-time"><?= availabilityEscape($timeLabel) ?></td>
+                                            <td role="cell" class="faculty-status"><span class="faculty-status-label <?= $isAvailable ? 'available' : 'unavailable' ?>"><?= $isAvailable ? 'Available' : 'Unavailable' ?></span></td>
+                                            <td role="cell" class="text-end faculty-action">
                                                 <form method="post" class="d-inline" onsubmit="return confirm('Remove this instructor time period?');">
                                                     <input type="hidden" name="csrf_token" value="<?= availabilityEscape($_SESSION['instructor_availability_csrf']) ?>">
                                                     <input type="hidden" name="action" value="delete">
                                                     <input type="hidden" name="id" value="<?= (int)$period['id'] ?>">
-                                                    <button type="submit" class="btn btn-sm btn-outline-danger" aria-label="Remove time period"><i class="bi bi-trash" aria-hidden="true"></i><span class="visually-hidden">Remove</span></button>
+                                                    <button type="submit" class="btn faculty-delete" aria-label="<?= availabilityEscape('Delete period for ' . $instructorName . ', ' . $dayLabel . ' ' . $timeLabel) ?>"><i class="bi bi-trash" aria-hidden="true"></i><span class="visually-hidden">Remove</span></button>
                                                 </form>
                                             </td>
                                         </tr>
                                     <?php endforeach; ?>
                                     </tbody>
                                 </table>
-                            </div>
                         <?php endif; ?>
-                    </div>
-                </div>
-            </div>
+            </section>
         </div>
     </section>
 </main>
@@ -355,33 +344,14 @@ document.getElementById('preferred-date').addEventListener('change', function ()
 const days = [...document.querySelectorAll('.teaching-day')];
 const faculty = document.getElementById('instructor_id');
 const rows = [...document.querySelectorAll('tr[data-faculty]')];
-const availabilityScroll = document.querySelector('.availability-scroll');
-const availabilityTable = availabilityScroll?.querySelector('table');
-let tenthRow;
-function sizeAvailabilityList() {
-    if (!tenthRow) {
-        availabilityScroll?.style.removeProperty('--availability-visible-height');
-        return;
-    }
-    const height = tenthRow.getBoundingClientRect().bottom - availabilityTable.getBoundingClientRect().top;
-    availabilityScroll.style.setProperty('--availability-visible-height', Math.ceil(height) + 'px');
-}
-const availabilityResize = availabilityTable && 'ResizeObserver' in window
-    ? new ResizeObserver(sizeAvailabilityList)
-    : null;
+const availabilityTable = document.querySelector('.availability-table');
+const availabilityEmpty = document.getElementById('availability-empty');
 function showFaculty() {
     document.getElementById('faculty-link').href = 'faculty-preferences' + (faculty.value ? '?faculty=' + faculty.value : '');
     rows.forEach(row => row.hidden = !!faculty.value && row.dataset.faculty !== faculty.value);
-    const visibleRows = rows.filter(row => !row.hidden);
-    const count = visibleRows.length;
-    tenthRow = visibleRows[9];
-    if (availabilityScroll) availabilityScroll.scrollTop = 0;
-    availabilityResize?.disconnect();
-    if (tenthRow) {
-        availabilityResize?.observe(availabilityTable.tHead);
-        visibleRows.slice(0, 10).forEach(row => availabilityResize?.observe(row));
-    }
-    sizeAvailabilityList();
+    const count = rows.filter(row => !row.hidden).length;
+    if (availabilityTable) availabilityTable.hidden = count === 0;
+    availabilityEmpty.hidden = count > 0;
     document.getElementById('period-count').textContent = count + (count === 1 ? ' saved period' : ' saved periods') +
         (faculty.value ? ' · ' + faculty.selectedOptions[0].textContent.trim() : ' · All instructors');
 }
@@ -415,14 +385,30 @@ copy.addEventListener('click', () => {
     });
     summarizeHours();
 });
-document.getElementById('add-availability').addEventListener('input', summarizeHours);
+const availabilityForm = document.getElementById('add-availability');
+const saveButton = availabilityForm.querySelector('button[type="submit"]');
+const saveHelp = document.getElementById('availability-save-help');
+function updateSaveState() {
+    const hasDay = days.some(day => day.checked);
+    const hasPeriod = availabilityForm.elements.academic_year_id.value && availabilityForm.elements.semester_id.value;
+    const missing = !faculty.value && !hasDay ? 'Select an instructor and at least one day.'
+        : !faculty.value ? 'Select an instructor.'
+        : !hasDay ? 'Select at least one day.'
+        : !hasPeriod ? 'Select an academic year and semester.'
+        : '';
+    saveButton.disabled = Boolean(missing);
+    saveHelp.hidden = !missing;
+    saveHelp.textContent = missing;
+}
+availabilityForm.addEventListener('input', summarizeHours);
+availabilityForm.addEventListener('change', updateSaveState);
 function updateFields() {
     summarizeHours();
     days.forEach(day => {
         const field = document.getElementById('hours-' + day.value);
         field.hidden = field.disabled = !day.checked;
     });
-    document.querySelector('#add-availability button[type="submit"]').disabled = !days.some(day => day.checked);
+    updateSaveState();
 }
 days.forEach(day => day.addEventListener('change', updateFields));
 updateFields();
