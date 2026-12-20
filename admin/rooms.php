@@ -1898,9 +1898,9 @@ include __DIR__ . '/includes/sidebar.php';
 
                             </button>
 
-                            <a href="room-availability.php" class="btn btn-outline-primary">
-                                <i class="bi bi-clock-history me-1" aria-hidden="true"></i>
-                                Availability
+                            <a href="term-timetables" class="btn btn-outline-primary">
+                                <i class="bi bi-calendar-week me-1" aria-hidden="true"></i>
+                                View room schedules
                             </a>
 
                         </div>

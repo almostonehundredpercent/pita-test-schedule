@@ -82,6 +82,8 @@ function workflowMoveOptions(PDO $pdo, int $yearId, int $semesterId, int $meetin
             $otherRequirement = reset($otherRequirement);
         }
         $placements[] = $class + [
+            'block_course' => $otherRequirement['block_course'] ?? '',
+            'session_type' => $otherRequirement['session_type'] ?? '',
             'student_ids' => array_merge($otherRequirement['student_ids'] ?? [], $studentsByMeeting[$class['id']] ?? []),
             'recurrence_key' => $otherRequirement['recurrence_key'] ?? '',
         ];
@@ -108,7 +110,8 @@ function workflowMoveOptions(PDO $pdo, int $yearId, int $semesterId, int $meetin
     };
     usort($slots, static fn(array $a, array $b): int => $slotRank($a) <=> $slotRank($b));
     $currentDay = strtoupper($meeting['day_of_week']);
-    $sectionDays = scheduleSectionDays(['section_code' => $meeting['section_code'] ?? '']);
+    $sectionDays = scheduleSectionDays($requirement);
+    if (isset($requirement['instructor_ids']) && !in_array($instructorId,$requirement['instructor_ids'],true)) return $result;
     foreach ($slots as $slot) {
         $day = strtoupper($slot['day_of_week']);
         if ($sectionDays !== null && !in_array($day, $sectionDays, true)) continue;

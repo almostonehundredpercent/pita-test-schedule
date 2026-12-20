@@ -86,9 +86,10 @@ dataExpect($candidateResult['complete'] && $candidateResult['placements'][0]['en
 
 $pdo = new PDO('sqlite::memory:');
 $ddl = [
+    'CREATE TABLE faculty_qualifications (instructor_id INTEGER,subject_id INTEGER)',
     'CREATE TABLE faculty_subject_preferences (academic_year_id INTEGER,semester_id INTEGER,instructor_id INTEGER,subject_id INTEGER)',
     'CREATE TABLE semesters (id INTEGER, semester_name TEXT)',
-    'CREATE TABLE sections (id INTEGER, program_id INTEGER, year_level_id INTEGER, section_code TEXT, capacity INTEGER, status TEXT)',
+    'CREATE TABLE sections (id INTEGER, program_id INTEGER, year_level_id INTEGER, section_code TEXT, capacity INTEGER, status TEXT, meeting_pattern TEXT)',
     'CREATE TABLE year_levels (id INTEGER, year_number INTEGER)',
     'CREATE TABLE programs (id INTEGER, department TEXT)',
     'CREATE TABLE program_subjects (program_id INTEGER, subject_id INTEGER, year_level_id INTEGER, semester_number TEXT)',
@@ -106,7 +107,7 @@ foreach ($ddl as $statement) {
     $pdo->exec($statement);
 }
 $pdo->exec("INSERT INTO semesters VALUES (1, '1ST SEMESTER')");
-$pdo->exec("INSERT INTO sections VALUES (1, 1, 1, 'BSIT-1A', 40, 'ACTIVE')");
+$pdo->exec("INSERT INTO sections VALUES (1, 1, 1, 'BSIT-1A', 40, 'ACTIVE','MWF')");
 $pdo->exec('INSERT INTO year_levels VALUES (1, 1)');
 $pdo->exec("INSERT INTO programs VALUES (1, 'Information Technology')");
 $pdo->exec("INSERT INTO program_subjects VALUES (1, 10, 1, '1ST')");
@@ -123,6 +124,9 @@ $pdo->exec("INSERT INTO time_slots VALUES (2, 'TUESDAY', '09:00:00', '10:00:00',
 $pdo->exec("INSERT INTO time_slots VALUES (3, 'TUESDAY', '10:00:00', '11:00:00', 'AVAILABLE')");
 $pdo->exec('DELETE FROM time_slots');
 $pdo->exec('INSERT INTO faculty_subject_preferences VALUES (1,1,7,10),(1,2,7,20)');
+$noQualifications = loadScheduleOptimizationInput($pdo,1,1);
+dataExpect($noQualifications['demands'][0]['instructor_ids'] === [],'Preferences alone never grant eligibility.');
+$pdo->exec('INSERT INTO faculty_qualifications VALUES (7,10)');
 $loaded = loadScheduleOptimizationInput($pdo, 1, 1);
 dataExpect($loaded['instructors'][7]['preferences'] === [10=>true], 'Preferences are term-specific.');
 dataExpect(count($loaded['demands']) === 1 && $loaded['demands'][0]['duration_minutes'] === 60, 'The PDO loader should expand the selected period curriculum into normalized demands.');
@@ -153,6 +157,7 @@ $demand['duration_minutes'] = 60;
 $demand['required_room_type'] = $loaded['rooms'][4]['type'];
 $demand['required_capacity'] = 1;
 $demand['section_code'] = 'A';
+$demand['instructor_ids'][] = 8;
 $loaded['instructors'][8] = $loaded['instructors'][7];
 $loaded['instructors'][7]['preferences'] = [];
 $options = scheduleDemandCandidates($demand, $loaded);
@@ -172,4 +177,11 @@ dataExpect(count(array_unique(array_column($lectures,'day_of_week')))===3,'Sprea
 dataExpect(array_sum(array_column($plan['placements'],'duration_minutes'))===300,'Preserve all five weekly contact hours.');
 $pdo->exec("UPDATE rooms SET capacity=39 WHERE id=99");
 dataExpect(!optimizeSchedule(loadScheduleOptimizationInput($pdo,1,1))['complete'],'Reject undersized laboratory.');
+dataExpect(scheduleSectionDays(['section_code'=>'BSIT-1A']) === null, 'Block letters must never dictate meeting days.');
+dataExpect(scheduleSectionDays(['section_code'=>'BSIT-1A','meeting_pattern'=>'TTH']) === ['TUESDAY','THURSDAY'], 'TTh explicitly excludes Saturday.');
+dataExpect(scheduleSectionDays(['section_code'=>'BSIT-1B','meeting_pattern'=>'MWF']) === ['MONDAY','WEDNESDAY','FRIDAY'], 'Honor the selected pattern even for B blocks.');
+$pdo->exec('DELETE FROM faculty_qualifications');
+$pdo->exec("UPDATE rooms SET capacity=45 WHERE id=99");
+$withoutTeacher = optimizeSchedule(loadScheduleOptimizationInput($pdo,1,1));
+dataExpect(!$withoutTeacher['complete'] && str_contains($withoutTeacher['unplaced'][0]['reason'],'qualified'), 'Block generation after qualification removal.');
 echo "schedule optimizer data tests passed\n";

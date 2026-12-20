@@ -147,13 +147,11 @@ function scheduleSectionDays(array $demand): ?array
     if (!empty($demand['allowed_days']) && is_array($demand['allowed_days'])) {
         return array_map('strtoupper', $demand['allowed_days']);
     }
-    $code = strtoupper((string)($demand['section_code'] ?? ''));
-    if (preg_match('/-\d+([A-D])$/', $code, $matches) !== 1) {
-        return null;
-    }
-    return in_array($matches[1], ['A', 'C'], true)
-        ? ['MONDAY', 'WEDNESDAY', 'FRIDAY']
-        : ['TUESDAY', 'THURSDAY', 'SATURDAY'];
+    return match ($demand['meeting_pattern'] ?? 'FLEX') {
+        'MWF' => ['MONDAY','WEDNESDAY','FRIDAY'],
+        'TTH' => ['TUESDAY','THURSDAY'],
+        default => null,
+    };
 }
 
 function scheduleDemandCandidates(array $demand, array $input): array
@@ -425,7 +423,9 @@ function optimizeSchedule(array $input, int $budgetMs = 2500): array
                 'section_code' => (string)($demand['section_code'] ?? ''),
                 'subject_code' => (string)($demand['subject_code'] ?? ''),
                 'session_type' => (string)($demand['session_type'] ?? 'CLASS'),
-                'reason' => sprintf('No matching %s with %d seats and %d continuous minutes fits faculty hours on %s.',
+                'reason' => ($demand['instructor_ids'] ?? null) === []
+                    ? 'No active instructor is qualified. Update Subject preferences.'
+                    : sprintf('No matching %s with %d seats and %d continuous minutes fits faculty hours on %s.',
                     strtolower($demand['required_room_type'] ?? 'classroom'), $demand['required_capacity'] ?? 0,
                     $demand['duration_minutes'], implode(', ', scheduleSectionDays($demand) ?? ['available days'])),
             ];

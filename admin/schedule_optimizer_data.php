@@ -149,6 +149,7 @@ function buildScheduleOptimizationInput(array $records): array
                 if ($capacity < 1) $preflight[] = 'Enter a headcount for '.$section['section_code'].'.';
                 $meetingTypes = [];
                 $pattern = scheduleSectionDays($section);
+                $allowedDays = $pattern;
                 $daysPerWeek = ($pattern[0] ?? '') === 'TUESDAY' ? 2 : 3;
                 foreach ([['CLASS',$lectureHours,'CLASSROOM'],['LAB',$laboratoryHours,'LABORATORY']] as [$kind,$hours,$room]) {
                     $minutes = (int)round($hours * 60);
@@ -299,7 +300,7 @@ function loadScheduleOptimizationInput(PDO $pdo, int $yearId, int $semesterId): 
     $semesterName = (string)($semesterStmt->fetchColumn() ?: '');
     $semesterCodes = semesterCodes($semesterName);
 
-    $sections = adminPreparedQuery($pdo, "SELECT sec.id AS section_id, sec.program_id, sec.section_code, sec.capacity, yl.year_number, p.department
+    $sections = adminPreparedQuery($pdo, "SELECT sec.id AS section_id, sec.program_id, sec.section_code, sec.capacity, sec.meeting_pattern, yl.year_number, p.department
         FROM sections sec JOIN year_levels yl ON yl.id = sec.year_level_id JOIN programs p ON p.id = sec.program_id
         WHERE sec.status = 'ACTIVE' ORDER BY sec.section_code")->fetchAll(PDO::FETCH_ASSOC);
     $courseMarks = implode(',', array_fill(0, count($semesterCodes), '?'));
@@ -379,7 +380,13 @@ function loadScheduleOptimizationInput(PDO $pdo, int $yearId, int $semesterId): 
         }
         return true;
     }));
+    $eligible = [];
+    foreach (adminPreparedQuery($pdo,'SELECT instructor_id, subject_id FROM faculty_qualifications')->fetchAll(PDO::FETCH_ASSOC) as $row) {
+        $person = (int)$row['instructor_id'];
+        if (isset($instructors[$person])) $eligible[(int)$row['subject_id']][] = $person;
+    }
     foreach ($built['demands'] as &$demand) {
+        $demand['instructor_ids'] = $eligible[$demand['subject_id']] ?? [];
         $dept = strtolower(trim((string)$demand['department']));
         if ($dept === '') {
             continue;

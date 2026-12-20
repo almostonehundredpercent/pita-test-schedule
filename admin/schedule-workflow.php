@@ -154,6 +154,44 @@ function adminScheduleRows(PDO $pdo, int $yearId, int $semesterId, ?int $id = nu
     return $stmt->fetchAll(PDO::FETCH_ASSOC);
 }
 
+// Recheck the current curriculum and resources even if a draft was created before a setup change.
+function verifyDraftForPublication(PDO $pdo, int $year, int $semester): void
+{
+    $input = loadScheduleOptimizationInput($pdo, $year, $semester);
+    if ($input['preflight_errors']) throw new RuntimeException($input['preflight_errors'][0]);
+    $pending = [];
+    foreach ($input['demands'] as $d) {
+        $pending[$d['section_id']][$d['subject_id']][$d['required_room_type']][$d['duration_minutes']][] = $d;
+    }
+    $state = [
+        'placements'=>[],
+        'instructor_availability'=>array_map(static fn($i)=>$i['availability'],$input['instructors']),
+        'room_availability'=>array_map(static fn($r)=>$r['availability'],$input['rooms']),
+    ];
+    foreach (adminScheduleRows($pdo,$year,$semester) as $row) {
+        if (!in_array($row['status'],['DRAFT','APPROVED','PUBLISHED'],true)) continue;
+        $room = $input['rooms'][$row['room_id']] ?? null;
+        $type = str_contains(strtoupper($room['type'] ?? ''),'LAB') ? 'LABORATORY' : 'CLASSROOM';
+        $minutes = scheduleTimeMinutes($row['end_time']) - scheduleTimeMinutes($row['start_time']);
+        $matches = &$pending[$row['section_id']][$row['subject_id']][$type][$minutes];
+        if (!$room || !$matches) throw new RuntimeException($row['section_code'].' has a room or class outside the current requirements. Review the draft.');
+        $demand = array_pop($matches);
+        unset($matches);
+        $teacher = (int)$row['instructor_id'];
+        $label = $row['section_code'].' / '.$demand['subject_code'];
+        if (!in_array($teacher,$demand['instructor_ids'],true)) throw new RuntimeException($label.' requires a qualified instructor. Check Subject preferences.');
+        $candidate = $row + $demand + ['room_capacity'=>$room['capacity'],'room_type'=>$room['type']];
+        [$hours] = instructorAvailabilityForClass($state['instructor_availability'][$teacher],$candidate);
+        if (!scheduleAvailabilityAllows($hours,$candidate,true) || !scheduleCandidateFits($candidate,$state)) {
+            throw new RuntimeException($label.' no longer fits the block, room or instructor schedule. Review the draft.');
+        }
+        $state['placements'][] = $candidate;
+    }
+    if (count($state['placements']) !== count($input['demands'])) {
+        throw new RuntimeException('The draft is missing required meetings. Complete the timetable before publishing.');
+    }
+}
+
 function recordWorkflowHistory(PDO $pdo, int $scheduleId, string $action, int $userId, ?array $old, ?array $new): void
 {
     static $statement = null;
@@ -296,6 +334,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 throw new RuntimeException('Check room availability and add faculty hours long enough for each class.');
             }
 
+            $unqualified = [];
+            foreach ($input['demands'] as $demand) {
+                if (!$demand['instructor_ids']) $unqualified[$demand['subject_code']] = true;
+            }
+            if ($unqualified && !$addMissing) {
+                throw new RuntimeException('Mark at least one qualified instructor in Subject preferences for '.implode(', ',array_keys($unqualified)).'.');
+            }
             $result = optimizeSchedule($input, 10000);
             if (!$result['complete'] && (!$addMissing || !$result['placements'])) {
                 $reasons = [];
@@ -403,6 +448,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if ($pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'pgsql') {
                 $pdo->exec('LOCK TABLE schedules IN SHARE ROW EXCLUSIVE MODE');
             }
+            verifyDraftForPublication($pdo,$yearId,$semesterId);
             syncScheduleConflicts($pdo);
             $conflicts = $pdo->prepare("
                 SELECT COUNT(*)
@@ -859,10 +905,25 @@ foreach ($schedules as $schedule) {
 }
 $setup = [];
 if ($selectedYearName === '' || $selectedSemesterName === '') {
-    $setup['academic-years.php'] = 'Choose or activate an academic year and semester.';
+    if (!$selectedYearId) $setup['academic-years.php'] = 'Activate an academic year.';
+    if (!$selectedSemesterId) $setup['semesters.php'] = 'Activate a semester.';
 }
 if (!(int)$readiness['course_count']) {
     $setup['program-subjects.php'] = 'Assign curriculum subjects to the active sections for this semester.';
+}
+if (!$schedules && $selectedYearId && $selectedSemesterId && (int)$readiness['course_count']) {
+    $offerings = currentTeachingSubjects($pdo, ['semester_name'=>$selectedSemesterName]);
+    $covered = array_column($offerings, 'section_id');
+    $active = $pdo->query("SELECT id,section_code FROM sections WHERE status='ACTIVE' ORDER BY section_code")->fetchAll(PDO::FETCH_KEY_PAIR);
+    $missing = array_diff_key($active,array_flip($covered));
+    if ($missing) {
+        $setup['program-subjects.php'] = 'Assign semester subjects to '.count($missing).' active block(s), including '.implode(', ',array_slice($missing,0,4)).'.';
+    }
+    $qualifiedSubjects = $pdo->query("SELECT DISTINCT q.subject_id FROM faculty_qualifications q JOIN instructors i ON i.id=q.instructor_id WHERE i.status='ACTIVE'")->fetchAll(PDO::FETCH_COLUMN);
+    $missingTeachers = array_diff_key(array_column($offerings,'subject_code','id'),array_flip($qualifiedSubjects));
+    if ($missingTeachers) {
+        $setup['faculty-preferences'] = 'Select qualified faculty for '.implode(', ',array_slice($missingTeachers,0,6)).(count($missingTeachers)>6?' and '.(count($missingTeachers)-6).' more':'').'.';
+    }
 }
 if (!$readiness['has_instructors']) {
     $setup['instructors.php'] = 'Add an active instructor.';

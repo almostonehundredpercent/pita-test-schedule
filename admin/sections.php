@@ -142,6 +142,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 );
             }
 
+            $pattern = $_POST['meeting_pattern'] ?? 'FLEX';
+            if (!in_array($pattern,['FLEX','MWF','TTH'],true)) throw new Exception('Invalid meeting pattern.');
             if ($capacity < 1) {
 
                 throw new Exception(
@@ -252,7 +254,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     year_level_id,
                     section_name,
                     section_code,
-                    capacity,
+                    capacity, meeting_pattern,
                     status
                 )
                 VALUES
@@ -261,7 +263,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     :year_level_id,
                     :section_name,
                     :section_code,
-                    :capacity,
+                    :capacity, :meeting_pattern,
                     'ACTIVE'
                 )"
             );
@@ -271,7 +273,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 ':year_level_id' => $yearLevelId,
                 ':section_name' => $sectionName,
                 ':section_code' => $sectionCode,
-                ':capacity' => $capacity
+                ':meeting_pattern' => $pattern, ':capacity' => $capacity
             ]);
 
             setSectionFlashMessage(
@@ -354,6 +356,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 );
             }
 
+            $pattern = $_POST['meeting_pattern'] ?? 'FLEX';
+            if (!in_array($pattern,['FLEX','MWF','TTH'],true)) throw new Exception('Invalid meeting pattern.');
             if ($capacity < 1) {
 
                 throw new Exception(
@@ -435,7 +439,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     year_level_id = :year_level_id,
                     section_name = :section_name,
                     section_code = :section_code,
-                    capacity = :capacity,
+                    capacity = :capacity, meeting_pattern = :meeting_pattern,
                     status = :status
                  WHERE id = :id"
             );
@@ -445,7 +449,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 ':year_level_id' => $yearLevelId,
                 ':section_name' => $sectionName,
                 ':section_code' => $sectionCode,
-                ':capacity' => $capacity,
+                ':meeting_pattern' => $pattern, ':capacity' => $capacity,
                 ':status' => $status,
                 ':id' => $id
             ]);
@@ -642,7 +646,7 @@ try {
             s.year_level_id,
             s.section_name,
             s.section_code,
-            s.capacity,
+            s.capacity, s.meeting_pattern,
             s.status,
             s.created_at,
 
@@ -2478,6 +2482,12 @@ include __DIR__ . '/includes/sidebar.php';
 
                     <div class="col-md-6">
 
+                        <label class="form-label" for="meetingPattern">Meeting days</label>
+                        <select id="meetingPattern" name="meeting_pattern" class="form-select mb-3">
+                            <option value="FLEX">Flexible (Monday to Saturday)</option>
+                            <option value="MWF">Monday, Wednesday, Friday</option>
+                            <option value="TTH">Tuesday, Thursday</option>
+                        </select>
                         <label
                             class="form-label"
                             for="capacity"
@@ -2490,7 +2500,7 @@ include __DIR__ . '/includes/sidebar.php';
                             id="capacity"
                             name="capacity"
                             class="form-control"
-                            min="1" required
+                            min="1"
                             placeholder="e.g. 40"
                             required
                         >
@@ -3149,6 +3159,7 @@ function editSection(section) {
         "capacity"
     ).value =
         section.capacity || 0;
+    document.getElementById('meetingPattern').value = section.meeting_pattern || 'FLEX';
 
 
     document.getElementById(

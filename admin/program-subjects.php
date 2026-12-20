@@ -138,15 +138,21 @@ function academicLevelPrefix($periodType)
 // PROGRAM ID
 // =====================================================
 
-$programId = filter_input(
-    INPUT_GET,
-    'program_id',
-    FILTER_VALIDATE_INT
-);
-
+$programId = filter_var($_GET['program_id'] ?? null,FILTER_VALIDATE_INT);
 if (!$programId || $programId <= 0) {
-    header('Location: programs.php');
-    exit;
+    $programs = $pdo->query("SELECT id,program_code,program_name FROM programs WHERE status='ACTIVE' ORDER BY program_code")->fetchAll(PDO::FETCH_ASSOC);
+    ?>
+    <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Curriculum | PITA Smart Scheduler</title>
+    <link rel="stylesheet" href="/bootstrap/css/bootstrap.min.css"></head>
+    <body class="bg-light"><main class="container py-5" style="max-width:820px">
+    <a href="/admin/schedule-workflow">Back to timetable</a>
+    <h1 class="h3 mt-4">Curriculum</h1><p>Select a program to assign subjects by year level and semester.</p>
+    <div class="list-group"><?php foreach ($programs as $program): ?>
+    <a class="list-group-item list-group-item-action p-3" href="?program_id=<?= (int)$program['id'] ?>"><strong><?= htmlspecialchars($program['program_code']) ?></strong> &middot; <?= htmlspecialchars($program['program_name']) ?></a>
+    <?php endforeach; ?></div><a class="btn btn-outline-primary mt-4" href="/admin/programs">Manage programs</a>
+    </main></body></html>
+    <?php exit;
 }
 
 // =====================================================

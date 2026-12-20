@@ -111,13 +111,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $laboratoryHours =
                 (float)($_POST['laboratory_hours'] ?? 0);
 
-            $roomType =
-                strtoupper(
-                    trim($_POST['room_type'] ?? 'REGULAR')
-                );
-
-            $description =
-                trim($_POST['description'] ?? '');
+            $roomType = $laboratoryHours > 0 ? 'LABORATORY' : 'REGULAR';
+            if ($lectureHours + $laboratoryHours <= 0) {
+                throw new Exception('Enter weekly lecture or laboratory hours.');
+            }
 
             // ---------------------------------------------
             // VALIDATION
@@ -245,10 +242,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 ':room_type' =>
                     $roomType,
 
-                ':description' =>
-                    $description !== ''
-                        ? $description
-                        : null
+                ':description' => null
             ]);
 
             setSubjectFlashMessage(
@@ -289,13 +283,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $laboratoryHours =
                 (float)($_POST['laboratory_hours'] ?? 0);
 
-            $roomType =
-                strtoupper(
-                    trim($_POST['room_type'] ?? 'REGULAR')
-                );
-
-            $description =
-                trim($_POST['description'] ?? '');
+            $roomType = $laboratoryHours > 0 ? 'LABORATORY' : 'REGULAR';
+            if ($lectureHours + $laboratoryHours <= 0) {
+                throw new Exception('Enter weekly lecture or laboratory hours.');
+            }
 
             // ---------------------------------------------
             // VALIDATION
@@ -418,8 +409,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     units = :units,
                     lecture_hours = :lecture_hours,
                     laboratory_hours = :laboratory_hours,
-                    room_type = :room_type,
-                    description = :description
+                    room_type = :room_type
                  WHERE id = :id"
             );
 
@@ -441,11 +431,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                 ':room_type' =>
                     $roomType,
-
-                ':description' =>
-                    $description !== ''
-                        ? $description
-                        : null,
 
                 ':id' =>
                     $id
@@ -2470,57 +2455,6 @@ include __DIR__ . '/includes/sidebar.php';
                     </div>
 
 
-                    <div class="col-md-6">
-
-                        <label
-                            class="form-label"
-                            for="roomType"
-                        >
-                            Room Type
-                        </label>
-
-                        <select
-                            id="roomType"
-                            name="room_type"
-                            class="form-select"
-                            required
-                        >
-
-                            <option value="REGULAR">
-                                Regular
-                            </option>
-
-                            <option value="LABORATORY">
-                                Laboratory
-                            </option>
-
-                            <option value="SPECIAL">
-                                Special
-                            </option>
-
-                        </select>
-
-                    </div>
-
-
-                    <div class="col-12">
-
-                        <label
-                            class="form-label"
-                            for="description"
-                        >
-                            Description
-                        </label>
-
-                        <textarea
-                            id="description"
-                            name="description"
-                            class="form-control"
-                            placeholder="Enter subject description..."
-                        ></textarea>
-
-                    </div>
-
                 </div>
 
             </form>
@@ -3095,18 +3029,6 @@ function editSubject(subject) {
         "laboratoryHours"
     ).value =
         subject.laboratory_hours || 0;
-
-
-    document.getElementById(
-        "roomType"
-    ).value =
-        subject.room_type || "REGULAR";
-
-
-    document.getElementById(
-        "description"
-    ).value =
-        subject.description || "";
 
 
     document.getElementById(
@@ -4039,11 +3961,6 @@ document.addEventListener(
                 document.getElementById(
                     "laboratoryHours"
                 ).value = "0";
-
-
-                document.getElementById(
-                    "roomType"
-                ).value = "REGULAR";
 
 
                 modalTitle.textContent =

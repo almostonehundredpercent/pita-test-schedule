@@ -17,9 +17,10 @@ $key = [$term['year_id'] ?? 0,$term['semester_id'] ?? 0,$id];
 $error = '';
 if ($_SERVER['REQUEST_METHOD']==='POST') {
     $ids = $_POST['subjects'] ?? [];
+    $qualified = $_POST['qualified'] ?? [];
     if (!$term || !$valid
         || ($_POST['context'] ?? '') !== implode('-', $key) || !is_array($ids)
-        || array_diff($ids,array_keys($subjects))) {
+        || !is_array($qualified) || array_diff($qualified,array_keys($subjects)) || array_diff($ids,$qualified)) {
         $error = 'The term or selection changed. Reload this page before saving.';
     } else {
         try {
@@ -27,6 +28,12 @@ if ($_SERVER['REQUEST_METHOD']==='POST') {
             $lock=$pdo->prepare("SELECT id FROM instructors WHERE status='ACTIVE' AND id=? FOR UPDATE");
             $lock->execute([$id]);
             if (!$lock->fetchColumn()) throw new RuntimeException();
+            $remove=$pdo->prepare('DELETE FROM faculty_qualifications WHERE instructor_id=? AND subject_id=?');
+            $qualify=$pdo->prepare('INSERT INTO faculty_qualifications (instructor_id,subject_id) VALUES (?,?) ON CONFLICT DO NOTHING');
+            foreach (array_keys($subjects) as $subject) {
+                $statement = in_array($subject,$qualified) ? $qualify : $remove;
+                $statement->execute([$id,$subject]);
+            }
             $pdo->prepare('DELETE FROM faculty_subject_preferences WHERE academic_year_id=? AND semester_id=? AND instructor_id=?')->execute($key);
             $add=$pdo->prepare('INSERT INTO faculty_subject_preferences (academic_year_id,semester_id,instructor_id,subject_id) VALUES (?,?,?,?)');
             foreach (array_unique($ids) as $subject) $add->execute([...$key,(int)$subject]);
@@ -43,6 +50,9 @@ if ($_SERVER['REQUEST_METHOD']==='POST') {
 $query=$pdo->prepare('SELECT subject_id FROM faculty_subject_preferences WHERE academic_year_id=? AND semester_id=? AND instructor_id=?');
 $query->execute($key);
 $chosen=$query->fetchAll(PDO::FETCH_COLUMN);
+$qualifications=$pdo->prepare('SELECT subject_id FROM faculty_qualifications WHERE instructor_id=?');
+$qualifications->execute([$id]);
+$approved=$qualifications->fetchAll(PDO::FETCH_COLUMN);
 $currentPage = basename($_SERVER['PHP_SELF']);
 $fullname = (string)($_SESSION['fullname'] ?? $_SESSION['username'] ?? 'Administrator');
 $role = (string)($_SESSION['role'] ?? '');
@@ -96,7 +106,7 @@ $firstName = $nameParts[0] ?? $fullname;
 <main id="main" class="main">
 <div class="pagetitle"><h1>Subject preferences</h1></div>
 <div class="card p-4">
-<p>Choose any number of subjects for <?= availabilityEscape($term['semester_name'] ?? 'the active semester') ?>. The generator prioritizes these choices when hours and rooms allow. Leaving all unchecked gives no preference.</p>
+<p>Mark the subjects this instructor is qualified to teach. Qualifications carry over to future terms. Preferred subjects apply only to <?= availabilityEscape($term['semester_name'] ?? 'this semester') ?>. Only qualified instructors can be scheduled.</p>
 <?php if ($error): ?><p role="alert" class="alert alert-danger"><?= availabilityEscape($error) ?></p><?php endif; ?>
 <?php if (($_SESSION['prefs_saved'] ?? null)===$id): ?><p class="alert alert-success">Preferences saved for the next draft.</p><?php endif; unset($_SESSION['prefs_saved']); ?>
 <form method="get" class="d-flex gap-2 mb-4"><select name="faculty" class="form-select" aria-label="Faculty member" onchange="this.form.submit()">
@@ -108,8 +118,13 @@ $firstName = $nameParts[0] ?? $fullname;
 <input class="form-control mb-3" type="search" aria-label="Filter subjects" placeholder="Find a subject by code or name" oninput="document.querySelectorAll('[data-subject]').forEach(el=>el.hidden=!el.textContent.toLowerCase().includes(this.value.trim().toLowerCase()))">
 <div class="row g-2">
 <?php foreach ($subjects as $subject): ?>
-<div class="col-md-6" data-subject><label class="border rounded p-3 w-100"><input class="form-check-input me-2" type="checkbox" name="subjects[]" value="<?= (int)$subject['id'] ?>" <?= in_array($subject['id'],$chosen)?'checked':'' ?>>
-<strong><?= availabilityEscape($subject['subject_code']) ?></strong> · <?= availabilityEscape($subject['subject_name']) ?></label></div>
+<div class="col-md-6" data-subject>
+<fieldset class="border rounded p-3 h-100">
+<legend class="fs-6"><strong><?= availabilityEscape($subject['subject_code']) ?></strong> &middot; <?= availabilityEscape($subject['subject_name']) ?></legend>
+<?php $sid=(int)$subject['id']; $eligible=in_array($sid,$approved); ?>
+<label class="me-3"><input class="form-check-input" type="checkbox" name="qualified[]" value="<?= $sid ?>" <?= $eligible?'checked':'' ?> onchange="const pref=this.closest('fieldset').querySelector('[data-pref]');pref.disabled=!this.checked;if(!this.checked)pref.checked=false"> Qualified</label>
+<label><input data-pref class="form-check-input" type="checkbox" name="subjects[]" value="<?= $sid ?>" <?= $eligible?(in_array($sid,$chosen)?'checked':''):'disabled' ?>> Preferred</label>
+</fieldset></div>
 <?php endforeach; ?></div>
 <button class="btn btn-primary mt-4">Save preferences</button>
 </form><?php else: ?><p>Activate a term, faculty and block curriculum to begin.</p><?php endif; ?>
