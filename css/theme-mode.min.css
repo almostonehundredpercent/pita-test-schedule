@@ -13,11 +13,11 @@
 .pita-footer__brand strong { font-size: .9375rem; font-weight: 600; }
 .pita-footer__brand p { max-width: 34ch; margin: .35rem 0 0; color: var(--theme-muted); font-size: .875rem; }
 .pita-footer__links { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem; }
-.pita-footer__links h2 { margin: 0 0 .5rem; color: inherit; font: inherit; font-size: 13px; font-weight: 500; }
+.pita-footer__links h2 { margin: 0 0 .5rem; color: inherit; font: inherit; font-size: 13px; font-weight: 600; }
 .pita-footer__links ul { display: grid; gap: .35rem; list-style: none; margin: 0; padding: 0; }
 .pita-footer__links a {
     color: var(--theme-muted);
-    color: color-mix(in srgb, var(--theme-text) 60%, var(--theme-surface));
+    color: color-mix(in srgb, var(--theme-text) 70%, var(--theme-surface));
     font-size: 14px;
     text-decoration: none;
     overflow-wrap: anywhere;
@@ -25,7 +25,7 @@
 .pita-footer__links a:hover, .pita-footer__links a:focus-visible,
 .pita-footer__tools button:hover { color: var(--theme-text); text-decoration: underline; }
 .pita-footer :where(a, button):focus-visible { outline: 2px solid var(--footer-accent); outline-offset: 4px; }
-.pita-footer__bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .5rem 1rem; border-top: 1px solid var(--theme-border); padding-block: .75rem; color: var(--theme-muted); font-size: 12.5px; }
+.pita-footer__bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .5rem 1rem; border-top: 1px solid var(--theme-border); padding-block: .75rem; color: color-mix(in srgb, var(--theme-text) 65%, var(--theme-surface)); font-size: 13px; }
 .pita-footer__bar small { font-size: inherit; }
 .pita-footer__tools { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; }
 .pita-footer__tools time { font-variant-numeric: tabular-nums; }
@@ -33,14 +33,14 @@
 .pita-footer__tools button[hidden] { display: none; }
 .pita-footer__wordmark { position: relative; overflow: hidden; height: calc(var(--wordmark-size, 0px) * .7); margin-inline: 0; }
 .pita-footer__letters, .pita-footer__measure { font-weight: 600; letter-spacing: -.065em; line-height: .8; white-space: nowrap; font-family: inherit; font-kerning: none; }
-.pita-footer__letters { position: relative; font-size: var(--wordmark-size, 0px); margin-inline: 0; }
-.pita-footer__measure { position: absolute; visibility: hidden; width: max-content; padding-inline-end: .065em; font-size: 100px; pointer-events: none; }
-.pita-footer__rest, .pita-footer__glow { display: block; width: max-content; padding-inline-end: .065em; background-clip: text; color: transparent; }
+.pita-footer__letters { position: relative; inset-inline-start: var(--wordmark-offset, 0px); font-size: var(--wordmark-size, 0px); margin-inline: 0; }
+.pita-footer__measure { position: absolute; visibility: hidden; width: max-content; font-size: 100px; pointer-events: none; }
+.pita-footer__rest, .pita-footer__glow { display: block; width: max-content; background-clip: text; color: transparent; }
 .pita-footer__rest { background-image: linear-gradient(color-mix(in srgb, var(--theme-text) 10%, transparent), color-mix(in srgb, var(--theme-text) 8%, transparent)); }
 .pita-footer__glow { display: none; }
 @media (min-width: 48rem) {
-    .pita-footer__top { grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr); }
-    .pita-footer__links { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .pita-footer__top { grid-template-columns: minmax(0, 1fr) minmax(0, max-content); }
+    .pita-footer__links { justify-self: end; grid-template-columns: repeat(3, minmax(0, max-content)); }
 }
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
     .pita-footer__glow {
@@ -71,7 +71,7 @@ html[data-theme] body .pressure-hero .hero-title, body .pressure-hero .hero-titl
     max-width: none; margin: 0; color: inherit; text-align: left;
     font-family: "PITA Inter", system-ui, sans-serif;
     font-size: clamp(3rem, 8vw, 8rem);
-    font-weight: 700; line-height: 1.08; letter-spacing: -.04em;
+    font-weight: 700; line-height: 1.08; letter-spacing: -.04em; container-type: inline-size;
 }
 .pressure-hero__accent {
     display: block; margin-top: .12em; color: var(--accent);
@@ -311,3 +311,7 @@ body.home-hero .pressure-hero .hero-audience {
 }
 
 body.home-hero #benefits .welcome-icon { color: var(--accent); }
+
+@media (min-width: 1024px) {
+    .pressure-hero__accent { font-size: min(.64em, 7.6cqw); white-space: nowrap; }
+}

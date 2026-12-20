@@ -43,4 +43,4 @@
   </div>
   </div>
 </footer>
-<script defer src="/js/footer-wordmark.js?v=2"></script>
+<script defer src="/js/footer-wordmark.js?v=3"></script>

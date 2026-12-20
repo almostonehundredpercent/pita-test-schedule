@@ -19,11 +19,28 @@
 
     const mark = footer.querySelector('.pita-footer__wordmark');
     const measure = mark.querySelector('.pita-footer__measure');
+    const letters = mark.querySelector('.pita-footer__letters');
+    const context = document.createElement('canvas').getContext('2d');
     const fit = () => {
-        const width = measure.getBoundingClientRect().width;
-        if (width && mark.clientWidth) {
-            mark.style.setProperty('--wordmark-size', (Math.floor(mark.clientWidth / width * 10000) / 100) + 'px');
+        if (!mark.clientWidth) return;
+        const style = getComputedStyle(measure);
+        let width = measure.getBoundingClientRect().width;
+        let left = 0;
+        if (context && 'letterSpacing' in context) {
+            context.font = `${style.fontWeight} 100px ${style.fontFamily}`;
+            context.fontKerning = style.fontKerning;
+            context.letterSpacing = style.letterSpacing;
+            const bounds = context.measureText(measure.textContent);
+            const inkWidth = bounds.actualBoundingBoxLeft + bounds.actualBoundingBoxRight;
+            if (inkWidth > 0) {
+                width = inkWidth;
+                left = bounds.actualBoundingBoxLeft;
+            }
         }
+        if (!width) return;
+        const scale = mark.clientWidth / width;
+        mark.style.setProperty('--wordmark-size', (scale * 100) + 'px');
+        mark.style.setProperty('--wordmark-offset', (left * scale) + 'px');
     };
     fit();
     if ('ResizeObserver' in window) new ResizeObserver(fit).observe(mark);
@@ -33,13 +50,12 @@
     const hover = matchMedia('(hover: hover) and (pointer: fine)');
     mark.addEventListener('pointermove', (event) => {
         if (!hover.matches || reducedMotion.matches || event.pointerType === 'touch') return;
-        const bounds = mark.getBoundingClientRect();
+        const bounds = letters.getBoundingClientRect();
         mark.style.setProperty('--wx', (event.clientX - bounds.left) + 'px');
         mark.style.setProperty('--wy', (event.clientY - bounds.top) + 'px');
     }, { passive: true });
 
     if (!reducedMotion.matches && 'IntersectionObserver' in window) {
-        const letters = mark.querySelector('.pita-footer__letters');
         letters.classList.add('is-reveal-pending');
         const observer = new IntersectionObserver(([entry]) => {
             if (entry.intersectionRatio < .25) return;
