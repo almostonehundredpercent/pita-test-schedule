@@ -1603,7 +1603,7 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
     </style>
 
 <link rel="stylesheet" href="/css/public-header.css?v=1">
-<link rel="stylesheet" href="/css/public-transitions.css?v=2">
+<link rel="stylesheet" href="/css/public-transitions.css?v=3">
 <script src="/js/public-transitions.js?v=1" defer></script>
 </head>
 
