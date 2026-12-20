@@ -33,8 +33,9 @@ if (!empty($destination) && empty($movePreview['options'])) {
                     <fieldset>
                       <legend>Choose a new time and room</legend>
                       <?php foreach ($movePreview['options'] as $option): ?>
+                        <?php $optionValue = (int)$option['room_id'] . ':' . ((int)$option['id'] ?: $option['day_of_week'] . ':' . scheduleTimeMinutes($option['start_time'])); ?>
                         <label class="workflow-move-choice">
-                          <input type="radio" name="move_option" value="<?= (int)$option['room_id'] ?>:<?= (int)$option['id'] ?>" required>
+                          <input type="radio" name="move_option" value="<?= e($optionValue) ?>" required>
                           <span class="workflow-move-mark" aria-hidden="true"><i class="bi bi-check-lg"></i></span>
                           <span><?= e(ucfirst(strtolower($option['day_of_week']))) ?> · <?= e(scheduleTimeLabel($option['start_time'])) ?>–<?= e(scheduleTimeLabel($option['end_time'])) ?></span>
                           <strong><?= e($option['room_code']) ?></strong>

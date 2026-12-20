@@ -100,6 +100,29 @@ function workflowMoveOptions(PDO $pdo, int $yearId, int $semesterId, int $meetin
         $rooms = [$currentRoom => $rooms[$currentRoom]] + $rooms;
     }
     $slots = $cache['slots'] ??= $pdo->query("SELECT id, day_of_week, start_time, end_time FROM time_slots WHERE UPPER(status) = 'AVAILABLE' ORDER BY day_of_week, start_time, id")->fetchAll(PDO::FETCH_ASSOC);
+    if (isset($destination['minute'])) {
+        $start = $destination['minute'];
+        $day = $destination['day'];
+        $end = $start + $duration;
+        if ($start < 0 || $end >= 1440 || !in_array($day, ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY'], true)) {
+            $result['rejections'][] = 'Choose a time that fits the full class on a scheduling day.';
+            return $result;
+        }
+        $slots = array_values(array_filter($slots, static fn(array $slot): bool =>
+            strtoupper($slot['day_of_week']) === $day
+            && scheduleTimeMinutes($slot['start_time']) === $start
+            && scheduleTimeMinutes($slot['end_time']) === $end
+        ));
+        if (!$slots) {
+            // Preview the proposed interval without saving anything.
+            $slots = [[
+                'id' => 0,
+                'day_of_week' => $day,
+                'start_time' => sprintf('%02d:%02d:00', intdiv($start, 60), $start % 60),
+                'end_time' => sprintf('%02d:%02d:00', intdiv($end, 60), $end % 60),
+            ]];
+        }
+    }
     $currentSlot = (int)$meeting['time_slot_id'];
     $dailyCounts = scheduleDailyMeetingCounts($placements);
     $weekdayOrder = array_flip(['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY']);
@@ -151,7 +174,7 @@ function workflowMoveOptions(PDO $pdo, int $yearId, int $semesterId, int $meetin
             && $slot['start_time'] === $meeting['start_time'] && $slot['end_time'] === $meeting['end_time'];
         foreach ($rooms as $roomId => $room) {
             $roomCode = (string)($roomRows[$roomId]['room_code'] ?? '');
-            if ($destination && $roomCode !== $destination['room']) continue;
+            if (isset($destination['room']) && $roomCode !== $destination['room']) continue;
             if (($targetRoom && $targetRoom !== $roomId) || !isset($officialRooms[strtoupper(trim($roomCode))])
                 || ($sameTime && $roomId === $currentRoom)) {
                 if ($destination) {

@@ -613,20 +613,35 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
             $meetingId = (int)($_POST['schedule_id'] ?? 0);
             $move = $_POST['move_option'] ?? '';
-            if (!is_string($move) || !preg_match('/^([1-9][0-9]*):([1-9][0-9]*)$/D', $move, $parts)) {
+            $destination = [];
+            if (is_string($move) && preg_match('/^([1-9][0-9]*):([1-9][0-9]*)$/D', $move, $parts)) {
+                $slotId = (int)$parts[2];
+            } elseif (is_string($move) && preg_match('/^([1-9][0-9]*):([A-Z]+):([0-9]{1,4})$/D', $move, $parts)) {
+                $slotId = 0;
+                $destination = ['day' => $parts[2], 'minute' => (int)$parts[3]];
+            } else {
                 throw new RuntimeException('Choose a suggested move first.');
             }
             $roomId = (int)$parts[1];
-            $slotId = (int)$parts[2];
-            $preview = workflowMoveOptions($pdo, $yearId, $semesterId, $meetingId, $officialRoomCodeSet, $roomId, $slotId);
+            $preview = workflowMoveOptions($pdo, $yearId, $semesterId, $meetingId, $officialRoomCodeSet, $roomId, $slotId, destination: $destination);
             if (!$preview['options']) {
-                throw new RuntimeException('That move is no longer available. Open the class again to see its current options.');
+                throw new RuntimeException($preview['rejections'][0] ?? 'That move is no longer available. Open the class again to see its current options.');
             }
             $meeting = $preview['meeting'];
             if ((int)$meeting['room_id'] !== (int)($_POST['previous_room_id'] ?? 0)
                 || (int)$meeting['time_slot_id'] !== (int)($_POST['previous_slot_id'] ?? 0)
                 || $meeting['status'] !== ($_POST['previous_status'] ?? '')) {
                 throw new RuntimeException('This meeting changed after you opened the preview. Review the new timetable before moving it.');
+            }
+            $option = $preview['options'][0];
+            $slotId = (int)$option['id'];
+            if (!$slotId) {
+                // The exact drop time may not have a row yet. Save it inside the move transaction.
+                $sql = "INSERT INTO time_slots (day_of_week, start_time, end_time, status) VALUES (?, ?, ?, 'AVAILABLE')";
+                $isPostgres = $pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'pgsql';
+                $insertSlot = $pdo->prepare($sql . ($isPostgres ? ' RETURNING id' : ''));
+                $insertSlot->execute([$option['day_of_week'], $option['start_time'], $option['end_time']]);
+                $slotId = (int)($isPostgres ? $insertSlot->fetchColumn() : $pdo->lastInsertId());
             }
             $update = $pdo->prepare('UPDATE schedules SET room_id = ?, time_slot_id = ? WHERE id = ?');
             $update->execute([$roomId, $slotId, $meetingId]);
