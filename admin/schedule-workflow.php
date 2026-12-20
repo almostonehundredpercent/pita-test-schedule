@@ -1673,7 +1673,7 @@ html[data-theme="dark"] .schedule-workflow .workflow-preview-loading::after {
     <link rel="preload" as="image" href="/assets/img/pita-optimized.png">
     <link rel="preload" as="style" href="../css/style.min.css">
     <link href="../css/admin-theme.min.css?v=2" rel="stylesheet">
-<link rel="stylesheet" href="/css/scheduling-intro.css?v=1">
+<link rel="stylesheet" href="/css/scheduling-intro.css?v=2">
 </head>
 <body>
 <?php $showSchedulingBreadcrumb = true; include __DIR__ . '/includes/admin-header.php'; ?>
@@ -1689,10 +1689,18 @@ html[data-theme="dark"] .schedule-workflow .workflow-preview-loading::after {
   <section class="schedule-hero scheduling-generator" aria-labelledby="schedule-title">
     <div class="schedule-hero-layout">
       <div class="schedule-hero-copy">
-        <h2 id="schedule-title">Timetable <em>generator</em></h2>
+        <h2 id="schedule-title">Timetable generator</h2>
         <p>Generate a weekly draft using faculty hours, subject preferences and available rooms.</p>
-        <div class="current-period"><span>Schedule for</span><strong><?= e($selectedYearName ?: 'No school year selected') ?><?= $selectedSemesterName !== '' ? ' · ' . e($selectedSemesterName) : '' ?></strong></div>
-        <p class="generator-faculty-link"><a href="instructor-availability.php">Set faculty hours <span aria-hidden="true">→</span></a></p>
+        <div class="generator-controls">
+          <div class="current-period">
+            <span>Schedule for</span>
+            <a href="semesters.php" title="Manage semesters">
+              <?= e($selectedYearName ?: 'No school year selected') ?><?= $selectedSemesterName !== '' ? ' · ' . e($selectedSemesterName) : '' ?>
+              <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="m6 3 5 5-5 5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </a>
+          </div>
+          <p class="generator-faculty-link"><a href="instructor-availability.php">Set faculty hours <span aria-hidden="true">→</span></a></p>
+        </div>
       </div>
     <?php if ($schedules): ?>
       <div class="generate-panel"><a class="button generate" href="<?= $openConflicts > 0 ? '#fix-clashes' : '#review-title' ?>"><?= $openConflicts > 0 ? 'Fix clashes' : ($hasDraftToPublish ? 'Review draft' : 'View published schedule') ?> <span aria-hidden="true">→</span></a>

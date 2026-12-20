@@ -9,67 +9,90 @@ html[data-theme="dark"] .schedule-workflow {
     --scheduling-navy: white;
     --scheduling-rule: rgb(255 255 255 / 16%);
 }
-#main.schedule-workflow .scheduling-intro { margin: 4px 0 24px; }
+#main.schedule-workflow .scheduling-intro { margin: 16px 0 20px; }
 #main.schedule-workflow .scheduling-intro h1 {
     margin: 0 0 8px;
     color: var(--scheduling-navy);
-    font: 300 clamp(2.25rem, 4vw, 3.25rem)/1.05 "PITA Inter", system-ui, sans-serif;
-    letter-spacing: -.03em;
+    font-family: inherit;
+    font-size: 28px;
+    font-weight: 600;
+    line-height: 1.15;
+    letter-spacing: -.02em;
 }
 .schedule-workflow .scheduling-intro p {
     max-width: 52ch;
     margin: 0;
     color: var(--scheduling-ink);
-    opacity: .65;
-    font-size: 16px;
+    opacity: .8;
+    font-size: 15px;
+    font-weight: 400;
 }
 .schedule-workflow .scheduling-generator {
-    margin: 0 0 56px;
-    padding: clamp(24px, 4vw, 40px);
+    margin: 0 0 32px;
+    padding: 28px clamp(18px, 3vw, 32px);
     border: 0;
     border-radius: 14px;
     background: var(--pita-hero-gradient);
     color: white;
     box-shadow: none;
 }
-.scheduling-generator .schedule-hero-layout { display: grid; align-items: center; gap: 32px; }
+.scheduling-generator .schedule-hero-layout { display: grid; align-items: center; gap: 24px; }
 .scheduling-generator .schedule-hero-copy h2 {
     margin: 0 0 10px;
     color: white;
-    font: 300 clamp(1.75rem, 3vw, 2.5rem)/1.15 "PITA Inter", system-ui, sans-serif;
-}
-.scheduling-generator .schedule-hero-copy h2 em {
-    color: var(--accent);
-    font-family: Georgia, serif;
-    font-style: italic;
+    font-family: inherit;
+    font-size: 24px;
     font-weight: 600;
+    line-height: 1.2;
 }
-.scheduling-generator .schedule-hero-copy p {
-    max-width: 48ch;
-    margin: 0 0 18px;
-    color: rgb(255 255 255 / 75%);
+.scheduling-generator .schedule-hero-copy > p {
+    max-width: 52ch;
+    margin: 0 0 16px;
+    color: rgb(255 255 255 / 80%);
     font-size: 15px;
+    font-weight: 400;
 }
-.scheduling-generator .current-period {
-    display: inline-flex;
+.scheduling-generator .generator-controls {
+    display: flex;
     flex-wrap: wrap;
-    align-items: baseline;
-    gap: 4px 10px;
-    padding-block-end: 7px;
-    border-bottom: 1px solid var(--generator-rule);
+    align-items: end;
+    gap: 12px 20px;
 }
-.scheduling-generator .current-period span {
-    color: rgb(255 255 255 / 60%);
-    font-size: 12px;
-    letter-spacing: .12em;
-    text-transform: uppercase;
+.scheduling-generator .current-period { display: grid; gap: 4px; min-width: 0; }
+.scheduling-generator .current-period > span { color: rgb(255 255 255 / 80%); font-size: 13px; font-weight: 500; }
+.schedule-workflow .scheduling-generator .current-period a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    min-height: 40px;
+    padding: 5px 14px;
+    border: 1px solid rgb(255 255 255 / 35%);
+    border-radius: 10px;
+    background: rgb(255 255 255 / 10%);
+    color: white;
+    font-size: 15px;
+    font-weight: 600;
+    text-decoration: none;
+    transition: border-color 150ms ease;
 }
-.scheduling-generator .current-period strong { color: white; font-size: 16px; font-weight: 500; }
-.scheduling-generator .schedule-hero-copy .generator-faculty-link { margin: 12px 0 0; }
-.generator-faculty-link a { color: rgb(255 255 255 / 85%); font-size: 14px; text-decoration: none; }
-.generator-faculty-link a:hover { color: white; text-decoration: underline; text-underline-offset: 3px; }
+.scheduling-generator .current-period a svg { flex: none; }
+.schedule-workflow .scheduling-generator .current-period a:hover { border-color: rgb(255 255 255 / 70%); }
+.scheduling-generator .generator-faculty-link { margin: 0; }
+.schedule-workflow .scheduling-generator .generator-faculty-link a {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 40px;
+    color: rgb(255 255 255 / 90%);
+    font-size: 14px;
+    font-weight: 500;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+.schedule-workflow .scheduling-generator .generator-faculty-link a:hover { text-decoration-color: var(--accent); }
 
-.scheduling-generator .generate-panel { display: grid; gap: 12px; width: 100%; max-width: 320px; min-width: 0; }
+.scheduling-generator .generate-panel { display: grid; gap: 12px; width: 100%; min-width: 0; }
 .schedule-workflow .scheduling-generator .generate-panel .button {
     width: 100%;
     min-height: 48px;
@@ -104,15 +127,15 @@ html[data-theme="dark"] .schedule-workflow {
     display: flex;
     align-items: center;
     flex-wrap: wrap;
-    gap: 12px 16px;
-    margin-top: 32px;
-    padding-top: 20px;
+    gap: 8px 12px;
+    margin-top: 20px;
+    padding-top: 16px;
     border-top: 1px solid var(--generator-rule);
-    color: rgb(255 255 255 / 60%);
+    color: rgb(255 255 255 / 70%);
     font-size: 13px;
 }
 .generator-status > div { display: flex; align-items: baseline; gap: 6px; position: relative; }
-.generator-status > div + div { padding-inline-start: 17px; }
+.generator-status > div + div { padding-inline-start: 13px; }
 .generator-status > div + div::before {
     content: "";
     position: absolute;
@@ -123,55 +146,53 @@ html[data-theme="dark"] .schedule-workflow {
     transform: translateY(-50%);
     background: var(--generator-rule);
 }
-.generator-status strong { color: white; font-size: 20px; font-weight: 300; }
+.generator-status strong { color: white; font-size: 20px; font-weight: 600; }
 .generator-status a { color: white; text-decoration: underline; text-underline-offset: 3px; }
 
 .schedule-workflow .scheduling-prep {
-    display: grid;
-    gap: 24px;
-    margin: 0 0 56px;
-    padding-top: 32px;
+    margin: 0 0 32px;
+    padding-top: 20px;
     border-top: 1px solid var(--scheduling-rule);
     color: var(--scheduling-ink);
 }
-.scheduling-prep h2 { margin: 0 0 8px; color: inherit; font-size: 18px; font-weight: 500; }
-.scheduling-prep p { max-width: 36ch; margin: 0; color: inherit; font-size: 14px; opacity: .65; }
-.scheduling-prep .setup-links { display: grid; column-gap: 24px; }
+.scheduling-prep h2 { margin: 0 0 4px; color: inherit; font-size: 15px; font-weight: 600; }
+.scheduling-prep p { max-width: 60ch; margin: 0; color: inherit; font-size: 14px; opacity: .65; }
+.scheduling-prep .setup-links { display: flex; flex-wrap: wrap; column-gap: 10px; margin-top: 6px; }
 .scheduling-prep .setup-links a {
-    display: flex;
+    display: inline-flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    min-height: 48px;
-    padding: 4px 4px 4px 0;
-    border-bottom: 1px solid var(--scheduling-rule);
-    color: color-mix(in srgb, var(--scheduling-ink) 85%, transparent);
-    font-size: 15px;
-    text-decoration: none;
-    transition: color 150ms ease, border-color 150ms ease;
+    min-height: 40px;
+    color: color-mix(in srgb, var(--scheduling-ink) 90%, transparent);
+    font-size: 14px;
+    font-weight: 500;
+    text-decoration: underline;
+    text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+    text-underline-offset: 3px;
+    transition: color 150ms ease, text-decoration-color 150ms ease;
 }
-.scheduling-prep .setup-links a::after { content: "→" / ""; opacity: .4; }
-.scheduling-prep .setup-links a:hover { color: var(--scheduling-ink); border-bottom-color: var(--accent); }
-.scheduling-prep :is(a, summary):focus-visible { outline: 2px solid var(--scheduling-navy); outline-offset: 3px; }
-.generator-faculty-link span, .scheduling-generator .button.generate > span[aria-hidden="true"], .scheduling-prep .setup-links a::after {
+.scheduling-prep .setup-links a + a::before {
+    content: "·" / "";
     display: inline-block;
-    transition: transform 150ms ease, opacity 150ms ease;
+    margin-inline-end: 10px;
+    opacity: .4;
 }
-.generator-faculty-link a:hover span, .scheduling-generator .button.generate:hover > span[aria-hidden="true"], .scheduling-prep .setup-links a:hover::after {
-    transform: translateX(3px);
-    opacity: 1;
+.scheduling-prep .setup-links a:hover { color: var(--scheduling-ink); text-decoration-color: var(--accent); }
+.scheduling-prep :is(a, summary):focus-visible { outline: 2px solid var(--scheduling-navy); outline-offset: 3px; }
+.schedule-workflow :is(.scheduling-generator, .scheduling-prep) :is(a, button:not(:disabled), summary) { cursor: pointer; }
+.scheduling-prep summary:hover { text-decoration: underline; text-underline-offset: 3px; }
+.generator-faculty-link span, .scheduling-generator .button.generate > span[aria-hidden="true"] {
+    display: inline-block;
+    transition: transform 150ms ease;
 }
+.generator-faculty-link a:hover span, .scheduling-generator .button.generate:hover > span[aria-hidden="true"] { transform: translateX(3px); }
 
 @media (min-width: 900px) {
     .scheduling-generator .schedule-hero-layout { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); }
-    .schedule-workflow .scheduling-prep { grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); }
-    .scheduling-prep .setup-links { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .scheduling-generator .generate-panel { max-width: 260px; justify-self: end; }
 }
 @media (prefers-reduced-motion: reduce) {
-    .schedule-workflow :is(.scheduling-generator, .scheduling-prep) *,
-    .scheduling-prep .setup-links a::after { transition: none !important; }
+    .schedule-workflow :is(.scheduling-generator, .scheduling-prep) * { transition: none !important; }
     .schedule-workflow .scheduling-generator .generate-panel .button.generate:hover,
     .generator-faculty-link a:hover span,
-    .scheduling-generator .button.generate:hover > span[aria-hidden="true"],
-    .scheduling-prep .setup-links a:hover::after { transform: none; }
+    .scheduling-generator .button.generate:hover > span[aria-hidden="true"] { transform: none; }
 }
