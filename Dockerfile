@@ -31,5 +31,5 @@ RUN chmod 0755 /usr/local/bin/pita-entrypoint \
     && ln -s ../../boxicons assets/vendor/boxicons \
     && ln -s ../../quill assets/vendor/quill
 
-EXPOSE 10000
-ENTRYPOINT ["/usr/local/bin/pita-entrypoint"]
+EXPOSE 80
+CMD ["apache2-foreground"]
