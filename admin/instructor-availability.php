@@ -160,6 +160,10 @@ $firstName = $nameParts[0] ?? $fullname;
         .availability-card .card-body { padding:22px; }
         .availability-table th { color:#52647d; font-size:12px; text-transform:uppercase; letter-spacing:.04em; }
         .availability-table td, .availability-table th { vertical-align:middle; }
+        .availability-scroll { overflow:auto; max-height:var(--availability-visible-height, 44rem); }
+        .availability-scroll:focus-visible { outline:2px solid var(--theme-link); outline-offset:3px; }
+        .availability-scroll .availability-table { margin-bottom:0; }
+        .availability-scroll thead th { position:sticky; top:0; z-index:1; background:var(--theme-surface-raised); }
         .availability-type { display:inline-flex; align-items:center; border-radius:999px; padding:5px 10px; font-size:12px; font-weight:700; }
         .availability-type.available { background:#e8f7ef; color:#167244; }
         .availability-type.unavailable { background:#fff0ee; color:#b42318; }
@@ -295,12 +299,12 @@ $firstName = $nameParts[0] ?? $fullname;
                 <div class="card availability-card">
                     <div class="card-body">
                         <div class="d-flex justify-content-between align-items-center gap-3 mb-3">
-                            <div><h2 class="h5 mb-1">Recorded availability</h2><p id="period-count" role="status" class="availability-help mb-0"><?= count($periods) ?> time period(s)</p></div>
+                            <div><h2 id="recorded-availability-title" class="h5 mb-1">Recorded availability</h2><p id="period-count" role="status" class="availability-help mb-0"><?= count($periods) ?> time period(s)</p></div>
                         </div>
                         <?php if (!$periods): ?>
                             <div class="alert alert-info mb-0">No availability periods have been entered. Enter available hours before generating a timetable.</div>
                         <?php else: ?>
-                            <div class="table-responsive">
+                            <div class="table-responsive availability-scroll" role="region" aria-labelledby="recorded-availability-title" tabindex="0">
                                 <table class="table availability-table">
                                     <thead><tr><th>Instructor</th><th>Subject</th><th>Semester</th><th>Day</th><th>Time</th><th>Status</th><th class="text-end">Action</th></tr></thead>
                                     <tbody>
@@ -351,10 +355,33 @@ document.getElementById('preferred-date').addEventListener('change', function ()
 const days = [...document.querySelectorAll('.teaching-day')];
 const faculty = document.getElementById('instructor_id');
 const rows = [...document.querySelectorAll('tr[data-faculty]')];
+const availabilityScroll = document.querySelector('.availability-scroll');
+const availabilityTable = availabilityScroll?.querySelector('table');
+let tenthRow;
+function sizeAvailabilityList() {
+    if (!tenthRow) {
+        availabilityScroll?.style.removeProperty('--availability-visible-height');
+        return;
+    }
+    const height = tenthRow.getBoundingClientRect().bottom - availabilityTable.getBoundingClientRect().top;
+    availabilityScroll.style.setProperty('--availability-visible-height', Math.ceil(height) + 'px');
+}
+const availabilityResize = availabilityTable && 'ResizeObserver' in window
+    ? new ResizeObserver(sizeAvailabilityList)
+    : null;
 function showFaculty() {
     document.getElementById('faculty-link').href = 'faculty-preferences' + (faculty.value ? '?faculty=' + faculty.value : '');
     rows.forEach(row => row.hidden = !!faculty.value && row.dataset.faculty !== faculty.value);
-    const count = rows.filter(row => !row.hidden).length;
+    const visibleRows = rows.filter(row => !row.hidden);
+    const count = visibleRows.length;
+    tenthRow = visibleRows[9];
+    if (availabilityScroll) availabilityScroll.scrollTop = 0;
+    availabilityResize?.disconnect();
+    if (tenthRow) {
+        availabilityResize?.observe(availabilityTable.tHead);
+        visibleRows.slice(0, 10).forEach(row => availabilityResize?.observe(row));
+    }
+    sizeAvailabilityList();
     document.getElementById('period-count').textContent = count + (count === 1 ? ' saved period' : ' saved periods') +
         (faculty.value ? ' · ' + faculty.selectedOptions[0].textContent.trim() : ' · All instructors');
 }
