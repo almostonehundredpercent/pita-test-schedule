@@ -168,11 +168,6 @@ body.home-hero .site-header:not(.is-scrolled, :has(.navigation-toggle[aria-expan
 html[data-theme] body.home-hero .site-header:not(.is-scrolled, :has(.navigation-toggle[aria-expanded="true"])) .main-navigation a:is(:hover, :focus-visible, .is-active):not(.login-badge),
 body.home-hero .site-header:not(.is-scrolled, :has(.navigation-toggle[aria-expanded="true"])) .main-navigation a:is(:hover, :focus-visible, .is-active):not(.login-badge) { color: white !important; }
 .home-hero .site-header:not(.is-scrolled, :has(.navigation-toggle[aria-expanded="true"])) .main-navigation a.is-active:not(.login-badge) { box-shadow: inset 0 -3px var(--pita-highlight); }
-.home-hero .site-header:not(.is-scrolled, :has(.navigation-toggle[aria-expanded="true"])) .login-badge {
-    color: var(--pita-deep-blue);
-    background: white;
-    box-shadow: none;
-}
 .home-hero .site-header .login-badge:hover { transform: translateY(-2px); }
 .home-hero .site-header:not(.is-scrolled, :has(.navigation-toggle[aria-expanded="true"])) .navigation-toggle {
     background: transparent;
@@ -190,4 +185,88 @@ body.home-hero .site-header:not(.is-scrolled, :has(.navigation-toggle[aria-expan
 @media (prefers-reduced-motion: reduce) {
     .home-hero .site-header, .home-hero .site-header * { transition: none !important; }
     .home-hero .site-header .login-badge:hover { transform: none; }
+}
+
+.home-hero {
+    --accent: var(--pita-highlight);
+    --navy: var(--pita-deep-blue);
+    --header-h: calc(var(--site-header-height) + 28px);
+}
+body.home-hero .site-header { padding-block: 14px; }
+body.home-hero :is(.site-header .main-navigation .btn-login, .pressure-hero .hero-buttons .btn),
+body.home-hero .site-header.has-mobile-nav .main-navigation.is-open .btn-login {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    height: 44px;
+    min-height: 44px;
+    padding: 0 22px;
+    border-radius: 10px;
+    font-size: 14.5px !important;
+    font-weight: 600;
+    line-height: 1;
+    text-decoration: none;
+    transition: background-color 200ms, color 200ms, border-color 200ms, transform 200ms, box-shadow 200ms;
+}
+body.home-hero :is(.site-header .main-navigation .btn-login, .pressure-hero .hero-buttons .primary-button) {
+    background: var(--accent);
+    color: var(--navy) !important;
+    border: 0;
+    box-shadow: none;
+}
+html[data-theme] body.home-hero .site-header .main-navigation .btn-login > :is(span, i) {
+    color: inherit !important;
+}
+body.home-hero :is(.site-header .main-navigation .btn-login, .pressure-hero .hero-buttons .primary-button):hover {
+    background: color-mix(in srgb, var(--accent) 88%, white);
+    transform: translateY(-1px);
+    box-shadow: 0 8px 20px rgb(0 0 0 / .25);
+}
+body.home-hero .site-header:is(.is-scrolled, :has(.navigation-toggle[aria-expanded="true"])) .main-navigation .btn-login {
+    background: var(--navy);
+    color: white !important;
+}
+body.home-hero .site-header:is(.is-scrolled, :has(.navigation-toggle[aria-expanded="true"])) .main-navigation .btn-login:hover {
+    background: color-mix(in srgb, var(--navy) 84%, white);
+}
+body.home-hero .pressure-hero .hero-buttons .secondary-button {
+    background: transparent;
+    border: 1px solid rgb(255 255 255 / .45);
+    color: white;
+    box-shadow: none;
+}
+body.home-hero .pressure-hero .hero-buttons .secondary-button:hover {
+    background: rgb(255 255 255 / .1);
+    border-color: white;
+}
+.pressure-hero .secondary-button .btn-arrow { transition: transform 200ms; }
+.pressure-hero .secondary-button:hover .btn-arrow { transform: translateX(3px); }
+.pressure-hero .primary-button svg { flex: 0 0 16px; }
+body.home-hero :is(.site-header .btn-login, .pressure-hero .hero-buttons .btn):active { transform: translateY(0); }
+html[data-theme] body.home-hero :is(.site-header .btn-login, .pressure-hero .hero-buttons .btn):focus-visible {
+    outline: 2px solid white !important;
+    outline-offset: 3px;
+}
+html[data-theme]:not([data-theme="dark"]) body.home-hero .site-header:is(.is-scrolled, :has(.navigation-toggle[aria-expanded="true"])) .btn-login:focus-visible {
+    outline-color: var(--navy) !important;
+}
+body.home-hero .pressure-hero .hero-audience {
+    margin: .35rem 0 0;
+    text-align: left;
+    font-size: 13px;
+    color: rgb(255 255 255 / .7);
+}
+@media (min-width: 640px) {
+    body.home-hero .pressure-hero .hero-buttons { flex-direction: row; align-items: center; }
+}
+@media (max-width: 639px) {
+    body.home-hero .pressure-hero .hero-buttons { flex-direction: column; align-items: stretch; gap: 12px; }
+    body.home-hero .pressure-hero .hero-buttons .btn { width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+    body.home-hero :is(.site-header .btn-login, .pressure-hero .hero-buttons .btn, .pressure-hero .btn-arrow) {
+        transition: none !important;
+        transform: none !important;
+    }
 }

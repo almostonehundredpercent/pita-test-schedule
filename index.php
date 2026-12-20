@@ -2875,7 +2875,7 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
                     <a href="/index.php#home" data-section="home" class="is-active" aria-current="location"><i class="directory-icon bi bi-house-door" aria-hidden="true"></i><span>Home</span></a>
                     <a href="/index.php#about" data-section="about"><i class="directory-icon bi bi-compass" aria-hidden="true"></i><span>About</span></a>
                     <a href="/index.php#benefits" data-section="benefits"><i class="directory-icon bi bi-calendar-check" aria-hidden="true"></i><span>Benefits</span></a>
-                    <a href="/login" class="login-badge"><i class="directory-icon bi bi-box-arrow-in-right" aria-hidden="true"></i><span>Login</span></a>
+                    <a href="/login" class="login-badge btn btn-login"><i class="directory-icon bi bi-box-arrow-in-right" aria-hidden="true"></i><span>Login</span></a>
                 </nav>
             </div>
 
@@ -2922,17 +2922,17 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
 
                     <div class="pressure-hero__actions">
                 <div class="hero-buttons">
-                    <a href="/login" class="primary-button">
+                    <a href="/login" class="primary-button btn">
 
-                        <i class="bi bi-box-arrow-in-right" aria-hidden="true"></i>
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M14 4h5v16h-5M3 12h12m-4-4 4 4-4 4"/></svg>
 
                         Sign in to the system
 
                     </a>
 
-                    <a href="/index.php#about" class="secondary-button">
+                    <a href="/index.php#about" class="secondary-button btn">
 
-                        Explore the system
+                        Explore the system <span class="btn-arrow" aria-hidden="true">→</span>
 
                     </a>
 
@@ -2943,12 +2943,12 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
                     <a href="mailto:<?= htmlspecialchars($contactEmail, ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($contactEmail, ENT_QUOTES, 'UTF-8') ?></a>.
                 </p>
 
-                    </div>
-                </div>
-
                 <p class="hero-audience">
                     Administrator sign-in. Generate, edit and print the weekly timetable.
                 </p>
+
+                    </div>
+                </div>
 
             </div>
 
@@ -3332,7 +3332,7 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
 
 
 
-<script>document.documentElement.dataset.theme="light";</script><link rel="stylesheet" href="/css/theme-mode.min.css?v=28">
+<script>document.documentElement.dataset.theme="light";</script><link rel="stylesheet" href="/css/theme-mode.min.css?v=29">
 <script src="/js/loading.min.js?v=1" defer></script>
 <script src="/js/hero-pressure.js?v=1" defer></script>
 <script src="/js/home-header.js?v=1" defer></script>
