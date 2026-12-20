@@ -363,7 +363,6 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
         }
 
         .hero :where(a, button):focus-visible,
-        .welcome-section :where(a, button):focus-visible,
         .site-footer :where(a, button):focus-visible {
             outline-color: var(--pita-highlight);
         }
@@ -455,7 +454,7 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
             background:
                 radial-gradient(ellipse at 82% 20%, rgba(7, 80, 192, 0.28) 0%, rgba(7, 80, 192, 0) 38%),
                 radial-gradient(ellipse at 38% 90%, rgba(20, 93, 205, 0.30) 0%, rgba(20, 93, 205, 0) 44%),
-                linear-gradient(118deg, #00005B 0%, #063b9d 48%, #0750c0 100%);
+                var(--pita-hero-gradient);
 
             background-size: 100% 100%, 100% 100%, 220% 220%;
 
@@ -1198,256 +1197,6 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
 
 
         /* =====================================================
-           WELCOME / HIGHLIGHTS
-        ====================================================== */
-
-        .welcome-section {
-
-            scroll-margin-top: calc(var(--site-header-height) + 8px);
-
-            min-height: 58vh;
-
-            min-height: 58svh;
-
-            display: flex;
-
-            align-items: center;
-
-            padding:
-                68px 0;
-
-            background: #00005B;
-
-            border-top:
-                1px solid var(--border);
-
-            border-bottom:
-                1px solid var(--border);
-
-        }
-
-
-        .welcome-section > .container {
-
-            width: 100%;
-
-        }
-
-
-
-
-        .welcome-heading {
-
-            max-width: 900px;
-
-            margin:
-                0 auto 38px;
-
-            text-align: center;
-
-        }
-
-
-        .welcome-label {
-
-            margin-bottom: 9px;
-
-            color: #ffffff;
-
-            font-size: 14px;
-
-            font-weight: 700;
-
-            text-transform: uppercase;
-
-            letter-spacing: 0.8px;
-
-        }
-
-
-        #benefits .welcome-heading h2 {
-
-            margin:
-                0 0 12px;
-
-            color: #fff;
-
-            font-size: clamp(32px, 2.6vw, 36px);
-
-            font-weight: 700;
-
-            line-height: 1.25;
-
-        }
-
-
-        .welcome-heading p {
-
-            margin: 0;
-
-            color: #ffffff;
-
-            font-size: 16px;
-
-            line-height: 1.75;
-
-        }
-
-
-        .welcome-highlights {
-
-            display: grid;
-
-            grid-template-columns:
-                repeat(3, minmax(0, 1fr));
-
-            gap: 20px;
-
-        }
-
-
-        .welcome-highlight {
-
-            display: flex;
-
-            align-items: flex-start;
-
-            gap: 17px;
-
-            min-height: 220px;
-
-            padding: 24px 22px;
-
-            border: 1px solid #8998ad;
-
-            border-radius: 16px;
-
-            background: rgba(255, 255, 255, 0.07);
-
-            box-shadow: 0 14px 30px rgba(0, 0, 40, 0.16);
-
-            transition: transform 220ms ease, background-color 220ms ease, border-color 220ms ease, box-shadow 220ms ease;
-
-        }
-
-
-        .welcome-highlight:hover {
-
-            transform: translateY(-4px);
-
-            background: rgba(255, 255, 255, 0.11);
-
-            border-color: color-mix(in srgb, var(--pita-highlight) 48%, transparent);
-
-            box-shadow: 0 20px 34px rgba(0, 0, 40, 0.24);
-
-        }
-
-
-        .welcome-icon {
-
-            flex-shrink: 0;
-
-            width: 48px;
-
-            height: 48px;
-
-            display: flex;
-
-            align-items: center;
-
-            justify-content: center;
-
-            border: 1px solid color-mix(in srgb, var(--pita-highlight) 32%, transparent);
-
-            border-radius: 13px;
-
-            background: color-mix(in srgb, var(--pita-highlight) 10%, transparent);
-
-            color: var(--pita-highlight);
-
-            font-size: 23px;
-
-        }
-
-
-        .welcome-highlight h3 {
-
-            margin:
-                1px 0 7px;
-
-            color: #ffffff;
-
-            font-size: 17px;
-
-            font-weight: 700;
-
-        }
-
-
-        .welcome-highlight p {
-
-            margin: 0;
-
-            color: #ffffff;
-
-            font-size: 16px;
-
-            line-height: 1.7;
-
-        }
-
-
-        .welcome-details {
-
-            display: grid;
-
-            gap: 9px;
-
-            margin: 14px 0 0;
-
-            padding: 0;
-
-            list-style: none;
-
-        }
-
-
-        .welcome-details li {
-
-            display: grid;
-            grid-template-columns: 6px minmax(0, 1fr);
-            column-gap: 10px;
-
-            padding: 0;
-
-            color: rgba(255, 255, 255, 0.88);
-
-            font-size: 14px;
-
-            line-height: 1.55;
-
-        }
-
-
-        .welcome-details li::before {
-
-            content: "";
-
-            margin-top: .58em;
-
-            width: 6px;
-
-            height: 6px;
-
-            border-radius: 50%;
-
-            background: var(--accent);
-
-        }
-
-
-        /* =====================================================
            STUDENT REGISTER BUTTON
         ====================================================== */
 
@@ -1826,82 +1575,6 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
             }
 
 
-            /* WELCOME */
-
-            .welcome-section {
-
-                min-height: auto;
-
-                padding:
-                    32px 0;
-
-            }
-
-
-            .welcome-heading {
-
-                margin-bottom: 18px;
-
-            }
-
-
-            .welcome-heading h2 {
-
-                font-size: 24px;
-
-            }
-
-
-            .welcome-heading p {
-
-                font-size: 14px;
-                line-height: 1.5;
-
-            }
-
-
-            .welcome-highlights {
-
-                grid-template-columns: 1fr;
-
-                gap: 10px;
-
-            }
-
-
-            .welcome-highlight {
-
-                min-height: 0;
-
-                gap: 10px;
-                padding: 12px;
-                border-radius: 12px;
-
-            }
-
-            .welcome-icon {
-                width: 34px;
-                height: 34px;
-                border-radius: 9px;
-                font-size: 18px;
-            }
-
-            .welcome-highlight h3 {
-                margin-bottom: 4px;
-                font-size: 16px;
-            }
-
-            .welcome-highlight p {
-                font-size: 14px;
-                line-height: 1.5;
-            }
-
-            .welcome-details {
-                gap: 3px;
-                margin-top: 8px;
-            }
-
-
             /* FOOTER */
 
             .footer-inner {
@@ -2180,7 +1853,6 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
 
         html[data-theme="dark"] body .site-header :where(a, button, [role="button"], input, select, textarea):focus-visible,
         html[data-theme="dark"] body .hero :where(a, button, [role="button"], input, select, textarea):focus-visible,
-        html[data-theme="dark"] body .welcome-section :where(a, button, [role="button"], input, select, textarea):focus-visible,
         html[data-theme="dark"] body .site-footer :where(a, button, [role="button"], input, select, textarea):focus-visible {
             outline-color: var(--pita-highlight) !important;
         }
@@ -2638,158 +2310,6 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
             }
         }
 
-        #about {
-            --about-ink: #07184b;
-            --about-muted: #374d69;
-            --about-line: #c3d0e2;
-            --about-icon: #0750c0;
-            --about-panel: #0a2764;
-            --about-grid: #f4f7ff;
-            --about-grid-ink: #142b4c;
-            --about-grid-line: #d0ddf0;
-            --about-class: #a4cdfb;
-            --about-lab: #ffe78a;
-        }
-
-        html[data-theme="dark"] #about {
-            --about-ink: #f1f5fd;
-            --about-muted: #bdcce0;
-            --about-line: #485c76;
-            --about-icon: #91c8ff;
-            --about-panel: #122b52;
-            --about-grid: #101d31;
-            --about-grid-ink: #edf4ff;
-            --about-grid-line: #3b506e;
-            --about-class: #4a84c5;
-            --about-lab: #d9b751;
-        }
-
-
-        .about-intro {
-            margin-bottom: clamp(22px, 4vw, 36px);
-        }
-
-        .about-intro h2 {
-            margin: 0 0 10px;
-            color: var(--about-ink);
-            font-size: clamp(1.75rem, 4vw, 2.75rem);
-            line-height: 1.12;
-        }
-
-        .about-intro p,
-        .about-feature p {
-            margin: 0;
-            color: var(--about-muted);
-        }
-
-        .about-layout {
-            display: grid;
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-            gap: clamp(18px, 4vw, 40px);
-        }
-
-        .about-schedules {
-            padding: clamp(16px, 4vw, 32px);
-            border-radius: 14px;
-            background: var(--about-panel);
-        }
-
-        .about-feature {
-            display: grid;
-            grid-template-columns: auto minmax(0, 1fr);
-            align-items: start;
-            gap: 14px;
-        }
-
-        .about-feature > i {
-            display: grid;
-            width: 44px;
-            height: 44px;
-            place-items: center;
-            border: 1px solid currentColor;
-            border-radius: 10px;
-            color: var(--about-icon);
-            font-size: 20px;
-        }
-
-        .about-feature h3 {
-            margin: 0 0 4px;
-            color: var(--about-ink);
-            font-size: clamp(1.125rem, 2.1vw, 1.4rem);
-            line-height: 1.2;
-        }
-
-        #about .about-schedules .about-feature :is(h3, i) {
-            color: #fff;
-        }
-
-        .about-schedules .about-feature p {
-            color: #e2edff;
-        }
-
-        .about-feature-list {
-            display: grid;
-        }
-
-        .about-feature-list > .about-feature {
-            align-content: center;
-            padding-block: 16px;
-        }
-
-        .about-feature-list > .about-feature + .about-feature {
-            border-top: 1px solid var(--about-line);
-        }
-
-        .about-timetable {
-            width: 100%;
-            margin-top: 20px;
-            overflow: hidden;
-            border-collapse: separate;
-            border-spacing: 0;
-            border-radius: 8px;
-            table-layout: fixed;
-            background: var(--about-grid);
-            color: var(--about-grid-ink);
-            font-size: clamp(.75rem, 1.8vw, .875rem);
-            text-align: center;
-        }
-
-        .about-timetable :is(th, td) {
-            height: 32px;
-            padding: 3px;
-        }
-
-        .about-timetable tbody :is(th, td) {
-            border-top: 1px solid var(--about-grid-line);
-        }
-
-        .about-timetable tr > * + * {
-            border-inline-start: 1px solid var(--about-grid-line);
-        }
-
-        .about-timetable tbody td::before {
-            display: block;
-            height: 19px;
-            border-radius: 4px;
-            content: "";
-        }
-
-        .about-timetable td.about-class::before { background: var(--about-class); }
-        .about-timetable td.about-lab::before { background: var(--about-lab); }
-
-        @media (max-width: 767px) {
-            .about-layout {
-                grid-template-columns: minmax(0, 1fr);
-                gap: 4px;
-            }
-
-            .about-feature > i {
-                width: 38px;
-                height: 38px;
-                font-size: 18px;
-            }
-        }
-
     </style>
 
 </head>
@@ -2935,208 +2455,71 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
      ABOUT
 ====================================================== -->
 
-<section id="about" class="content-section" aria-labelledby="about-title">
-    <div class="container pita-content-width">
-        <div class="about-intro">
-            <h2 id="about-title">About the System</h2>
-            <p>Plan classes, check for conflicts, and publish an approved timetable from one workspace.</p>
-        </div>
-
-        <div id="about-features" class="about-layout">
-            <div class="about-schedules">
-                <div class="about-feature">
-                    <i class="bi bi-calendar2-week" aria-hidden="true"></i>
-                    <div><h3>Class Schedules</h3><p>Build and review the weekly timetable by section.</p></div>
-                </div>
-
-                <table class="about-timetable" aria-hidden="true">
-                    <thead>
-                        <tr><td></td><th>Mon</th><th>Tue</th><th>Wed</th><th>Thu</th></tr>
-                    </thead>
-                    <tbody>
-                        <tr><th>8:00</th><td class="about-class"></td><td></td><td class="about-lab"></td><td class="about-class"></td></tr>
-                        <tr><th>9:00</th><td></td><td class="about-class"></td><td class="about-class"></td><td></td></tr>
-                        <tr><th>10:00</th><td class="about-lab"></td><td></td><td></td><td class="about-lab"></td></tr>
-                    </tbody>
-                </table>
-            </div>
-
-            <div class="about-feature-list">
-                <div class="about-feature">
-                    <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
-                    <div><h3>Conflict Detection</h3><p>Catch overlaps before publishing.</p></div>
-                </div>
-                <div class="about-feature">
-                    <i class="bi bi-people" aria-hidden="true"></i>
-                    <div><h3>Academic Records</h3><p>Keep programs, sections, and subjects together.</p></div>
-                </div>
-                <div class="about-feature">
-                    <i class="bi bi-person-workspace" aria-hidden="true"></i>
-                    <div><h3>Instructors and Rooms</h3><p>Match available instructors and spaces to each class.</p></div>
-                </div>
-            </div>
-        </div>
+<section id="about" class="pita-editorial pita-editorial--about" aria-labelledby="about-title">
+    <div class="container pita-content-width pita-editorial__split">
+        <header class="pita-editorial__head" data-section-reveal>
+            <p class="pita-editorial__eyebrow">About the system</p>
+            <h2 id="about-title">About the <em>system</em></h2>
+            <p class="pita-editorial__intro">Plan classes, check for conflicts, and publish an approved timetable from one workspace.</p>
+        </header>
+        <ol id="about-features" class="pita-editorial__rows" role="list">
+            <li data-section-reveal>
+                <span class="pita-editorial__index" aria-hidden="true">01</span>
+                <div><h3>Class Schedules</h3><p>Build and review the weekly timetable by section.</p></div>
+            </li>
+            <li data-section-reveal>
+                <span class="pita-editorial__index" aria-hidden="true">02</span>
+                <div><h3>Conflict Detection</h3><p>Catch overlaps before publishing.</p></div>
+            </li>
+            <li data-section-reveal>
+                <span class="pita-editorial__index" aria-hidden="true">03</span>
+                <div><h3>Academic Records</h3><p>Keep programs, sections, and subjects together.</p></div>
+            </li>
+            <li data-section-reveal>
+                <span class="pita-editorial__index" aria-hidden="true">04</span>
+                <div><h3>Instructors and Rooms</h3><p>Match available instructors and spaces to each class.</p></div>
+            </li>
+        </ol>
     </div>
 </section>
 
-
-
-<!-- =====================================================
-     KEY SYSTEM BENEFITS
-====================================================== -->
-
-<section
-    id="benefits"
-    class="welcome-section"
->
-
+<section id="benefits" class="pita-editorial pita-editorial--benefits" aria-labelledby="benefits-title">
     <div class="container pita-content-width">
-
-        <div class="welcome-box">
-
-
-            <!-- =================================================
-                 BENEFITS HEADING
-            ================================================== -->
-
-            <div class="welcome-heading">
-
-                <p class="welcome-label">
-
-                    Key System Benefits
-
-                </p>
-
-
-                <h2>
-
-                    Simplifying Academic Scheduling
-
-                </h2>
-
-
-                <p>
-
-                    Clearer handoffs help staff prepare each term, confirm room and instructor
-                    assignments, and share one approved timetable with the campus.
-
-                </p>
-
-            </div>
-
-
-
-            <!-- =================================================
-                 BENEFITS
-            ================================================== -->
-
-            <div class="welcome-highlights">
-
-
-                <!-- BENEFIT 1 -->
-
-                <div class="welcome-highlight">
-
-                    <div class="welcome-icon">
-
-                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 3v4m10-4v4M4 10h16m-9 5 2 2 4-4M6 5h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Z"/></svg>
-
-                    </div>
-
-                    <div>
-
-                        <h3>
-                            Fewer Double-Bookings
-                        </h3>
-
-                        <p>
-
-                            Spot room and instructor overlaps before a timetable is published, reducing last-minute changes.
-
-                        </p>
-
-                        <ul class="welcome-details">
-                            <li>Protect class and lab teaching time.</li>
-                            <li>Resolve clashes before they reach students.</li>
-                        </ul>
-
-                    </div>
-
-                </div>
-
-
-
-                <!-- BENEFIT 2 -->
-
-                <div class="welcome-highlight">
-
-                    <div class="welcome-icon">
-
-                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 22s7-4 7-11V6l-7-3-7 3v5c0 7 7 11 7 11Zm-3-10 2 2 4-4"/></svg>
-
-                    </div>
-
-                    <div>
-
-                        <h3>
-                            Faster Schedule Creation
-                        </h3>
-
-                        <p>
-
-                            Reuse linked academic, instructor, and room records to prepare schedules with fewer repeated steps.
-
-                        </p>
-
-                        <ul class="welcome-details">
-                            <li>Start with current subject and section details.</li>
-                            <li>Spend less time rechecking assignments.</li>
-                        </ul>
-
-                    </div>
-
-                </div>
-
-
-
-                <!-- BENEFIT 3 -->
-
-                <div class="welcome-highlight">
-
-                    <div class="welcome-icon">
-
-                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 8v4m-7 4v-4h14v4M10 3h4v5h-4zM3 16h4v5H3zm14 0h4v5h-4z"/></svg>
-
-                    </div>
-
-                    <div>
-
-                        <h3>
-                            One Current Schedule Source
-                        </h3>
-
-                        <p>
-
-                            Print the final schedule by block, instructor or room from one saved timetable.
-
-                        </p>
-
-                        <ul class="welcome-details">
-                            <li>View the latest schedule after signing in.</li>
-                            <li>Reduce confusion from outdated copies.</li>
-                        </ul>
-
-                    </div>
-
-                </div>
-
-
-            </div>
-
-        </div>
-
+        <header class="pita-editorial__head" data-section-reveal>
+            <p class="pita-editorial__eyebrow">Key System Benefits</p>
+            <h2 id="benefits-title">Simplifying Academic <em>Scheduling</em></h2>
+            <p class="pita-editorial__intro">Clearer handoffs help staff prepare each term, confirm room and instructor assignments, and share one approved timetable with the campus.</p>
+        </header>
+        <ol class="pita-editorial__columns" role="list">
+            <li data-section-reveal>
+                <span class="pita-editorial__number" aria-hidden="true">1</span>
+                <h3>Fewer Double-Bookings</h3>
+                <p>Spot room and instructor overlaps before a timetable is published, reducing last-minute changes.</p>
+                <ul role="list">
+                    <li>Protect class and lab teaching time.</li>
+                    <li>Resolve clashes before they reach students.</li>
+                </ul>
+            </li>
+            <li data-section-reveal>
+                <span class="pita-editorial__number" aria-hidden="true">2</span>
+                <h3>Faster Schedule Creation</h3>
+                <p>Reuse linked academic, instructor, and room records to prepare schedules with fewer repeated steps.</p>
+                <ul role="list">
+                    <li>Start with current subject and section details.</li>
+                    <li>Spend less time rechecking assignments.</li>
+                </ul>
+            </li>
+            <li data-section-reveal>
+                <span class="pita-editorial__number" aria-hidden="true">3</span>
+                <h3>One Current Schedule Source</h3>
+                <p>Print the final schedule by block, instructor or room from one saved timetable.</p>
+                <ul role="list">
+                    <li>View the latest schedule after signing in.</li>
+                    <li>Reduce confusion from outdated copies.</li>
+                </ul>
+            </li>
+        </ol>
     </div>
-
 </section>
 
 
@@ -3303,10 +2686,11 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
 
 
 
-<script>document.documentElement.dataset.theme="light";</script><link rel="stylesheet" href="/css/theme-mode.min.css?v=33">
+<script>document.documentElement.dataset.theme="light";</script><link rel="stylesheet" href="/css/theme-mode.min.css?v=34">
 <script src="/js/loading.min.js?v=1" defer></script>
 <script src="/js/hero-pressure.js?v=1" defer></script>
 <script src="/js/home-header.js?v=2" defer></script>
+<script src="/js/home-sections.js?v=1" defer></script>
 </body>
 
 </html>
