@@ -89,7 +89,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             throw new RuntimeException('Choose a valid action.');
         }
 
-        header('Location: instructor-availability.php');
+        header('Location: instructor-availability.php' . ($action === 'add' ? '?instructor_id=' . $instructorId : ''));
         exit;
     } catch (Throwable $exception) {
         if ($pdo->inTransaction()) {
@@ -208,7 +208,7 @@ $firstName = $nameParts[0] ?? $fullname;
                 <div class="card availability-card">
                     <div class="card-body">
                         <h2 class="h5 mb-2">Weekly availability</h2>
-                        <p>Record teaching hours here, then <a href="faculty-preferences">choose preferred subjects</a>.</p>
+                        <p>Save hours, then <a id="faculty-link" href="faculty-preferences">choose preferred subjects</a>.</p>
                         <form method="post" id="add-availability">
                             <input type="hidden" name="csrf_token" value="<?= availabilityEscape($_SESSION['instructor_availability_csrf']) ?>">
                             <input type="hidden" name="action" value="add">
@@ -250,9 +250,12 @@ $firstName = $nameParts[0] ?? $fullname;
                             </div>
                             <fieldset class="mb-3">
                                 <legend class="fs-6">Weekly teaching hours</legend>
-                                <label for="preferred-date">Choose a date to select its weekday</label>
-                                <input type="date" id="preferred-date" class="form-control">
-                                <p class="availability-help">Hours repeat weekly. Once you add available hours for this term, they replace the all-semester defaults for the whole week. Enter every available day. Unavailable periods still apply.</p>
+                                <p class="availability-help">Select every teaching day. This term’s hours replace the weekly defaults. Blocked times still apply.</p>
+                                <details class="mb-2">
+                                    <summary class="text-primary">Find a weekday by date</summary>
+                                    <label for="preferred-date" class="small mt-2">Selects a repeating weekday for the semester.</label>
+                                    <input type="date" id="preferred-date" class="form-control">
+                                </details>
                                 <div class="d-flex gap-2 flex-wrap mb-2">
                                 <?php foreach ($days as $day): ?>
                                     <input class="btn-check teaching-day" id="day-<?= $day ?>" name="days[]" value="<?= $day ?>"
@@ -277,6 +280,8 @@ $firstName = $nameParts[0] ?? $fullname;
                                         </div>
                                     </fieldset>
                                 <?php endforeach; ?>
+                                <button class="btn btn-sm btn-outline-primary mt-2" type="button" id="copy-hours" hidden>Copy hours to blank days</button>
+                                <div class="small text-muted mt-2" id="hours-summary" role="status"></div>
                             </fieldset>
                             <button type="submit" class="btn btn-primary w-100"><i class="bi bi-plus-circle me-1" aria-hidden="true"></i> <span id="availability-save-label">Save time periods</span></button>
                         </form>
@@ -288,7 +293,7 @@ $firstName = $nameParts[0] ?? $fullname;
                 <div class="card availability-card">
                     <div class="card-body">
                         <div class="d-flex justify-content-between align-items-center gap-3 mb-3">
-                            <div><h2 class="h5 mb-1">Recorded availability</h2><p class="availability-help mb-0"><?= count($periods) ?> time period(s)</p></div>
+                            <div><h2 class="h5 mb-1">Recorded availability</h2><p id="period-count" role="status" class="availability-help mb-0"><?= count($periods) ?> time period(s)</p></div>
                         </div>
                         <?php if (!$periods): ?>
                             <div class="alert alert-info mb-0">No availability periods have been entered. Enter available hours before generating a timetable.</div>
@@ -299,7 +304,7 @@ $firstName = $nameParts[0] ?? $fullname;
                                     <tbody>
                                     <?php foreach ($periods as $period): ?>
                                         <?php $instructorName = trim($period['first_name'] . ' ' . ($period['middle_name'] ?? '') . ' ' . $period['last_name']); $isAvailable = strtoupper((string)$period['availability']) === 'AVAILABLE'; ?>
-                                        <tr>
+                                        <tr data-faculty="<?= (int)$period['instructor_id'] ?>">
                                             <td><strong><?= availabilityEscape($instructorName) ?></strong><?php if (!empty($period['employee_number'])): ?><div class="small text-muted"><?= availabilityEscape($period['employee_number']) ?></div><?php endif; ?></td>
                                             <td><?= availabilityEscape($period['subject_code'] ? $period['subject_code'] . ' · ' . $period['subject_name'] : 'All subjects') ?></td>
                                             <td><?= availabilityEscape($period['academic_year'] ? $period['academic_year'] . ' · ' . $period['semester_name'] : 'All semesters') ?></td>
@@ -340,13 +345,54 @@ document.getElementById('preferred-date').addEventListener('change', function ()
     this.setCustomValidity(''); if (!this.valueAsDate) return;
     const day = this.valueAsDate.getUTCDay();
     this.setCustomValidity(day === 0 ? 'Choose Monday through Saturday.' : '');
-    if (!day) { this.reportValidity(); return; }
+    if (!day) { this.reportValidity(); this.value = ''; this.setCustomValidity(''); return; }
     const box = document.querySelectorAll('.teaching-day')[day - 1];
     if (!box.checked) box.click();
     document.getElementById('start-' + box.value).focus();
 });
 const days = [...document.querySelectorAll('.teaching-day')];
+const faculty = document.getElementById('instructor_id');
+const rows = [...document.querySelectorAll('tr[data-faculty]')];
+function showFaculty() {
+    document.getElementById('faculty-link').href = 'faculty-preferences' + (faculty.value ? '?faculty=' + faculty.value : '');
+    rows.forEach(row => row.hidden = !!faculty.value && row.dataset.faculty !== faculty.value);
+    const count = rows.filter(row => !row.hidden).length;
+    document.getElementById('period-count').textContent = count + (count === 1 ? ' saved period' : ' saved periods') +
+        (faculty.value ? ' · ' + faculty.selectedOptions[0].textContent.trim() : ' · All instructors');
+}
+faculty.addEventListener('change', showFaculty);
+showFaculty();
+const copy = document.getElementById('copy-hours');
+function selectedHours() {
+    return days.filter(day => day.checked).map(day => ({
+        name: day.value.slice(0,3),
+        start: document.getElementById('start-' + day.value),
+        end: document.getElementById('end-' + day.value)
+    }));
+}
+const complete = h => h.start.value && h.end.value > h.start.value;
+const blank = h => !h.start.value && !h.end.value;
+function summarizeHours() {
+    const hours = selectedHours();
+    const source = hours.find(complete);
+    copy.hidden = !source || !hours.some(blank);
+    if (source) copy.textContent = 'Copy ' + source.name + ' hours to blank days';
+    document.getElementById('hours-summary').textContent = hours.length
+        ? hours.filter(complete).length + ' of ' + hours.length + ' selected days ready' : '';
+}
+copy.addEventListener('click', () => {
+    const hours = selectedHours();
+    const source = hours.find(complete);
+    if (!source) return;
+    hours.filter(blank).forEach(h => {
+        h.start.value = source.start.value;
+        h.end.value = source.end.value;
+    });
+    summarizeHours();
+});
+document.getElementById('add-availability').addEventListener('input', summarizeHours);
 function updateFields() {
+    summarizeHours();
     days.forEach(day => {
         const field = document.getElementById('hours-' + day.value);
         field.hidden = field.disabled = !day.checked;

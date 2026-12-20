@@ -228,8 +228,13 @@ function scheduleDemandCandidates(array $demand, array $input): array
         $chosenInstructors = [];
         $chosenRooms = [];
         if ($instructorKeys && $roomKeys) {
-            $instructorOffset = (int)$slotIndex % count($instructorKeys);
-            $roomOffset = (int)$slotIndex % count($roomKeys);
+            // Spread simultaneous blocks across rooms. Repeat meetings must
+            // sample the same resources at the same time on different days.
+            $windowSeed = !empty($demand['recurrence_key'])
+                ? intdiv(scheduleTimeMinutes($slot['start_time']), 15)
+                : (int)$slotIndex;
+            $instructorOffset = $windowSeed % count($instructorKeys);
+            $roomOffset = ($windowSeed + (int)$demand['section_id']) % count($roomKeys);
             $chosenInstructors = [
                 $instructorKeys[0],
                 $instructorKeys[$instructorOffset],
