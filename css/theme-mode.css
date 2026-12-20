@@ -70,3 +70,64 @@ html[data-theme] body .header .toggle-sidebar-btn {
     .pita-footer__letters.is-revealed { animation: pita-footer-reveal 1.2s cubic-bezier(.16, 1, .3, 1) both; }
     @keyframes pita-footer-reveal { from { opacity: 0; transform: translateY(18%); } to { opacity: 1; transform: translateY(0); } }
 }
+
+@font-face {
+    font-family: "PITA Inter";
+    src: url("/css/fonts/inter-latin-variable.woff2") format("woff2");
+    font-weight: 100 900;
+    font-style: normal;
+    font-display: swap;
+}
+body .pressure-hero { min-height: calc(100svh - var(--site-header-height)); }
+body .pressure-hero .hero-inner { grid-template-columns: minmax(0, 1fr); min-height: 0; }
+body .pressure-hero .hero-content { max-width: none; min-width: 0; min-height: 0; text-align: left; }
+.pressure-hero__eyebrow {
+    display: inline-flex; align-items: center; align-self: flex-start; gap: .55rem;
+    margin: 0 0 1.1rem; padding: .4rem .75rem; border: 1px solid color-mix(in srgb, currentColor 35%, transparent);
+    border-radius: 999px; font-size: .875rem; font-weight: 600;
+}
+.pressure-hero__eyebrow::before {
+    content: ""; width: .45rem; height: .45rem; border-radius: 50%; background: var(--pita-highlight);
+}
+html[data-theme] body .pressure-hero .hero-title, body .pressure-hero .hero-title {
+    max-width: none; margin: 0; color: inherit; text-align: left;
+    font-family: "PITA Inter", system-ui, sans-serif;
+    font-size: clamp(3rem, 8vw, 8rem);
+    font-weight: 700; line-height: 1; letter-spacing: -.04em;
+}
+.pressure-hero__accent {
+    display: block; margin-top: .4rem; color: var(--pita-highlight);
+    font-family: Georgia, serif; font-size: .64em; font-style: italic; font-weight: 600;
+}
+.pressure-hero__word { display: inline-block; white-space: nowrap; }
+.pressure-hero__letter { display: inline-grid; vertical-align: baseline; }
+.pressure-hero__letter::before { content: attr(data-letter); visibility: hidden; font-weight: 900; grid-area: 1 / 1; }
+.pressure-hero__letter > span { grid-area: 1 / 1; font-weight: 600; }
+.pressure-hero__details {
+    display: grid; gap: 1rem 2rem; align-items: start; margin-top: clamp(1.4rem, 3vw, 2.4rem);
+    padding-top: 1.2rem; border-top: 1px solid color-mix(in srgb, currentColor 35%, transparent);
+}
+body .pressure-hero .hero-description, body .pressure-hero .hero-buttons { margin: 0; text-align: left; }
+body .pressure-hero .hero-buttons { justify-content: flex-start; }
+body .pressure-hero .hero-help { margin-top: .7rem; text-align: left; }
+.pressure-hero a:focus-visible { outline: 2px solid var(--pita-highlight); outline-offset: 4px; }
+@media (min-width: 64rem) {
+    .pressure-hero__details { grid-template-columns: minmax(0, 1fr) auto; }
+}
+@media (max-width: 47.99rem) {
+    body .pressure-hero .hero-buttons { flex-direction: column; align-items: stretch; }
+}
+body .pressure-hero :is(.hero-title, .hero-description, .hero-buttons) { animation: none; }
+@media (prefers-reduced-motion: no-preference) {
+    .pressure-hero.is-pressure-ready :is(.pressure-hero__eyebrow, .hero-title, .hero-description, .hero-buttons, .hero-help) {
+        animation: pita-pressure-enter .8s var(--pressure-delay, 0s) cubic-bezier(.22, 1, .36, 1) both;
+    }
+    .pressure-hero.is-pressure-ready .hero-title { --pressure-delay: .08s; }
+    .pressure-hero.is-pressure-ready .hero-description { --pressure-delay: .35s; }
+    .pressure-hero.is-pressure-ready .hero-buttons { --pressure-delay: .45s; }
+    .pressure-hero.is-pressure-ready .hero-help { --pressure-delay: .6s; }
+    @keyframes pita-pressure-enter {
+        from { opacity: 0; transform: translateY(12px); filter: blur(6px); }
+        to { opacity: 1; transform: translateY(0); filter: blur(0); }
+    }
+}

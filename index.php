@@ -86,7 +86,7 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
 
     <style>
 
-        /* Keep text available to assistive technology, including the timetable caption. */
+        /* Keep text available to assistive technology. */
         .visually-hidden {
             width: 1px !important;
             height: 1px !important;
@@ -654,13 +654,6 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
         .hero-buttons {
 
             animation: hero-copy-arrive 330ms 75ms cubic-bezier(0.16, 1, 0.3, 1) both;
-
-        }
-
-
-        .schedule-preview {
-
-            animation: schedule-card-arrive 400ms 60ms cubic-bezier(0.16, 1, 0.3, 1) both;
 
         }
 
@@ -1484,287 +1477,6 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
         }
 
 
-        .schedule-preview {
-
-            min-width: 0;
-
-            width: min(100%, 560px);
-
-            justify-self: end;
-
-            overflow: hidden;
-
-            border: 0;
-
-            border-radius: 12px;
-
-            background: #ffffff;
-
-            color: var(--text-dark);
-
-            box-shadow: 0 16px 36px rgba(17, 24, 39, 0.12);
-
-        }
-
-
-        .schedule-preview-header {
-
-            display: flex;
-
-            align-items: flex-start;
-
-            justify-content: space-between;
-
-            gap: 14px;
-
-            padding: 20px 22px 16px;
-
-            border-bottom: 1px solid var(--border);
-
-            background: var(--light-blue);
-
-        }
-
-
-        .schedule-preview-title {
-
-            margin: 0 0 4px;
-
-            color: var(--pita-deep-blue);
-
-            font-size: 16px;
-
-            font-weight: 700;
-
-        }
-
-
-        .schedule-preview-note {
-
-            margin: 0;
-
-            color: var(--text-muted);
-
-            font-size: 14px;
-
-        }
-
-
-        .schedule-preview-badge {
-
-            display: inline-flex;
-
-            align-items: center;
-
-            gap: 6px;
-
-            flex: 0 0 auto;
-
-            padding: 6px 9px;
-
-            border: 1px solid #74839a;
-
-            border-radius: 5px;
-
-            background: #ffffff;
-
-            color: var(--pita-dark-blue);
-
-            font-size: 14px;
-
-            font-weight: 600;
-
-        }
-
-
-        .schedule-scroll {
-
-            min-width: 0;
-
-            overflow-x: auto;
-
-            padding: 14px 16px 18px;
-
-        }
-
-
-        .schedule-table {
-
-            width: 100%;
-
-            min-width: 430px;
-
-            border-collapse: separate;
-
-            border-spacing: 4px;
-
-            table-layout: fixed;
-
-        }
-
-
-        .schedule-table th {
-
-            padding: 5px 3px;
-
-            color: var(--text-muted);
-
-            font-size: 14px;
-
-            font-weight: 600;
-
-            text-align: center;
-
-        }
-
-
-        .schedule-table th:first-child {
-
-            width: 58px;
-
-            text-align: left;
-
-        }
-
-
-        .schedule-table tbody th {
-
-            color: var(--pita-dark-blue);
-
-            font-variant-numeric: tabular-nums;
-
-        }
-
-
-        .schedule-table td {
-
-            min-height: 68px;
-
-            padding: 4px;
-
-            border-radius: 4px;
-
-            background: #f4f6fa;
-
-        }
-
-
-        .schedule-block {
-
-            display: flex;
-
-            min-height: 60px;
-
-            align-items: center;
-
-            justify-content: center;
-
-            border-radius: 3px;
-
-            color: var(--pita-dark-blue);
-
-            padding: 4px;
-
-            font-size: 14px;
-
-            line-height: 1.25;
-
-            overflow-wrap: anywhere;
-
-            font-weight: 600;
-
-            position: relative;
-
-            z-index: 1;
-
-            animation: schedule-slot-shift 32s cubic-bezier(0.16, 1, 0.3, 1) infinite;
-
-            animation-play-state: paused;
-
-        }
-
-
-        .schedule-preview.is-in-view:not(.is-page-hidden) .schedule-block {
-
-            animation-play-state: running;
-
-        }
-
-
-        .schedule-block[data-move="down"] {
-
-            --schedule-shift-x: 0px;
-
-            --schedule-shift-y: calc(100% + 12px);
-
-        }
-
-
-        .schedule-block[data-move="up"] {
-
-            --schedule-shift-x: 0px;
-
-            --schedule-shift-y: calc(-100% - 12px);
-
-        }
-
-
-        .schedule-block[data-move="right"] {
-
-            --schedule-shift-x: calc(100% + 8px);
-
-            --schedule-shift-y: 0px;
-
-        }
-
-
-        .schedule-block[data-sequence="2"] { animation-delay: 4s; }
-
-        .schedule-block[data-sequence="3"] { animation-delay: 8s; }
-
-        .schedule-block[data-sequence="4"] { animation-delay: 12s; }
-
-        .schedule-block[data-sequence="5"] { animation-delay: 16s; }
-
-        .schedule-block[data-sequence="6"] { animation-delay: 20s; }
-
-        .schedule-block[data-sequence="7"] { animation-delay: 24s; }
-
-        .schedule-block[data-sequence="8"] { animation-delay: 28s; }
-
-
-        @keyframes schedule-slot-shift {
-
-            0%, 4%, 16%, 100% {
-
-                transform: translate3d(0, 0, 0);
-
-            }
-
-
-            8%, 12% {
-
-                transform: translate3d(var(--schedule-shift-x, 0px), var(--schedule-shift-y, 0px), 0);
-
-            }
-
-        }
-
-
-        .schedule-block.is-class {
-
-            background: #dfeaff;
-
-        }
-
-
-        .schedule-block.is-lab {
-
-            background: #f5f7b7;
-
-        }
-
-
         .student-register-button {
 
             display: inline-flex;
@@ -1944,15 +1656,6 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
 
             }
 
-
-            .schedule-preview {
-
-                width: min(100%, 640px);
-
-                margin: 0 auto;
-
-            }
-
         }
 
 
@@ -2080,20 +1783,6 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
                 justify-content: center;
 
                 margin-top: 0;
-
-            }
-
-
-            .schedule-preview-header {
-
-                padding: 16px 14px 13px;
-
-            }
-
-
-            .schedule-scroll {
-
-                padding: 12px 10px 14px;
 
             }
 
@@ -2402,17 +2091,9 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
             .site-header,
             .hero-title,
             .hero-description,
-            .hero-buttons,
-            .schedule-preview {
+            .hero-buttons {
 
                 animation: none;
-
-            }
-
-
-            .schedule-block {
-
-                animation: none !important;
 
             }
 
@@ -2427,136 +2108,7 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
 
         }
 
-    
-        /* Interactive timetable controls and editable schedule slots */
-        .schedule-preview-actions {
-            display: flex;
-            align-items: center;
-            justify-content: flex-end;
-            gap: 7px;
-            flex-wrap: wrap;
-        }
 
-        .schedule-action {
-            min-height: 34px;
-            font: inherit;
-            cursor: pointer;
-            transition: background-color .18s ease, border-color .18s ease, box-shadow .18s ease, transform .18s ease;
-        }
-
-        .schedule-action:hover {
-            background: #eaf2ff;
-            border-color: #a9c7f8;
-            box-shadow: 0 4px 10px rgba(7, 80, 192, .12);
-            transform: translateY(-1px);
-        }
-
-        .schedule-action:focus-visible,
-        .schedule-slot:focus-visible {
-            outline: 3px solid #4f8ff7;
-            outline-offset: 2px;
-            position: relative;
-            z-index: 3;
-        }
-
-        .schedule-slot {
-            width: 100%;
-            min-height: 31px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            padding: 0;
-            border: 0;
-            border-radius: 4px;
-            background: transparent;
-            color: var(--pita-dark-blue);
-            cursor: pointer;
-        }
-
-        .schedule-slot:hover {
-            background: rgba(7, 80, 192, .08);
-        }
-
-        .schedule-slot .schedule-block {
-            width: 100%;
-            pointer-events: none;
-            transition: opacity .16s ease, filter .16s ease;
-        }
-
-        .schedule-slot[draggable="true"] {
-            cursor: grab;
-        }
-
-        .schedule-slot.is-dragging {
-            opacity: .45;
-            cursor: grabbing;
-        }
-
-        .schedule-slot.is-drop-target {
-            outline: 2px dashed #0750c0;
-            outline-offset: -2px;
-            background: #eaf2ff;
-        }
-
-        .schedule-slot.is-move-selected {
-            outline: 2px solid #0750c0;
-            outline-offset: -2px;
-            background: #eaf2ff;
-        }
-
-        .schedule-slot:active {
-            transform: scale(.97);
-        }
-
-        .schedule-preview.is-animation-paused .schedule-block {
-            animation-play-state: paused !important;
-        }
-
-        .schedule-slot .schedule-block.slot-enter {
-            animation-name: schedule-slot-enter, schedule-slot-shift;
-            animation-duration: .24s, 32s;
-            animation-timing-function: ease-out, cubic-bezier(0.16, 1, 0.3, 1);
-            animation-delay: 0s, var(--slot-delay, 0s);
-            animation-iteration-count: 1, infinite;
-        }
-
-        @keyframes schedule-slot-enter {
-            from { opacity: 0; transform: translateY(5px) scale(.86); }
-            to { opacity: 1; transform: translateY(0) scale(1); }
-        }
-
-        .schedule-preview-status {
-            min-height: 20px;
-            margin: 8px 0 0;
-            color: var(--text-muted);
-            font-size: 12px;
-        }
-
-        @media (max-width: 575px) {
-            .schedule-preview-header {
-                align-items: flex-start;
-                flex-direction: column;
-            }
-
-            .schedule-preview-actions {
-                width: 100%;
-                justify-content: flex-start;
-            }
-
-            .schedule-preview-status {
-                margin: -6px 16px 8px;
-            }
-        }
-
-        @media (prefers-reduced-motion: reduce) {
-            .schedule-action,
-            .schedule-slot,
-            .schedule-slot .schedule-block {
-                transition-duration: .01ms !important;
-                animation-duration: .01ms !important;
-                animation-iteration-count: 1 !important;
-            }
-        }
 
         /* Homepage layout alignment */
         .container {
@@ -2758,252 +2310,6 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
             font-size: 15px;
         }
 
-        .schedule-preview {
-            width: min(100%, 560px);
-            max-width: 560px;
-        }
-
-        .schedule-preview-header {
-            display: block;
-            padding: 20px 22px 16px;
-        }
-
-        .schedule-preview-heading {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 16px;
-        }
-
-        .schedule-preview-title {
-            margin: 0;
-        }
-
-        .schedule-preview-note {
-            margin-top: 8px;
-            font-size: 12px;
-            line-height: 1.4;
-        }
-
-        .schedule-preview-badge {
-            flex: 0 0 auto;
-            gap: 6px;
-            padding: 4px 8px;
-            border: 1px solid var(--text-muted);
-            border-radius: 999px;
-            background: var(--theme-surface, #ffffff);
-            color: var(--text-muted);
-            font-size: 12px;
-            font-weight: 700;
-            letter-spacing: .04em;
-            text-transform: uppercase;
-            cursor: default;
-        }
-
-        .schedule-scroll {
-            min-width: 0;
-            padding: 14px 16px 18px;
-            overflow-x: auto;
-            overscroll-behavior-inline: contain;
-        }
-
-        .schedule-table {
-            display: block;
-            width: 100%;
-            min-width: 390px;
-            border-collapse: separate;
-            border-spacing: 0;
-            table-layout: fixed;
-        }
-
-        .schedule-table thead,
-        .schedule-table tbody {
-            display: block;
-        }
-
-        .schedule-table tbody {
-            display: grid;
-            gap: 6px;
-        }
-
-        .schedule-table tr {
-            display: grid;
-            grid-template-columns: 64px repeat(5, minmax(0, 1fr));
-            grid-auto-rows: 39px;
-            gap: 6px;
-            min-width: 0;
-        }
-
-        .schedule-table th,
-        .schedule-table td {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            width: auto;
-            height: 39px;
-            min-width: 0;
-            min-height: 0;
-            padding: 4px;
-            overflow: hidden;
-        }
-
-        .schedule-table th:first-child {
-            width: auto;
-            justify-content: flex-start;
-            text-align: left;
-        }
-
-        .schedule-table tbody th {
-            color: var(--pita-dark-blue);
-            font-variant-numeric: tabular-nums;
-        }
-
-        .schedule-table td {
-            padding: 0;
-            border: 0 !important;
-            border-radius: 6px;
-            background: #f4f6fa;
-            outline: 1px solid var(--text-muted);
-            outline-offset: -1px;
-        }
-
-        .schedule-preview-header {
-            border-bottom-color: var(--text-muted) !important;
-        }
-
-        html[data-theme="dark"] body .schedule-preview {
-            --schedule-class-background: #2f67b5;
-            --schedule-class-color: #f7faff;
-            --schedule-lab-background: #137786;
-            --schedule-lab-color: #effbff;
-            --schedule-cell-outline: #596574;
-        }
-
-        html[data-theme="dark"] body .schedule-preview .schedule-table th {
-            background-color: transparent !important;
-        }
-
-        html[data-theme="dark"] body .schedule-preview .schedule-table td {
-            outline-color: var(--schedule-cell-outline);
-        }
-
-        html[data-theme="dark"] body .schedule-preview .schedule-block.is-class {
-            color: var(--schedule-class-color) !important;
-            background-color: var(--schedule-class-background) !important;
-        }
-
-        html[data-theme="dark"] body .schedule-preview .schedule-block.is-lab {
-            color: var(--schedule-lab-color) !important;
-            background-color: var(--schedule-lab-background) !important;
-        }
-
-        .schedule-slot {
-            width: 100%;
-            height: 100%;
-            min-height: 39px;
-            align-items: stretch;
-            justify-content: stretch;
-            overflow: hidden;
-        }
-
-        .schedule-block {
-            display: flex;
-            width: 100%;
-            height: 100%;
-            min-height: 0;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            gap: 2px;
-            padding: 2px 4px;
-            border-radius: 5px;
-            overflow: hidden;
-            text-align: center;
-            overflow-wrap: normal;
-            white-space: normal;
-        }
-
-        .schedule-block-course,
-        .schedule-block-details {
-            display: block;
-            width: 100%;
-            min-width: 0;
-            overflow: hidden;
-            white-space: nowrap;
-            text-overflow: ellipsis;
-        }
-
-        .schedule-block-course {
-            font-size: 12px;
-            font-weight: 600;
-            line-height: 1.15;
-        }
-
-        .schedule-block-details {
-            display: none;
-        }
-
-        .schedule-legend {
-            display: flex;
-            align-items: center;
-            gap: 16px;
-            margin-top: 8px;
-            color: var(--text-muted);
-            font-size: 12px;
-        }
-
-        .schedule-legend-item {
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
-        }
-
-        .schedule-legend-swatch {
-            width: 12px;
-            height: 12px;
-            border: 1px solid #74839a;
-            border-radius: 3px;
-            background: #dfeaff;
-        }
-
-        .schedule-legend-swatch.is-lab {
-            background: #f5f7b7;
-        }
-
-        .schedule-tooltip {
-            position: fixed;
-            z-index: 12000;
-            max-width: min(280px, calc(100vw - 24px));
-            padding: 8px 12px;
-            border: 1px solid var(--theme-border, #74839a);
-            border-radius: 8px;
-            background: var(--theme-surface, #ffffff);
-            color: var(--theme-text, #142b4c);
-            box-shadow: 0 6px 18px rgba(0, 0, 0, .2);
-            font-size: 13px;
-            font-weight: 600;
-            line-height: 1.4;
-            text-align: center;
-            pointer-events: none;
-            transform: translate(-50%, -100%);
-        }
-
-        .schedule-tooltip[hidden] {
-            display: none;
-        }
-
-        .schedule-tooltip::after {
-            position: absolute;
-            top: 100%;
-            left: 50%;
-            width: 0;
-            height: 0;
-            border: 7px solid transparent;
-            border-top-color: var(--theme-surface, #ffffff);
-            content: "";
-            transform: translateX(-50%);
-        }
-
         .directory-heading,
         .directory-icon {
             display: none;
@@ -3180,11 +2486,6 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
             .hero-content {
                 max-width: 720px;
             }
-
-            .schedule-preview {
-                justify-self: center;
-                margin: 0 auto;
-            }
         }
 
         @media (max-width: 767px) {
@@ -3215,75 +2516,8 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
                 justify-content: flex-start;
             }
 
-            .schedule-preview {
-                width: min(100%, 560px);
-            }
-
         }
 
-        @media (max-width: 575px) {
-            .schedule-preview-header {
-                padding: 10px 12px;
-            }
-
-            .schedule-scroll {
-                padding: 6px 10px 10px;
-            }
-
-            .schedule-preview-heading {
-                gap: 8px;
-            }
-
-            .schedule-preview-title {
-                font-size: 16px;
-            }
-
-            .schedule-preview-badge {
-                padding: 3px 6px;
-            }
-
-            .schedule-preview-note {
-                margin-top: 4px;
-            }
-
-            .schedule-table {
-                min-width: 0;
-            }
-
-            .schedule-table tbody {
-                gap: 4px;
-            }
-
-            .schedule-table tr {
-                grid-template-columns: 36px repeat(5, minmax(0, 1fr));
-                grid-auto-rows: 44px;
-                gap: 4px;
-            }
-
-            .schedule-table thead tr {
-                grid-auto-rows: 26px;
-            }
-
-            .schedule-table th {
-                height: auto;
-                padding: 2px;
-                font-size: 12px;
-            }
-
-            .schedule-table td,
-            .schedule-slot {
-                height: 44px;
-            }
-
-            .schedule-slot {
-                min-height: 44px;
-            }
-
-            .schedule-block-course {
-                font-size: 11px;
-            }
-
-        }
 
         @media (max-width: 480px) {
             html[data-theme] body .site-header .header-inner {
@@ -3412,9 +2646,7 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
         @media (prefers-reduced-motion: reduce) {
             .main-navigation a,
             .primary-button,
-            .secondary-button,
-            .schedule-slot,
-            .schedule-block {
+            .secondary-button {
                 transition-duration: .01ms !important;
             }
         }
@@ -3660,7 +2892,7 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
      HERO
 ====================================================== -->
 
-<section class="hero">
+<section class="hero pressure-hero" aria-labelledby="pita-hero-title">
 
     <div class="hero-particles" aria-hidden="true">
         <span></span><span></span><span></span><span></span><span></span>
@@ -3675,14 +2907,12 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
             <div class="hero-content">
 
 
-                <h1 class="hero-title">
-
-                    Smart Class Scheduling
-                    and Conflict Detection System
-
+                <p class="pressure-hero__eyebrow">Polytechnic Institute of Tabaco</p>
+                <h1 class="hero-title" id="pita-hero-title">
+                    <span data-pressure-title>Smart Class Scheduling</span>
+                    <em class="pressure-hero__accent">and Conflict Detection System</em>
                 </h1>
-
-
+                <div class="pressure-hero__details">
                 <p class="hero-description">
 
                     Plan class schedules, instructors, rooms, and sections in one place. Check for conflicts before publishing.
@@ -3690,6 +2920,7 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
                 </p>
 
 
+                    <div class="pressure-hero__actions">
                 <div class="hero-buttons">
                     <a href="/login" class="primary-button">
 
@@ -3712,66 +2943,14 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
                     <a href="mailto:<?= htmlspecialchars($contactEmail, ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($contactEmail, ENT_QUOTES, 'UTF-8') ?></a>.
                 </p>
 
+                    </div>
+                </div>
+
                 <p class="hero-audience">
                     Administrator sign-in. Generate, edit and print the weekly timetable.
                 </p>
 
             </div>
-
-
-            <aside class="schedule-preview" aria-label="Illustrative weekly schedule layout">
-
-                <div class="schedule-preview-header">
-                    <div class="schedule-preview-heading">
-                        <h2 class="schedule-preview-title">Weekly timetable</h2>
-                        <span class="schedule-preview-badge" aria-label="Sample timetable">
-                        <i class="bi bi-calendar3" aria-hidden="true"></i>
-                        Sample
-                        </span>
-                    </div>
-                    <p class="schedule-preview-note">Sample timetable · select a slot to edit · changes are not saved.</p>
-                </div>
-
-
-                <div class="schedule-scroll">
-
-                    <table class="schedule-table" role="table" aria-label="Sample weekly timetable">
-                        <caption class="visually-hidden">Sample timetable for demonstration only. These entries are not connected to the schedule database.</caption>
-
-                        <thead role="rowgroup">
-
-                            <tr role="row">
-
-                                <th scope="col" role="columnheader">Time</th>
-
-                                <th scope="col" role="columnheader">Mon</th>
-
-                                <th scope="col" role="columnheader">Tue</th>
-
-                                <th scope="col" role="columnheader">Wed</th>
-
-                                <th scope="col" role="columnheader">Thu</th>
-
-                                <th scope="col" role="columnheader">Fri</th>
-
-                            </tr>
-
-                        </thead>
-
-                        <tbody role="rowgroup">
-                            <tr role="row"><th scope="row" role="rowheader">8:00</th><td role="cell"><span class="schedule-block is-lab" data-move="down" data-sequence="1">Lab · ITL 101 · BSIT-1A · LAB A</span></td><td role="cell"></td><td role="cell"><span class="schedule-block is-class" data-move="down" data-sequence="2">Class · IT 101 · BSIT-1A · 104</span></td><td role="cell"><span class="schedule-block is-lab" data-move="down" data-sequence="3">Lab · CSL 102 · BSIT-1A · LAB B</span></td><td role="cell"></td></tr>
-                            <tr role="row"><th scope="row" role="rowheader">9:00</th><td role="cell"><span class="schedule-block is-class" data-move="down" data-sequence="4">Class · MATH 101 · BSIT-1A · 203</span></td><td role="cell"></td><td role="cell"></td><td role="cell"></td><td role="cell"><span class="schedule-block is-class" data-move="up" data-sequence="5">Class · ENG 101 · BSED-1A · 201</span></td></tr>
-                            <tr role="row"><th scope="row" role="rowheader">10:00</th><td role="cell"><span class="schedule-block is-class" data-move="down" data-sequence="6">Class · PE 101 · BSIT-1A · GYM</span></td><td role="cell"><span class="schedule-block is-class" data-move="right" data-sequence="7">Class · IT 102 · BSIT-1A · 105</span></td><td role="cell"><span class="schedule-block is-lab" data-move="right" data-sequence="8">Lab · ITL 102 · BSIT-1A · LAB A</span></td><td role="cell"><span class="schedule-block is-class" data-move="down" data-sequence="1">Class · ENG 102 · BSED-1A · 202</span></td><td role="cell"></td></tr>
-                            <tr role="row"><th scope="row" role="rowheader">11:00</th><td role="cell"><span class="schedule-block is-lab" data-move="down" data-sequence="2">Lab · CSL 101 · BSIT-1A · LAB B</span></td><td role="cell"></td><td role="cell"><span class="schedule-block is-class" data-move="right" data-sequence="3">Class · IT 103 · BSIT-1A · 104</span></td><td role="cell"></td><td role="cell"></td></tr>
-                        </tbody>
-
-                    </table>
-
-                    <p class="schedule-preview-status visually-hidden" id="schedulePreviewStatus" aria-live="polite" aria-atomic="true"></p>
-
-                </div>
-
-            </aside>
 
         </div>
 
@@ -4009,43 +3188,6 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
 
     (() => {
 
-        const schedulePreview = document.querySelector(".schedule-preview");
-
-        if (!schedulePreview || !("IntersectionObserver" in window)) {
-
-            return;
-
-        }
-
-
-        const observer = new IntersectionObserver(([entry]) => {
-
-            schedulePreview.classList.toggle("is-in-view", entry.isIntersecting);
-
-        }, { threshold: 0.12 });
-
-        observer.observe(schedulePreview);
-
-
-        const syncVisibility = () => {
-
-            schedulePreview.classList.toggle("is-page-hidden", document.hidden);
-
-        };
-
-        syncVisibility();
-
-        document.addEventListener("visibilitychange", syncVisibility);
-
-    })();
-
-</script>
-
-
-<script>
-
-    (() => {
-
         const header = document.querySelector(".site-header");
         const navigation = document.getElementById("homepage-navigation");
         const toggle = header?.querySelector(".navigation-toggle");
@@ -4190,269 +3332,9 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
 
 
 
-<script>
-    (() => {
-        const preview = document.querySelector(".schedule-preview");
-        const table = preview?.querySelector(".schedule-table");
-        const status = document.getElementById("schedulePreviewStatus");
-        if (!preview || !table) return;
-
-        const rows = Array.from(table.tBodies[0].rows);
-        const dayNames = Array.from(table.tHead.rows[0].cells).slice(1).map(cell => cell.textContent.trim());
-        const slots = [];
-        const sampleEntries = {
-            class: [
-                "Class · IT 101 · BSIT-1A · 104",
-                "Class · MATH 101 · BSIT-1A · 203",
-                "Class · ENG 101 · BSED-1A · 201",
-                "Class · PE 101 · BSIT-1A · GYM"
-            ],
-            lab: [
-                "Lab · ITL 101 · BSIT-1A · LAB A",
-                "Lab · CSL 102 · BSIT-1A · LAB B"
-            ]
-        };
-        let draggedSlot = null;
-        let selectedSlot = null;
-        let ignoreNextClick = false;
-        let touchMovePending = false;
-        let tooltipTimer = null;
-        let activeTooltipSlot = null;
-        const tooltip = document.createElement("div");
-        tooltip.className = "schedule-tooltip";
-        tooltip.id = "schedulePreviewTooltip";
-        tooltip.setAttribute("role", "tooltip");
-        tooltip.hidden = true;
-        document.body.append(tooltip);
-
-        const announce = message => { if (status) status.textContent = message; };
-
-        const describeSlot = slot => `${slot.dataset.day} ${slot.dataset.time}`;
-
-        const clearMoveSelection = () => {
-            if (!selectedSlot) return;
-            selectedSlot.classList.remove("is-move-selected");
-            selectedSlot.setAttribute("aria-pressed", "false");
-            selectedSlot = null;
-        };
-
-        const moveSlot = (source, target) => {
-            if (!source || !target || source === target || source.dataset.kind === "empty") return false;
-
-            hideTooltip();
-            const sourceKind = source.dataset.kind;
-            const targetKind = target.dataset.kind;
-            const sourceEntry = source.dataset.entry;
-            const targetEntry = target.dataset.entry;
-            setSlot(source, targetKind, targetEntry, false);
-            setSlot(target, sourceKind, sourceEntry);
-            const action = targetKind === "empty" ? "moved" : "swapped";
-            announce(sourceEntry + " " + action + " from " + describeSlot(source) + " to " + describeSlot(target) + ".");
-            clearMoveSelection();
-            return true;
-        };
-
-        const updateDraggable = slot => {
-            slot.draggable = slot.dataset.kind !== "empty";
-        };
-
-        const updateLabel = slot => {
-            const kind = slot.dataset.kind;
-            const state = kind === "empty" ? "Empty" : slot.dataset.entry;
-            slot.setAttribute("aria-label", slot.dataset.day + ", " + slot.dataset.time + ": " + state + ". Press Enter to cycle this sample slot. Drag to move, or hold Alt and use an arrow key.");
-            slot.dataset.tooltip = kind === "empty" ? "" : slot.dataset.day + ", " + slot.dataset.time + " · " + state;
-        };
-
-        const hideTooltip = () => {
-            window.clearTimeout(tooltipTimer);
-            tooltipTimer = null;
-            if (activeTooltipSlot) activeTooltipSlot.removeAttribute("aria-describedby");
-            activeTooltipSlot = null;
-            tooltip.hidden = true;
-            tooltip.textContent = "";
-        };
-
-        const showTooltip = slot => {
-            if (slot.dataset.kind === "empty" || !slot.dataset.tooltip) return;
-            hideTooltip();
-            activeTooltipSlot = slot;
-            tooltip.textContent = slot.dataset.tooltip;
-            tooltip.hidden = false;
-            slot.setAttribute("aria-describedby", tooltip.id);
-            const block = slot.querySelector(".schedule-block") || slot;
-            const bounds = block.getBoundingClientRect();
-            const halfWidth = tooltip.offsetWidth / 2;
-            const x = Math.max(halfWidth + 12, Math.min(window.innerWidth - halfWidth - 12, bounds.left + bounds.width / 2));
-            const y = Math.max(tooltip.offsetHeight + 12, bounds.top - 8);
-            tooltip.style.left = x + "px";
-            tooltip.style.top = y + "px";
-        };
-
-        const scheduleTooltip = slot => {
-            hideTooltip();
-            if (slot.dataset.kind === "empty") return;
-            tooltipTimer = window.setTimeout(() => showTooltip(slot), 300);
-        };
-
-        const setSlot = (slot, kind, entry = "", animated = true) => {
-            slot.dataset.kind = kind;
-            slot.dataset.entry = kind === "empty" ? "" : entry || sampleEntries[kind][Number(slot.dataset.index) % sampleEntries[kind].length];
-            slot.replaceChildren();
-            if (kind !== "empty") {
-                const block = document.createElement("span");
-                block.className = `schedule-block ${kind === "lab" ? "is-lab" : "is-class"}`;
-                block.dataset.sequence = slot.dataset.sequence;
-                block.dataset.move = slot.dataset.move;
-                block.style.setProperty("--slot-delay", `${(Number(slot.dataset.sequence) - 1) * 4}s`);
-                block.setAttribute("aria-hidden", "true");
-                const [course, ...details] = slot.dataset.entry.split(" · ");
-                const courseLabel = document.createElement("span");
-                courseLabel.className = "schedule-block-course";
-                courseLabel.textContent = course;
-                const detailLabel = document.createElement("span");
-                detailLabel.className = "schedule-block-details";
-                detailLabel.textContent = details.join(" · ");
-                block.append(courseLabel, detailLabel);
-                if (animated) block.classList.add("slot-enter");
-                slot.append(block);
-            }
-            updateDraggable(slot);
-            updateLabel(slot);
-        };
-
-        const cycleSlot = slot => {
-            const nextKind = slot.dataset.kind === "empty" ? "class" : slot.dataset.kind === "class" ? "lab" : "empty";
-            setSlot(slot, nextKind);
-            const state = nextKind === "empty" ? "cleared" : "set to " + slot.dataset.entry;
-            announce(slot.dataset.day + " " + slot.dataset.time + " " + state + ".");
-        };
-
-        rows.forEach((row, rowIndex) => {
-            const time = row.cells[0].textContent.trim();
-            Array.from(row.cells).slice(1).forEach((cell, columnIndex) => {
-                const initialBlock = cell.querySelector(".schedule-block");
-                const initialKind = initialBlock?.classList.contains("is-lab") ? "lab" : initialBlock ? "class" : "empty";
-                const slot = document.createElement("button");
-                slot.type = "button";
-                slot.className = "schedule-slot";
-                slot.dataset.day = dayNames[columnIndex] || `Day ${columnIndex + 1}`;
-                slot.dataset.time = time;
-                slot.dataset.kind = initialKind;
-                slot.dataset.entry = initialBlock?.textContent.trim() || "";
-                slot.dataset.sequence = initialBlock?.dataset.sequence || String((rowIndex * 5 + columnIndex) % 8 + 1);
-                slot.dataset.move = initialBlock?.dataset.move || (["down", "right", "up"][(rowIndex + columnIndex) % 3]);
-                slot.setAttribute("aria-pressed", "false");
-                if (initialBlock) {
-                    initialBlock.setAttribute("aria-hidden", "true");
-                }
-                setSlot(slot, initialKind, slot.dataset.entry, false);
-                cell.replaceChildren(slot);
-                slot.addEventListener("pointerenter", () => scheduleTooltip(slot));
-                slot.addEventListener("pointerleave", hideTooltip);
-                slot.addEventListener("focus", () => scheduleTooltip(slot));
-                slot.addEventListener("blur", hideTooltip);
-                const slotIndex = slots.length;
-                slot.addEventListener("click", () => {
-                    hideTooltip();
-                    if (ignoreNextClick) {
-                        ignoreNextClick = false;
-                        return;
-                    }
-
-                    if (touchMovePending) {
-                        touchMovePending = false;
-                        if (selectedSlot) {
-                            if (slot === selectedSlot) {
-                                clearMoveSelection();
-                                cycleSlot(slot);
-                            } else if (!moveSlot(selectedSlot, slot)) {
-                                clearMoveSelection();
-                            }
-                            return;
-                        }
-                        if (slot.dataset.kind !== "empty") {
-                            selectedSlot = slot;
-                            slot.classList.add("is-move-selected");
-                            slot.setAttribute("aria-pressed", "true");
-                            announce(slot.dataset.entry + " selected at " + describeSlot(slot) + ". Tap another slot to move it.");
-                            return;
-                        }
-                    }
-
-                    if (selectedSlot) {
-                        if (slot !== selectedSlot) moveSlot(selectedSlot, slot);
-                        return;
-                    }
-
-                    cycleSlot(slot);
-                });
-                slot.addEventListener("pointerdown", event => {
-                    if (event.pointerType === "touch") touchMovePending = true;
-                });
-                slot.addEventListener("pointercancel", () => { touchMovePending = false; });
-                slot.addEventListener("dragstart", event => {
-                    hideTooltip();
-                    if (slot.dataset.kind === "empty") {
-                        event.preventDefault();
-                        return;
-                    }
-                    touchMovePending = false;
-                    draggedSlot = slot;
-                    clearMoveSelection();
-                    slot.classList.add("is-dragging");
-                    event.dataTransfer.effectAllowed = "move";
-                    event.dataTransfer.setData("text/plain", slot.dataset.index);
-                });
-                slot.addEventListener("dragover", event => {
-                    if (!draggedSlot || draggedSlot === slot) return;
-                    event.preventDefault();
-                    event.dataTransfer.dropEffect = "move";
-                    slot.classList.add("is-drop-target");
-                });
-                slot.addEventListener("dragleave", event => {
-                    if (!slot.contains(event.relatedTarget)) slot.classList.remove("is-drop-target");
-                });
-                slot.addEventListener("drop", event => {
-                    if (!draggedSlot) return;
-                    event.preventDefault();
-                    moveSlot(draggedSlot, slot);
-                    ignoreNextClick = true;
-                    window.setTimeout(() => { ignoreNextClick = false; }, 500);
-                });
-                slot.addEventListener("dragend", () => {
-                    slot.classList.remove("is-dragging");
-                    slots.forEach(item => item.classList.remove("is-drop-target"));
-                    touchMovePending = false;
-                    draggedSlot = null;
-                });
-                slot.addEventListener("keydown", event => {
-                    const directions = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -dayNames.length, ArrowDown: dayNames.length };
-                    if (!event.altKey || !(event.key in directions) || slot.dataset.kind === "empty") return;
-                    event.preventDefault();
-                    const index = Number(slot.dataset.index);
-                    const columnCount = dayNames.length;
-                    const rowIndex = Math.floor(index / columnCount);
-                    const columnIndex = index % columnCount;
-                    if ((event.key === "ArrowLeft" && columnIndex === 0)
-                        || (event.key === "ArrowRight" && columnIndex === columnCount - 1)
-                        || (event.key === "ArrowUp" && rowIndex === 0)
-                        || (event.key === "ArrowDown" && rowIndex === rows.length - 1)) return;
-                    const target = slots[index + directions[event.key]];
-                    if (target && moveSlot(slot, target)) target.focus();
-                });
-                slot.dataset.index = String(slotIndex);
-                slots.push(slot);
-            });
-        });
-
-        window.addEventListener("scroll", hideTooltip, true);
-        window.addEventListener("resize", hideTooltip, { passive: true });
-
-    })();
-</script>
-
-<script>document.documentElement.dataset.theme="light";</script><link rel="stylesheet" href="/css/theme-mode.min.css?v=26">
+<script>document.documentElement.dataset.theme="light";</script><link rel="stylesheet" href="/css/theme-mode.min.css?v=27">
 <script src="/js/loading.min.js?v=1" defer></script>
+<script src="/js/hero-pressure.js?v=1" defer></script>
 </body>
 
 </html>
