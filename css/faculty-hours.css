@@ -1,35 +1,23 @@
 .faculty-hours-page {
     --faculty-header-height: 64px;
-    --faculty-ink: var(--theme-text);
-    --faculty-muted: color-mix(in srgb, var(--faculty-ink) 75%, transparent);
-    --faculty-control-border: color-mix(in srgb, var(--faculty-ink) 40%, transparent);
-    --faculty-control-hover: color-mix(in srgb, var(--faculty-ink) 80%, transparent);
-    --faculty-success: var(--bs-success-text-emphasis);
-    --faculty-danger: var(--bs-danger-text-emphasis);
-    --faculty-line: color-mix(in srgb, var(--faculty-ink) 12%, transparent);
-    --faculty-focus: var(--pita-deep);
-    --faculty-chip-fill: var(--pita-deep);
-    --faculty-chip-text: white;
-    color: var(--faculty-ink);
+    --faculty-muted: color-mix(in srgb, var(--text) 75%, transparent);
+    --faculty-line: color-mix(in srgb, var(--text) 12%, transparent);
+    color: var(--text);
+    font-size: 15px;
+    font-weight: 400;
 }
-html[data-theme="dark"] .faculty-hours-page {
-    --faculty-ink: white;
-    --faculty-focus: white;
-    --faculty-chip-fill: white;
-    --faculty-chip-text: var(--pita-deep);
-    --faculty-success: color-mix(in srgb, var(--bs-success) 45%, white);
-    --faculty-danger: color-mix(in srgb, var(--bs-danger) 45%, white);
-}
+body:has(.faculty-hours-page) { background: var(--page); }
+body:has(.faculty-hours-page) #header.admin-workspace-header.is-scrolled { background: var(--page); }
 #header.admin-workspace-header:has(~ .faculty-hours-page) .header-context :is(a, [aria-current]),
-#header.admin-workspace-header:has(~ .faculty-hours-page) .admin-workspace-name { color: var(--theme-text); font-size: 14px; }
+#header.admin-workspace-header:has(~ .faculty-hours-page) .admin-workspace-name { color: var(--text); font-size: 14px; }
 #header.admin-workspace-header:has(~ .faculty-hours-page) .header-context a {
     text-decoration: underline;
     text-underline-offset: 3px;
 }
-#header.admin-workspace-header:has(~ .faculty-hours-page) .header-context a:hover { text-decoration-color: var(--accent); }
+#header.admin-workspace-header:has(~ .faculty-hours-page) .header-context a:hover { text-decoration-color: var(--primary); }
 #main.faculty-hours-page .faculty-hours-title {
     margin-bottom: 8px;
-    color: var(--faculty-focus);
+    color: var(--text);
     font-size: 28px;
     font-weight: 600;
     letter-spacing: -.02em;
@@ -37,20 +25,27 @@ html[data-theme="dark"] .faculty-hours-page {
 .faculty-hours-page .availability-intro {
     max-width: 70ch;
     margin-bottom: 24px;
-    color: var(--faculty-ink);
+    color: var(--text);
     font-size: 15px;
 }
 .faculty-hours-layout { display: grid; align-items: start; gap: 32px; }
-.faculty-hours-panel { min-width: 0; padding-top: 16px; border-top: 1px solid var(--faculty-line); }
-.faculty-hours-panel h2 { margin: 0 0 8px; color: var(--faculty-ink); font-size: 18px; font-weight: 600; }
+.faculty-hours-panel {
+    min-width: 0;
+    padding: 24px;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    background: var(--surface);
+    box-shadow: 0 1px 2px rgb(0 0 0 / 6%);
+}
+.faculty-hours-panel h2 { margin: 0 0 8px; color: var(--text); font-size: 18px; font-weight: 600; }
 .faculty-hours-panel .availability-help { margin: 0 0 16px; color: var(--faculty-muted); font-size: 14px; }
 .faculty-hours-panel a { text-decoration: underline; text-underline-offset: 3px; }
-.faculty-hours-panel a:hover { text-decoration-color: var(--accent); }
+.faculty-hours-panel a:hover { text-decoration-color: var(--primary); }
 
-#add-availability { display: grid; gap: 24px; }
+#add-availability { display: grid; gap: 20px; }
 .faculty-hours-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .faculty-hours-page form label, .faculty-hours-week legend, .faculty-day-hours legend {
-    color: var(--faculty-ink);
+    color: var(--text);
     font-size: 14px;
     font-weight: 600;
 }
@@ -58,23 +53,23 @@ html[data-theme="dark"] .faculty-hours-page {
     min-width: 0;
     width: 100%;
     height: 44px;
-    border: 1.5px solid var(--faculty-control-border);
+    border: 1.5px solid var(--border);
     border-radius: 10px;
-    background-color: var(--theme-surface);
-    color: var(--faculty-ink);
+    background-color: var(--surface);
+    color: var(--text);
     font-size: 15px;
 }
-#main.faculty-hours-page #add-availability :is(.form-control, .form-select):hover { border-color: var(--faculty-control-hover); }
+#main.faculty-hours-page #add-availability :is(.form-control, .form-select):hover { border-color: color-mix(in srgb, var(--text) 45%, transparent); }
 #main.faculty-hours-page #add-availability :is(.form-control, .form-select):focus { box-shadow: none; }
 #main.faculty-hours-page :is(a, button, input, select, summary):focus-visible {
-    outline: 2px solid var(--faculty-focus);
-    outline-offset: 3px;
+    outline: 2px solid var(--primary-ink);
+    outline-offset: 2px;
 }
 .faculty-hours-page :is(a, button:not(:disabled), select, summary, .faculty-weekday-chip) { cursor: pointer; }
 .faculty-hours-week > .availability-help { max-width: 44ch; margin-bottom: 8px; }
 
 .faculty-date-disclosure { margin-bottom: 12px; }
-.faculty-date-disclosure summary { display: inline-flex; align-items: center; gap: 8px; color: var(--faculty-ink); font-size: 14px; font-weight: 500; }
+.faculty-date-disclosure summary { display: inline-flex; align-items: center; gap: 8px; color: var(--text); font-size: 14px; font-weight: 600; }
 .faculty-date-disclosure summary::-webkit-details-marker { display: none; }
 .faculty-date-disclosure summary::before {
     content: "";
@@ -95,60 +90,61 @@ html[data-theme="dark"] .faculty-hours-page {
     align-items: center;
     justify-content: center;
     gap: 3px;
-    min-height: 44px;
-    padding: 2px;
-    border: 1.5px solid var(--faculty-control-border);
-    border-radius: 8px;
+    min-height: 40px;
+    padding: 2px 4px;
+    border: 1.5px solid var(--primary-ink);
+    border-radius: 999px;
     background: transparent;
-    color: var(--faculty-ink);
+    color: var(--primary-ink);
     font-family: inherit;
     font-size: 15px;
-    font-weight: 500;
+    font-weight: 600;
     overflow-wrap: anywhere;
 }
-.faculty-hours-page .faculty-weekday-chip:hover { border-color: var(--faculty-control-hover); }
+.faculty-hours-page .faculty-weekday-chip:hover { background: color-mix(in srgb, var(--primary) 8%, transparent); }
 .faculty-weekday-chip::before { content: "✓" / ""; display: none; }
-.faculty-hours-page .faculty-weekday-chip[aria-pressed="true"] { color: var(--faculty-chip-text); background: var(--faculty-chip-fill); }
+.faculty-hours-page .faculty-weekday-chip[aria-pressed="true"] { color: white; background: var(--primary); border-color: var(--primary); }
+.faculty-hours-page .faculty-weekday-chip[aria-pressed="true"]:hover { background: color-mix(in srgb, var(--primary) 92%, black); }
 .faculty-hours-page .faculty-weekday-chip[aria-pressed="true"]::before { display: inline; }
 .faculty-day-hours { min-width: 0; margin-top: 12px; padding-top: 8px; border-top: 1px solid var(--faculty-line); }
 .faculty-day-hours legend { float: none; width: auto; margin: 0; padding-right: 8px; }
 
-.faculty-save .availability-help { margin-bottom: 8px; color: color-mix(in srgb, var(--faculty-ink) 85%, transparent); }
+.faculty-save .availability-help { margin-bottom: 8px; color: color-mix(in srgb, var(--text) 85%, transparent); }
 #main.faculty-hours-page .faculty-save-button {
     width: 100%;
     min-height: 48px;
     border: 0;
     border-radius: 10px;
-    background: var(--accent);
-    color: var(--pita-deep);
+    background: var(--primary);
+    color: white;
     font-size: 16px;
     font-weight: 600;
 }
-#main.faculty-hours-page .faculty-save-button:hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 85%, white); }
+#main.faculty-hours-page .faculty-save-button:hover:not(:disabled) { background: color-mix(in srgb, var(--primary) 92%, black); }
 #main.faculty-hours-page .faculty-save-button:disabled {
     pointer-events: auto;
     cursor: not-allowed;
     opacity: 1;
-    background: color-mix(in srgb, var(--faculty-ink) 10%, transparent);
-    color: color-mix(in srgb, var(--faculty-ink) 65%, transparent);
+    background: color-mix(in srgb, var(--primary) 45%, var(--admin-muted));
+    color: white;
 }
 
 .faculty-hours-records { container: faculty-records / inline-size; }
-.faculty-hours-page .availability-table { width: 100%; table-layout: fixed; margin: 0; color: var(--faculty-ink); font-family: inherit; }
+.faculty-hours-page .availability-table { width: 100%; table-layout: fixed; margin: 0; color: var(--text); font-family: inherit; }
 .availability-table col:nth-child(1), .availability-table col:nth-child(2) { width: 22%; }
-.availability-table col:nth-child(3) { width: 16%; }
+.availability-table col:nth-child(3) { width: 15%; }
 .availability-table col:nth-child(4) { width: 11%; }
-.availability-table col:nth-child(5) { width: 15%; }
+.availability-table col:nth-child(5) { width: 16%; }
 .availability-table col:nth-child(6) { width: 10%; }
 .availability-table col:nth-child(7) { width: 4%; }
 #main.faculty-hours-page .availability-table :is(th, td) {
-    padding: 14px 16px;
+    padding: 12px 16px;
     text-align: left;
     border: 0;
-    border-bottom: 1px solid color-mix(in srgb, var(--faculty-ink) 12%, transparent);
+    border-bottom: 1px solid color-mix(in srgb, var(--text) 12%, transparent);
     vertical-align: middle;
     background: transparent;
-    color: var(--faculty-ink);
+    color: var(--text);
     font: inherit;
     font-size: 15px;
     font-weight: 400;
@@ -157,17 +153,17 @@ html[data-theme="dark"] .faculty-hours-page {
     position: sticky;
     top: var(--faculty-header-height);
     z-index: 2;
-    border-bottom-color: var(--faculty-line);
-    background: color-mix(in srgb, var(--faculty-ink) 5%, var(--theme-page));
-    color: color-mix(in srgb, var(--faculty-ink) 85%, transparent);
+    border-bottom-color: var(--border);
+    background: color-mix(in srgb, var(--text) 6%, var(--surface));
+    color: color-mix(in srgb, var(--text) 85%, transparent);
     font-size: 14px;
     text-transform: none;
     letter-spacing: normal;
     font-weight: 600;
 }
 .faculty-hours-page .availability-table tbody tr { height: 60px; }
-#main.faculty-hours-page .availability-table tbody tr:hover > td { background: color-mix(in srgb, var(--faculty-ink) 6%, transparent); }
-.faculty-person strong { font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
+#main.faculty-hours-page .availability-table tbody tr:hover > td { background: color-mix(in srgb, var(--text) 4%, transparent); }
+.faculty-person strong { font-size: 15px; font-weight: 700; overflow-wrap: anywhere; }
 .faculty-employee-number { color: var(--faculty-muted); font-size: 14px; }
 .faculty-subject span, .faculty-semester span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .faculty-day, .faculty-time { white-space: nowrap; }
@@ -175,10 +171,18 @@ html[data-theme="dark"] .faculty-hours-page {
 #main.faculty-hours-page .availability-table thead th:nth-child(5) { padding-inline: 4px; }
 #main.faculty-hours-page .availability-table thead th:last-child { padding-inline: 0; }
 #main.faculty-hours-page .availability-table :is(.faculty-day, .faculty-time, .faculty-status) { padding-inline: 4px; }
-.faculty-status-label { display: inline-flex; align-items: center; gap: 4px; font-size: 14px; font-weight: 600; white-space: nowrap; }
-.faculty-status-label::before { content: ""; width: 10px; height: 10px; flex: none; border-radius: 50%; background: currentColor; }
-.faculty-status-label.available { color: var(--faculty-success); }
-.faculty-status-label.unavailable { color: var(--faculty-danger); }
+.faculty-status-label {
+    display: inline-flex;
+    align-items: center;
+    min-height: 28px;
+    padding-inline: 12px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+.faculty-status-label.available { background: var(--success-bg); color: var(--success-text); }
+.faculty-status-label.unavailable { background: var(--danger-bg); color: var(--danger-text); }
 #main.faculty-hours-page .faculty-action { padding-inline: 0; }
 #main.faculty-hours-page .faculty-delete {
     display: inline-grid;
@@ -186,13 +190,13 @@ html[data-theme="dark"] .faculty-hours-page {
     width: 36px;
     height: 36px;
     padding: 0;
-    border: 0;
+    border: 1px solid color-mix(in srgb, var(--danger-text) 50%, transparent);
     border-radius: 8px;
     background: transparent;
-    color: color-mix(in srgb, var(--faculty-ink) 70%, transparent);
+    color: var(--danger-text);
     font-size: 18px;
 }
-#main.faculty-hours-page .faculty-delete:hover { background: color-mix(in srgb, var(--bs-danger) 10%, transparent); color: var(--faculty-danger); }
+#main.faculty-hours-page .faculty-delete:hover { background: var(--danger-bg); border-color: var(--danger-text); color: var(--danger-text); }
 .faculty-hours-empty { padding-block: 24px; text-align: center; color: var(--faculty-muted); font-size: 15px; }
 .faculty-hours-page [hidden] { display: none !important; }
 
@@ -203,14 +207,20 @@ html[data-theme="dark"] .faculty-hours-page {
         top: calc(var(--faculty-header-height) + 16px);
         max-height: calc(100svh - var(--faculty-header-height) - 32px);
         overflow: auto;
-        padding-inline: 6px;
-        padding-bottom: 6px;
     }
 }
-@media (max-width: 385px) {
+@media (max-width: 480px) {
+    .faculty-hours-panel { padding: 16px; }
     .faculty-weekdays { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
-@container faculty-records (max-width: 820px) {
+@container faculty-records (min-width: 761px) and (max-width: 900px) {
+    #main.faculty-hours-page .availability-table :is(td, th) { padding-inline: 8px; }
+    #main.faculty-hours-page .availability-table :is(.faculty-time, .faculty-status, .faculty-action) { padding-inline: 0; }
+    #main.faculty-hours-page .availability-table thead th:nth-child(5),
+    #main.faculty-hours-page .availability-table thead th:nth-child(6) { padding-inline: 0; }
+    .faculty-status-label { padding-inline: 5px; }
+}
+@container faculty-records (max-width: 760px) {
     .faculty-hours-page .availability-table, .availability-table tbody { display: block; }
     .availability-table :is(colgroup, thead) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
     .faculty-hours-page .availability-table tbody tr {
@@ -220,7 +230,7 @@ html[data-theme="dark"] .faculty-hours-page {
         gap: 4px 8px;
         height: auto;
         padding: 12px 42px 12px 0;
-        border-bottom: 1px solid color-mix(in srgb, var(--faculty-ink) 12%, transparent);
+        border-bottom: 1px solid color-mix(in srgb, var(--text) 12%, transparent);
     }
     #main.faculty-hours-page .availability-table tbody tr > td { min-width: 0; padding: 0; border: 0; overflow-wrap: anywhere; }
     #main.faculty-hours-page .availability-table tbody tr:hover > td { background: transparent; }

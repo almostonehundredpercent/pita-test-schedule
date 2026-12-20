@@ -157,8 +157,8 @@ $firstName = $nameParts[0] ?? $fullname;
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link href="../css/admin-theme.min.css?v=2" rel="stylesheet">
-    <link rel="stylesheet" href="/css/faculty-hours.css?v=2">
+    <link href="../css/admin-theme.min.css?v=3" rel="stylesheet">
+    <link rel="stylesheet" href="/css/faculty-hours.css?v=3">
 </head>
 <body>
 <?php
@@ -297,7 +297,7 @@ require __DIR__ . '/includes/admin-header.php';
                                                     <input type="hidden" name="csrf_token" value="<?= availabilityEscape($_SESSION['instructor_availability_csrf']) ?>">
                                                     <input type="hidden" name="action" value="delete">
                                                     <input type="hidden" name="id" value="<?= (int)$period['id'] ?>">
-                                                    <button type="submit" class="btn faculty-delete" aria-label="Delete period"><i class="bi bi-trash" aria-hidden="true"></i><span class="visually-hidden">Remove</span></button>
+                                                    <button type="submit" class="btn faculty-delete" aria-label="<?= availabilityEscape('Delete period for ' . $instructorName . ', ' . $dayLabel . ' ' . $timeLabel) ?>"><i class="bi bi-trash" aria-hidden="true"></i><span class="visually-hidden">Remove</span></button>
                                                 </form>
                                             </td>
                                         </tr>

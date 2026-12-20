@@ -289,3 +289,26 @@ html[data-theme="dark"] {
     .pita-loading-stages li.is-current .pita-loading-stage-number { transform: none; }
     .pita-navigation-progress { transition: none; }
 }
+
+/* Shared admin surfaces and control colors. */
+:root {
+    --surface: var(--theme-surface, white);
+    --page: var(--admin-canvas);
+    --text: var(--admin-ink);
+    --border: color-mix(in srgb, var(--text) 18%, transparent);
+    --primary: var(--pita-blue);
+    --primary-ink: var(--primary);
+    --success-bg: color-mix(in srgb, var(--bs-success, #198754) 12%, var(--surface));
+    --success-text: var(--bs-success-text-emphasis, #0a3622);
+    --danger-bg: color-mix(in srgb, var(--bs-danger, #dc3545) 12%, var(--surface));
+    --danger-text: var(--bs-danger-text-emphasis, #58151c);
+}
+
+html[data-theme="dark"] {
+    --surface: #0b0e13;
+    --page: color-mix(in srgb, var(--surface) 94%, black);
+    --text: #f1f4f8;
+    --primary-ink: color-mix(in srgb, var(--primary) 45%, white);
+    --success-text: color-mix(in srgb, var(--bs-success, #198754) 45%, white);
+    --danger-text: color-mix(in srgb, var(--bs-danger, #dc3545) 45%, white);
+}
