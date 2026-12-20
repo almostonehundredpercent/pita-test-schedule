@@ -1,4 +1,7 @@
 RewriteEngine On
+# Retire self-service portals without deleting historical records.
+RewriteRule ^(?:student|instructor)(?:/|$) - [G,NC]
+RewriteRule ^admin/(?:students|student-registration|subject-enrollment|time-slots|building-preview|conflicts|room-availability|schedules)(?:\.php)?/?$ /admin/schedule-workflow [R=302,L,NC]
 
 # Keep database dumps, environment files, and logs out of the public web root.
 <FilesMatch "\.(sql|env|ini|log)$">

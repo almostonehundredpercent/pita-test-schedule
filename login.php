@@ -35,16 +35,11 @@ if (isset($_SESSION['user_id']) && isset($_SESSION['role'])) {
     switch ($_SESSION['role']) {
 
         case 'SUPER_ADMIN':
-            redirect('supadmin/dashboard');
-            
         case 'SCHEDULING_ADMIN':
             redirect('admin/dashboard');
 
-        case 'INSTRUCTOR':
-            redirect('instructor/dashboard');
-
-        case 'STUDENT':
-            redirect('student/dashboard');
+        default:
+            unset($_SESSION['user_id'], $_SESSION['role']);
     }
 }
 
@@ -1145,13 +1140,7 @@ if (session_status() === PHP_SESSION_ACTIVE) {
 
 
                                 <div class="col-12 text-center">
-                                    <p class="small mb-1">
-                                        New student?
-                                        <a href="student/register.php" class="fw-semibold">Create a student account</a>
-                                    </p>
-                                    <p class="small text-muted mb-0">
-                                        Instructor and administrator accounts are created by the scheduling administrator.
-                                    </p>
+                                    <p class="small mb-0">For scheduling administrators only</p>
                                 </div>
 
                                 <!-- =====================================

@@ -111,6 +111,7 @@ function workflowMoveOptions(PDO $pdo, int $yearId, int $semesterId, int $meetin
     $sectionDays = scheduleSectionDays(['section_code' => $meeting['section_code'] ?? '']);
     foreach ($slots as $slot) {
         $day = strtoupper($slot['day_of_week']);
+        if ($sectionDays !== null && !in_array($day, $sectionDays, true)) continue;
         if ($destination && ($day !== $destination['day'] || scheduleTimeMinutes($slot['start_time']) !== $destination['minute'])) continue;
         if ($balanceDay && ($day === $currentDay
             || ($dailyCounts[$currentDay] ?? 0) <= ($dailyCounts[$day] ?? 0)

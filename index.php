@@ -3713,7 +3713,7 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
                 </p>
 
                 <p class="hero-audience">
-                    For administrators, instructors, and students. View published schedules after signing in.
+                    Administrator sign-in. Generate, edit and print the weekly timetable.
                 </p>
 
             </div>
@@ -3967,7 +3967,7 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
 
                         <p>
 
-                            Keep the approved timetable in one place so administrators, instructors, and students see the same published information.
+                            Print the final schedule by block, instructor or room from one saved timetable.
 
                         </p>
 

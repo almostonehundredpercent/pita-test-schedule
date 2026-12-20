@@ -142,10 +142,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 );
             }
 
-            if ($capacity < 0) {
+            if ($capacity < 1) {
 
                 throw new Exception(
-                    'Capacity cannot be negative.'
+                    'Enter the number of enrolled students in this block.'
                 );
             }
 
@@ -354,10 +354,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 );
             }
 
-            if ($capacity < 0) {
+            if ($capacity < 1) {
 
                 throw new Exception(
-                    'Capacity cannot be negative.'
+                    'Enter the number of enrolled students in this block.'
                 );
             }
 
@@ -1948,7 +1948,7 @@ include __DIR__ . '/includes/sidebar.php';
                                         </th>
 
                                         <th>
-                                            Capacity
+                                            Headcount
                                         </th>
 
                                         <th>
@@ -2482,7 +2482,7 @@ include __DIR__ . '/includes/sidebar.php';
                             class="form-label"
                             for="capacity"
                         >
-                            Student Capacity
+                            Enrolled students
                         </label>
 
                         <input
@@ -2490,7 +2490,7 @@ include __DIR__ . '/includes/sidebar.php';
                             id="capacity"
                             name="capacity"
                             class="form-control"
-                            min="0"
+                            min="1" required
                             placeholder="e.g. 40"
                             required
                         >
@@ -2694,7 +2694,7 @@ include __DIR__ . '/includes/sidebar.php';
                     <div class="view-info-row">
 
                         <div class="view-info-label">
-                            Capacity
+                            Headcount
                         </div>
 
                         <div

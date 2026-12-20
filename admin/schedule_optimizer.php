@@ -111,6 +111,10 @@ function scheduleCandidateFits(array $candidate, array $state): bool
 
     $candidateStudents = array_fill_keys(array_map('intval', $candidate['student_ids'] ?? []), true);
     foreach ($state['placements'] ?? [] as $placed) {
+        if (!empty($candidate['block_course']) && $candidate['block_course'] === ($placed['block_course'] ?? null)) {
+            if ($candidate['instructor_id'] !== $placed['instructor_id']) return false;
+            if ($candidate['session_type'] === $placed['session_type'] && $candidate['day_of_week'] === $placed['day_of_week']) return false;
+        }
         if (!empty($candidate['recurrence_key']) && $candidate['recurrence_key'] === ($placed['recurrence_key'] ?? null)) {
             if (strtoupper((string)$candidate['day_of_week']) === strtoupper((string)$placed['day_of_week'])
                 || (string)$candidate['start_time'] !== (string)$placed['start_time']
@@ -191,7 +195,7 @@ function scheduleDemandCandidates(array $demand, array $input): array
                 continue;
             }
             $validInstructors[$instructorId] = [
-                'preferred_subject' => $requiresHours,
+                'preferred_subject' => $requiresHours || isset($instructor['preferences'][(int)($demand['subject_id'] ?? 0)]),
                 'department_match' => isset($preferredInstructorIds[$instructorId])
                     || (!isset($demand['preferred_instructor_ids']) && !empty($instructor['department_match'])),
                 'availability' => $instructorAvailability,
@@ -219,7 +223,7 @@ function scheduleDemandCandidates(array $demand, array $input): array
             ];
         }
 
-        uasort($validInstructors, static fn(array $a, array $b): int => (int)$b['department_match'] <=> (int)$a['department_match']);
+        uasort($validInstructors, static fn(array $a, array $b): int => [$b['preferred_subject'],$b['department_match']] <=> [$a['preferred_subject'],$a['department_match']]);
         uasort($validRooms, static fn(array $a, array $b): int => ($a['capacity'] - $requiredCapacity) <=> ($b['capacity'] - $requiredCapacity));
         $instructorKeys = array_keys($validInstructors);
         $roomKeys = array_keys($validRooms);
@@ -229,6 +233,7 @@ function scheduleDemandCandidates(array $demand, array $input): array
             $instructorOffset = (int)$slotIndex % count($instructorKeys);
             $roomOffset = (int)$slotIndex % count($roomKeys);
             $chosenInstructors = [
+                $instructorKeys[0],
                 $instructorKeys[$instructorOffset],
                 $instructorKeys[($instructorOffset + 1) % count($instructorKeys)],
             ];
@@ -248,6 +253,7 @@ function scheduleDemandCandidates(array $demand, array $input): array
             $room = $validRooms[$roomId];
             $candidate = [
                 'demand_id' => (string)$demand['demand_id'],
+                'block_course' => $demand['block_course'] ?? '',
                 'recurrence_key' => (string)($demand['recurrence_key'] ?? ''),
                 'section_id' => (int)$demand['section_id'],
                 'section_code' => (string)($demand['section_code'] ?? ''),
@@ -419,7 +425,9 @@ function optimizeSchedule(array $input, int $budgetMs = 2500): array
                 'section_code' => (string)($demand['section_code'] ?? ''),
                 'subject_code' => (string)($demand['subject_code'] ?? ''),
                 'session_type' => (string)($demand['session_type'] ?? 'CLASS'),
-                'reason' => 'No candidate fits the required day group, duration, availability, room type, and capacity.',
+                'reason' => sprintf('No matching %s with %d seats and %d continuous minutes fits faculty hours on %s.',
+                    strtolower($demand['required_room_type'] ?? 'classroom'), $demand['required_capacity'] ?? 0,
+                    $demand['duration_minutes'], implode(', ', scheduleSectionDays($demand) ?? ['available days'])),
             ];
         }
         $domains[] = ['demand' => $demand, 'candidates' => $candidates];

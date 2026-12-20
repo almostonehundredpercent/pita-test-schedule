@@ -28,3 +28,5 @@ SELECT EXISTS (
 \endif
 
 \ir sync-demo-admin.sql
+
+\ir faculty-preferences.sql

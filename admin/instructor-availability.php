@@ -3,11 +3,11 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/includes/require-admin.php';
 require_once __DIR__ . '/../config/database.php';
-require_once __DIR__ . '/instructor_availability_booking.php';
+
 
 require_once __DIR__ . '/scheduling-term.php';
 $term = currentSchedulingTerm($pdo);
-$subjects = array_column(currentTeachingSubjects($pdo, $term), null, 'id');
+
 
 date_default_timezone_set('Asia/Manila');
 
@@ -38,30 +38,24 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if (!$id || $id < 1) {
                 throw new RuntimeException('Choose a valid availability record.');
             }
-            $delete = $pdo->prepare('DELETE FROM instructor_availability WHERE id = ?');
-            $delete->execute([(int)$id]);
+            $delete = $pdo->prepare('DELETE FROM instructor_availability WHERE id = ? AND ((academic_year_id = ? AND semester_id = ?) OR (academic_year_id IS NULL AND semester_id IS NULL))');
+            $delete->execute([(int)$id, $term['year_id'] ?? 0, $term['semester_id'] ?? 0]);
             $_SESSION['instructor_availability_flash'] = ['type' => 'success', 'message' => 'Availability record removed.'];
         } elseif ($action === 'add') {
             $instructorId = filter_var($_POST['instructor_id'] ?? null, FILTER_VALIDATE_INT);
             $yearId = filter_var($_POST['academic_year_id'] ?? null, FILTER_VALIDATE_INT);
             $semesterId = filter_var($_POST['semester_id'] ?? null, FILTER_VALIDATE_INT);
             $type = (string)($_POST['availability'] ?? '');
-            $subjectId = $type === 'AVAILABLE'
-                ? filter_var($_POST['subject_id'] ?? null, FILTER_VALIDATE_INT)
-                : null;
             $selectedDays = $_POST['days'] ?? [];
             $hours = $_POST['hours'] ?? [];
-
-            if (!$instructorId || !$yearId || !$semesterId || ($type === 'AVAILABLE' && !$subjectId)) {
-                throw new RuntimeException('Choose the instructor, academic year, semester, and a subject for available periods.');
+            if (!$instructorId || !$term || $yearId !== (int)$term['year_id'] || $semesterId !== (int)$term['semester_id']) {
+                throw new RuntimeException('Select a faculty member and activate the academic year and semester.');
             }
             if (!in_array($type, $availabilityTypes, true) || !is_array($selectedDays) || !$selectedDays || !is_array($hours)) {
                 throw new RuntimeException('Choose a time status and at least one teaching day.');
             }
 
             $newPeriods = [];
-            $roomBookings = [];
-            $sectionId = filter_var($_POST['section_id'] ?? null, FILTER_VALIDATE_INT);
             foreach ($selectedDays as $day) {
                 if (!in_array($day, $days, true) || isset($newPeriods[$day])) {
                     throw new RuntimeException('Choose teaching days from Monday through Saturday.');
@@ -74,86 +68,23 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     throw new RuntimeException('Enter a valid start and later end time for ' . ucfirst(strtolower($day)) . '.');
                 }
                 $newPeriods[$day] = [$start, $end];
-                $room = $hours[$day]['room_id'] ?? '';
-                if ($type === 'AVAILABLE' && $room !== '') {
-                    $roomId = filter_var($room, FILTER_VALIDATE_INT);
-                    if (!$roomId || $roomId < 1) {
-                        throw new RuntimeException('Choose a valid room for ' . ucfirst(strtolower($day)) . '.');
-                    }
-                    $roomBookings[$day] = $roomId;
-                }
-            }
-
-            if ($roomBookings && (!$sectionId || $sectionId < 1)) {
-                throw new RuntimeException('Choose a class section for the room bookings.');
             }
             $pdo->beginTransaction();
-            if ($roomBookings) {
-                // Use the same lock as Class Schedules and Generate and Publish.
-                $pdo->exec('LOCK TABLE schedules, time_slots IN SHARE ROW EXCLUSIVE MODE');
-                $pdo->exec('LOCK TABLE rooms, room_availability IN SHARE MODE');
-            }
             $instructorCheck = $pdo->prepare("SELECT id FROM instructors WHERE id = ? AND status = 'ACTIVE' FOR UPDATE");
             $instructorCheck->execute([$instructorId]);
             if (!$instructorCheck->fetchColumn()) {
                 throw new RuntimeException('Choose an active instructor.');
             }
 
-            if (!$term || $yearId !== (int)$term['year_id'] || $semesterId !== (int)$term['semester_id']) {
-                throw new RuntimeException('Refresh the page and choose the current semester.');
-            }
-            $semesterName = $term['semester_name'];
-            if ($subjectId !== null && !isset($subjects[$subjectId])) {
-                throw new RuntimeException('Choose a subject offered this semester.');
-            }
-            $section = $roomBookings ? prepareAvailabilityBooking($pdo, $sectionId, $subjectId, $semesterName) : null;
-            $overlap = $pdo->prepare('SELECT subject_id, start_time, end_time, availability FROM instructor_availability
-                WHERE instructor_id = ? AND academic_year_id = ? AND semester_id = ?
-                    AND UPPER(day_of_week) = ? AND start_time < CAST(? AS TIME) AND end_time > CAST(? AS TIME)');
-            $insert = $pdo->prepare('INSERT INTO instructor_availability
-                (instructor_id, academic_year_id, semester_id, subject_id, day_of_week, start_time, end_time, availability)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?)');
-            foreach ($newPeriods as $day => [$start, $end]) {
-                $overlap->execute([$instructorId, $yearId, $semesterId, $day, $end, $start]);
-                $overlapping = $overlap->fetchAll(PDO::FETCH_ASSOC);
-                if ($overlapping) {
-                    $matching = $overlapping[0];
-                    if (!isset($roomBookings[$day]) || count($overlapping) !== 1 ||
-                        $matching['availability'] !== 'AVAILABLE' || (int)$matching['subject_id'] !== $subjectId ||
-                        ($start . ':00') < (string)$matching['start_time'] || ($end . ':00') > (string)$matching['end_time']) {
-                        throw new RuntimeException('These hours overlap another period on ' . ucfirst(strtolower($day)) . ' in the same semester.');
-                    }
-                } else {
-                    $insert->execute([$instructorId, $yearId, $semesterId, $subjectId, $day, $start, $end, $type]);
-                }
-
-                if (isset($roomBookings[$day])) {
-                    saveAvailabilityClass($pdo, [
-                        'id' => 0,
-                        'academic_year_id' => $yearId,
-                        'semester_id' => $semesterId,
-                        'section_id' => $sectionId,
-                        'subject_id' => $subjectId,
-                        'instructor_id' => $instructorId,
-                        'room_id' => $roomBookings[$day],
-                        'day_of_week' => $day,
-                        'start_time' => $start,
-                        'end_time' => $end,
-                        'status' => 'DRAFT',
-                    ], $section, (int)$_SESSION['user_id']);
-                }
-            }
-            if ($roomBookings) {
-                syncScheduleConflicts($pdo);
+            $overlap = $pdo->prepare('SELECT id FROM instructor_availability WHERE instructor_id = ? AND academic_year_id = ? AND semester_id = ? AND subject_id IS NULL AND availability = ? AND UPPER(day_of_week) = ? AND start_time < CAST(? AS TIME) AND end_time > CAST(? AS TIME)');
+            $insert = $pdo->prepare('INSERT INTO instructor_availability (instructor_id, academic_year_id, semester_id, day_of_week, start_time, end_time, availability) VALUES (?, ?, ?, ?, ?, ?, ?)');
+            foreach ($newPeriods as $day => [$start,$end]) {
+                $overlap->execute([$instructorId,$yearId,$semesterId,$type,$day,$end,$start]);
+                if ($overlap->fetchColumn()) throw new RuntimeException('That period overlaps saved hours on '.ucfirst(strtolower($day)).'.');
+                $insert->execute([$instructorId,$yearId,$semesterId,$day,$start,$end,$type]);
             }
             $pdo->commit();
-            $_SESSION['instructor_availability_flash'] = [
-                'type' => 'success',
-                'message' => $roomBookings
-                    ? count($roomBookings) . ' draft class booking(s) saved. Review them in Class Schedules.'
-                    : count($newPeriods) . ' teaching time period(s) saved.'
-            ];
-
+            $_SESSION['instructor_availability_flash'] = ['type'=>'success','message'=>'Weekly hours saved. Choose subject preferences separately.'];
         } else {
             throw new RuntimeException('Choose a valid action.');
         }
@@ -184,11 +115,6 @@ $instructors = adminPreparedQuery($pdo, "SELECT id, employee_number, first_name,
 $years = adminPreparedQuery($pdo, "SELECT id, academic_year FROM academic_years WHERE status = 'ACTIVE' ORDER BY academic_year DESC LIMIT 1")->fetchAll(PDO::FETCH_ASSOC);
 $semesters = adminPreparedQuery($pdo, "SELECT id, semester_name FROM semesters WHERE status = 'ACTIVE' ORDER BY id LIMIT 1")->fetchAll(PDO::FETCH_ASSOC);
 $formDays = is_array($_POST['days'] ?? null) ? $_POST['days'] : [];
-$rooms = adminPreparedQuery($pdo, "SELECT id, room_code, room_name FROM rooms
-    WHERE status = 'AVAILABLE' AND UPPER(room_type) IN ('CLASSROOM', 'REGULAR', 'LABORATORY', 'LAB')
-    ORDER BY room_code")->fetchAll(PDO::FETCH_ASSOC);
-$sections = adminPreparedQuery($pdo, "SELECT id, section_code FROM sections WHERE status = 'ACTIVE' ORDER BY section_code")->fetchAll(PDO::FETCH_ASSOC);
-
 $periods = adminPreparedQuery($pdo, "
     SELECT ia.id, ia.instructor_id, ia.day_of_week, ia.start_time, ia.end_time, ia.availability,
            i.employee_number, i.first_name, i.middle_name, i.last_name,
@@ -281,9 +207,8 @@ $firstName = $nameParts[0] ?? $fullname;
             <div class="col-lg-4">
                 <div class="card availability-card">
                     <div class="card-body">
-                        <h2 class="h5 mb-2">Faculty availability and preferences</h2>
-                        <?php if (!$subjects): ?><p role="alert">No subjects are mapped to active sections this semester. Check the active term and curriculum before scheduling.</p><?php endif; ?>
-                        <p class="availability-help mb-4">Pick a subject, semester, and teaching days. Select a room for any day you want to book as a draft class. Leave the room blank to save availability only.</p>
+                        <h2 class="h5 mb-2">Weekly availability</h2>
+                        <p>Record teaching hours here, then <a href="faculty-preferences">choose preferred subjects</a>.</p>
                         <form method="post" id="add-availability">
                             <input type="hidden" name="csrf_token" value="<?= availabilityEscape($_SESSION['instructor_availability_csrf']) ?>">
                             <input type="hidden" name="action" value="add">
@@ -297,17 +222,7 @@ $firstName = $nameParts[0] ?? $fullname;
                                     <?php endforeach; ?>
                                 </select>
                             </div>
-                            <div class="mb-3" id="subject-field">
-                                <label class="form-label" for="subject_id">Preferred subject this semester</label>
-                                <select class="form-select" id="subject_id" name="subject_id" required>
-                                    <option value=""><?= $subjects ? 'Choose a subject' : 'No subjects offered this semester' ?></option>
-                                    <?php foreach ($subjects as $subject): ?>
-                                        <option value="<?= (int)$subject['id'] ?>" <?= (int)$subject['id'] === (int)($_POST['subject_id'] ?? 0) ? 'selected' : '' ?>><?= availabilityEscape($subject['subject_code'] . ' · ' . $subject['subject_name']) ?></option>
-                                    <?php endforeach; ?>
-                                </select>
-                            </div>
-                            <div class="row g-3 mb-3">
-                                <div class="col-sm-6">
+                            <div class="row"><div class="col-md-6">
                                     <label class="form-label" for="academic_year_id">Academic year</label>
                                     <select class="form-select" id="academic_year_id" name="academic_year_id" required>
                                         <option value="">Select year</option>
@@ -359,28 +274,10 @@ $firstName = $nameParts[0] ?? $fullname;
                                                 <input class="form-control" type="time" id="end-<?= $day ?>" name="hours[<?= $day ?>][end]"
                                                        value="<?= availabilityEscape(is_string($_POST['hours'][$day]['end'] ?? null) ? $_POST['hours'][$day]['end'] : '') ?>" required>
                                             </div>
-                                            <div class="col-12 booking-room-field">
-                                                <label class="form-label" for="room-<?= $day ?>">Room</label>
-                                                <select class="form-select booking-room" id="room-<?= $day ?>" name="hours[<?= $day ?>][room_id]">
-                                                    <option value="">Availability only</option>
-                                                    <?php foreach ($rooms as $room): ?>
-                                                        <option value="<?= (int)$room['id'] ?>" <?= (int)$room['id'] === (int)($_POST['hours'][$day]['room_id'] ?? 0) ? 'selected' : '' ?>><?= availabilityEscape($room['room_code'] . ' · ' . $room['room_name']) ?></option>
-                                                    <?php endforeach; ?>
-                                                </select>
-                                            </div>
                                         </div>
                                     </fieldset>
                                 <?php endforeach; ?>
                             </fieldset>
-                            <div class="mb-3" id="booking-section-field" hidden>
-                                <label class="form-label" for="booking-section">Class section</label>
-                                <select class="form-select" id="booking-section" name="section_id" disabled>
-                                    <option value="">Select the section to book</option>
-                                    <?php foreach ($sections as $sectionOption): ?>
-                                        <option value="<?= (int)$sectionOption['id'] ?>" <?= (int)$sectionOption['id'] === (int)($_POST['section_id'] ?? 0) ? 'selected' : '' ?>><?= availabilityEscape($sectionOption['section_code']) ?></option>
-                                    <?php endforeach; ?>
-                                </select>
-                            </div>
                             <button type="submit" class="btn btn-primary w-100"><i class="bi bi-plus-circle me-1" aria-hidden="true"></i> <span id="availability-save-label">Save time periods</span></button>
                         </form>
                     </div>
@@ -394,7 +291,7 @@ $firstName = $nameParts[0] ?? $fullname;
                             <div><h2 class="h5 mb-1">Recorded availability</h2><p class="availability-help mb-0"><?= count($periods) ?> time period(s)</p></div>
                         </div>
                         <?php if (!$periods): ?>
-                            <div class="alert alert-info mb-0">No availability periods have been entered. The scheduler will use instructors’ other scheduling constraints until periods are added.</div>
+                            <div class="alert alert-info mb-0">No availability periods have been entered. Enter available hours before generating a timetable.</div>
                         <?php else: ?>
                             <div class="table-responsive">
                                 <table class="table availability-table">
@@ -438,9 +335,7 @@ $firstName = $nameParts[0] ?? $fullname;
 <script src="../bootstrap/js/bootstrap.bundle.min.js"></script>
 <script src="../js/main.min.js?v=2"></script>
 <script>
-const form = document.getElementById('add-availability');
-const instructor = document.getElementById('instructor_id');
-const timeStatus = document.getElementById('availability');
+
 document.getElementById('preferred-date').addEventListener('change', function () {
     this.setCustomValidity(''); if (!this.valueAsDate) return;
     const day = this.valueAsDate.getUTCDay();
@@ -450,34 +345,15 @@ document.getElementById('preferred-date').addEventListener('change', function ()
     if (!box.checked) box.click();
     document.getElementById('start-' + box.value).focus();
 });
-const subject = document.getElementById('subject_id');
-const subjectField = document.getElementById('subject-field');
-const days = [...form.querySelectorAll('.teaching-day')];
-const sectionField = document.getElementById('booking-section-field');
-const sectionSelect = document.getElementById('booking-section');
-const saveLabel = document.getElementById('availability-save-label');
-
+const days = [...document.querySelectorAll('.teaching-day')];
 function updateFields() {
-    subjectField.hidden = timeStatus.value === 'UNAVAILABLE';
-    subject.disabled = subjectField.hidden || !instructor.value;
-    let hasRoomBooking = false;
-    days.forEach((day) => {
-        const hours = document.getElementById(day.getAttribute('aria-controls'));
-        const room = hours.querySelector('.booking-room');
-        hours.hidden = !day.checked;
-        hours.disabled = !day.checked;
-        hours.querySelector('.booking-room-field').hidden = subjectField.hidden;
-        room.disabled = subjectField.hidden || !day.checked;
-        if (!room.disabled && room.value) hasRoomBooking = true;
+    days.forEach(day => {
+        const field = document.getElementById('hours-' + day.value);
+        field.hidden = field.disabled = !day.checked;
     });
-    sectionField.hidden = !hasRoomBooking;
-    sectionSelect.disabled = !hasRoomBooking;
-    sectionSelect.required = hasRoomBooking;
-    saveLabel.textContent = hasRoomBooking ? 'Save draft classes' : 'Save time periods';
-    form.querySelector('button[type="submit"]').disabled = !days.some((day) => day.checked);
+    document.querySelector('#add-availability button[type="submit"]').disabled = !days.some(day => day.checked);
 }
-
-form.addEventListener('change', updateFields);
+days.forEach(day => day.addEventListener('change', updateFields));
 updateFields();
 </script>
 </body>

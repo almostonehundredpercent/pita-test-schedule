@@ -86,6 +86,7 @@ dataExpect($candidateResult['complete'] && $candidateResult['placements'][0]['en
 
 $pdo = new PDO('sqlite::memory:');
 $ddl = [
+    'CREATE TABLE faculty_subject_preferences (academic_year_id INTEGER,semester_id INTEGER,instructor_id INTEGER,subject_id INTEGER)',
     'CREATE TABLE semesters (id INTEGER, semester_name TEXT)',
     'CREATE TABLE sections (id INTEGER, program_id INTEGER, year_level_id INTEGER, section_code TEXT, capacity INTEGER, status TEXT)',
     'CREATE TABLE year_levels (id INTEGER, year_number INTEGER)',
@@ -120,9 +121,12 @@ $pdo->exec("INSERT INTO room_availability VALUES (4, 'MONDAY', '08:00:00', '12:0
 $pdo->exec("INSERT INTO time_slots VALUES (1, 'MONDAY', '09:00:00', '10:00:00', 'AVAILABLE')");
 $pdo->exec("INSERT INTO time_slots VALUES (2, 'TUESDAY', '09:00:00', '10:00:00', 'AVAILABLE')");
 $pdo->exec("INSERT INTO time_slots VALUES (3, 'TUESDAY', '10:00:00', '11:00:00', 'AVAILABLE')");
+$pdo->exec('DELETE FROM time_slots');
+$pdo->exec('INSERT INTO faculty_subject_preferences VALUES (1,1,7,10),(1,2,7,20)');
 $loaded = loadScheduleOptimizationInput($pdo, 1, 1);
+dataExpect($loaded['instructors'][7]['preferences'] === [10=>true], 'Preferences are term-specific.');
 dataExpect(count($loaded['demands']) === 1 && $loaded['demands'][0]['duration_minutes'] === 60, 'The PDO loader should expand the selected period curriculum into normalized demands.');
-dataExpect($loaded['demands'][0]['student_ids'] === [101] && $loaded['demands'][0]['enrollment_ids'] === [99], 'The PDO loader should attach active students and course enrollment IDs.');
+dataExpect($loaded['demands'][0]['required_capacity'] === 40 && !$loaded['demands'][0]['student_ids'], 'Use block headcount even when one individual enrollment exists.');
 dataExpect($loaded['demands'][0]['preferred_instructor_ids'] === [7], 'The PDO loader should prefer an instructor from the course department.');
 dataExpect(array_keys($loaded['rooms']) === [4], 'The AVR and library must stay out of class scheduling even if marked available.');
 dataExpect(count($loaded['instructors'][7]['availability']) === 1 && count($loaded['rooms'][4]['availability']) === 1, 'Instructor and room availability windows should be loaded for the solver.');
@@ -150,9 +154,22 @@ $demand['required_room_type'] = $loaded['rooms'][4]['type'];
 $demand['required_capacity'] = 1;
 $demand['section_code'] = 'A';
 $loaded['instructors'][8] = $loaded['instructors'][7];
-$loaded['instructors'][8]['availability'][0]['subject_id'] = 10;
+$loaded['instructors'][7]['preferences'] = [];
 $options = scheduleDemandCandidates($demand, $loaded);
 dataExpect(($options[0]['instructor_id'] ?? 0) === 8, 'Prefer recorded subject hours over department alone.');
 $loaded['slots'][0]['day_of_week'] = 'TUESDAY';
 dataExpect(!scheduleDemandCandidates($demand, $loaded), 'Never assign a faculty member outside their weekly hours.');
+$pdo->exec("UPDATE subjects SET lecture_hours=3,laboratory_hours=2");
+$pdo->exec("UPDATE rooms SET capacity=45 WHERE id=4");
+$pdo->exec("INSERT INTO rooms (id,room_code,room_type,capacity,status) VALUES (99,'IT LAB','LABORATORY',45,'AVAILABLE')");
+foreach (['WEDNESDAY','FRIDAY'] as $day) {
+    $pdo->exec("INSERT INTO instructor_availability VALUES (1,1,NULL,7,'$day','08:00:00','12:00:00','AVAILABLE')");
+}
+$plan = optimizeSchedule(loadScheduleOptimizationInput($pdo,1,1));
+dataExpect($plan['complete'] && count($plan['placements'])===4,'Place three lectures and one lab without predefined slots.');
+$lectures=array_filter($plan['placements'],static fn($item)=>$item['session_type']==='CLASS');
+dataExpect(count(array_unique(array_column($lectures,'day_of_week')))===3,'Spread lectures across the MWF block.');
+dataExpect(array_sum(array_column($plan['placements'],'duration_minutes'))===300,'Preserve all five weekly contact hours.');
+$pdo->exec("UPDATE rooms SET capacity=39 WHERE id=99");
+dataExpect(!optimizeSchedule(loadScheduleOptimizationInput($pdo,1,1))['complete'],'Reject undersized laboratory.');
 echo "schedule optimizer data tests passed\n";

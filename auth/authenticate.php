@@ -217,6 +217,11 @@ try {
     // LOGIN SUCCESSFUL
     // =================================================
 
+    if (!in_array($user['role'], ['SUPER_ADMIN','SCHEDULING_ADMIN'], true)) {
+        $_SESSION['login_error'] = 'Only scheduling administrators can sign in.';
+        redirect('login.php');
+        exit;
+    }
     session_regenerate_id(true);
 
 

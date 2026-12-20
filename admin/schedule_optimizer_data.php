@@ -145,7 +145,20 @@ function buildScheduleOptimizationInput(array $records): array
             $laboratoryHours = max(0.0, (float)$course['laboratory_hours']);
             $courseHours = $lectureHours + $laboratoryHours;
             $allowedDays = null;
-            if ((int)$section['year_number'] === 4) {
+            if (!empty($records['block_mode'])) {
+                if ($capacity < 1) $preflight[] = 'Enter a headcount for '.$section['section_code'].'.';
+                $meetingTypes = [];
+                $pattern = scheduleSectionDays($section);
+                $daysPerWeek = ($pattern[0] ?? '') === 'TUESDAY' ? 2 : 3;
+                foreach ([['CLASS',$lectureHours,'CLASSROOM'],['LAB',$laboratoryHours,'LABORATORY']] as [$kind,$hours,$room]) {
+                    $minutes = (int)round($hours * 60);
+                    if (!$minutes) continue;
+                    $repeat = $kind === 'LAB' ? 1 : min($daysPerWeek, max(1, intdiv($minutes,60)));
+                    while ($repeat > 1 && $minutes % ($repeat * 30)) $repeat--;
+                    for ($i=0; $i<$repeat; $i++) $meetingTypes[] = [$kind,intdiv($minutes,$repeat),$room];
+                }
+                if (!$meetingTypes) $preflight[] = 'Set weekly hours for '.$course['subject_code'].'.';
+            } elseif ((int)$section['year_number'] === 4) {
                 // Fourth-year records use workload-based blocks: lab courses
                 // repeat twice weekly, while capstone-style lecture courses
                 // take one longer weekly block (as in the provided sample).
@@ -173,7 +186,8 @@ function buildScheduleOptimizationInput(array $records): array
             foreach ($meetingTypes as $index => [$sessionType, $durationMinutes, $roomType]) {
                 $demands[] = [
                     'demand_id' => $sectionId . ':' . $subjectId . ':' . $sessionType . ':' . ($index + 1),
-                    'recurrence_key' => (int)$section['year_number'] === 4 && count($meetingTypes) > 1 ? $sectionId . ':' . $subjectId . ':weekly' : '',
+                    'block_course' => !empty($records['block_mode']) ? $key : '',
+                    'recurrence_key' => empty($records['block_mode']) && (int)$section['year_number'] === 4 && count($meetingTypes) > 1 ? $sectionId . ':' . $subjectId . ':weekly' : '',
                     'section_id' => $sectionId,
                     'section_code' => (string)$section['section_code'],
                     'subject_id' => $subjectId,
@@ -289,7 +303,7 @@ function loadScheduleOptimizationInput(PDO $pdo, int $yearId, int $semesterId): 
         FROM sections sec JOIN year_levels yl ON yl.id = sec.year_level_id JOIN programs p ON p.id = sec.program_id
         WHERE sec.status = 'ACTIVE' ORDER BY sec.section_code")->fetchAll(PDO::FETCH_ASSOC);
     $courseMarks = implode(',', array_fill(0, count($semesterCodes), '?'));
-    $coursesStmt = $pdo->prepare("SELECT sec.id AS section_id, sec.program_id, sec.section_code, sec.capacity AS section_capacity,
+    $coursesStmt = $pdo->prepare("SELECT DISTINCT sec.id AS section_id, sec.program_id, sec.section_code, sec.capacity AS section_capacity,
         yl.year_number, p.department, sub.id AS subject_id, sub.subject_code, sub.subject_name,
         sub.lecture_hours, sub.laboratory_hours, sub.room_type
         FROM sections sec JOIN year_levels yl ON yl.id = sec.year_level_id JOIN programs p ON p.id = sec.program_id
@@ -300,24 +314,17 @@ function loadScheduleOptimizationInput(PDO $pdo, int $yearId, int $semesterId): 
     $coursesStmt->execute($semesterCodes);
     $courses = $coursesStmt->fetchAll(PDO::FETCH_ASSOC);
 
-    $registrationStmt = $pdo->prepare("SELECT sr.id AS registration_id, sr.student_id, sr.program_id, sr.year_level_id, sr.section_id,
-        sr.enrollment_type, sr.status
-        FROM student_registrations sr JOIN students st ON st.id = sr.student_id
-        WHERE sr.academic_year_id = ? AND sr.semester_id = ? AND UPPER(st.status) = 'ACTIVE'");
-    $registrationStmt->execute([$yearId, $semesterId]);
-    $registrations = $registrationStmt->fetchAll(PDO::FETCH_ASSOC);
-
-    $enrollmentStmt = $pdo->prepare("SELECT sse.id AS enrollment_id, sse.registration_id, sr.student_id, sr.program_id, sr.section_id,
-        sr.enrollment_type, sse.subject_id, sse.enrollment_status AS status
-        FROM student_subject_enrollments sse JOIN student_registrations sr ON sr.id = sse.registration_id
-        JOIN students st ON st.id = sr.student_id
-        WHERE sr.academic_year_id = ? AND sr.semester_id = ? AND UPPER(st.status) = 'ACTIVE'");
-    $enrollmentStmt->execute([$yearId, $semesterId]);
-    $studentEnrollments = $enrollmentStmt->fetchAll(PDO::FETCH_ASSOC);
+    // Timetables are sized by block, independent of student account data.
+    $preferenceQuery = $pdo->prepare('SELECT instructor_id, subject_id FROM faculty_subject_preferences WHERE academic_year_id=? AND semester_id=?');
+    $preferenceQuery->execute([$yearId, $semesterId]);
+    $preferences = [];
+    foreach ($preferenceQuery->fetchAll(PDO::FETCH_ASSOC) as $choice) {
+        $preferences[(int)$choice['instructor_id']][(int)$choice['subject_id']] = true;
+    }
 
     $instructors = [];
     foreach (adminPreparedQuery($pdo, "SELECT id, department FROM instructors WHERE UPPER(status) = 'ACTIVE'")->fetchAll(PDO::FETCH_ASSOC) as $row) {
-        $instructors[(int)$row['id']] = ['department' => (string)($row['department'] ?? ''), 'availability' => [], 'require_hours' => true];
+        $instructors[(int)$row['id']] = ['department' => (string)($row['department'] ?? ''), 'availability' => [], 'require_hours' => true, 'preferences' => $preferences[(int)$row['id']] ?? []];
     }
     $availability = $pdo->prepare('SELECT instructor_id, day_of_week, start_time, end_time, availability, subject_id
         FROM instructor_availability
@@ -344,27 +351,42 @@ function loadScheduleOptimizationInput(PDO $pdo, int $yearId, int $semesterId): 
             $rooms[(int)$row['room_id']]['availability'][] = $row;
         }
     }
-    $baseSlots = adminPreparedQuery($pdo, "SELECT id, day_of_week, start_time, end_time, status FROM time_slots WHERE UPPER(status) = 'AVAILABLE' ORDER BY id")->fetchAll(PDO::FETCH_ASSOC);
+    // Derive candidate starts from teaching windows, even on a fresh database.
+    $baseSlots = [];
+    foreach ($instructors as $person) {
+        foreach ($person['availability'] as $window) {
+            if (strtoupper($window['availability']) !== 'AVAILABLE') continue;
+            $baseSlots[] = ['id'=>-1] + $window;
+        }
+    }
 
     $built = buildScheduleOptimizationInput([
         'sections' => $sections,
         'courses' => $courses,
-        'registrations' => $registrations,
-        'student_enrollments' => $studentEnrollments,
-        'active_student_ids' => array_map(static fn(array $r): int => (int)$r['student_id'], $registrations),
+        'block_mode' => true,
         'instructors' => $instructors,
         'rooms' => $rooms,
         'slots' => [],
     ]);
     $slots = buildScheduleTimeSlots($baseSlots, $built['demands']);
+    $blocked = [];
+    foreach (adminPreparedQuery($pdo, "SELECT day_of_week,start_time,end_time FROM time_slots WHERE UPPER(status)='UNAVAILABLE'")->fetchAll(PDO::FETCH_ASSOC) as $slot) {
+        $blocked[strtoupper($slot['day_of_week'])][] = $slot;
+    }
+    $slots = array_values(array_filter($slots, static function ($slot) use ($blocked) {
+        foreach ($blocked[$slot['day_of_week']] ?? [] as $other) {
+            if (scheduleIntervalsOverlap($slot,$other)) return false;
+        }
+        return true;
+    }));
     foreach ($built['demands'] as &$demand) {
-        $dept = mb_strtolower(trim((string)$demand['department']));
+        $dept = strtolower(trim((string)$demand['department']));
         if ($dept === '') {
             continue;
         }
         $preferred = [];
         foreach ($instructors as $id => $instructor) {
-            if (mb_strtolower(trim((string)$instructor['department'])) === $dept) {
+            if (strtolower(trim((string)$instructor['department'])) === $dept) {
                 $preferred[] = (int)$id;
             }
         }

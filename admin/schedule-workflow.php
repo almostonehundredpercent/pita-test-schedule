@@ -174,11 +174,7 @@ function recordWorkflowHistory(PDO $pdo, int $scheduleId, string $action, int $u
     ]);
 }
 
-$officialRoomCodeOrder = [
-    'LAB A', '101', 'NR101', 'NR102',
-    '201', '202', '203', '204', '205', 'CHEM LAB', 'PHYSICS LAB',
-    '501', '502', '503', '504', '505', '506'
-];
+$officialRoomCodeOrder = $pdo->query("SELECT UPPER(TRIM(room_code)) FROM rooms WHERE UPPER(status)='AVAILABLE' AND UPPER(TRIM(room_code)) NOT IN ('AVR','LIBRARY')")->fetchAll(PDO::FETCH_COLUMN);
 $officialRoomCodeSet = array_fill_keys($officialRoomCodeOrder, true);
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -189,11 +185,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $yearId = (int)($_POST['academic_year_id'] ?? 0);
         $semesterId = (int)($_POST['semester_id'] ?? 0);
 
+        $term = currentSchedulingTerm($pdo);
+        if (!$term || $yearId !== (int)$term['year_id'] || $semesterId !== (int)$term['semester_id']) {
+            throw new RuntimeException('The active term changed. Reload the timetable before saving.');
+        }
         if (in_array($action, ['generate', 'add_missing'], true)) {
-            $term = currentSchedulingTerm($pdo);
-            if (!$term || $yearId !== (int)$term['year_id'] || $semesterId !== (int)$term['semester_id']) {
-                throw new RuntimeException('Generate schedules for the active academic year and semester only.');
-            }
             $addMissing = $action === 'add_missing';
             if ($yearId <= 0 || $semesterId <= 0) {
                 throw new RuntimeException('Choose an academic year and semester first.');
@@ -232,7 +228,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $input['allow_partial'] = true;
             }
             if ($input['preflight_errors']) {
-                throw new RuntimeException('Resolve enrollment data first: ' . implode(' ', array_slice($input['preflight_errors'], 0, 4)));
+                throw new RuntimeException('Check the curriculum and block headcounts first: ' . implode(' ', array_slice($input['preflight_errors'], 0, 4)));
             }
             if ($addMissing) {
                 $bookings = $pdo->prepare("
@@ -256,6 +252,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $courseKey = $booking['section_id'] . ':' . $booking['subject_id'];
                     $booking['student_ids'] = $studentsByCourse[$courseKey] ?? [];
                     $roomKind = stripos((string)$booking['room_type'], 'LAB') !== false ? 'LABORATORY' : 'CLASSROOM';
+                    $booking['block_course'] = $courseKey;
+                    $booking['session_type'] = $roomKind === 'LABORATORY' ? 'LAB' : 'CLASS';
                     $duration = (int)((strtotime($booking['end_time']) - strtotime($booking['start_time'])) / 60);
                     $key = $courseKey . ':' . $roomKind . ':' . $duration;
                     $covered[$key] = ($covered[$key] ?? 0) + 1;
@@ -295,7 +293,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
 
             if (!$input['rooms'] || !$input['slots']) {
-                throw new RuntimeException('Add available rooms and available time slots before generating a timetable.');
+                throw new RuntimeException('Check room availability and add faculty hours long enough for each class.');
             }
 
             $result = optimizeSchedule($input, 10000);
@@ -319,6 +317,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             $insertSql = "INSERT INTO schedules (academic_year_id, semester_id, section_id, subject_id, instructor_id, room_id, time_slot_id, status, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, 'DRAFT', ?)";
             $isPostgres = $pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'pgsql';
+            // Create editable alternatives in one statement under the schedule write lock.
+            if ($isPostgres) {
+                $prepareSlots = $pdo->prepare("INSERT INTO time_slots (day_of_week,start_time,end_time,status)
+                    SELECT DISTINCT w.day_of_week,w.start_time,w.end_time,'AVAILABLE'
+                    FROM jsonb_to_recordset(CAST(? AS jsonb)) AS w(day_of_week text,start_time time,end_time time)
+                    WHERE NOT EXISTS (SELECT 1 FROM time_slots t WHERE UPPER(t.day_of_week)=w.day_of_week AND t.start_time=w.start_time AND t.end_time=w.end_time)");
+                $prepareSlots->execute([json_encode($input['slots'], JSON_THROW_ON_ERROR)]);
+            }
             $insert = $isPostgres ? null : $pdo->prepare($insertSql);
             $findSlot = $pdo->prepare('SELECT id FROM time_slots WHERE UPPER(day_of_week) = ? AND start_time = ? AND end_time = ? ORDER BY id LIMIT 1');
             $addSlotSql = 'INSERT INTO time_slots (day_of_week, start_time, end_time, status) VALUES (?, ?, ?, \'AVAILABLE\')';
@@ -386,7 +392,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     . count($unmapped) . ' sections have no curriculum mapped. '
                     . implode(' ', $details));
             }
-            flash('Your schedule draft is ready: ' . $inserted . ' class meetings across ' . $input['summary']['section_count'] . ' sections. Check it below before approving.');
+            flash('Your schedule draft is ready: ' . $inserted . ' class meetings across ' . $input['summary']['section_count'] . ' sections. Review the draft before publishing.');
         }
 
         if (in_array($action, ['approve', 'publish', 'approve_publish'], true)) {
@@ -410,6 +416,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 throw new RuntimeException('Resolve every open conflict for this period before approving or publishing it.');
             }
 
+            if (!$officialRoomCodeOrder) throw new RuntimeException('Add an available classroom or laboratory before publishing.');
             $unlistedRoomPlaceholders = implode(',', array_fill(0, count($officialRoomCodeOrder), '?'));
             $unlistedScheduleStmt = $pdo->prepare("
                 SELECT COUNT(*)
@@ -581,113 +588,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             flash('Class moved. The timetable and clash list are up to date.');
         }
 
-        if ($action === 'review_request') {
-            $requestId = (int)($_POST['request_id'] ?? 0);
-            $decision = strtoupper((string)($_POST['decision'] ?? ''));
-            $remarks = trim((string)($_POST['review_remarks'] ?? ''));
-            if ($requestId <= 0 || !in_array($decision, ['APPROVED', 'REJECTED'], true)) {
-                throw new RuntimeException('Select a valid change request and decision.');
-            }
-
-            $pdo->beginTransaction();
-            if ($pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'pgsql') {
-                $pdo->exec('LOCK TABLE schedules IN SHARE ROW EXCLUSIVE MODE');
-            }
-            $requestStmt = $pdo->prepare("
-                SELECT cr.*, s.academic_year_id, s.semester_id, s.section_id, s.subject_id,
-                       s.instructor_id, s.room_id, s.time_slot_id, s.status AS schedule_status,
-                       oldslot.day_of_week AS old_day, oldslot.start_time AS old_start, oldslot.end_time AS old_end
-                FROM schedule_change_requests cr
-                INNER JOIN schedules s ON s.id = cr.schedule_id
-                INNER JOIN time_slots oldslot ON oldslot.id = s.time_slot_id
-                WHERE cr.id = ? AND cr.status = 'PENDING'
-                FOR UPDATE
-            ");
-            $requestStmt->execute([$requestId]);
-            $request = $requestStmt->fetch(PDO::FETCH_ASSOC);
-            if (!$request) {
-                throw new RuntimeException('That request is no longer pending.');
-            }
-
-            if ($decision === 'APPROVED' && ($request['proposed_room_id'] !== null || $request['proposed_time_slot_id'] !== null)) {
-                $roomId = $request['proposed_room_id'] === null ? (int)$request['room_id'] : (int)$request['proposed_room_id'];
-                $timeSlotId = $request['proposed_time_slot_id'] === null ? (int)$request['time_slot_id'] : (int)$request['proposed_time_slot_id'];
-                $newSlotStmt = $pdo->prepare('SELECT day_of_week, start_time, end_time, status FROM time_slots WHERE id = ?');
-                $newSlotStmt->execute([$timeSlotId]);
-                $newSlot = $newSlotStmt->fetch(PDO::FETCH_ASSOC);
-                $roomStmt = $pdo->prepare('SELECT status, capacity, room_type FROM rooms WHERE id = ?');
-                $roomStmt->execute([$roomId]);
-                $newRoom = $roomStmt->fetch(PDO::FETCH_ASSOC);
-                $requirementsStmt = $pdo->prepare("
-                    SELECT sec.capacity AS section_capacity, sec.section_code, sub.room_type AS subject_room_type
-                    FROM sections sec CROSS JOIN subjects sub
-                    WHERE sec.id = ? AND sub.id = ?
-                ");
-                $requirementsStmt->execute([(int)$request['section_id'], (int)$request['subject_id']]);
-                $requirements = $requirementsStmt->fetch(PDO::FETCH_ASSOC);
-                if (!$newSlot || $newSlot['status'] !== 'AVAILABLE' || !$newRoom || $newRoom['status'] !== 'AVAILABLE' || !$requirements) {
-                    throw new RuntimeException('The proposed time or room is no longer available.');
-                }
-                $roomIsLab = str_contains(strtoupper((string)$newRoom['room_type']), 'LAB');
-                $subjectNeedsLab = str_contains(strtoupper((string)$requirements['subject_room_type']), 'LAB');
-                if ((int)$newRoom['capacity'] < (int)$requirements['section_capacity'] || $roomIsLab !== $subjectNeedsLab) {
-                    throw new RuntimeException('The proposed room does not match the section capacity or subject room type.');
-                }
-                if (getInstructorAvailabilityConflicts($pdo, [
-                    'instructor_id' => (int)$request['instructor_id'],
-                    'day_of_week' => $newSlot['day_of_week'],
-                    'start_time' => $newSlot['start_time'],
-                    'end_time' => $newSlot['end_time']
-                ])) {
-                    throw new RuntimeException('The instructor is not available during the proposed time.');
-                }
-                $conflictStmt = $pdo->prepare("
-                    SELECT COUNT(*)
-                    FROM schedules s
-                    INNER JOIN time_slots ts ON ts.id = s.time_slot_id
-                    WHERE s.id <> ?
-                      AND s.academic_year_id = ? AND s.semester_id = ?
-                      AND s.status <> 'REJECTED'
-                      AND UPPER(ts.day_of_week) = UPPER(?)
-                      AND ts.start_time < ? AND ts.end_time > ?
-                      AND (s.instructor_id = ? OR s.room_id = ? OR s.section_id = ?)
-                ");
-                $conflictStmt->execute([
-                    (int)$request['schedule_id'],
-                    (int)$request['academic_year_id'],
-                    (int)$request['semester_id'],
-                    $newSlot['day_of_week'],
-                    $newSlot['end_time'],
-                    $newSlot['start_time'],
-                    (int)$request['instructor_id'],
-                    $roomId,
-                    (int)$request['section_id']
-                ]);
-                if ((int)$conflictStmt->fetchColumn() > 0) {
-                    throw new RuntimeException('The proposed change conflicts with another approved or published class.');
-                }
-                $updateSchedule = $pdo->prepare('UPDATE schedules SET room_id = ?, time_slot_id = ? WHERE id = ?');
-                $updateSchedule->execute([$roomId, $timeSlotId, (int)$request['schedule_id']]);
-                recordWorkflowHistory(
-                    $pdo,
-                    (int)$request['schedule_id'],
-                    'CHANGE_REQUEST_APPROVED',
-                    $userId,
-                    ['room_id' => (int)$request['room_id'], 'time_slot_id' => (int)$request['time_slot_id']],
-                    ['room_id' => $roomId, 'time_slot_id' => $timeSlotId]
-                );
-            }
-
-            $updateRequest = $pdo->prepare("
-                UPDATE schedule_change_requests
-                SET status = ?, reviewed_by = ?, reviewed_at = CURRENT_TIMESTAMP, review_remarks = ?
-                WHERE id = ? AND status = 'PENDING'
-            ");
-            $updateRequest->execute([$decision, $userId, $remarks !== '' ? $remarks : null, $requestId]);
-            $pdo->commit();
-            flash('Schedule change request ' . strtolower($decision) . '.');
-        }
-
         throw new RuntimeException('Choose a valid schedule workflow action.');
     } catch (Throwable $error) {
         if ($pdo instanceof PDO && $pdo->inTransaction()) {
@@ -790,22 +690,8 @@ $unlistedRoomCodes = array_keys($unlistedRoomCodes);
 $calendarRoomStmt = $pdo->query("
     SELECT room.room_code, room.room_name, room.building, room.floor, room.room_type, room.capacity, room.status
     FROM rooms AS room
-    WHERE room.room_code IN (
-        'LAB A', '101', 'NR101', 'NR102',
-        '201', '202', '203', '204', '205', 'CHEM LAB', 'PHYSICS LAB',
-        '501', '502', '503', '504', '505', '506'
-    )
-    ORDER BY CASE room.room_code
-        WHEN 'LAB A' THEN 1
-        WHEN '101' THEN 3 WHEN 'NR101' THEN 4 WHEN 'NR102' THEN 5
-        WHEN '201' THEN 6 WHEN '202' THEN 7 WHEN '203' THEN 8
-        WHEN '204' THEN 9 WHEN '205' THEN 10 WHEN 'CHEM LAB' THEN 11
-        WHEN 'PHYSICS LAB' THEN 12
-        WHEN '501' THEN 18
-        WHEN '502' THEN 20 WHEN '503' THEN 21 WHEN '504' THEN 22
-        WHEN '505' THEN 23 WHEN '506' THEN 24
-        ELSE 99
-    END, room.room_code
+    WHERE UPPER(TRIM(room.room_code)) NOT IN ('AVR','LIBRARY')
+    ORDER BY room.floor, room.room_code
 ");
 $calendarRooms = $calendarRoomStmt->fetchAll(PDO::FETCH_ASSOC);
 $calendarRoomByCode = [];
@@ -879,30 +765,6 @@ foreach ($calendarCohorts as $cohort) {
         $calendarCohortsByYear['Other sections']['Other'] = $cohort;
     }
 }
-
-$pendingRequests = $pdo->query("
-    SELECT cr.id, cr.reason, cr.proposed_room_id, cr.proposed_time_slot_id, cr.created_at,
-           s.id AS schedule_id, s.status AS schedule_status, sec.section_code,
-           sub.subject_code, sub.subject_name,
-           CONCAT(i.first_name, ' ', COALESCE(i.middle_name || ' ', ''), i.last_name) AS instructor_name,
-           oldroom.room_code AS current_room, oldslot.day_of_week AS current_day,
-           oldslot.start_time AS current_start, oldslot.end_time AS current_end,
-           proposedroom.room_code AS proposed_room,
-           proposedslot.day_of_week AS proposed_day,
-           proposedslot.start_time AS proposed_start,
-           proposedslot.end_time AS proposed_end
-    FROM schedule_change_requests cr
-    INNER JOIN schedules s ON s.id = cr.schedule_id
-    INNER JOIN sections sec ON sec.id = s.section_id
-    INNER JOIN subjects sub ON sub.id = s.subject_id
-    INNER JOIN instructors i ON i.id = s.instructor_id
-    INNER JOIN rooms oldroom ON oldroom.id = s.room_id
-    INNER JOIN time_slots oldslot ON oldslot.id = s.time_slot_id
-    LEFT JOIN rooms proposedroom ON proposedroom.id = cr.proposed_room_id
-    LEFT JOIN time_slots proposedslot ON proposedslot.id = cr.proposed_time_slot_id
-    WHERE cr.status = 'PENDING'
-    ORDER BY cr.created_at
-")->fetchAll(PDO::FETCH_ASSOC);
 
 $conflictStmt = $pdo->prepare("
     SELECT sc.schedule_id, sc.conflict_type, sc.description
@@ -1024,16 +886,7 @@ if ($readiness['has_instructors'] && !$schedules) {
     if ($instructorHours && count($missingHours) === count($instructorHours)) {
         $setup['instructor-availability.php'] = 'Add teaching hours for the instructors listed below.';
     }
-    $resources = $pdo->query("
-        SELECT (SELECT COUNT(*) FROM rooms WHERE UPPER(status) = 'AVAILABLE') AS rooms,
-               (SELECT COUNT(*) FROM time_slots WHERE UPPER(status) = 'AVAILABLE') AS slots
-    ")->fetch(PDO::FETCH_ASSOC);
-    if (!(int)$resources['rooms']) {
-        $setup['rooms.php'] = 'Make at least one suitable room available.';
-    }
-    if (!(int)$resources['slots']) {
-        $setup['time-slots.php'] = 'Add available class time slots.';
-    }
+    if (!$officialRoomCodeOrder) $setup['rooms.php'] = 'Add an available classroom or laboratory.';
 }
 $periodQuery = http_build_query(['academic_year_id' => $selectedYearId, 'semester_id' => $selectedSemesterId]);
 $hasDraftToPublish = $counts['DRAFT'] + $counts['APPROVED'] > 0;
@@ -1759,7 +1612,7 @@ html[data-theme="dark"] .schedule-workflow .workflow-preview-loading::after {
         <h2 id="schedule-title">Timetable generator</h2>
         <p>Generate a weekly draft using faculty hours, subject preferences and available rooms.</p>
         <div class="current-period"><span>Schedule for</span><strong><?= e($selectedYearName ?: 'No school year selected') ?><?= $selectedSemesterName !== '' ? ' · ' . e($selectedSemesterName) : '' ?></strong></div>
-        <p style="margin-top:16px"><a style="color:inherit;text-decoration:underline" href="instructor-availability.php">Set faculty availability and preferences</a></p>
+        <p style="margin-top:16px"><a style="color:inherit;text-decoration:underline" href="instructor-availability.php">Set faculty hours</a></p>
       </div>
     <?php if ($schedules): ?>
       <div class="generate-panel"><a class="button generate" href="<?= $openConflicts > 0 ? '#fix-clashes' : '#review-title' ?>"><?= $openConflicts > 0 ? 'Fix clashes' : ($hasDraftToPublish ? 'Review draft' : 'View published schedule') ?></a>
@@ -1823,9 +1676,10 @@ html[data-theme="dark"] .schedule-workflow .workflow-preview-loading::after {
       <a href="program-subjects.php">Semester subjects</a>
       <a href="sections.php">Classes and sections</a>
       <a href="instructors.php">Teachers</a>
-      <a href="instructor-availability.php">Faculty preferences</a>
+      <a href="instructor-availability.php">Faculty hours</a>
+      <a href="faculty-preferences">Subject preferences</a>
       <a href="rooms.php">Rooms and seats</a>
-      <a href="room-availability.php">Room free times</a>
+      <a href="term-timetables">View and print schedules</a>
     </nav>
     </div>
   </section>
@@ -1833,39 +1687,10 @@ html[data-theme="dark"] .schedule-workflow .workflow-preview-loading::after {
   <section class="review-section" aria-labelledby="review-title">
     <div class="review-heading"><div><h2 id="review-title">Weekly timetable</h2><p>Select Edit on a draft class or drag it to a room row. Confirm a valid time to move it.</p></div>
       <div class="actions">
-      <?php if ($schedules): ?>
-      <form method="post" id="workflow-check-clashes-form">
-        <input type="hidden" name="csrf_token" value="<?= $csrf ?>"><input type="hidden" name="action" value="check_clashes">
-        <input type="hidden" name="academic_year_id" value="<?= $selectedYearId ?>"><input type="hidden" name="semester_id" value="<?= $selectedSemesterId ?>">
-        <button class="button secondary" type="submit" data-loading-label="Checking clashes…">Check clashes</button>
-      </form>
-      <?php endif; ?>
-      <?php if ($schedules): ?>
-      <form method="post">
-        <input type="hidden" name="csrf_token" value="<?= $csrf ?>">
-        <input type="hidden" name="academic_year_id" value="<?= $selectedYearId ?>">
-        <input type="hidden" name="semester_id" value="<?= $selectedSemesterId ?>">
-        <input type="hidden" name="action" value="preview_rebalance">
-        <button class="button secondary" type="submit" data-loading-label="Balancing weekdays…">Preview weekday balance</button>
-      </form>
-      <?php endif; ?>
-      <a class="button secondary" href="schedules.php">Edit classes</a>
+      <a class="button secondary" href="term-timetables">View and print</a>
       </div>
     </div>
-    <div class="workflow-scan-loading" role="status">
-      <div class="workflow-scan-layout">
-        <div class="workflow-scan-grid" aria-hidden="true">
-          <?php for ($scanCell = 0; $scanCell < 18; $scanCell++): ?>
-            <i style="--scan-column:<?= $scanCell % 6 ?>"></i>
-          <?php endfor; ?>
-        </div>
-        <div class="workflow-scan-copy">
-          <strong>Scanning the timetable</strong>
-          <p>Checking rooms, sections, and instructor hours for clashes…</p>
-        </div>
-      </div>
-    </div>
-    <?php if ($unlistedScheduleCount > 0): ?><div class="notice error" role="alert"><?= $unlistedScheduleCount ?> class meetings still use unlisted room codes: <strong><?= e(implode(', ', $unlistedRoomCodes)) ?></strong>. They are hidden from the room grid and must be reassigned in <a href="schedules.php">Edit classes</a> before approval or publishing.</div><?php endif; ?>
+    <?php if ($unlistedScheduleCount > 0): ?><div class="notice error" role="alert"><?= $unlistedScheduleCount ?> class meetings still use unlisted room codes: <strong><?= e(implode(', ', $unlistedRoomCodes)) ?></strong>. Check <a href="rooms">room status</a> or move affected drafts to available rooms before publishing.</div><?php endif; ?>
     <?php if ($bulkPlan && $bulkPlan['year'] === $selectedYearId && $bulkPlan['semester'] === $selectedSemesterId): ?>
       <section class="workflow-clashes workflow-bulk-preview" id="bulk-clash-preview" aria-labelledby="bulk-clash-title">
         <h3 id="bulk-clash-title"><?= $bulkPlan['rebalance'] ?? false ? 'Rebalance preview' : 'Auto-fix preview' ?></h3>
@@ -1921,7 +1746,7 @@ html[data-theme="dark"] .schedule-workflow .workflow-preview-loading::after {
               <input type="hidden" name="action" value="preview_bulk_clashes">
               <button class="button" type="submit" data-loading-label="Finding compatible moves…">Preview auto-fix</button>
             </form>
-            <a href="conflicts.php">Full conflict report</a>
+
           </div>
         </div>
         <div class="workflow-bulk-loading" role="status">
@@ -1969,7 +1794,7 @@ html[data-theme="dark"] .schedule-workflow .workflow-preview-loading::after {
     <?php if ($canPublish): ?>
       <details class="workflow-publish">
         <summary class="button">Publish schedule</summary>
-        <p>Publish <?= $counts['DRAFT'] + $counts['APPROVED'] ?> class meetings for <strong><?= e($selectedYearName . ' · ' . $selectedSemesterName) ?></strong>? Students and instructors will see the updated timetable in their portals.</p>
+        <p>Publish <?= $counts['DRAFT'] + $counts['APPROVED'] ?> class meetings for <strong><?= e($selectedYearName . ' · ' . $selectedSemesterName) ?></strong>? The final timetable will be available to print or save as a PDF.</p>
         <form method="post">
           <input type="hidden" name="csrf_token" value="<?= $csrf ?>"><input type="hidden" name="action" value="approve_publish">
           <input type="hidden" name="academic_year_id" value="<?= $selectedYearId ?>"><input type="hidden" name="semester_id" value="<?= $selectedSemesterId ?>">
@@ -2107,27 +1932,6 @@ html[data-theme="dark"] .schedule-workflow .workflow-preview-loading::after {
     <?php endif; ?>
   </section>
 
-  <section class="requests-section">
-    <details>
-    <summary>Teacher requests to change a class (<?= count($pendingRequests) ?>)</summary>
-    <?php if (!$pendingRequests): ?><p class="muted">There are no requests to review.</p><?php endif; ?>
-    <?php foreach ($pendingRequests as $request): ?>
-      <article class="request">
-        <strong><?= e($request['instructor_name']) ?> · <?= e($request['subject_code']) ?> · <?= e($request['section_code']) ?></strong>
-        <p><?= e($request['reason']) ?></p>
-        <p class="muted">Current: <?= e($request['current_day']) ?> <?= e(scheduleTimeLabel($request['current_start'])) ?>–<?= e(scheduleTimeLabel($request['current_end'])) ?>, <?= e($request['current_room']) ?>
-          <?php if ($request['proposed_day'] || $request['proposed_room']): ?> · Proposed: <?= e($request['proposed_day'] ?: $request['current_day']) ?> <?= e(scheduleTimeLabel($request['proposed_start'] ?: $request['current_start'])) ?>–<?= e(scheduleTimeLabel($request['proposed_end'] ?: $request['current_end'])) ?>, <?= e($request['proposed_room'] ?: $request['current_room']) ?><?php endif; ?>
-        </p>
-        <form method="post" class="actions">
-          <input type="hidden" name="csrf_token" value="<?= $csrf ?>"><input type="hidden" name="action" value="review_request"><input type="hidden" name="request_id" value="<?= (int)$request['id'] ?>">
-          <input type="text" name="review_remarks" placeholder="Review note (optional)" aria-label="Review note">
-          <button class="button" name="decision" value="APPROVED">Approve request</button>
-          <button class="button danger" name="decision" value="REJECTED">Reject request</button>
-        </form>
-      </article>
-    <?php endforeach; ?>
-    </details>
-  </section>
 </main>
 <footer id="footer" class="footer">
   <div class="copyright"><strong>Smart Class Scheduling and Conflict Detection System</strong></div>
