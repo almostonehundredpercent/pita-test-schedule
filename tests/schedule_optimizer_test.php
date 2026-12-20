@@ -27,6 +27,18 @@ function runScheduleOptimizerTests(): void
     ];
 
     expect(scheduleCandidateFits($candidate, ['placements' => []]), 'A free, correctly sized classroom should fit.');
+    $split = [
+        ['day_of_week'=>'MONDAY','start_time'=>'09:30','end_time'=>'10:30'],
+        ['day_of_week'=>'MONDAY','start_time'=>'08:30','end_time'=>'09:30'],
+    ];
+    expect(scheduleAvailabilityAllows($split,$candidate,true), 'Adjacent hours should cover a continuous class in either order.');
+    $split[1]['end_time']='09:29';
+    expect(!scheduleAvailabilityAllows($split,$candidate,true), 'A one-minute gap breaks coverage.');
+    $split[1]['end_time']='09:35';
+    $split[]=['day_of_week'=>'MONDAY','start_time'=>'09:31','end_time'=>'09:32','availability'=>'UNAVAILABLE'];
+    expect(!scheduleAvailabilityAllows($split,$candidate,true), 'A blackout overrides overlapping hours.');
+    expect(!scheduleCandidateFits([...$candidate,'day_of_week'=>'SATURDAY'],['section_day_groups'=>[2=>'TTH']]),'Tuesday/Thursday blocks exclude Saturday.');
+    expect(scheduleCandidateFits([...$candidate,'day_of_week'=>'TUESDAY'],['section_day_groups'=>[2=>'FLEX']]),'Flexible blocks allow Tuesdays.');
     expect(!scheduleCandidateFits($candidate, ['placements' => [[...$candidate, 'section_id' => 3, 'room_id' => 5]]]), 'An instructor cannot teach overlapping meetings.');
     expect(!scheduleCandidateFits($candidate, ['placements' => [[...$candidate, 'section_id' => 3, 'instructor_id' => 9]]]), 'A room cannot host overlapping meetings.');
     expect(!scheduleCandidateFits($candidate, ['placements' => [[...$candidate, 'room_id' => 5, 'instructor_id' => 9]]]), 'A section cannot attend overlapping meetings.');

@@ -63,6 +63,16 @@ function scheduleAvailabilityAllows(array $records, array $candidate, bool $requ
             return true;
         }
     }
+    if (count($available) < 2) return false;
+    // Saved periods can arrive in any order. Only continuous coverage counts.
+    usort($available, static fn($a,$b) => scheduleTimeMinutes($a['start_time']) <=> scheduleTimeMinutes($b['start_time']));
+    $covered = scheduleTimeMinutes($candidate['start_time']);
+    $end = scheduleTimeMinutes($candidate['end_time']);
+    foreach ($available as $window) {
+        if (scheduleTimeMinutes($window['start_time']) > $covered) break;
+        $covered = max($covered, scheduleTimeMinutes($window['end_time']));
+        if ($covered >= $end) return true;
+    }
     return false;
 }
 
@@ -87,14 +97,11 @@ function scheduleCandidateFits(array $candidate, array $state): bool
         return false;
     }
 
-    $sectionGroup = $state['section_day_groups'][(int)$candidate['section_id']] ?? ($candidate['allowed_days'] ?? null);
+    $sectionGroup = $state['section_day_groups'][(int)$candidate['section_id']] ?? scheduleSectionDays($candidate);
     if (is_string($sectionGroup)) {
-        $group = strtoupper($sectionGroup);
-        $allowed = str_contains($group, 'TTH') ? ['TUESDAY', 'THURSDAY', 'SATURDAY'] : ['MONDAY', 'WEDNESDAY', 'FRIDAY'];
-        if (!in_array(strtoupper((string)$candidate['day_of_week']), $allowed, true)) {
-            return false;
-        }
-    } elseif (is_array($sectionGroup) && $sectionGroup
+        $sectionGroup = scheduleSectionDays(['meeting_pattern'=>strtoupper($sectionGroup)]);
+    }
+    if (is_array($sectionGroup) && $sectionGroup
         && !in_array(strtoupper((string)$candidate['day_of_week']), array_map('strtoupper', $sectionGroup), true)) {
         return false;
     }

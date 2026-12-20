@@ -14,6 +14,17 @@ $id = (int)($_GET['faculty'] ?? $faculty[0]['id'] ?? 0);
 $valid = isset(array_column($faculty,null,'id')[$id]);
 $subjects = array_column(currentTeachingSubjects($pdo,$term),null,'id');
 $key = [$term['year_id'] ?? 0,$term['semester_id'] ?? 0,$id];
+function preferenceSnapshot(PDO $pdo, array $key, array $subjects): array {
+    $query = $pdo->prepare('SELECT subject_id FROM faculty_subject_preferences WHERE academic_year_id=? AND semester_id=? AND instructor_id=? ORDER BY subject_id');
+    $query->execute($key);
+    $chosen = $query->fetchAll(PDO::FETCH_COLUMN);
+    $qualifications = $pdo->prepare('SELECT subject_id FROM faculty_qualifications WHERE instructor_id=? ORDER BY subject_id');
+    $qualifications->execute([$key[2]]);
+    $approved = $qualifications->fetchAll(PDO::FETCH_COLUMN);
+    $offered = array_keys($subjects);
+    sort($offered);
+    return [$chosen, $approved, hash('sha256',serialize([$key,$offered,$chosen,$approved]))];
+}
 $error = '';
 if ($_SERVER['REQUEST_METHOD']==='POST') {
     $ids = $_POST['subjects'] ?? [];
@@ -28,6 +39,12 @@ if ($_SERVER['REQUEST_METHOD']==='POST') {
             $lock=$pdo->prepare("SELECT id FROM instructors WHERE status='ACTIVE' AND id=? FOR UPDATE");
             $lock->execute([$id]);
             if (!$lock->fetchColumn()) throw new RuntimeException();
+            $active = currentSchedulingTerm($pdo);
+            $current = array_column(currentTeachingSubjects($pdo,$active),null,'id');
+            if (!$active || $active != $term || array_diff_key($current,$subjects) || array_diff_key($subjects,$current)
+                || ($_POST['snapshot'] ?? '') !== preferenceSnapshot($pdo,$key,$current)[2]) {
+                throw new UnexpectedValueException('The term, subjects or faculty choices changed. Reload before saving again. No changes were saved.');
+            }
             $remove=$pdo->prepare('DELETE FROM faculty_qualifications WHERE instructor_id=? AND subject_id=?');
             $qualify=$pdo->prepare('INSERT INTO faculty_qualifications (instructor_id,subject_id) VALUES (?,?) ON CONFLICT DO NOTHING');
             foreach (array_keys($subjects) as $subject) {
@@ -43,16 +60,11 @@ if ($_SERVER['REQUEST_METHOD']==='POST') {
             exit;
         } catch (Throwable $ex) {
             if ($pdo->inTransaction()) $pdo->rollBack();
-            $error='Could not save preferences. Please retry.';
+            $error=$ex instanceof UnexpectedValueException ? $ex->getMessage() : 'Could not save preferences. Please retry.';
         }
     }
 }
-$query=$pdo->prepare('SELECT subject_id FROM faculty_subject_preferences WHERE academic_year_id=? AND semester_id=? AND instructor_id=?');
-$query->execute($key);
-$chosen=$query->fetchAll(PDO::FETCH_COLUMN);
-$qualifications=$pdo->prepare('SELECT subject_id FROM faculty_qualifications WHERE instructor_id=?');
-$qualifications->execute([$id]);
-$approved=$qualifications->fetchAll(PDO::FETCH_COLUMN);
+[$chosen,$approved,$snapshot]=preferenceSnapshot($pdo,$key,$subjects);
 $currentPage = basename($_SERVER['PHP_SELF']);
 $fullname = (string)($_SESSION['fullname'] ?? $_SESSION['username'] ?? 'Administrator');
 $role = (string)($_SESSION['role'] ?? '');
@@ -114,8 +126,10 @@ $firstName = $nameParts[0] ?? $fullname;
 </select><button class="btn btn-outline-primary">Load</button></form>
 <?php if ($valid && $subjects): ?>
 <form method="post" action="?faculty=<?= $id ?>">
+<input type="hidden" name="snapshot" value="<?= $snapshot ?>">
 <input type="hidden" name="csrf_token" value="<?= availabilityEscape($_SESSION['admin_csrf_token']) ?>"><input type="hidden" name="context" value="<?= implode('-', $key) ?>">
-<input class="form-control mb-3" type="search" aria-label="Filter subjects" placeholder="Find a subject by code or name" oninput="document.querySelectorAll('[data-subject]').forEach(el=>el.hidden=!el.textContent.toLowerCase().includes(this.value.trim().toLowerCase()))">
+<input class="form-control mb-3" type="search" aria-label="Filter subjects" placeholder="Find a subject by code or name" onkeydown="if(event.key==='Enter')event.preventDefault()" oninput="document.querySelectorAll('[data-subject]').forEach(el=>el.hidden=!el.textContent.toLowerCase().includes(this.value.trim().toLowerCase()));document.getElementById('no-subjects').hidden=!!document.querySelector('[data-subject]:not([hidden])')">
+<p id="no-subjects" role="status" hidden>No matching subjects. Try another code or name.</p>
 <div class="row g-2">
 <?php foreach ($subjects as $subject): ?>
 <div class="col-md-6" data-subject>

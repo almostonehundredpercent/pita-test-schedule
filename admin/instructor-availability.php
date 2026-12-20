@@ -38,8 +38,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if (!$id || $id < 1) {
                 throw new RuntimeException('Choose a valid availability record.');
             }
-            $delete = $pdo->prepare('DELETE FROM instructor_availability WHERE id = ? AND ((academic_year_id = ? AND semester_id = ?) OR (academic_year_id IS NULL AND semester_id IS NULL))');
+            $delete = $pdo->prepare('DELETE FROM instructor_availability WHERE id = ? AND ((academic_year_id = ? AND semester_id = ?) OR (academic_year_id IS NULL AND semester_id IS NULL)) RETURNING instructor_id');
             $delete->execute([(int)$id, $term['year_id'] ?? 0, $term['semester_id'] ?? 0]);
+            $instructorId = (int)$delete->fetchColumn();
+            if (!$instructorId) throw new RuntimeException('This period has already been removed or the active term changed. Check the current hours.');
             $_SESSION['instructor_availability_flash'] = ['type' => 'success', 'message' => 'Availability record removed.'];
         } elseif ($action === 'add') {
             $instructorId = filter_var($_POST['instructor_id'] ?? null, FILTER_VALIDATE_INT);
@@ -89,7 +91,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             throw new RuntimeException('Choose a valid action.');
         }
 
-        header('Location: instructor-availability.php' . ($action === 'add' ? '?instructor_id=' . $instructorId : ''));
+        header('Location: instructor-availability.php?instructor_id=' . $instructorId);
         exit;
     } catch (Throwable $exception) {
         if ($pdo->inTransaction()) {
