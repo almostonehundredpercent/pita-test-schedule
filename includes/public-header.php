@@ -1,4 +1,4 @@
-<header class="site-header<?= !empty($publicLoginHeader) ? ' is-scrolled pita-directory' : '' ?>">
+<header class="site-header">
 
     <div class="container pita-content-width">
 
@@ -48,7 +48,7 @@
                     <span class="nav-glyph" aria-hidden="true"><span></span><span></span><span></span></span>
                 </button>
 
-                <nav class="main-navigation<?= !empty($publicLoginHeader) ? ' directory-nav' : '' ?>" id="homepage-navigation" aria-label="Homepage navigation">
+                <nav class="main-navigation" id="homepage-navigation" aria-label="Homepage navigation">
                     <span class="directory-heading" aria-hidden="true">Explore PITA</span>
                     <a href="/index.php#home" data-section="home" <?= empty($publicLoginHeader) ? 'class="is-active" aria-current="location"' : '' ?>><i class="directory-icon bi bi-house-door" aria-hidden="true"></i><span>Home</span></a>
                     <a href="/index.php#about" data-section="about"><i class="directory-icon bi bi-compass" aria-hidden="true"></i><span>About</span></a>
@@ -63,3 +63,58 @@
     </div>
 
 </header>
+
+<script>
+
+    (() => {
+
+        const header = document.querySelector(".site-header");
+        const navigation = document.getElementById("homepage-navigation");
+        const toggle = header?.querySelector(".navigation-toggle");
+        const label = toggle?.querySelector(".navigation-toggle-label");
+        const mobileQuery = window.matchMedia("(max-width: 991px)");
+        if (!header || !navigation || !toggle || !label) return;
+
+        const setExpanded = expanded => {
+            navigation.classList.toggle("is-open", expanded);
+            toggle.setAttribute("aria-expanded", String(expanded));
+            toggle.setAttribute("aria-label", expanded ? "Close navigation menu" : "Open navigation menu");
+            label.textContent = expanded ? "Close" : "Menu";
+        };
+
+        const updateForViewport = () => {
+            header.classList.add("has-mobile-nav");
+            toggle.hidden = !mobileQuery.matches;
+            if (!mobileQuery.matches) setExpanded(false);
+        };
+
+        toggle.addEventListener("click", () => {
+            setExpanded(toggle.getAttribute("aria-expanded") !== "true");
+        });
+
+        navigation.addEventListener("click", event => {
+            if (mobileQuery.matches && event.target.closest("a")) setExpanded(false);
+        });
+
+        document.addEventListener("pointerdown", event => {
+            if (mobileQuery.matches && !header.contains(event.target)) setExpanded(false);
+        });
+
+        document.addEventListener("keydown", event => {
+            if (event.key === "Escape" && toggle.getAttribute("aria-expanded") === "true") {
+                setExpanded(false);
+                toggle.focus();
+            }
+        });
+
+        if (typeof mobileQuery.addEventListener === "function") {
+            mobileQuery.addEventListener("change", updateForViewport);
+        } else {
+            mobileQuery.addListener(updateForViewport);
+        }
+
+        updateForViewport();
+
+    })();
+
+</script>

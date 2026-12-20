@@ -59,7 +59,7 @@ if (session_status() === PHP_SESSION_ACTIVE) {
 
 ?>
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="light">
 
 <head>
     <?php require __DIR__ . '/config/deployment-meta.php'; ?>
@@ -144,8 +144,8 @@ if (session_status() === PHP_SESSION_ACTIVE) {
     ======================================================== -->
 
 
-<link rel="stylesheet" href="/css/mobile-directory.css?v=3">
-<link rel="stylesheet" href="/css/theme-mode.min.css?v=36">
+<link rel="stylesheet" href="/css/public-header.css?v=1">
+<link rel="stylesheet" href="/css/theme-mode.min.css?v=37">
 </head>
 
 
@@ -164,238 +164,117 @@ if (session_status() === PHP_SESSION_ACTIVE) {
 
 <main>
 
-    <section
-        class="login-section pita-hero-backdrop"
-    >
-
+    <section class="login-section pita-hero-backdrop" aria-labelledby="login-title">
         <?php require __DIR__ . '/includes/hero-stars.php'; ?>
 
-        <div class="container pita-content-width">
-
-            <div class="row justify-content-center">
-
-                <div class="login-card-column">
-
-
-                    <!-- =================================================
-                         LOGIN CARD
-                    ================================================== -->
-
-                    <div class="login-card">
-
-                        <div class="login-card-body">
-
-
-                            <!-- =========================================
-                                 HEADER
-                            ========================================== -->
-
-                            <div class="text-center">
-
-                                <img
-                                    src="/img/pita-optimized.webp"
-                                    alt="Polytechnic Institute of Tabaco"
-                                    class="login-card-logo"
-                                    width="56"
-                                    height="56"
-                                >
-
-                                <h1 class="login-title">
-
-                                    Smart Class Scheduling <em>System</em>
-
-                                </h1>
-
-                                <p class="login-description">
-
-                                    Sign in to manage and access your
-                                    academic schedule.
-
-                                </p>
-
-                            </div>
-
-
-                            <!-- =========================================
-                                 LOGIN ERROR
-                            ========================================== -->
-
-
-
-
-                            <!-- =========================================
-                                 LOGIN FORM
-                            ========================================== -->
-
-                            <form
-                                action="auth/authenticate"
-                                method="POST"
-                                class="login-form needs-validation"
-                                novalidate
-                            >
-
-
-                                <!-- =====================================
-                                     USERNAME
-                                ====================================== -->
-
-                                <div class="col-12">
-
-                                    <label
-                                        for="username"
-                                        class="form-label"
-                                    >
-
-                                        Username
-
-                                    </label>
-
-                                    <div class="login-field">
-
-                                        <span class="login-field-icon" aria-hidden="true">
-
-                                            <i class="bi bi-person"></i>
-
-                                        </span>
-
-                                        <input
-                                            type="text"
-                                            name="username"
-                                            id="username"
-                                            class="form-control"
-                                            value=""
-                                            placeholder="Enter your username"
-                                            autocomplete="off"
-                                            autocapitalize="none"
-                                            spellcheck="false"
-                                            required
-                                        >
-
-                                        <div class="invalid-feedback">
-
-                                            Please enter your username.
-
-                                        </div>
-
-                                    </div>
-
-                                </div>
-
-
-                                <!-- =====================================
-                                     PASSWORD
-                                ====================================== -->
-
-                                <div class="col-12">
-
-                                    <label
-                                        for="password"
-                                        class="form-label"
-                                    >
-
-                                        Password
-
-                                    </label>
-
-                                    <div class="login-field">
-
-                                        <span class="login-field-icon" aria-hidden="true">
-
-                                            <i class="bi bi-lock"></i>
-
-                                        </span>
-
-                                        <input
-                                            type="password"
-                                            name="password"
-                                            id="password"
-                                            class="form-control"
-                                            placeholder="Enter your password"
-                                            autocomplete="new-password"
-                                            required
-                                        >
-
-                                        <button
-                                            type="button"
-                                            class="password-toggle"
-                                            id="togglePassword"
-                                            aria-label="Show password"
-                                        >
-
-                                            <i
-                                                class="bi bi-eye"
-                                                id="passwordIcon"
-                                            ></i>
-
-                                        </button>
-
-                                        <div class="invalid-feedback">
-
-                                            Please enter your password.
-
-                                        </div>
-
-                                    </div>
-
-                                </div>
-
-
-                                <!-- =====================================
-                                     LOGIN BUTTON
-                                ====================================== -->
-
-                            <?php if (!empty($error)): ?>
-
-                                <div
-                                    class="login-alert"
-                                    role="alert"
-                                >
-
-
-                                    <?= htmlspecialchars($error) ?>
-
-                                    <button
-                                        type="button"
-                                        class="btn-close"
-                                        aria-label="Close"
-                                    ></button>
-
-                                </div>
-
-                            <?php endif; ?>
-
-                                <div class="col-12">
-
-                                    <button
-                                        type="submit"
-                                        class="btn login-button w-100"
-                                        data-loading-label="Signing in…"
-                                    >
-
-                                        Sign in
-
-                                    </button>
-
-                                </div>
-
-
-                                <div class="login-footnotes">
-                                    <p>For scheduling administrators only</p>
-                                    <a href="/index.php"><span aria-hidden="true">←</span> Back to homepage</a>
-                                </div>
-                            </form>
-
-                        </div>
-
-                    </div>
-
-
-                </div>
-
+        <div class="container pita-content-width login-layout">
+            <div class="login-copy">
+                <p class="login-eyebrow">Administrator sign-in</p>
+                <h1 id="login-title" class="login-title">
+                    Sign in
+                    <em class="pressure-hero__accent">to Smart Class Scheduling</em>
+                </h1>
+                <p class="login-description">Sign in to manage and access your academic schedule.</p>
             </div>
 
+            <form
+                action="auth/authenticate"
+                method="POST"
+                class="login-form needs-validation"
+                novalidate
+            >
+                <div class="col-12">
+                    <label
+                        for="username"
+                        class="form-label"
+                    >
+                        Username
+                    </label>
+                    <div class="login-field">
+                        <span class="login-field-icon" aria-hidden="true">
+                            <i class="bi bi-person"></i>
+                        </span>
+                        <input
+                            type="text"
+                            name="username"
+                            id="username"
+                            class="form-control"
+                            value=""
+                            placeholder="Enter your username"
+                            autocomplete="off"
+                            autocapitalize="none"
+                            spellcheck="false"
+                            required
+                        >
+                        <div class="invalid-feedback">
+                            Please enter your username.
+                        </div>
+                    </div>
+                </div>
+                <div class="col-12">
+                    <label
+                        for="password"
+                        class="form-label"
+                    >
+                        Password
+                    </label>
+                    <div class="login-field">
+                        <span class="login-field-icon" aria-hidden="true">
+                            <i class="bi bi-lock"></i>
+                        </span>
+                        <input
+                            type="password"
+                            name="password"
+                            id="password"
+                            class="form-control"
+                            placeholder="Enter your password"
+                            autocomplete="new-password"
+                            required
+                        >
+                        <button
+                            type="button"
+                            class="password-toggle"
+                            id="togglePassword"
+                            aria-label="Show password"
+                        >
+                            <i
+                                class="bi bi-eye"
+                                id="passwordIcon"
+                            ></i>
+                        </button>
+                        <div class="invalid-feedback">
+                            Please enter your password.
+                        </div>
+                    </div>
+                </div>
+            <?php if (!empty($error)): ?>
+                <div
+                    class="login-alert"
+                    role="alert"
+                >
+                    <?= htmlspecialchars($error) ?>
+                    <button
+                        type="button"
+                        class="btn-close"
+                        aria-label="Close"
+                    ></button>
+                </div>
+            <?php endif; ?>
+                <div class="col-12">
+                    <button
+                        type="submit"
+                        class="btn primary-button login-button w-100"
+                        data-loading-label="Signing in…"
+                    >
+                        Sign in <span class="btn-arrow" aria-hidden="true">→</span>
+                    </button>
+                </div>
+                <div class="login-footnotes">
+                    <p>For scheduling administrators only</p>
+                    <a href="/index.php"><span aria-hidden="true">←</span> Back to homepage</a>
+                </div>
+            </form>
         </div>
-
     </section>
 
 </main>
@@ -544,7 +423,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
 
 
-<script src="/js/mobile-directory.js?v=1" defer></script>
+<script src="/js/home-header.js?v=2" defer></script>
 <script src="/js/loading.min.js?v=1" defer></script>
 </body>
 

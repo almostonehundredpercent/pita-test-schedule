@@ -195,7 +195,7 @@ body.home-hero .site-header .main-navigation a.is-active:not(.login-badge) { box
     --header-h: calc(var(--site-header-height) + 28px);
 }
 body.home-hero .site-header { padding-block: var(--home-header-padding); }
-body.home-hero :is(.site-header .main-navigation .btn-login, .pressure-hero .hero-buttons .btn),
+body.home-hero :is(.site-header .main-navigation .btn-login, .pressure-hero .hero-buttons .btn, .login-form .login-button),
 body.home-hero .site-header.has-mobile-nav .main-navigation.is-open .btn-login {
     display: inline-flex;
     align-items: center;
@@ -211,7 +211,7 @@ body.home-hero .site-header.has-mobile-nav .main-navigation.is-open .btn-login {
     text-decoration: none;
     transition: background-color 200ms, color 200ms, border-color 200ms, transform 200ms, box-shadow 200ms;
 }
-body.home-hero :is(.site-header .main-navigation .btn-login, .pressure-hero .hero-buttons .primary-button),
+body.home-hero :is(.site-header .main-navigation .btn-login, .pressure-hero .hero-buttons .primary-button, .login-form .login-button),
 html[data-theme] body.home-hero .site-header .main-navigation.is-open .btn-login {
     background: var(--accent);
     color: var(--navy) !important;
@@ -221,7 +221,7 @@ html[data-theme] body.home-hero .site-header .main-navigation.is-open .btn-login
 html[data-theme] body.home-hero .site-header .main-navigation .btn-login > :is(span, i) {
     color: inherit !important;
 }
-body.home-hero :is(.site-header .main-navigation .btn-login, .pressure-hero .hero-buttons .primary-button):hover,
+body.home-hero :is(.site-header .main-navigation .btn-login, .pressure-hero .hero-buttons .primary-button, .login-form .login-button):hover:not(:disabled),
 html[data-theme] body.home-hero .site-header .main-navigation.is-open .btn-login:hover {
     background: var(--accent-hover);
     transform: translateY(-1px);
@@ -237,11 +237,11 @@ body.home-hero .pressure-hero .hero-buttons .secondary-button:hover {
     background: rgb(255 255 255 / .1);
     border-color: white;
 }
-.pressure-hero .primary-button .btn-arrow { transition: transform 200ms; }
-.pressure-hero .primary-button:hover .btn-arrow { transform: translateX(3px); }
+.home-hero .primary-button .btn-arrow { transition: transform 200ms; }
+.home-hero .primary-button:hover .btn-arrow { transform: translateX(3px); }
 .pressure-hero .secondary-button svg { flex: 0 0 16px; }
-body.home-hero :is(.site-header .btn-login, .pressure-hero .hero-buttons .btn):active { transform: translateY(0); }
-html[data-theme] body.home-hero :is(.site-header .btn-login, .pressure-hero .hero-buttons .btn):focus-visible {
+body.home-hero :is(.site-header .btn-login, .pressure-hero .hero-buttons .btn, .login-form .login-button):active { transform: translateY(0); }
+html[data-theme] body.home-hero :is(.site-header .btn-login, .pressure-hero .hero-buttons .btn, .login-form .login-button):focus-visible {
     outline: 2px solid white !important;
     outline-offset: 3px;
 }
@@ -523,148 +523,136 @@ html[data-theme="dark"] body .hero.pita-hero-backdrop::after {
 }
 
 .login-page {
-    --login-heading: var(--navy);
+    --site-header-height: 82px;
     margin: 0;
     font-family: "IBM Plex Sans", "Segoe UI", sans-serif;
-    color: var(--theme-text);
     background: var(--theme-surface);
 }
-@media (prefers-color-scheme: dark) {
-    html:not([data-theme]) .login-page {
-        color-scheme: dark;
-        --theme-text: var(--theme-page);
-        --theme-surface: color-mix(in srgb, var(--navy) 65%, black);
-        --theme-muted: color-mix(in srgb, var(--theme-text) 70%, var(--theme-surface));
-        --theme-border: color-mix(in srgb, var(--theme-text) 18%, transparent);
-        --theme-link: var(--accent);
-        --login-heading: var(--theme-text);
-    }
-}
-body.home-hero.login-page .site-header { position: sticky; }
-.login-page .site-header .header-inner { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.login-page .site-header :is(.institution, .main-navigation) { display: flex; align-items: center; gap: 16px; }
-.login-page .site-header .institution { min-width: 0; line-height: 1.25; text-decoration: none; }
-.login-page .site-header .institution-logo { flex: none; }
-.login-page .institution-name > * { display: block; }
-.login-page .institution-name span { font-size: .875rem; }
-.login-page .main-navigation a { text-decoration: none; }
-.login-page .main-navigation .btn-login { color: var(--navy) !important; }
-.login-page .site-header .navigation-toggle { color: white; }
-.login-page .login-section {
+.login-section {
     position: relative;
     display: grid;
     align-items: center;
-    min-height: calc(100svh - 72px);
-    padding-block: clamp(1.5rem, 5vh, 3rem);
+    min-height: 100svh;
+    padding-block: calc(var(--header-h) + 28px - 2 * var(--home-header-padding) + 2.25rem) 3rem;
     overflow: hidden;
+    color: white;
 }
-.login-page .login-section > .container { position: relative; z-index: 1; }
-.login-page .login-card-column { max-width: 440px; padding-inline: 0; }
-.login-page .login-card {
-    --login-field-line: color-mix(in srgb, var(--theme-text) 18%, transparent);
-    --login-focus: var(--login-heading);
-    padding: 40px;
-    color: var(--theme-text);
-    background: var(--theme-surface);
-    border-radius: 16px;
-    box-shadow: 0 24px 60px rgb(0 0 0 / .25);
-}
-.login-page .login-card-logo { display: block; margin: 0 auto 16px; }
-.login-page .login-title {
-    margin: 0;
-    font: 300 28px/1.15 "PITA Inter", system-ui, sans-serif;
-    letter-spacing: -.02em;
-    color: var(--login-heading);
-}
-.login-page .login-title em { font-family: Georgia, serif; }
-.login-page .login-description { margin: 10px 0 22px; font-size: 15px; opacity: .65; }
-.login-page .login-form { display: grid; gap: 16px; }
-.login-page .login-form label { display: block; margin-bottom: 6px; font-size: 13px; font-weight: 500; }
-.login-page .login-field { position: relative; }
-.login-page .login-field-icon {
-    position: absolute;
-    inset: 0 auto auto 14px;
+.login-section .login-layout {
+    position: relative;
+    z-index: 1;
     display: grid;
-    height: 48px;
+    align-items: center;
+    gap: 2.5rem;
+}
+.login-eyebrow {
+    display: inline-flex;
+    margin: 0 0 1rem;
+    padding: .35rem .75rem;
+    border: 1px solid color-mix(in srgb, white 35%, transparent);
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 600;
+}
+.login-title {
+    margin: 0;
+    color: color-mix(in srgb, white 90%, transparent);
+    font: 200 clamp(2.5rem, 12vw, 4rem)/1.02 "PITA Inter", system-ui, sans-serif;
+    letter-spacing: -.04em;
+}
+.login-title .pressure-hero__accent { font-size: .64em; letter-spacing: -.035em; white-space: normal; }
+.login-description {
+    max-width: 40ch;
+    margin: 1.15rem 0 0;
+    color: color-mix(in srgb, white 70%, transparent);
+    font-size: 17px;
+}
+.login-form { display: grid; gap: 1.35rem; min-width: 0; }
+.login-form label {
+    display: block;
+    margin: 0;
+    color: color-mix(in srgb, white 70%, transparent);
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+}
+.login-field { position: relative; }
+.login-field-icon {
+    position: absolute;
+    inset: 0 auto auto 0;
+    display: grid;
+    height: 52px;
     place-items: center;
-    font-size: 16px;
-    opacity: .6;
+    color: color-mix(in srgb, white 60%, transparent);
+    font-size: 18px;
     pointer-events: none;
 }
-.login-page .login-field .form-control {
-    height: 48px;
-    padding: 0 14px 0 42px;
-    border: 1px solid var(--login-field-line);
-    border-radius: 10px;
-    background: var(--theme-surface);
-    color: var(--theme-text);
-    font-size: 16px;
+.login-form .login-field .form-control {
+    height: 52px;
+    padding: 0 0 0 32px;
+    border: 0;
+    border-bottom: 1px solid color-mix(in srgb, white 35%, transparent);
+    border-radius: 0;
+    background: transparent;
+    color: white;
+    font-size: 17px;
     box-shadow: none;
 }
-.login-page .login-field input[type="password"],
-.login-page .login-field #password { padding-inline-end: 48px; }
-.login-page .login-field .form-control::placeholder { color: var(--theme-muted); }
-.login-page .login-field .form-control:focus,
-.login-page .login-card :is(button, a):focus-visible {
-    outline: 2px solid var(--login-focus);
-    outline-offset: 3px;
-    box-shadow: none;
+.login-form .login-field #password { padding-inline-end: 44px; }
+.login-form .login-field .form-control::placeholder { color: color-mix(in srgb, white 45%, transparent); }
+.login-form .login-field .form-control:focus { border-bottom: 2px solid var(--accent); outline: none; }
+.login-form .login-field .form-control:focus-visible,
+.login-form :is(button, a):focus-visible {
+    outline: 2px solid white;
+    outline-offset: 4px;
 }
-.login-page .login-field .form-control:focus { border-color: var(--login-field-line); }
-.login-page .login-field .form-control:invalid { background-image: none; }
-.login-page .password-toggle {
+.login-form .login-field .form-control:-webkit-autofill {
+    -webkit-box-shadow: 0 0 0 52px color-mix(in srgb, var(--navy) 40%, var(--pita-blue)) inset;
+    -webkit-text-fill-color: white;
+    caret-color: white;
+}
+.login-form .login-field .form-control:autofill { color: white; caret-color: white; }
+.login-form .password-toggle {
     position: absolute;
     top: 4px;
-    inset-inline-end: 4px;
+    inset-inline-end: 0;
     display: grid;
     place-items: center;
-    width: 40px;
-    height: 40px;
+    width: 44px;
+    height: 44px;
     padding: 0;
     border: 0;
     border-radius: 7px;
     background: transparent;
-    color: color-mix(in srgb, var(--theme-text) 60%, transparent);
-    font-size: 16px;
+    color: color-mix(in srgb, white 60%, transparent);
+    font-size: 18px;
 }
-.login-page .password-toggle:hover { color: var(--theme-text); }
-.login-page .login-button {
-    height: 48px;
-    border: 0;
-    border-radius: 10px;
-    background: var(--accent);
-    color: var(--navy);
-    font-weight: 600;
-    transition: background-color 200ms ease, transform 200ms ease, box-shadow 200ms ease;
-}
-.login-page .login-button:hover:not(:disabled) {
-    background: var(--accent-hover);
-    color: var(--navy);
-    transform: translateY(-1px);
-    box-shadow: 0 8px 20px rgb(0 0 0 / .25);
-}
-.login-page .login-button:disabled { background: var(--accent); color: var(--navy); }
-.login-page .login-footnotes { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 12px; font-size: 13px; }
-.login-page .login-footnotes p { margin: 0; opacity: .6; }
-.login-page .login-footnotes a { color: var(--login-heading); }
-.login-page .login-footnotes a span { display: inline-block; transition: transform 200ms ease; }
-.login-page .login-footnotes a:hover span { transform: translateX(-3px); }
-.login-page .login-alert {
+.login-form .password-toggle:hover { color: white; }
+body.home-hero .login-form .login-button { height: 48px; }
+.login-form .login-button:disabled { background: var(--accent); color: var(--navy); }
+.login-footnotes { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 12px; font-size: 13px; }
+.login-footnotes p { margin: 0; color: color-mix(in srgb, white 60%, transparent); }
+.login-footnotes a { color: color-mix(in srgb, white 90%, transparent); }
+.login-footnotes a span { display: inline-block; transition: transform 200ms ease; }
+.login-footnotes a:hover span { transform: translateX(-3px); }
+.login-alert {
     position: relative;
-    padding: 2px 32px 2px 10px;
-    color: var(--theme-text);
-    border-inline-start: 2px solid var(--bs-danger);
+    padding: 2px 36px 2px 10px;
+    color: #ffb4a8;
+    border-inline-start: 2px solid currentColor;
     font-size: 14px;
 }
-.login-page .login-alert .btn-close { position: absolute; inset: 0 0 auto auto; }
-.login-page .invalid-feedback { color: var(--theme-text); font-size: 14px; }
-@media (max-width: 991px) {
-    .login-page .login-section { min-height: calc(100svh - 84px); }
-    .login-page .site-header .main-navigation.is-open { width: min(350px, calc(100vw - 48px)); }
+.login-alert .btn-close { position: absolute; inset: 0 0 auto auto; filter: invert(1); }
+.login-form .invalid-feedback { color: #ffb4a8; font-size: 14px; }
+@media (min-width: 900px) {
+    .login-section .login-layout {
+        grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+        gap: clamp(2.5rem, 6vw, 5.5rem);
+    }
+    .login-title { font-size: clamp(3rem, 8vw, 7rem); }
 }
-@media (max-width: 419px) {
-    .login-page .login-card { padding: 24px; }
-    .login-page .login-footnotes { flex-direction: column; text-align: center; }
+@media (max-width: 899px) {
+    .login-footnotes { flex-direction: column; }
 }
 @media (prefers-reduced-motion: reduce) {
     .pita-hero-backdrop::before, .pita-hero-backdrop::after,
@@ -672,6 +660,7 @@ body.home-hero.login-page .site-header { position: sticky; }
     .pita-hero-backdrop::before, .pita-hero-backdrop::after { transform: none; }
     .pita-hero-backdrop .hero-particles span { opacity: .35; }
     .pita-hero-backdrop { background-position: center, center, 0% 50%; }
-    .login-page .login-card *, .login-page .login-card *::before { transition: none; }
-    .login-page .login-button:hover, .login-page .login-footnotes a:hover span { transform: none; }
+    .login-form *, .login-form *::before { transition: none !important; }
+    .login-form .login-button:hover, .login-form .login-button:hover .btn-arrow,
+    .login-footnotes a:hover span { transform: none !important; }
 }

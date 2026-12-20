@@ -166,196 +166,47 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
            HEADER
         ====================================================== */
 
-        .site-header {
 
-            background: linear-gradient(100deg, #f5f8ff 0%, #ffffff 42%, #ffffff 100%);
 
-            position: sticky;
 
-            top: 0;
 
-            z-index: 100;
 
-            box-shadow: 0 9px 26px rgba(0, 24, 74, 0.11);
 
-        }
 
 
-        .header-inner {
 
-            min-height: 82px;
 
-            display: flex;
 
-            align-items: center;
 
-            justify-content: space-between;
 
-        }
 
 
-        .institution {
 
-            display: flex;
 
-            align-items: center;
 
-            gap: 13px;
 
-            color: var(--text-dark);
 
-            text-decoration: none;
 
-        }
 
 
-        .institution:hover {
 
-            color: var(--text-dark);
 
-        }
 
 
-        .institution-logo {
 
-            width: 52px;
 
-            height: 52px;
 
-            object-fit: contain;
 
-        }
 
 
-        .institution-name {
 
-            line-height: 1.25;
 
-        }
 
 
-        .institution-name strong {
 
-            display: block;
 
-            color: #00005B;
 
-            font-size: 16px;
 
-            font-weight: 700;
-
-        }
-
-
-        .institution-name span {
-
-            display: block;
-
-            margin-top: 3px;
-
-            font-size: 14px;
-
-            color: var(--text-muted);
-
-            font-weight: 500;
-
-        }
-
-
-        .main-navigation {
-
-            display: flex;
-
-            align-items: center;
-
-            gap: 7px;
-
-            padding: 5px;
-
-            border: 1px solid #74839a;
-
-            border-radius: 15px;
-
-            background: #f3f7fd;
-
-        }
-
-
-        .main-navigation a {
-
-            min-height: 44px;
-
-            display: inline-flex;
-
-            align-items: center;
-
-            padding: 0 13px;
-
-            border-radius: 10px;
-
-            color: #17345d;
-
-            font-size: 14px;
-
-            font-weight: 600;
-
-            text-decoration: none;
-
-            transition: background-color 180ms ease, color 180ms ease, transform 180ms ease;
-
-        }
-
-
-        .main-navigation a:not(.login-badge):hover {
-
-            background: #ffffff;
-
-            color: #00005B;
-
-        }
-
-
-        .main-navigation a.is-active:not(.login-badge) {
-
-            background: #dceaff;
-
-            color: #0644a8;
-
-            box-shadow: inset 0 -2px #0750c0;
-
-        }
-
-
-        .main-navigation a:focus-visible,
-        .institution:focus-visible {
-
-            border-radius: 6px;
-
-            outline: 3px solid #0750c0;
-
-            outline-offset: 3px;
-
-        }
-
-        .navigation-toggle {
-            display: none;
-            align-items: center;
-            justify-content: center;
-            gap: 8px;
-            min-height: 44px;
-            padding: 0 14px;
-            border: 1px solid #74839a;
-            border-radius: 10px;
-            background: #ffffff;
-            color: #17345d;
-            font: inherit;
-            font-weight: 600;
-            cursor: pointer;
-        }
-
-        .navigation-toggle[hidden] {
-            display: none !important;
-        }
 
         :where(a, button, [role="button"], input, select, textarea):focus-visible {
             outline: 3px solid #0750c0;
@@ -372,54 +223,10 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
            LOGIN BADGE
         ====================================================== */
 
-        .login-badge {
-
-            display: inline-flex;
-
-            align-items: center;
-
-            justify-content: center;
-
-            gap: 6px;
-
-            padding: 7px 14px;
-
-            border: 1px solid #0750c0;
-
-            border-radius: 11px;
-
-            min-height: 46px;
-
-            background: #0750c0;
-
-            color: #ffffff !important;
-
-            font-size: 14px !important;
-
-            font-weight: 600 !important;
-
-            text-decoration: none;
-
-            transition: 0.2s ease;
-
-            box-shadow: 0 5px 14px rgba(7, 80, 192, 0.2);
-
-        }
 
 
-        .login-badge:hover {
 
-            background: #00005B;
 
-            border-color: #00005B;
-
-            color: #ffffff !important;
-
-            box-shadow: 0 8px 18px rgba(7, 80, 192, 0.28);
-
-            transform: translateY(-1px);
-
-        }
 
 
         .login-badge:active,
@@ -462,11 +269,7 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
 
 
 
-        .site-header {
 
-            animation: header-arrive 300ms cubic-bezier(0.16, 1, 0.3, 1) both;
-
-        }
 
 
         .hero-title {
@@ -1223,66 +1026,27 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
             }
 
 
-            .header-inner {
-
-                min-height: 70px;
-                flex-wrap: wrap;
-                gap: 8px;
-
-            }
 
 
-            .institution-logo {
-
-                width: 43px;
-
-                height: 43px;
-
-            }
 
 
-            .institution-name strong {
-
-                font-size: 14px;
-
-            }
 
 
-            .institution-name span {
-
-                font-size: 14px;
-
-            }
 
 
-            .main-navigation {
 
-                width: 100%;
-                flex-wrap: wrap;
-                justify-content: flex-end;
-                gap: 6px;
 
-            }
 
-            .main-navigation .navigation-toggle {
-                display: inline-flex;
-                min-width: 104px;
-            }
 
-            .site-header.has-mobile-nav .main-navigation:not(.is-open) a {
-                display: none;
-            }
 
-            .main-navigation.is-open a {
-                width: 100%;
-                justify-content: flex-start;
-                font-size: 14px;
-            }
 
-            .main-navigation.is-open .login-badge {
-                justify-content: center;
-                font-size: 14px !important;
-            }
+
+
+
+
+
+
+
 
 
             /* HERO */
@@ -1344,16 +1108,7 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
 
             /* LOGIN */
 
-            .login-badge {
 
-                padding: 6px 12px;
-
-                font-size: 14px !important;
-
-
-                min-height: 44px;
-
-            }
 
 
             /* INFORMATION */
@@ -1444,64 +1199,22 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
             }
 
 
-            .institution-name {
-
-                min-width: 0;
-
-            }
 
 
-            .institution-name strong {
-
-                max-width: none;
-
-                font-size: 14px;
-
-                line-height: 1.15;
-
-            }
 
 
-            .institution-name span {
-
-                display: block;
-
-            }
 
 
-            .main-navigation {
-
-                width: 100%;
-
-                justify-content: flex-end;
-
-                gap: 8px;
-
-                padding-top: 4px;
-
-                border-top: 1px solid var(--border);
-
-            }
 
 
-            .main-navigation a {
-
-                min-height: 44px;
-
-                padding: 0 8px;
-
-                font-size: 14px;
-
-            }
 
 
-            .login-badge {
 
-                padding: 6px 12px;
 
-                font-size: 14px !important;
 
-            }
+
+
+
 
 
             .hero-buttons {
@@ -1597,78 +1310,31 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
             padding-inline: 24px;
         }
 
-        .header-inner {
-            min-height: 82px;
-            gap: 24px;
-        }
 
-        .institution-name strong {
-            white-space: nowrap;
-        }
 
-        .site-header .pita-header-actions {
-            display: flex;
-            align-items: center;
-            justify-content: flex-end;
-            gap: 16px;
-            min-width: 0;
-            margin-inline-start: auto;
-        }
 
-        .main-navigation {
-            display: flex;
-            align-items: center;
-            gap: 24px;
-            padding: 0;
-            border: 0;
-            border-radius: 0;
-            background: transparent;
-        }
 
-        html[data-theme] body .site-header .main-navigation {
-            padding: 0 !important;
-            border: 0 !important;
-            background: transparent !important;
-        }
 
-        .main-navigation a:not(.login-badge) {
-            position: relative;
-            min-height: 40px;
-            padding: 0;
-            border-radius: 0;
-            background: transparent;
-            color: #17345d;
-        }
 
-        .main-navigation a.is-active:not(.login-badge) {
-            color: #0644a8;
-            background: transparent;
-            box-shadow: inset 0 -3px var(--pita-blue);
-        }
 
-        html[data-theme] body .site-header .main-navigation a.is-active:not(.login-badge),
-        html[data-theme] body .site-header .main-navigation a:not(.login-badge):hover {
-            color: var(--theme-text, #17345d) !important;
-            background: transparent !important;
-        }
 
-        html[data-theme] body .site-header .main-navigation a.is-active:not(.login-badge) {
-            box-shadow: inset 0 -3px var(--pita-blue);
-        }
 
-        html[data-theme="dark"] body .site-header .main-navigation a.is-active:not(.login-badge) {
-            box-shadow: inset 0 -3px var(--pita-highlight);
-        }
+
+
+
+
+
+
+
+
+
+
 
         html[data-theme="dark"] body .hero .hero-title {
             color: var(--pita-highlight) !important;
         }
 
-        html[data-theme="dark"] body .site-header .navigation-toggle {
-            border-color: #8fb8e7;
-            background: var(--theme-surface, #0b0e13);
-            color: var(--theme-text, #f1f4f8);
-        }
+
 
         html[data-theme="dark"] body .site-header :where(a, button, [role="button"], input, select, textarea):focus-visible,
         html[data-theme="dark"] body .hero :where(a, button, [role="button"], input, select, textarea):focus-visible,
@@ -1676,63 +1342,25 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
             outline-color: var(--pita-highlight) !important;
         }
 
-        .login-badge {
-            width: auto;
-            min-width: 0;
-            height: 40px;
-            min-height: 40px;
-            padding: 0 16px;
-            border-radius: 10px;
-            font-size: 16px !important;
-        }
 
-        .navigation-toggle {
-            min-height: 44px;
-        }
 
-        .site-header .pita-theme-control {
-            height: 40px;
-            gap: 4px;
-            margin: 0;
-            padding: 0 !important;
-            border: 0 !important;
-            border-radius: 0;
-            background: transparent !important;
-            box-shadow: none !important;
-        }
 
-        .site-header .pita-theme-switch {
-            width: 68px;
-            height: 40px;
-            flex-basis: 68px;
-            border: 2px solid #17345d;
-        }
 
-        .site-header .pita-theme-thumb {
-            top: 5px;
-            left: 5px;
-        }
 
-        .site-header .pita-theme-control[data-mode="dark"] .pita-theme-thumb {
-            transform: translateX(28px);
-        }
 
-        html[data-theme="dark"] body .site-header .pita-theme-label {
-            color: #c3cfde !important;
-        }
 
-        html[data-theme="dark"] body .site-header .pita-theme-control[data-mode="dark"] .pita-theme-label[data-theme-label="dark"] {
-            color: #f1f4f8 !important;
-        }
 
-        html[data-theme="dark"] body .site-header .pita-theme-switch {
-            border-color: var(--pita-highlight) !important;
-        }
 
-        html[data-theme="dark"] body .site-header .pita-theme-star {
-            background: #b8e9ff !important;
-            box-shadow: 0 0 5px color-mix(in srgb, var(--pita-highlight) 85%, transparent) !important;
-        }
+
+
+
+
+
+
+
+
+
+
 
         .hero {
             padding-block: 72px;
@@ -1788,168 +1416,56 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
             font-size: 15px;
         }
 
-        .directory-heading,
-        .directory-icon {
-            display: none;
-        }
 
-        .nav-glyph {
-            display: grid;
-            gap: 4px;
-            width: 18px;
-        }
 
-        .nav-glyph span {
-            height: 2px;
-            border-radius: 2px;
-            background: currentColor;
-            transition: transform 220ms ease, opacity 150ms ease;
-        }
 
-        @keyframes directory-open {
-            from { opacity: 0; transform: translateY(-6px) scale(.96); }
-            to { opacity: 1; transform: none; }
-        }
 
-        @keyframes directory-link-in {
-            from { opacity: 0; transform: translateX(8px); }
-            to { opacity: 1; transform: none; }
-        }
+
+
+
+
+
 
         @media (prefers-reduced-motion: reduce) {
-            .site-header.has-mobile-nav .main-navigation.is-open,
-            .site-header.has-mobile-nav .main-navigation.is-open a {
-                animation: none;
-            }
 
-            .nav-glyph span {
-                transition: none;
-            }
+
+
         }
 
         @media (max-width: 991px) {
-            .header-inner {
-                position: relative;
-                gap: 16px;
-            }
 
-            .site-header.has-mobile-nav .main-navigation {
-                display: none;
-            }
 
-            .site-header.has-mobile-nav .navigation-toggle:not([hidden]) {
-                display: inline-grid;
-                grid-auto-flow: column;
-                place-items: center;
-            }
 
-            .navigation-toggle {
-                min-width: 44px;
-                padding-inline: 10px;
-            }
 
-            .navigation-toggle[aria-expanded="true"] .nav-glyph span:first-child {
-                transform: translateY(6px) rotate(45deg);
-            }
 
-            .navigation-toggle[aria-expanded="true"] .nav-glyph span:nth-child(2) {
-                transform: scaleX(0);
-                opacity: 0;
-            }
 
-            .navigation-toggle[aria-expanded="true"] .nav-glyph span:last-child {
-                transform: translateY(-6px) rotate(-45deg);
-            }
 
-            .site-header.has-mobile-nav .main-navigation.is-open {
-                --directory-accent: #0750c0;
-                --directory-soft: #e8f1ff;
-                --directory-line: #c3d3eb;
-                position: absolute;
-                top: calc(100% + 8px);
-                inset-inline-end: 0;
-                z-index: 110;
-                display: grid;
-                grid-template-columns: repeat(2, minmax(0, 1fr));
-                justify-content: stretch;
-                align-items: stretch;
-                width: min(350px, 100%);
-                max-height: min(440px, 72svh);
-                overflow: auto;
-                gap: 8px;
-                padding: 12px !important;
-                border: 1px solid var(--directory-line) !important;
-                border-radius: 16px;
-                background: var(--theme-surface, #fff) !important;
-                box-shadow: 0 18px 42px rgba(6, 23, 67, .24);
-                transform-origin: top right;
-                animation: directory-open 280ms cubic-bezier(.2, .8, .3, 1) both;
-            }
 
-            html[data-theme="dark"] body .site-header.has-mobile-nav .main-navigation.is-open {
-                --directory-accent: #8dd8ff;
-                --directory-soft: #1b324d;
-                --directory-line: #52718d;
-            }
 
-            .site-header.has-mobile-nav .main-navigation.is-open .directory-heading {
-                display: block;
-                grid-column: 1 / -1;
-                padding: 4px 8px 8px;
-                border-bottom: 1px solid var(--directory-line);
-                color: var(--directory-accent);
-                font-size: 13px;
-                font-weight: 700;
-            }
 
-            .site-header.has-mobile-nav .main-navigation.is-open a {
-                display: grid;
-                grid-template-columns: minmax(0, 1fr) auto;
-                grid-template-rows: 1fr auto;
-                align-items: end;
-                gap: 5px 8px;
-                width: 100%;
-                min-height: 76px;
-                padding: 8px 10px;
-                border-radius: 9px;
-                animation: directory-link-in 240ms ease-out both;
-            }
 
-            .site-header.has-mobile-nav .main-navigation.is-open a:nth-of-type(2) { animation-delay: 35ms; }
-            .site-header.has-mobile-nav .main-navigation.is-open a:nth-of-type(3) { animation-delay: 70ms; }
-            .site-header.has-mobile-nav .main-navigation.is-open a:nth-of-type(4) { animation-delay: 105ms; }
 
-            .site-header.has-mobile-nav .main-navigation.is-open .directory-icon {
-                display: grid;
-                grid-column: 1 / -1;
-                align-self: start;
-                place-items: center;
-                width: 30px;
-                height: 30px;
-                border-radius: 7px;
-                background: var(--directory-soft);
-                color: var(--directory-accent);
-            }
 
-            .site-header.has-mobile-nav .main-navigation.is-open a.is-active:not(.login-badge) {
-                box-shadow: inset 0 0 0 1px var(--directory-line);
-            }
 
-            .site-header.has-mobile-nav .main-navigation.is-open a::after {
-                content: "";
-                width: 7px;
-                height: 7px;
-                margin-inline-end: 6px;
-                align-self: center;
-                border-top: 1px solid currentColor;
-                border-right: 1px solid currentColor;
-                transform: rotate(45deg);
-            }
 
-            .site-header.has-mobile-nav .main-navigation.is-open .login-badge {
-                height: auto;
-                background-image: repeating-linear-gradient(135deg, transparent 0 8px, #fff2 8px 9px);
-            }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
             .hero {
                 padding-block: 64px;
@@ -1967,14 +1483,9 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
         }
 
         @media (max-width: 767px) {
-            html[data-theme] body .site-header .header-inner {
-                padding-bottom: 0 !important;
-            }
 
-            html[data-theme] body .site-header .pita-theme-control--in-header {
-                position: static !important;
-                inset: auto !important;
-            }
+
+
 
             .hero-content {
                 padding-inline: 0;
@@ -1998,61 +1509,23 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
 
 
         @media (max-width: 480px) {
-            html[data-theme] body .site-header .header-inner {
-                min-height: 0;
-                display: grid;
-                grid-template-columns: minmax(0, 1fr) max-content;
-                align-items: center;
-                width: max-content;
-                max-width: 100%;
-                margin-inline: auto;
-                gap: 12px;
-                padding-block: 10px !important;
-            }
 
-            .institution {
-                width: auto;
-                min-width: 0;
-                gap: 8px;
-            }
 
-            .institution-logo {
-                width: 40px;
-                height: 40px;
-                flex: none;
-            }
 
-            .institution-name {
-                min-width: 0;
-            }
 
-            .institution-name strong {
-                white-space: normal;
-                font-size: 12px;
-            }
 
-            .institution-name span {
-                margin-top: 2px;
-                font-size: 11px;
-            }
 
-            .site-header .header-inner > .pita-header-actions {
-                width: auto;
-                min-width: 0;
-                gap: 8px;
-                justify-content: flex-end;
-                margin-inline-start: 0;
-            }
 
-            .navigation-toggle {
-                width: 44px;
-                min-width: 44px;
-                padding: 0;
-            }
 
-            .navigation-toggle-label {
-                display: none;
-            }
+
+
+
+
+
+
+
+
+
 
             .hero {
                 min-height: 0;
@@ -2116,9 +1589,7 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
         }
 
         @media (max-width: 360px) {
-            .institution-name span {
-                display: none;
-            }
+
         }
 
         @media (prefers-reduced-motion: reduce) {
@@ -2131,6 +1602,7 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
 
     </style>
 
+<link rel="stylesheet" href="/css/public-header.css?v=1">
 </head>
 
 
@@ -2289,60 +1761,7 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
 
 
 
-<script>
 
-    (() => {
-
-        const header = document.querySelector(".site-header");
-        const navigation = document.getElementById("homepage-navigation");
-        const toggle = header?.querySelector(".navigation-toggle");
-        const label = toggle?.querySelector(".navigation-toggle-label");
-        const mobileQuery = window.matchMedia("(max-width: 991px)");
-        if (!header || !navigation || !toggle || !label) return;
-
-        const setExpanded = expanded => {
-            navigation.classList.toggle("is-open", expanded);
-            toggle.setAttribute("aria-expanded", String(expanded));
-            toggle.setAttribute("aria-label", expanded ? "Close navigation menu" : "Open navigation menu");
-            label.textContent = expanded ? "Close" : "Menu";
-        };
-
-        const updateForViewport = () => {
-            header.classList.add("has-mobile-nav");
-            toggle.hidden = !mobileQuery.matches;
-            if (!mobileQuery.matches) setExpanded(false);
-        };
-
-        toggle.addEventListener("click", () => {
-            setExpanded(toggle.getAttribute("aria-expanded") !== "true");
-        });
-
-        navigation.addEventListener("click", event => {
-            if (mobileQuery.matches && event.target.closest("a")) setExpanded(false);
-        });
-
-        document.addEventListener("pointerdown", event => {
-            if (mobileQuery.matches && !header.contains(event.target)) setExpanded(false);
-        });
-
-        document.addEventListener("keydown", event => {
-            if (event.key === "Escape" && toggle.getAttribute("aria-expanded") === "true") {
-                setExpanded(false);
-                toggle.focus();
-            }
-        });
-
-        if (typeof mobileQuery.addEventListener === "function") {
-            mobileQuery.addEventListener("change", updateForViewport);
-        } else {
-            mobileQuery.addListener(updateForViewport);
-        }
-
-        updateForViewport();
-
-    })();
-
-</script>
 
 
 <script>
@@ -2437,7 +1856,7 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
 
 
 
-<script>document.documentElement.dataset.theme="light";</script><link rel="stylesheet" href="/css/theme-mode.min.css?v=36">
+<script>document.documentElement.dataset.theme="light";</script><link rel="stylesheet" href="/css/theme-mode.min.css?v=37">
 <script src="/js/loading.min.js?v=1" defer></script>
 <script src="/js/hero-pressure.js?v=1" defer></script>
 <script src="/js/home-header.js?v=2" defer></script>
