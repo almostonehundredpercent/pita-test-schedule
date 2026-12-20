@@ -17,6 +17,9 @@ if (!empty($destination) && empty($movePreview['options'])) {
 ?>
             <div class="workflow-move" id="move-preview" aria-live="polite"<?= $dropRejections ? ' data-drop-rejected' : '' ?>>
               <?php if ($dropRejections): ?>
+                <?php if ($selectedMeeting): ?>
+                  <p data-drop-context><?= e($selectedMeeting['subject_code'] . ' · ' . $selectedMeeting['section_code'] . ' · ' . $selectedYearName . ' · ' . $selectedSemesterName) ?></p>
+                <?php endif; ?>
                 <ul data-drop-reasons><?php foreach (array_slice($dropRejections, 0, 4) as $reason): ?><li><?= e($reason) ?></li><?php endforeach; ?></ul>
               <?php endif; ?>
               <?php if ($moveError): ?><p class="notice error" role="alert"><?= e($moveError) ?></p>

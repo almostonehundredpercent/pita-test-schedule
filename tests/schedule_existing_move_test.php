@@ -52,4 +52,16 @@ if ($move['options'] || !str_contains($move['rejections'][0] ?? '', 'booked')) {
     throw new RuntimeException('A booking that overlaps the end of the moved class must be rejected.');
 }
 
+$input['demands'][0]['duration_minutes'] = 90;
+$move = workflowMoveOptions($pdo, 1, 1, 1, ['202' => true], input: $input, cache: $cache);
+if ($move['options'] || !str_contains($move['rejections'][0] ?? '', '60 minutes long, but the curriculum allows 90')) {
+    throw new RuntimeException('The explanation must identify both meeting durations.');
+}
+
+$input['demands'] = [];
+$move = workflowMoveOptions($pdo, 1, 1, 1, ['202' => true], input: $input, cache: $cache);
+if ($move['options'] || !str_contains($move['rejections'][0] ?? '', 'program, year level, and semester')) {
+    throw new RuntimeException('A missing curriculum entry must explain what to check.');
+}
+
 echo "Existing timetable move tests passed.\n";

@@ -2067,12 +2067,13 @@ html[data-theme="dark"] .schedule-workflow .workflow-preview-loading::after {
     <?php endif; ?>
   </section>
 
-<dialog id="timetable-drop-error" class="timetable-drop-error" aria-labelledby="timetable-drop-title" aria-describedby="timetable-drop-reasons">
+<dialog id="timetable-drop-error" class="timetable-drop-error" aria-labelledby="timetable-drop-title" aria-describedby="timetable-drop-context timetable-drop-reasons">
     <h2 id="timetable-drop-title">Can't move this class</h2>
+    <p id="timetable-drop-context" hidden></p>
     <ul id="timetable-drop-reasons"></ul>
     <div class="timetable-drop-actions">
         <a class="button secondary" id="timetable-drop-alternatives" href="#move-preview" hidden>See suggested moves</a>
-        <form method="dialog"><button class="button" autofocus>Close</button></form>
+        <button class="button" id="timetable-drop-close" type="button" autofocus>Close</button>
     </div>
 </dialog>
 </main>
@@ -2097,14 +2098,18 @@ timetable?.addEventListener('dragend', () => {
 });
 const dropErrorDialog = document.getElementById('timetable-drop-error');
 const dropReasons = document.getElementById('timetable-drop-reasons');
+const dropContext = document.getElementById('timetable-drop-context');
+document.getElementById('timetable-drop-close')?.addEventListener('click', () => dropErrorDialog.close());
 const dropAlternatives = document.getElementById('timetable-drop-alternatives');
 let pendingDrop;
 
-function showDropError(reasons, alternatives = '') {
+function showDropError(reasons, alternatives = '', context = '') {
   if (!dropErrorDialog || typeof dropErrorDialog.showModal !== 'function') {
-    window.alert(reasons.join('\n'));
+    window.alert([context, ...reasons].filter(Boolean).join('\n'));
     return;
   }
+  dropContext.textContent = context;
+  dropContext.hidden = !context;
   dropReasons.replaceChildren(...reasons.map(reason => {
     const item = document.createElement('li');
     item.textContent = reason;
@@ -2308,7 +2313,7 @@ timetable?.addEventListener('drop', async event => {
     if (!incoming) throw new Error('Preview missing');
     if (incoming.hasAttribute('data-drop-rejected')) {
       const reasons = Array.from(incoming.querySelectorAll('[data-drop-reasons] li'), item => item.textContent);
-      showDropError(reasons, alternatives);
+      showDropError(reasons, alternatives, incoming.querySelector('[data-drop-context]')?.textContent.trim());
       return;
     }
     const preview = document.getElementById('move-preview');
