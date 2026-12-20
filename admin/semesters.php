@@ -118,6 +118,7 @@ $firstName = preg_split('/\s+/', trim($fullname))[0] ?? $fullname;
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<?php require __DIR__ . '/../config/speed-insights.php'; ?>
     <link rel="icon" href="/img/pita.ico">
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">

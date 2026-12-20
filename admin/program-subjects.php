@@ -145,6 +145,7 @@ if (!$programId || $programId <= 0) {
 <!doctype html>
 <html lang="en">
 <head>
+<?php require __DIR__ . '/../config/speed-insights.php'; ?>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Curriculum | PITA Smart Scheduler</title>
@@ -718,6 +719,7 @@ foreach ($assignedSubjects as $assignedSubject) {
 <html lang="en">
 
 <head>
+<?php require __DIR__ . '/../config/speed-insights.php'; ?>
 
     <meta charset="utf-8">
 
