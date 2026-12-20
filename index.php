@@ -2907,7 +2907,6 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
             <div class="hero-content">
 
 
-                <p class="pressure-hero__eyebrow">Polytechnic Institute of Tabaco</p>
                 <h1 class="hero-title" id="pita-hero-title">
                     <span data-pressure-title>Smart Class Scheduling</span>
                     <em class="pressure-hero__accent">and Conflict Detection System</em>
@@ -3332,7 +3331,7 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
 
 
 
-<script>document.documentElement.dataset.theme="light";</script><link rel="stylesheet" href="/css/theme-mode.min.css?v=29">
+<script>document.documentElement.dataset.theme="light";</script><link rel="stylesheet" href="/css/theme-mode.min.css?v=30">
 <script src="/js/loading.min.js?v=1" defer></script>
 <script src="/js/hero-pressure.js?v=1" defer></script>
 <script src="/js/home-header.js?v=1" defer></script>
