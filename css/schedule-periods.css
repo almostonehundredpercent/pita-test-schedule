@@ -1,0 +1,51 @@
+.schedule-workflow .week-period-controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-block: 0 12px;
+}
+.schedule-workflow .week-period-controls button {
+    min-height: 42px;
+    padding: 6px 14px;
+    border: 1px solid var(--theme-border);
+    border-radius: 8px;
+    background: var(--theme-surface);
+    color: var(--theme-text);
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+}
+.schedule-workflow .week-period-controls button:hover { border-color: var(--theme-link); }
+.schedule-workflow .week-period-controls button[aria-pressed="true"] {
+    background: var(--pita-blue);
+    border-color: var(--pita-blue);
+    color: white;
+}
+.schedule-workflow .week-period-controls button:focus-visible { outline: 2px solid var(--theme-link); outline-offset: 3px; }
+
+.schedule-workflow .week-calendar-wrap.has-week-periods,
+.schedule-workflow .has-week-periods .week-day-timeline-scroll { overflow: visible; }
+.schedule-workflow .has-week-periods .week-calendar { width: 100%; min-width: 0; }
+.schedule-workflow .week-period-controls[hidden],
+.schedule-workflow .has-week-periods :is(.week-hour-label, .week-room-empty)[hidden] { display: none !important; }
+.schedule-workflow .has-week-periods .week-day-heading { flex-wrap: wrap; }
+.schedule-workflow .has-week-periods .week-day-count { white-space: normal; }
+.schedule-workflow .has-week-periods .week-hour-label { min-width: 0; padding-inline: 6px; overflow-wrap: anywhere; }
+.schedule-workflow .has-week-periods .week-class { overflow-wrap: anywhere; }
+.schedule-workflow .has-week-periods .week-class a.edit-class {
+    position: static;
+    align-self: flex-start;
+    margin-top: auto;
+}
+.schedule-workflow .has-week-periods .week-class a.workflow-clash-link { flex-wrap: wrap; }
+.schedule-workflow .is-compact-period .week-time-heading { display: none; }
+.schedule-workflow .is-compact-period .week-room-heading { position: static; border-right: 0; }
+.schedule-workflow .is-compact-period .week-floor-heading span { position: static; }
+.schedule-workflow .is-compact-period .week-room-track { background-image: none; }
+.schedule-workflow .is-compact-period .week-room-empty { position: static; min-height: 36px; }
+.schedule-workflow .is-compact-period .week-class { margin: 6px 10px; }
+.schedule-workflow .is-compact-period .week-class[draggable="true"] { cursor: default; }
+.schedule-workflow:has(.has-week-periods) .week-day-nav { flex-wrap: wrap; overflow-x: visible; }
+@media (max-width: 767px) {
+    .schedule-workflow:has(.has-week-periods) .week-day-nav { position: static; justify-content: flex-start; }
+}

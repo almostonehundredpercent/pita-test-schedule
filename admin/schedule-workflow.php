@@ -1676,6 +1676,7 @@ html[data-theme="dark"] .schedule-workflow .workflow-preview-loading::after {
     <link rel="preload" as="style" href="../css/style.min.css">
     <link href="../css/admin-theme.min.css?v=2" rel="stylesheet">
 <link rel="stylesheet" href="/css/scheduling-intro.css?v=2">
+<link rel="stylesheet" href="/css/schedule-periods.css?v=1">
 </head>
 <body>
 <?php $showSchedulingBreadcrumb = true; include __DIR__ . '/includes/admin-header.php'; ?>
@@ -1913,6 +1914,10 @@ html[data-theme="dark"] .schedule-workflow .workflow-preview-loading::after {
         <p class="room-filter-status" id="room-filter-status" aria-live="polite">Showing <?= count($calendarRooms) ?> of <?= count($calendarRooms) ?> rooms</p>
       </div>
       <p class="room-filter-empty" id="room-filter-empty" hidden>No rooms match these filters. Change the search or room type.</p>
+      <div class="week-period-controls" role="group" aria-label="Time of day" hidden>
+        <button type="button" data-week-period="morning" aria-pressed="true">Morning</button>
+        <button type="button" data-week-period="afternoon" aria-pressed="false">Afternoon</button>
+      </div>
       <div class="week-calendar-wrap" role="region" aria-label="Weekly class schedule, with room rows aligned to a shared time axis.">
         <div class="week-calendar">
           <?php $firstVisibleDay = true; foreach ($weekDays as $day => $dayRooms):
@@ -1927,8 +1932,8 @@ html[data-theme="dark"] .schedule-workflow .workflow-preview-loading::after {
                 <div class="week-day-timeline-scroll" role="region" aria-label="<?= e(ucfirst(strtolower($day))) ?> classes by time and room">
                   <div class="week-day-timeline" style="--per-hour:<?= $perHour ?>;--slot-count:<?= $calendarSlotCount ?>;grid-template-columns:220px repeat(<?= $calendarSlotCount ?>,minmax(0,1fr));grid-template-rows:<?= e($calendarRowTemplate) ?>;min-width:<?= 220 + ($calendarSlotCount * 124 / $perHour) ?>px">
                     <div class="week-time-heading" style="grid-column:1;grid-row:1">Room / time</div>
-                    <?php for ($hour = $calendarStartHour; $hour < $calendarEndHour; $hour++): $hourOffset = ($hour - $calendarStartHour) * $perHour; ?>
-                      <div class="week-hour-label" style="grid-column:<?= 2 + $hourOffset ?>/span <?= $perHour ?>;grid-row:1"><?= e(scheduleTimeLabel(sprintf('%02d:00:00', $hour))) ?></div>
+                    <?php for ($hour = min($calendarStartHour, 11); $hour < max($calendarEndHour, 13); $hour++): $hourOffset = ($hour - $calendarStartHour) * $perHour; ?>
+                      <div class="week-hour-label" data-week-hour="<?= $hour * 60 ?>" <?= $hour < $calendarStartHour || $hour >= $calendarEndHour ? 'hidden' : '' ?> style="grid-column:<?= 2 + $hourOffset ?>/span <?= $perHour ?>;grid-row:1"><?= e(scheduleTimeLabel(sprintf('%02d:00:00', $hour))) ?></div>
                     <?php endfor; ?>
                     <?php foreach ($dayRooms as $roomCode => $roomSchedules):
                       $room = $calendarRoomByCode[$roomCode] ?? [];
@@ -1951,7 +1956,7 @@ html[data-theme="dark"] .schedule-workflow .workflow-preview-loading::after {
                         <span class="week-room-details"><span class="week-room-type"><?= e($roomTypeLabel) ?></span><span class="week-room-capacity"><?= $roomCapacity > 0 ? e($roomCapacity . ' seats') : 'Capacity not set' ?></span><?php if ($roomStatusLabel !== ''): ?><span class="week-room-count"><?= e($roomStatusLabel) ?></span><?php endif; ?><span class="week-room-count"><?= count($roomSchedules) ?> <?= count($roomSchedules) === 1 ? 'class' : 'classes' ?></span></span>
                       </div>
                       <div class="week-room-track" data-day="<?= e($day) ?>" data-start="<?= $calendarStartHour * 60 ?>" data-count="<?= $calendarSlotCount ?>" data-step="<?= $gridMinutes ?>" data-room-code="<?= e($roomCode) ?>" aria-hidden="true" style="--slot-count:<?= $calendarSlotCount ?>;grid-column:2/span <?= $calendarSlotCount ?>;grid-row:<?= $roomRow ?>">
-                        <?php if (!$roomSchedules): ?><span class="week-room-empty">No classes today</span><?php endif; ?>
+                        <span class="week-room-empty" <?= $roomSchedules ? 'hidden' : '' ?>>No classes today</span>
                       </div>
                     <?php endforeach; ?>
                     <?php foreach ($dayRooms as $roomCode => $roomSchedules): foreach ($roomSchedules as $schedule):
@@ -1967,7 +1972,7 @@ html[data-theme="dark"] .schedule-workflow .workflow-preview-loading::after {
                           $cardStart = substr($cardStart, 0, -strlen($meridiem[0]));
                       }
                     ?>
-                      <article class="week-class" <?php if (isset($editable[$schedule['id']])): ?>draggable="true" data-meeting="<?= (int)$schedule['id'] ?>"<?php endif; ?> data-room-code="<?= e($roomCode) ?>" data-cohort="<?= e($cohort['key']) ?>" style="grid-column:<?= 2 + $startSlot ?>/span <?= $durationSlots ?>;grid-row:<?= $roomRow ?>;--cohort-color:<?= e($cohort['color']) ?>;--cohort-bg:<?= e($cohort['bg']) ?>;--cohort-ink:<?= e($cohort['ink']) ?>">
+                      <article class="week-class" <?php if (isset($editable[$schedule['id']])): ?>draggable="true" data-meeting="<?= (int)$schedule['id'] ?>"<?php endif; ?> data-room-code="<?= e($roomCode) ?>" data-cohort="<?= e($cohort['key']) ?>" data-start-minute="<?= $startMinute ?>" data-end-minute="<?= $endMinute ?>" style="grid-column:<?= 2 + $startSlot ?>/span <?= $durationSlots ?>;grid-row:<?= $roomRow ?>;--cohort-color:<?= e($cohort['color']) ?>;--cohort-bg:<?= e($cohort['bg']) ?>;--cohort-ink:<?= e($cohort['ink']) ?>">
                         <div class="week-class-header">
                           <div class="week-class-time"><?= e($cardStart) ?>–<?= e($cardEnd) ?></div>
                           <span class="week-class-section" title="<?= e($cohort['label']) ?>" aria-label="<?= e($schedule['section_code'] . ' · ' . $cohort['label']) ?>"><?= e($schedule['section_code']) ?></span>
@@ -2028,34 +2033,39 @@ html[data-theme="dark"] .schedule-workflow .workflow-preview-loading::after {
 <script src="../js/main.min.js?v=2"></script>
 <script>
 let movingClass;
-document.querySelectorAll('[data-meeting]').forEach(card => {
-  card.addEventListener('dragstart', event => {
-    movingClass = card.dataset.meeting;
-    event.dataTransfer.setData('text/plain', movingClass);
-    event.dataTransfer.effectAllowed = 'move';
-  });
-  card.addEventListener('dragend', () => {
-    movingClass = null;
-    document.querySelectorAll('.drag-target').forEach(row => row.classList.remove('drag-target'));
-  });
+const timetable = document.querySelector('.week-calendar');
+timetable?.addEventListener('dragstart', event => {
+  const card = event.target.closest('.week-class[data-meeting]');
+  if (!card) return;
+  movingClass = card.dataset.meeting;
+  event.dataTransfer.setData('text/plain', movingClass);
+  event.dataTransfer.effectAllowed = 'move';
 });
-document.querySelectorAll('.week-room-track[data-day]').forEach(row => {
-  row.addEventListener('dragover', event => {
-    if (!movingClass) return;
-    event.preventDefault();
-    row.classList.add('drag-target');
-  });
-  row.addEventListener('dragleave', () => row.classList.remove('drag-target'));
-  row.addEventListener('drop', event => {
-    if (!movingClass) return;
-    event.preventDefault();
-    const bounds = row.getBoundingClientRect();
-    const index = Math.floor((event.clientX - bounds.left) * Number(row.dataset.count) / bounds.width);
-    const query = new URLSearchParams({academic_year_id:<?= (int)$selectedYearId ?>, semester_id:<?= (int)$selectedSemesterId ?>,
-      preview_move:movingClass, drop_day:row.dataset.day,
-      drop_room:row.dataset.roomCode, drop_minute:Number(row.dataset.start) + index * Number(row.dataset.step)});
-    location.assign('?' + query + '#move-preview');
-  });
+timetable?.addEventListener('dragend', () => {
+  movingClass = null;
+  timetable.querySelectorAll('.drag-target').forEach(row => row.classList.remove('drag-target'));
+});
+timetable?.addEventListener('dragover', event => {
+  const row = event.target.closest('.week-room-track[data-day]');
+  if (!movingClass || !row) return;
+  event.preventDefault();
+  row.classList.add('drag-target');
+});
+timetable?.addEventListener('dragleave', event => {
+  const row = event.target.closest('.week-room-track');
+  if (row && !row.contains(event.relatedTarget)) row.classList.remove('drag-target');
+});
+timetable?.addEventListener('drop', event => {
+  const row = event.target.closest('.week-room-track[data-day]');
+  if (!movingClass || !row) return;
+  event.preventDefault();
+  const bounds = row.getBoundingClientRect();
+  const slots = Number(row.dataset.count);
+  const index = Math.max(0, Math.min(slots - 1, Math.floor((event.clientX - bounds.left) * slots / bounds.width)));
+  const query = new URLSearchParams({academic_year_id:<?= (int)$selectedYearId ?>, semester_id:<?= (int)$selectedSemesterId ?>,
+    preview_move:movingClass, drop_day:row.dataset.day,
+    drop_room:row.dataset.roomCode, drop_minute:Number(row.dataset.start) + index * Number(row.dataset.step)});
+  location.assign('?' + query + '#move-preview');
 });
 const clashMeetingPicker = document.getElementById('clash-meeting');
 if (clashMeetingPicker) {
@@ -2170,43 +2180,142 @@ cohortFilters.forEach(filter => {
   });
 });
 
-function applyRoomFilters() {
-  const visiblePanel = document.querySelector('[data-week-panel]:not([hidden])');
-  const timeline = visiblePanel?.querySelector('.week-day-timeline');
-  const roomHeadings = visiblePanel ? Array.from(visiblePanel.querySelectorAll('.week-room-heading[data-room-code]')) : [];
-  if (!visiblePanel || !timeline || roomHeadings.length === 0) return;
+const periodControls = document.querySelector('.week-period-controls');
+const periodButtons = Array.from(document.querySelectorAll('[data-week-period]'));
+let activePeriod = 'morning';
 
+function applyRoomFilters() {
+  const timeline = timetable?.querySelector('[data-week-panel]:not([hidden]) .week-day-timeline');
+  if (!timeline) return;
+  const dayStart = <?= $calendarStartHour * 60 ?>;
+  const dayEnd = <?= $calendarEndHour * 60 ?>;
+  const step = <?= $gridMinutes ?>;
+  const start = activePeriod === 'morning' ? Math.min(dayStart, 12 * 60 - 60) : 12 * 60;
+  const end = activePeriod === 'morning' ? 12 * 60 : Math.max(dayEnd, 13 * 60);
+  const slotCount = (end - start) / step;
+  const cardsInTimeline = Array.from(timeline.querySelectorAll('.week-class'));
+  const minutesPerPixel = (end - start) / Math.max(1, timetable.clientWidth - 200);
+  const latestRoomEnd = new Map();
+  const needsStackedCards = cardsInTimeline.some(card => {
+    const from = Math.max(start, Number(card.dataset.startMinute));
+    const to = Math.min(end, Number(card.dataset.endMinute));
+    if (from >= to) return false;
+    const overlaps = from < (latestRoomEnd.get(card.dataset.roomCode) || 0);
+    latestRoomEnd.set(card.dataset.roomCode, to);
+    return overlaps || (to - from) / minutesPerPixel < 66;
+  });
+  const compact = timetable.clientWidth < 760 || needsStackedCards;
   const search = (roomSearchInput?.value || '').trim().toLocaleLowerCase();
   const selectedType = roomTypeFilter?.value || 'all';
   const occupiedOnly = Boolean(occupiedRoomsOnly?.checked);
-  const visibleRooms = new Set();
+  const roomHeadings = Array.from(timeline.querySelectorAll('.week-room-heading'));
+  const roomTracks = new Map(Array.from(timeline.querySelectorAll('.week-room-track'), row => [row.dataset.roomCode, row]));
+  const periodClasses = new Map();
+  const floors = new Set();
+  let visibleCount = 0;
+
+  timeline.classList.toggle('is-compact-period', compact);
+  timeline.style.minWidth = '0';
+  timeline.style.gridTemplateColumns = compact ? 'minmax(0, 1fr)' : 'clamp(132px, 17%, 200px) repeat(' + slotCount + ', minmax(0, 1fr))';
+  timeline.style.setProperty('--slot-count', slotCount);
+  timeline.querySelectorAll('.week-hour-label').forEach(label => {
+    const minute = Number(label.dataset.weekHour);
+    label.hidden = compact || minute < start || minute >= end;
+    if (!label.hidden) label.style.gridColumn = (2 + (minute - start) / step) + ' / span ' + (60 / step);
+  });
+
+  cardsInTimeline.forEach(card => {
+    const from = Math.max(start, Number(card.dataset.startMinute));
+    const to = Math.min(end, Number(card.dataset.endMinute));
+    card.hidden = from >= to;
+    if (card.hasAttribute('data-meeting')) card.draggable = !compact;
+    if (card.hidden) return;
+    card.style.gridColumn = compact ? '1' : (2 + (from - start) / step) + ' / span ' + ((to - from) / step);
+    if (!periodClasses.has(card.dataset.roomCode)) periodClasses.set(card.dataset.roomCode, []);
+    periodClasses.get(card.dataset.roomCode).push(card);
+  });
 
   roomHeadings.forEach(room => {
-    const matchesSearch = (room.dataset.roomSearch || '').toLocaleLowerCase().includes(search);
-    const matchesType = selectedType === 'all' || room.dataset.roomKind === selectedType;
-    const matchesOccupancy = !occupiedOnly || room.dataset.roomOccupied === '1';
-    if (matchesSearch && matchesType && matchesOccupancy) visibleRooms.add(room.dataset.roomCode);
+    const code = room.dataset.roomCode;
+    const cards = periodClasses.get(code) || [];
+    const matches = (room.dataset.roomSearch || '').toLocaleLowerCase().includes(search)
+      && (selectedType === 'all' || room.dataset.roomKind === selectedType)
+      && (!occupiedOnly || cards.length > 0);
+    room.hidden = !matches;
+    cards.forEach(card => { card.hidden = !matches; });
+    if (matches) {
+      visibleCount++;
+      floors.add(room.dataset.roomFloor);
+    }
+    const track = roomTracks.get(code);
+    track.hidden = !matches || (compact && cards.length > 0);
+    track.dataset.start = start;
+    track.dataset.count = slotCount;
+    track.style.setProperty('--slot-count', slotCount);
+    track.style.gridColumn = compact ? '1' : '2 / span ' + slotCount;
+    const empty = track.querySelector('.week-room-empty');
+    empty.hidden = cards.length > 0;
+    empty.textContent = 'No classes this period';
+    room.querySelector('.week-room-count:last-child').textContent = cards.length + (cards.length === 1 ? ' class' : ' classes');
   });
 
-  visiblePanel.querySelectorAll('[data-room-code]').forEach(element => {
-    element.hidden = !visibleRooms.has(element.dataset.roomCode);
-  });
-  const visibleFloors = new Set(roomHeadings.filter(room => visibleRooms.has(room.dataset.roomCode)).map(room => room.dataset.roomFloor));
-  const tracks = ['52px'];
+  const tracks = [compact ? '0px' : '52px'];
   timeline.querySelectorAll('[data-floor-heading], .week-room-heading').forEach(row => {
     if (row.hasAttribute('data-floor-heading')) {
-      row.hidden = !visibleFloors.has(row.dataset.floorHeading);
-      tracks.push(row.hidden ? '0px' : '36px');
+      row.hidden = !floors.has(row.dataset.floorHeading);
+      if (!row.hidden) {
+        row.style.gridRow = tracks.length + 1;
+        tracks.push('36px');
+      }
+      return;
+    }
+    if (row.hidden) return;
+    const track = roomTracks.get(row.dataset.roomCode);
+    const cards = periodClasses.get(row.dataset.roomCode) || [];
+    row.style.gridRow = tracks.length + 1;
+    tracks.push(compact ? 'auto' : 'minmax(112px,auto)');
+    if (compact) {
+      if (!track.hidden) {
+        track.style.gridRow = tracks.length + 1;
+        tracks.push('auto');
+      }
+      cards.forEach(card => {
+        card.style.gridRow = tracks.length + 1;
+        tracks.push('auto');
+      });
     } else {
-      tracks.push(row.hidden ? '0px' : 'minmax(112px,auto)');
+      track.style.gridRow = row.style.gridRow;
+      cards.forEach(card => { card.style.gridRow = row.style.gridRow; });
     }
   });
   timeline.style.gridTemplateRows = tracks.join(' ');
-
   if (roomFilterStatus) {
-    roomFilterStatus.textContent = `Showing ${visibleRooms.size} of ${roomHeadings.length} ${roomHeadings.length === 1 ? 'room' : 'rooms'}`;
+    roomFilterStatus.textContent = `Showing ${visibleCount} of ${roomHeadings.length} ${roomHeadings.length === 1 ? 'room' : 'rooms'}`;
   }
-  if (roomFilterEmpty) roomFilterEmpty.hidden = visibleRooms.size > 0;
+  if (roomFilterEmpty) roomFilterEmpty.hidden = visibleCount > 0;
+}
+
+if (periodControls && timetable) {
+  periodControls.hidden = false;
+  timetable.closest('.week-calendar-wrap').classList.add('has-week-periods');
+  if (<?= $calendarStartHour >= 12 ? 'true' : 'false' ?>) activePeriod = 'afternoon';
+  const updatePeriodButtons = () => periodButtons.forEach(button => {
+    button.setAttribute('aria-pressed', String(button.dataset.weekPeriod === activePeriod));
+  });
+  periodButtons.forEach(button => button.addEventListener('click', () => {
+    activePeriod = button.dataset.weekPeriod;
+    updatePeriodButtons();
+    applyRoomFilters();
+  }));
+  updatePeriodButtons();
+  if ('ResizeObserver' in window) {
+    let width = timetable.clientWidth;
+    new ResizeObserver(() => {
+      if (timetable.clientWidth === width) return;
+      width = timetable.clientWidth;
+      applyRoomFilters();
+    }).observe(timetable);
+  }
 }
 
 roomSearchInput?.addEventListener('input', applyRoomFilters);
