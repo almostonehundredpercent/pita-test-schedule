@@ -153,7 +153,7 @@ if (!$programId || $programId <= 0) {
     <link rel="stylesheet" href="/bootstrap-icons/portal-icons.css?v=1">
     <link rel="stylesheet" href="/css/ibm-plex-sans-v23.css">
     <link rel="stylesheet" href="/css/admin-theme.min.css?v=3">
-    <link rel="stylesheet" href="/css/curriculum-picker.css?v=1">
+    <style><?php readfile(__DIR__ . '/../css/curriculum-picker.css'); ?></style>
 </head>
 <body>
 <?php $adminBreadcrumbPage = 'Curriculum'; require __DIR__ . '/includes/admin-header.php'; ?>
