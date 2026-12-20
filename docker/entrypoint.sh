@@ -11,7 +11,7 @@ startup_log() { echo "[startup] $1 done at +$(( $(date +%s) - STARTUP_T0 ))s"; }
 : "${PGPASSWORD:?Set PGPASSWORD}"
 : "${PGSSLMODE:=verify-full}"
 : "${PGSSLROOTCERT:=/etc/secrets/supabase-root.crt}"
-: "${DEMO_ADMIN_PASSWORD:?Set DEMO_ADMIN_PASSWORD}"
+
 export DB_DRIVER=pgsql
 
 if [ ! -r "$PGSSLROOTCERT" ]; then
@@ -33,10 +33,15 @@ export PGCONNECT_TIMEOUT=10
 setup_checksum=$(sha256sum database/startup.sql database/supabase.sql database/migrations/*.sql | sha256sum)
 setup_checksum=${setup_checksum%% *}
 demo_admin_hash=$(php -r 'echo password_hash(getenv("DEMO_ADMIN_PASSWORD"), PASSWORD_DEFAULT);')
+if [[ -n "$demo_admin_hash" ]]; then
+    sync_demo_admin=true
+else
+    sync_demo_admin=false
+fi
 setup_log=$(mktemp)
 trap 'rm -f "$setup_log"' EXIT
 for attempt in $(seq 1 40); do
-    if PITA_SETUP_CHECKSUM="$setup_checksum" PITA_DEMO_ADMIN_HASH="$demo_admin_hash" \
+    if PITA_SETUP_CHECKSUM="$setup_checksum" PITA_DEMO_ADMIN_HASH="$demo_admin_hash" PITA_SYNC_DEMO_ADMIN="$sync_demo_admin" \
         psql --no-psqlrc --set=ON_ERROR_STOP=on --file=/var/www/html/database/startup-on-change.sql >"$setup_log" 2>&1; then
         cat "$setup_log"
         break

@@ -27,6 +27,9 @@ SELECT EXISTS (
     ON CONFLICT (singleton) DO UPDATE SET checksum = EXCLUDED.checksum;
 \endif
 
+\getenv sync_demo_admin PITA_SYNC_DEMO_ADMIN
+\if :sync_demo_admin
 \ir sync-demo-admin.sql
+\endif
 
 \ir faculty-preferences.sql
