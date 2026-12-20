@@ -146,6 +146,8 @@ if (session_status() === PHP_SESSION_ACTIVE) {
 
 <link rel="stylesheet" href="/css/public-header.css?v=1">
 <link rel="stylesheet" href="/css/theme-mode.min.css?v=38">
+<link rel="stylesheet" href="/css/public-transitions.css?v=1">
+<script src="/js/public-transitions.js?v=1" defer></script>
 </head>
 
 
@@ -164,13 +166,13 @@ if (session_status() === PHP_SESSION_ACTIVE) {
 
 <main>
 
-    <section class="login-section pita-hero-backdrop" aria-labelledby="login-title">
+    <section class="login-section" aria-labelledby="login-title">
         <?php require __DIR__ . '/includes/hero-stars.php'; ?>
 
-        <div class="container pita-content-width login-layout">
+        <div class="container pita-content-width login-layout" data-public-page-content>
             <div class="login-copy">
                 <p class="login-eyebrow">Administrator sign-in</p>
-                <h1 id="login-title" class="login-title">
+                <h1 id="login-title" tabindex="-1" class="login-title">
                     Sign in
                     <em class="pressure-hero__accent">to Smart Class Scheduling</em>
                 </h1>
@@ -263,7 +265,7 @@ if (session_status() === PHP_SESSION_ACTIVE) {
                 <div class="col-12">
                     <button
                         type="submit"
-                        class="btn primary-button login-button w-100"
+                        class="btn primary-button login-button w-100" data-public-primary-cta
                         data-loading-label="Signing in…"
                     >
                         Sign in <span class="btn-arrow" aria-hidden="true">→</span>
@@ -423,7 +425,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
 
 
-<script src="/js/home-header.js?v=2" defer></script>
+<script src="/js/home-header.js?v=3" defer></script>
 <script src="/js/loading.min.js?v=1" defer></script>
 </body>
 

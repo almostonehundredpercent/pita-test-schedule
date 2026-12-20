@@ -1603,6 +1603,8 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
     </style>
 
 <link rel="stylesheet" href="/css/public-header.css?v=1">
+<link rel="stylesheet" href="/css/public-transitions.css?v=1">
+<script src="/js/public-transitions.js?v=1" defer></script>
 </head>
 
 
@@ -1623,18 +1625,18 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
      HERO
 ====================================================== -->
 
-<section class="hero pressure-hero pita-hero-backdrop" aria-labelledby="pita-hero-title">
+<section class="hero pressure-hero" aria-labelledby="pita-hero-title">
 
     <?php require __DIR__ . '/includes/hero-stars.php'; ?>
 
     <div class="container pita-content-width">
 
-        <div class="hero-inner">
+        <div class="hero-inner" data-public-page-content>
 
             <div class="hero-content">
 
 
-                <h1 class="hero-title" id="pita-hero-title">
+                <h1 class="hero-title" id="pita-hero-title" tabindex="-1">
                     <span data-pressure-title>Smart Class Scheduling</span>
                     <em class="pressure-hero__accent">and Conflict Detection System</em>
                 </h1>
@@ -1651,7 +1653,7 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
                     <a href="/index.php#about" class="primary-button btn">
                         Explore the system <span class="btn-arrow" aria-hidden="true">→</span>
                     </a>
-                    <a href="/login" class="secondary-button btn">
+                    <a href="/login" class="secondary-button btn" data-public-primary-cta>
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M14 4h5v16h-5M3 12h12m-4-4 4 4-4 4"/></svg>
                         Sign in to the system
                     </a>
@@ -1859,7 +1861,7 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
 <script>document.documentElement.dataset.theme="light";</script><link rel="stylesheet" href="/css/theme-mode.min.css?v=37">
 <script src="/js/loading.min.js?v=1" defer></script>
 <script src="/js/hero-pressure.js?v=1" defer></script>
-<script src="/js/home-header.js?v=2" defer></script>
+<script src="/js/home-header.js?v=3" defer></script>
 <script src="/js/home-sections.js?v=1" defer></script>
 </body>
 

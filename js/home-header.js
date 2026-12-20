@@ -25,6 +25,7 @@
         observer.observe(header);
         if (content) observer.observe(content);
     }
+    window.addEventListener('pageshow', sync);
     window.addEventListener('resize', measure, { passive: true });
     document.fonts?.ready.then(measure);
     measure();
