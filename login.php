@@ -1169,23 +1169,6 @@ if (session_status() === PHP_SESSION_ACTIVE) {
                     </div>
 
 
-                    <!-- =================================================
-                         FOOTER
-                    ================================================== -->
-
-                    <div class="login-footer">
-
-                        <div>
-
-                            <?= date('Y') ?>
-
-                            Polytechnic Institute of Tabaco
-
-                        </div>
-
-                    </div>
-
-
                 </div>
 
             </div>
@@ -1195,6 +1178,7 @@ if (session_status() === PHP_SESSION_ACTIVE) {
     </section>
 
 </main>
+<?php require __DIR__ . '/includes/footer.php'; ?>
 
 
 <!-- =========================================================
@@ -1457,7 +1441,7 @@ document.addEventListener("DOMContentLoaded", function () {
 </script>
 
 
-<script>document.documentElement.dataset.theme="light";</script><link rel="stylesheet" href="/css/theme-mode.min.css?v=25">
+<script>document.documentElement.dataset.theme="light";</script><link rel="stylesheet" href="/css/theme-mode.min.css?v=26">
 <script src="/js/mobile-directory.js?v=1" defer></script>
 <script src="/js/loading.min.js?v=1" defer></script>
 </body>

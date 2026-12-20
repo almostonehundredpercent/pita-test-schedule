@@ -2331,12 +2331,7 @@ $completedSubjectsCount = count(array_filter(
 </main>
 
 
-    <footer id="footer" class="footer">
-        <div class="copyright">
-            <strong><span>Smart Class Scheduling and Conflict Detection System</span></strong>
-        </div>
-        <div class="credits">Polytechnic Institute of Tabaco</div>
-    </footer>
+    <?php require __DIR__ . '/../includes/footer.php'; ?>
 
     <a href="#" class="back-to-top d-flex align-items-center justify-content-center">
         <i class="bi bi-arrow-up-short"></i>

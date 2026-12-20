@@ -177,5 +177,5 @@ $currentPage = basename($_SERVER['PHP_SELF']);
 </script>
 
 </aside>
-<script>document.documentElement.dataset.theme="light";</script><link rel="stylesheet" href="/css/theme-mode.min.css?v=25">
+<script>document.documentElement.dataset.theme="light";</script><link rel="stylesheet" href="/css/theme-mode.min.css?v=26">
 <script src="../js/loading.js?v=3" defer></script>

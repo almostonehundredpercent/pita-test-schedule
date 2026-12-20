@@ -3995,69 +3995,7 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
      FOOTER
 ====================================================== -->
 
-<footer class="site-footer">
-
-    <div class="container">
-
-        <div class="footer-inner">
-
-
-            <!-- FOOTER INSTITUTION -->
-
-            <div class="footer-institution">
-
-                <img
-                    src="/img/pita-optimized.webp"
-                    alt="Polytechnic Institute of Tabaco Logo"
-                    class="footer-logo"
-                    width="48"
-                    height="48"
-                    loading="lazy"
-                >
-
-                <div>
-
-                    <div class="footer-title">
-
-                        Polytechnic Institute of Tabaco
-
-                    </div>
-
-                    <div class="footer-text">
-
-                        Smart Class Scheduling and Conflict Detection System
-
-                    </div>
-
-                </div>
-
-            </div>
-
-
-
-            <!-- FOOTER COPYRIGHT -->
-
-            <div class="footer-meta">
-                <nav class="footer-nav" aria-label="Footer navigation">
-                    <a href="/index.php#home">Home</a>
-                    <a href="/index.php#about">About</a>
-                    <a href="/index.php#benefits">Benefits</a>
-                    <a href="/login">Login</a>
-                </nav>
-                <p class="footer-text footer-contact">
-                    Contact: <a href="mailto:<?= htmlspecialchars($contactEmail, ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($contactEmail, ENT_QUOTES, 'UTF-8') ?></a>
-                </p>
-                <div class="footer-text footer-copyright">
-                    © <?= date('Y') ?> Polytechnic Institute of Tabaco
-                </div>
-            </div>
-
-
-        </div>
-
-    </div>
-
-</footer>
+<?php require __DIR__ . '/includes/footer.php'; ?>
 
 
 
@@ -4513,7 +4451,7 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
     })();
 </script>
 
-<script>document.documentElement.dataset.theme="light";</script><link rel="stylesheet" href="/css/theme-mode.min.css?v=25">
+<script>document.documentElement.dataset.theme="light";</script><link rel="stylesheet" href="/css/theme-mode.min.css?v=26">
 <script src="/js/loading.min.js?v=1" defer></script>
 </body>
 

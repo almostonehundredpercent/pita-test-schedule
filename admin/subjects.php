@@ -2814,24 +2814,7 @@ include __DIR__ . '/includes/sidebar.php';
      FOOTER
 ====================================================== -->
 
-<footer
-    id="footer"
-    class="footer"
->
-
-    <div class="copyright">
-
-        <strong>
-            Smart Class Scheduling and Conflict Detection System
-        </strong>
-
-    </div>
-
-    <div class="credits">
-        Polytechnic Institute of Tabaco
-    </div>
-
-</footer>
+<?php require __DIR__ . '/../includes/footer.php'; ?>
 
 
 <a
