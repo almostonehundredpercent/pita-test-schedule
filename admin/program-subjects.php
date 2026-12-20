@@ -142,16 +142,50 @@ $programId = filter_var($_GET['program_id'] ?? null,FILTER_VALIDATE_INT);
 if (!$programId || $programId <= 0) {
     $programs = $pdo->query("SELECT id,program_code,program_name FROM programs WHERE status='ACTIVE' ORDER BY program_code")->fetchAll(PDO::FETCH_ASSOC);
     ?>
-    <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Curriculum | PITA Smart Scheduler</title>
-    <link rel="stylesheet" href="/bootstrap/css/bootstrap.min.css"></head>
-    <body class="bg-light"><main class="container py-5" style="max-width:820px">
-    <a href="/admin/schedule-workflow">Back to timetable</a>
-    <h1 class="h3 mt-4">Curriculum</h1><p>Select a program to assign subjects by year level and semester.</p>
-    <div class="list-group"><?php foreach ($programs as $program): ?>
-    <a class="list-group-item list-group-item-action p-3" href="?program_id=<?= (int)$program['id'] ?>"><strong><?= htmlspecialchars($program['program_code']) ?></strong> &middot; <?= htmlspecialchars($program['program_name']) ?></a>
-    <?php endforeach; ?></div><a class="btn btn-outline-primary mt-4" href="/admin/programs">Manage programs</a>
-    </main></body></html>
+    <link rel="icon" href="/img/pita.ico">
+    <link rel="stylesheet" href="/bootstrap/css/bootstrap.min.css">
+    <link rel="stylesheet" href="/bootstrap-icons/portal-icons.css?v=1">
+    <link rel="stylesheet" href="/css/ibm-plex-sans-v23.css">
+    <link rel="stylesheet" href="/css/admin-theme.min.css?v=3">
+    <link rel="stylesheet" href="/css/curriculum-picker.css?v=1">
+</head>
+<body>
+<?php $adminBreadcrumbPage = 'Curriculum'; require __DIR__ . '/includes/admin-header.php'; ?>
+<main id="main" class="main curriculum-picker">
+    <div class="curriculum-heading">
+        <div>
+            <h1>Curriculum</h1>
+            <p>Select a program to assign subjects by year level and semester.</p>
+        </div>
+        <div class="curriculum-actions">
+            <a href="/admin/schedule-workflow" class="curriculum-back"><span aria-hidden="true">&larr;</span> Back to timetable</a>
+            <a class="btn btn-outline-primary" href="/admin/programs">Manage programs</a>
+        </div>
+    </div>
+    <?php if ($programs): ?>
+        <ul class="curriculum-programs" aria-label="Active programs">
+            <?php foreach ($programs as $program): ?>
+                <li>
+                    <a class="curriculum-program" href="?program_id=<?= (int)$program['id'] ?>">
+                        <span class="curriculum-program-code"><?= e($program['program_code']) ?></span>
+                        <span class="curriculum-program-name"><?= e($program['program_name']) ?></span>
+                        <span class="curriculum-open" aria-hidden="true">&rarr;</span>
+                    </a>
+                </li>
+            <?php endforeach; ?>
+        </ul>
+    <?php else: ?>
+        <p class="curriculum-empty">No active programs. Open Manage programs to add or activate one.</p>
+    <?php endif; ?>
+</main>
+</body>
+</html>
     <?php exit;
 }
 

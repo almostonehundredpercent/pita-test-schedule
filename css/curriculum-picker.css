@@ -1,0 +1,66 @@
+#main.curriculum-picker {
+    color: var(--text);
+    padding-block: 32px;
+}
+.curriculum-picker .curriculum-heading,
+.curriculum-picker .curriculum-programs,
+.curriculum-picker .curriculum-empty { max-width: 72rem; }
+.curriculum-picker .curriculum-heading {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: end;
+    gap: 16px;
+    margin-bottom: 24px;
+}
+#main.curriculum-picker h1 {
+    margin: 0 0 6px;
+    color: var(--text);
+    font-size: 28px;
+    font-weight: 600;
+    letter-spacing: -.02em;
+}
+.curriculum-picker .curriculum-heading p { margin: 0; font-size: 15px; }
+.curriculum-picker .curriculum-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.curriculum-picker .curriculum-back { color: var(--primary-ink); text-decoration: underline; text-underline-offset: 3px; }
+.curriculum-picker .curriculum-programs {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+    gap: 12px;
+    padding: 0;
+    margin: 0;
+    list-style: none;
+}
+.curriculum-picker .curriculum-program {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 14px;
+    height: 100%;
+    min-height: 84px;
+    padding: 14px 16px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--surface);
+    color: var(--text);
+    text-decoration: none;
+}
+.curriculum-picker .curriculum-program:hover {
+    border-color: var(--primary-ink);
+    background: color-mix(in srgb, var(--primary) 5%, var(--surface));
+}
+.curriculum-picker .curriculum-program-code {
+    display: grid;
+    place-items: center;
+    min-width: 60px;
+    min-height: 42px;
+    padding-inline: 8px;
+    border-radius: 8px;
+    background: color-mix(in srgb, var(--primary) 10%, var(--surface));
+    color: var(--primary-ink);
+    font-weight: 700;
+}
+.curriculum-picker .curriculum-program-name { font-size: 15px; line-height: 1.35; overflow-wrap: anywhere; }
+.curriculum-picker .curriculum-open { color: var(--primary-ink); font-size: 20px; }
+.curriculum-picker a:focus-visible { outline: 2px solid var(--primary-ink); outline-offset: 3px; }
+.curriculum-picker .curriculum-empty { padding: 16px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); }
