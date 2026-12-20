@@ -451,15 +451,6 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
 
             padding: 36px 0;
 
-            background:
-                radial-gradient(ellipse at 82% 20%, rgba(7, 80, 192, 0.28) 0%, rgba(7, 80, 192, 0) 38%),
-                radial-gradient(ellipse at 38% 90%, rgba(20, 93, 205, 0.30) 0%, rgba(20, 93, 205, 0) 44%),
-                var(--pita-hero-gradient);
-
-            background-size: 100% 100%, 100% 100%, 220% 220%;
-
-            background-position: center, center, 100% 50%;
-
             animation: hero-gradient-arrive 850ms cubic-bezier(0.16, 1, 0.3, 1) both;
 
             color: #ffffff;
@@ -469,163 +460,6 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
         }
 
 
-        .hero::before {
-
-            content: "";
-
-            position: absolute;
-
-            inset: -8%;
-
-            z-index: 0;
-
-            pointer-events: none;
-
-            opacity: 0.78;
-
-            will-change: transform;
-
-            background:
-                radial-gradient(ellipse at 24% 32%, rgba(63, 143, 255, 0.58) 0%, rgba(63, 143, 255, 0) 34%),
-                radial-gradient(ellipse at 72% 64%, rgba(7, 80, 192, 0.58) 0%, rgba(7, 80, 192, 0) 38%),
-                radial-gradient(ellipse at 83% 16%, rgba(116, 202, 255, 0.38) 0%, rgba(116, 202, 255, 0) 25%);
-
-            transform: translate3d(-3.8%, -2%, 0) scale(1.04);
-
-            animation: ambient-gradient-flow 9s ease-in-out infinite alternate;
-
-        }
-
-
-        .hero::after {
-
-            content: "";
-
-            position: absolute;
-
-            inset: -28%;
-
-            z-index: 0;
-
-            pointer-events: none;
-
-            opacity: 0.88;
-
-            background:
-                radial-gradient(ellipse at 18% 76%, rgba(7, 80, 192, 0.60) 0%, rgba(7, 80, 192, 0) 23%),
-                radial-gradient(ellipse at 84% 34%, rgba(116, 202, 255, 0.48) 0%, rgba(116, 202, 255, 0) 25%),
-                radial-gradient(ellipse at 53% 52%, rgba(44, 119, 255, 0.42) 0%, rgba(44, 119, 255, 0) 29%);
-
-            filter: blur(22px);
-
-            transform: translate3d(-5%, 3%, 0) scale(0.96);
-
-            animation: ambient-light-drift 12s ease-in-out infinite alternate;
-
-        }
-
-        html[data-theme="dark"] body .hero.hero::before {
-            opacity: .38 !important;
-        }
-
-        html[data-theme="dark"] body .hero.hero::after {
-            opacity: .22 !important;
-        }
-
-
-        .hero-particles {
-
-            position: absolute;
-
-            inset: 0;
-
-            z-index: 0;
-
-            overflow: hidden;
-
-            pointer-events: none;
-
-        }
-
-
-        .hero-particles span {
-
-            position: absolute;
-
-            width: 4px;
-
-            height: 4px;
-
-            border-radius: 50%;
-
-            background: rgba(205, 231, 255, 0.92);
-
-            box-shadow: 0 0 11px rgba(116, 202, 255, 0.9);
-
-            opacity: 0;
-
-            will-change: transform, opacity;
-
-            animation: hero-particle-drift var(--particle-duration, 7s) ease-in-out var(--particle-delay, 0s) infinite;
-
-        }
-
-
-        .hero-particles span:nth-child(1) { left: 12%; top: 22%; --particle-x: 23px; --particle-y: -28px; --particle-duration: 6s; }
-        .hero-particles span:nth-child(2) { left: 28%; top: 74%; --particle-x: -18px; --particle-y: -34px; --particle-duration: 7.4s; --particle-delay: -2s; }
-        .hero-particles span:nth-child(3) { left: 47%; top: 18%; --particle-x: 15px; --particle-y: -24px; --particle-duration: 5.6s; --particle-delay: -3s; }
-        .hero-particles span:nth-child(4) { left: 61%; top: 82%; --particle-x: 21px; --particle-y: -25px; --particle-duration: 8s; --particle-delay: -1s; }
-        .hero-particles span:nth-child(5) { left: 76%; top: 23%; --particle-x: -24px; --particle-y: -32px; --particle-duration: 6.7s; --particle-delay: -4s; }
-        .hero-particles span:nth-child(6) { left: 89%; top: 68%; --particle-x: -14px; --particle-y: -27px; --particle-duration: 5.9s; --particle-delay: -2.5s; }
-        .hero-particles span:nth-child(7) { left: 37%; top: 46%; --particle-x: -16px; --particle-y: -36px; --particle-duration: 7.8s; --particle-delay: -5s; }
-        .hero-particles span:nth-child(8) { left: 55%; top: 59%; --particle-x: 23px; --particle-y: -21px; --particle-duration: 6.3s; --particle-delay: -1.5s; }
-        .hero-particles span:nth-child(9) { left: 7%; top: 66%; --particle-x: 14px; --particle-y: -23px; --particle-duration: 7.1s; --particle-delay: -3.5s; }
-        .hero-particles span:nth-child(10) { left: 95%; top: 41%; --particle-x: -20px; --particle-y: -30px; --particle-duration: 8.2s; --particle-delay: -2.8s; }
-        .hero-particles span:nth-child(11) { left: 18%; top: 42%; --particle-x: 48px; --particle-y: -42px; --particle-duration: 9s; --particle-delay: -4s; }
-        .hero-particles span:nth-child(12) { left: 34%; top: 86%; --particle-x: -38px; --particle-y: -44px; --particle-duration: 8s; --particle-delay: -6s; }
-        .hero-particles span:nth-child(13) { left: 73%; top: 91%; --particle-x: 32px; --particle-y: -52px; --particle-duration: 10s; --particle-delay: -3s; }
-        .hero-particles span:nth-child(14) { left: 88%; top: 17%; --particle-x: -45px; --particle-y: 28px; --particle-duration: 9s; --particle-delay: -6s; }
-
-
-        .hero-particles span:nth-child(2n) {
-
-            width: 3px;
-
-            height: 3px;
-
-            background: var(--pita-highlight);
-
-            box-shadow: 0 0 10px color-mix(in srgb, var(--pita-highlight) 72%, transparent);
-
-        }
-
-
-        @keyframes hero-particle-drift {
-
-            0%, 100% { opacity: 0.12; transform: translate3d(0, 0, 0) scale(0.7); }
-
-            45% { opacity: 0.9; }
-
-            55% { opacity: 0.9; transform: translate3d(var(--particle-x), var(--particle-y), 0) scale(1); }
-
-        }
-
-
-        @keyframes ambient-light-drift {
-
-            from {
-
-                transform: translate3d(-12%, 7%, 0) rotate(-8deg) scale(.96);
-
-            }
-
-            to {
-
-                transform: translate3d(12%, -7%, 0) rotate(8deg) scale(1.08);
-
-            }
-
-        }
 
 
         .site-header {
@@ -683,21 +517,6 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
         }
 
 
-        @keyframes ambient-gradient-flow {
-
-            from {
-
-                transform: translate3d(-9%, -6%, 0) scale(1.12);
-
-            }
-
-            to {
-
-                transform: translate3d(9%, 6%, 0) scale(1.18);
-
-            }
-
-        }
 
         @keyframes hero-gradient-arrive {
 
@@ -2324,71 +2143,7 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
      HEADER
 ====================================================== -->
 
-<header class="site-header">
-
-    <div class="container pita-content-width">
-
-        <div class="header-inner">
-
-
-            <a
-                href="/index.php"
-                class="institution"
-                aria-label="Polytechnic Institute of Tabaco home"
-            >
-
-                <img
-                    src="/img/pita-optimized.webp"
-                    alt="Polytechnic Institute of Tabaco"
-                    class="institution-logo"
-                    width="52"
-                    height="52"
-                    fetchpriority="high"
-                >
-
-                <div class="institution-name">
-
-                    <strong>
-                        Polytechnic Institute of Tabaco
-                    </strong>
-
-                    <span>
-                        Smart Class Scheduling
-                    </span>
-
-                </div>
-
-            </a>
-
-
-            <div class="pita-header-actions">
-                <button
-                    class="navigation-toggle"
-                    type="button"
-                    aria-expanded="false"
-                    aria-controls="homepage-navigation"
-                    aria-label="Open navigation menu"
-                    hidden
-                >
-                    <span class="navigation-toggle-label">Menu</span>
-                    <span class="nav-glyph" aria-hidden="true"><span></span><span></span><span></span></span>
-                </button>
-
-                <nav class="main-navigation" id="homepage-navigation" aria-label="Homepage navigation">
-                    <span class="directory-heading" aria-hidden="true">Explore PITA</span>
-                    <a href="/index.php#home" data-section="home" class="is-active" aria-current="location"><i class="directory-icon bi bi-house-door" aria-hidden="true"></i><span>Home</span></a>
-                    <a href="/index.php#about" data-section="about"><i class="directory-icon bi bi-compass" aria-hidden="true"></i><span>About</span></a>
-                    <a href="/index.php#benefits" data-section="benefits"><i class="directory-icon bi bi-calendar-check" aria-hidden="true"></i><span>Benefits</span></a>
-                    <a href="/login" class="login-badge btn btn-login"><i class="directory-icon bi bi-box-arrow-in-right" aria-hidden="true"></i><span>Login</span></a>
-                </nav>
-            </div>
-
-
-        </div>
-
-    </div>
-
-</header>
+<?php require __DIR__ . '/includes/public-header.php'; ?>
 
 
 
@@ -2396,13 +2151,9 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
      HERO
 ====================================================== -->
 
-<section class="hero pressure-hero" aria-labelledby="pita-hero-title">
+<section class="hero pressure-hero pita-hero-backdrop" aria-labelledby="pita-hero-title">
 
-    <div class="hero-particles" aria-hidden="true">
-        <span></span><span></span><span></span><span></span><span></span>
-        <span></span><span></span><span></span><span></span><span></span>
-        <span></span><span></span><span></span><span></span>
-    </div>
+    <?php require __DIR__ . '/includes/hero-stars.php'; ?>
 
     <div class="container pita-content-width">
 
@@ -2686,7 +2437,7 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
 
 
 
-<script>document.documentElement.dataset.theme="light";</script><link rel="stylesheet" href="/css/theme-mode.min.css?v=35">
+<script>document.documentElement.dataset.theme="light";</script><link rel="stylesheet" href="/css/theme-mode.min.css?v=36">
 <script src="/js/loading.min.js?v=1" defer></script>
 <script src="/js/hero-pressure.js?v=1" defer></script>
 <script src="/js/home-header.js?v=2" defer></script>
