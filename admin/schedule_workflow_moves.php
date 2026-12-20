@@ -49,7 +49,7 @@ function workflowMoveOptions(PDO $pdo, int $yearId, int $semesterId, int $meetin
         $durations = array_keys($course);
         sort($durations, SORT_NUMERIC);
         if (!$durations) {
-            $result['rejections'][] = 'No schedulable curriculum entry was found for this subject and section in the selected term. In Curriculum, check that the subject is mapped to the section\'s program, year level, and semester. In Subjects, check that teaching hours are set.';
+            $result['rejections'][] = 'No curriculum entry with teaching hours matches this class. Check the subject mapping for the program, year level, and semester, then verify its lecture or lab hours.';
         } elseif (!isset($course[$duration])) {
             $result['rejections'][] = sprintf(
                 'This meeting is %d minutes long, but the curriculum allows %s minutes per meeting. Check the subject\'s lecture or lab hours and the meeting duration before moving it.',

@@ -1717,7 +1717,7 @@ html[data-theme="dark"] .schedule-workflow .workflow-preview-loading::after {
     <link rel="preload" as="style" href="../css/style.min.css">
     <link href="../css/admin-theme.min.css?v=2" rel="stylesheet">
 <link rel="stylesheet" href="/css/scheduling-intro.css?v=2">
-<link rel="stylesheet" href="/css/schedule-periods.css?v=7">
+<link rel="stylesheet" href="/css/schedule-periods.css?v=8">
 </head>
 <body>
 <?php $showSchedulingBreadcrumb = true; include __DIR__ . '/includes/admin-header.php'; ?>
@@ -2204,7 +2204,7 @@ function roomDragAvailability(row) {
 
 function paintDragHighlights(panel) {
   clearDragHighlights();
-  if (!dragChecks || dragChecks.class_issue) return;
+  if (!dragChecks) return;
   const timeline = panel.querySelector('.week-day-timeline');
   if (!timeline) return;
   if (timeline.classList.contains('is-compact-period')) {
@@ -2231,7 +2231,10 @@ function paintDragHighlights(panel) {
 async function refreshDragGuidance() {
   const panel = timetable?.querySelector('[data-week-panel]:not([hidden])');
   if (!movingClass || !panel || !dragGuide) return;
-  if (dragChecks?.class_issue) return;
+  if (dragChecks?.class_issue) {
+    paintDragHighlights(panel);
+    return;
+  }
   const key = [movingClass, panel.dataset.weekPanel, activePeriod].join(':');
   if (key === dragGuideKey) {
     paintDragHighlights(panel);
@@ -2258,6 +2261,7 @@ async function refreshDragGuidance() {
       dragGuide.hidden = true;
       timetable.querySelectorAll('.drag-target').forEach(row => row.classList.remove('drag-target'));
       dragBanner.dataset.keepVisible = 'true';
+      paintDragHighlights(panel);
       showClassDragIssue(checks.class_issue);
       updateDragTooltip();
       return;
