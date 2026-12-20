@@ -5,6 +5,7 @@ require_once __DIR__ . '/includes/require-admin.php';
 <!doctype html>
 <html lang="en">
 <head>
+<?php require __DIR__ . '/../config/speed-insights.php'; ?>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <title>Building Preview | PITA Smart Scheduler</title>

@@ -955,6 +955,7 @@ foreach ($schedules as $schedule) {
 <html lang="en">
 
 <head>
+<?php require __DIR__ . '/../config/speed-insights.php'; ?>
 
 <meta charset="utf-8">
 
