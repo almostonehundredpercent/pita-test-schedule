@@ -550,8 +550,8 @@ function optimizeSchedule(array $input, int $budgetMs = 2500): array
                 'subject_code' => (string)($blocked['subject_code'] ?? ''),
                 'session_type' => (string)($blocked['session_type'] ?? ''),
                 'reason' => $nodes >= $nodeLimit || $elapsed >= $budgetMs
-                    ? 'The search budget was exhausted before a complete conflict-free timetable was found. Reduce constraints or add available instructors, rooms, and time slots, then retry.'
-                    : 'The bounded candidate search did not find a complete timetable. Review instructor, room, student, section, and availability constraints; a feasible assignment may require more search alternatives.',
+                    ? 'The search reached its time or attempt limit. Check faculty hours and room capacity before retrying.'
+                    : 'No complete schedule was found with the combinations tried. Check qualified faculty hours, meeting days and room availability.',
             ]],
             'score' => PHP_INT_MAX,
             'summary' => ['search_nodes' => $nodes, 'search_ms' => $elapsed],

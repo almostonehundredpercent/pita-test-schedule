@@ -269,7 +269,16 @@ function buildScheduleTimeSlots(array $baseSlots, array $demands): array
             }
         }
         foreach ($windows as [$windowStart, $windowEnd]) {
-            for ($start = $windowStart; $start < $windowEnd; $start += 30) {
+            // A later instructor may start at 08:15 inside a 07:00-17:00 window.
+            // Merging coverage must not drop their exact start time.
+            $starts = [];
+            for ($t = $windowStart; $t < $windowEnd; $t += 30) $starts[$t] = true;
+            foreach ($intervals as [$from, $until]) {
+                if ($from < $windowStart || $from >= $windowEnd) continue;
+                for ($t = $from; $t < $until; $t += 30) $starts[$t] = true;
+            }
+            ksort($starts);
+            foreach (array_keys($starts) as $start) {
                 foreach ($durationMinutes as $duration) {
                     $end = $start + $duration;
                     if ($end > $windowEnd) {
@@ -301,13 +310,13 @@ function loadScheduleOptimizationInput(PDO $pdo, int $yearId, int $semesterId): 
     $semesterCodes = semesterCodes($semesterName);
 
     $sections = adminPreparedQuery($pdo, "SELECT sec.id AS section_id, sec.program_id, sec.section_code, sec.capacity, sec.meeting_pattern, yl.year_number, p.department
-        FROM sections sec JOIN year_levels yl ON yl.id = sec.year_level_id JOIN programs p ON p.id = sec.program_id
+        FROM sections sec JOIN year_levels yl ON yl.id = sec.year_level_id JOIN programs p ON p.id = sec.program_id AND p.status = 'ACTIVE'
         WHERE sec.status = 'ACTIVE' ORDER BY sec.section_code")->fetchAll(PDO::FETCH_ASSOC);
     $courseMarks = implode(',', array_fill(0, count($semesterCodes), '?'));
     $coursesStmt = $pdo->prepare("SELECT DISTINCT sec.id AS section_id, sec.program_id, sec.section_code, sec.capacity AS section_capacity,
         yl.year_number, p.department, sub.id AS subject_id, sub.subject_code, sub.subject_name,
         sub.lecture_hours, sub.laboratory_hours, sub.room_type
-        FROM sections sec JOIN year_levels yl ON yl.id = sec.year_level_id JOIN programs p ON p.id = sec.program_id
+        FROM sections sec JOIN year_levels yl ON yl.id = sec.year_level_id JOIN programs p ON p.id = sec.program_id AND p.status = 'ACTIVE'
         JOIN program_subjects ps ON ps.program_id = sec.program_id AND (ps.year_level_id IS NULL OR ps.year_level_id = sec.year_level_id)
         JOIN subjects sub ON sub.id = ps.subject_id
         WHERE sec.status = 'ACTIVE' AND sub.status = 'ACTIVE' AND UPPER(TRIM(ps.semester_number)) IN ($courseMarks)
@@ -327,7 +336,7 @@ function loadScheduleOptimizationInput(PDO $pdo, int $yearId, int $semesterId): 
     foreach (adminPreparedQuery($pdo, "SELECT id, department FROM instructors WHERE UPPER(status) = 'ACTIVE'")->fetchAll(PDO::FETCH_ASSOC) as $row) {
         $instructors[(int)$row['id']] = ['department' => (string)($row['department'] ?? ''), 'availability' => [], 'require_hours' => true, 'preferences' => $preferences[(int)$row['id']] ?? []];
     }
-    $availability = $pdo->prepare('SELECT instructor_id, day_of_week, start_time, end_time, availability, subject_id
+    $availability = $pdo->prepare('SELECT instructor_id, day_of_week, start_time, end_time, availability, subject_id, academic_year_id, semester_id
         FROM instructor_availability
         WHERE (academic_year_id IS NULL AND semester_id IS NULL)
            OR (academic_year_id = ? AND semester_id = ?)');
@@ -380,6 +389,7 @@ function loadScheduleOptimizationInput(PDO $pdo, int $yearId, int $semesterId): 
         }
         return true;
     }));
+    $built['blocked_slots'] = $blocked;
     $eligible = [];
     foreach (adminPreparedQuery($pdo,'SELECT instructor_id, subject_id FROM faculty_qualifications')->fetchAll(PDO::FETCH_ASSOC) as $row) {
         $person = (int)$row['instructor_id'];

@@ -39,12 +39,8 @@ function workflowMoveOptions(PDO $pdo, int $yearId, int $semesterId, int $meetin
     if ($duration <= 0) {
         return $result;
     }
-    $requirement = $requirementFor($meeting) ?? [
-        'section_id' => (int)$meeting['section_id'],
-        'required_capacity' => (int)$meeting['section_capacity'],
-        'required_room_type' => $meeting['subject_room_type'],
-        'duration_minutes' => $duration,
-    ];
+    $requirement = $requirementFor($meeting);
+    if (!$requirement) return $result;
 
     if (!isset($cache['students'])) {
         $linkedStudents = $pdo->prepare("
@@ -114,6 +110,9 @@ function workflowMoveOptions(PDO $pdo, int $yearId, int $semesterId, int $meetin
     if (isset($requirement['instructor_ids']) && !in_array($instructorId,$requirement['instructor_ids'],true)) return $result;
     foreach ($slots as $slot) {
         $day = strtoupper($slot['day_of_week']);
+        foreach ($input['blocked_slots'][$day] ?? [] as $closed) {
+            if (scheduleIntervalsOverlap($slot, $closed)) continue 2;
+        }
         if ($sectionDays !== null && !in_array($day, $sectionDays, true)) continue;
         if ($destination && ($day !== $destination['day'] || scheduleTimeMinutes($slot['start_time']) !== $destination['minute'])) continue;
         if ($balanceDay && ($day === $currentDay

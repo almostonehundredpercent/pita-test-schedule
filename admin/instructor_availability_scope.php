@@ -12,6 +12,7 @@ function instructorAvailabilityForClass(array $records, array $class): array
     $yearId = (int)($class['academic_year_id'] ?? 0);
     $semesterId = (int)($class['semester_id'] ?? 0);
     $general = [];
+    $termHours = [];
     $specific = [];
     $unavailable = [];
 
@@ -25,11 +26,17 @@ function instructorAvailabilityForClass(array $records, array $class): array
         if (strtoupper((string)($record['availability'] ?? 'AVAILABLE')) === 'UNAVAILABLE') {
             $unavailable[] = $record;
         } elseif (empty($record['subject_id'])) {
-            $general[] = $record;
+            if (isset($record['academic_year_id'], $record['semester_id'])) {
+                $termHours[] = $record;
+            } else {
+                $general[] = $record;
+            }
         } elseif ($subjectId === (int)$record['subject_id']) {
             $specific[] = $record;
         }
     }
 
-    return [array_merge($specific ?: $general, $unavailable), $specific !== []];
+    // An explicit weekly plan for this term replaces general fallback hours.
+    // Blackouts always apply, even when more specific hours exist.
+    return [array_merge($specific ?: ($termHours ?: $general), $unavailable), $specific !== []];
 }

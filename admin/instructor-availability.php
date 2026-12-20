@@ -252,7 +252,7 @@ $firstName = $nameParts[0] ?? $fullname;
                                 <legend class="fs-6">Weekly teaching hours</legend>
                                 <label for="preferred-date">Choose a date to select its weekday</label>
                                 <input type="date" id="preferred-date" class="form-control">
-                                <p class="availability-help">Hours repeat weekly for the semester. You can also select days below.</p>
+                                <p class="availability-help">Hours repeat weekly. Once you add available hours for this term, they replace the all-semester defaults for the whole week. Enter every available day. Unavailable periods still apply.</p>
                                 <div class="d-flex gap-2 flex-wrap mb-2">
                                 <?php foreach ($days as $day): ?>
                                     <input class="btn-check teaching-day" id="day-<?= $day ?>" name="days[]" value="<?= $day ?>"

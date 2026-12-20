@@ -116,6 +116,7 @@ function getWorkflowReadiness(PDO $pdo, string $semesterName): array
         FROM (
             SELECT DISTINCT sec.id AS section_id, sub.id AS subject_id
             FROM sections sec
+            INNER JOIN programs p ON p.id=sec.program_id AND p.status='ACTIVE'
             INNER JOIN program_subjects ps
                 ON ps.program_id = sec.program_id
                 AND (ps.year_level_id IS NULL OR ps.year_level_id = sec.year_level_id)
@@ -170,6 +171,9 @@ function verifyDraftForPublication(PDO $pdo, int $year, int $semester): void
     ];
     foreach (adminScheduleRows($pdo,$year,$semester) as $row) {
         if (!in_array($row['status'],['DRAFT','APPROVED','PUBLISHED'],true)) continue;
+        foreach ($input['blocked_slots'][strtoupper($row['day_of_week'])] ?? [] as $closed) {
+            if (scheduleIntervalsOverlap($row,$closed)) throw new RuntimeException($row['section_code'].' overlaps a closed time slot. Move the class before publishing.');
+        }
         $room = $input['rooms'][$row['room_id']] ?? null;
         $type = str_contains(strtoupper($room['type'] ?? ''),'LAB') ? 'LABORATORY' : 'CLASSROOM';
         $minutes = scheduleTimeMinutes($row['end_time']) - scheduleTimeMinutes($row['start_time']);
@@ -344,11 +348,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $result = optimizeSchedule($input, 10000);
             if (!$result['complete'] && (!$addMissing || !$result['placements'])) {
                 $reasons = [];
-                foreach (array_slice($result['unplaced'], 0, 4) as $item) {
+                foreach ($result['unplaced'] as $item) {
                     $label = trim((string)($item['section_code'] ?? '') . ' ' . (string)($item['subject_code'] ?? '') . ' ' . (string)($item['session_type'] ?? ''));
-                    $reasons[] = ($label !== '' ? $label . ': ' : '') . (string)$item['reason'];
+                    $reasons[$label] = ($label !== '' ? $label . ': ' : '') . (string)$item['reason'];
+                    if (count($reasons) === 4) break;
                 }
-                throw new RuntimeException('The system could not place every class without a clash. Try adding more teacher or room free times, then try again. ' . implode(' ', $reasons));
+                throw new RuntimeException('No complete timetable was saved. ' . implode(' ', $reasons));
             }
 
             // Keep existing drafts until a full solution exists; replacement and
@@ -776,7 +781,18 @@ if ($schedules) {
     $lastMinute = max(array_map(static fn(array $item): int => scheduleTimeMinutes($item['end_time']), $schedules));
     $calendarEndHour = max($calendarStartHour + 1, (int)ceil($lastMinute / 60));
 }
-$calendarSlotCount = max(2, ($calendarEndHour - $calendarStartHour) * 2);
+// Keep the hour width fixed while aligning the grid to actual meeting boundaries.
+$gridMinutes = 15;
+foreach ($schedules as $meeting) {
+    foreach (['start_time','end_time'] as $field) {
+        $minutes = scheduleTimeMinutes($meeting[$field]);
+        while ($minutes !== 0) {
+            [$gridMinutes,$minutes] = [$minutes, $gridMinutes % $minutes];
+        }
+    }
+}
+$perHour = intdiv(60,$gridMinutes);
+$calendarSlotCount = max(1, $calendarEndHour - $calendarStartHour) * $perHour;
 $calendarCohorts = [];
 $calendarCohortCounts = [];
 foreach ($schedules as $schedule) {
@@ -868,7 +884,7 @@ $availableHours = [];
 foreach (array_chunk(array_values(array_unique(array_column($affectedMeetings, 'instructor_id'))), 500) as $ids) {
     $marks = implode(',', array_fill(0, count($ids), '?'));
     $hoursStmt = $pdo->prepare("
-        SELECT instructor_id, day_of_week, start_time, end_time, availability, subject_id
+        SELECT instructor_id, day_of_week, start_time, end_time, availability, subject_id, academic_year_id, semester_id
         FROM instructor_availability
         WHERE UPPER(availability) = 'AVAILABLE' AND instructor_id IN ($marks)
           AND ((academic_year_id IS NULL AND semester_id IS NULL)
@@ -914,7 +930,7 @@ if (!(int)$readiness['course_count']) {
 if (!$schedules && $selectedYearId && $selectedSemesterId && (int)$readiness['course_count']) {
     $offerings = currentTeachingSubjects($pdo, ['semester_name'=>$selectedSemesterName]);
     $covered = array_column($offerings, 'section_id');
-    $active = $pdo->query("SELECT id,section_code FROM sections WHERE status='ACTIVE' ORDER BY section_code")->fetchAll(PDO::FETCH_KEY_PAIR);
+    $active = $pdo->query("SELECT sec.id,sec.section_code FROM sections sec JOIN programs p ON p.id=sec.program_id WHERE sec.status='ACTIVE' AND p.status='ACTIVE' ORDER BY sec.section_code")->fetchAll(PDO::FETCH_KEY_PAIR);
     $missing = array_diff_key($active,array_flip($covered));
     if ($missing) {
         $setup['program-subjects.php'] = 'Assign semester subjects to '.count($missing).' active block(s), including '.implode(', ',array_slice($missing,0,4)).'.';
@@ -1076,7 +1092,7 @@ html[data-theme="dark"] .schedule-workflow .week-floor-heading {
     min-width:0;
     background-color:#fff;
     background-image:linear-gradient(to right,var(--hour-line) 1px,transparent 1px),linear-gradient(to right,var(--slot-line) 1px,transparent 1px);
-    background-size:calc(200% / var(--slot-count)) 100%,calc(100% / var(--slot-count)) 100%;
+    background-size:calc(100% * var(--per-hour) / var(--slot-count)) 100%,calc(100% * var(--per-hour) / 2 / var(--slot-count)) 100%;
     border-bottom:1px solid #d7e1ef;
 }
 .schedule-workflow .week-room-empty{position:absolute;inset:0;display:flex;align-items:center;padding-left:12px;color:#8794a8;font-size:12px;pointer-events:none}
@@ -1894,10 +1910,10 @@ html[data-theme="dark"] .schedule-workflow .workflow-preview-loading::after {
               <?php if (!$dayRooms): ?><p class="week-day-empty">No classes scheduled for this day.</p>
               <?php else: ?>
                 <div class="week-day-timeline-scroll" role="region" aria-label="<?= e(ucfirst(strtolower($day))) ?> classes by time and room">
-                  <div class="week-day-timeline" style="--slot-count:<?= $calendarSlotCount ?>;grid-template-columns:220px repeat(<?= $calendarSlotCount ?>,minmax(62px,1fr));grid-template-rows:<?= e($calendarRowTemplate) ?>;min-width:<?= 220 + ($calendarSlotCount * 62) ?>px">
+                  <div class="week-day-timeline" style="--per-hour:<?= $perHour ?>;--slot-count:<?= $calendarSlotCount ?>;grid-template-columns:220px repeat(<?= $calendarSlotCount ?>,minmax(0,1fr));grid-template-rows:<?= e($calendarRowTemplate) ?>;min-width:<?= 220 + ($calendarSlotCount * 124 / $perHour) ?>px">
                     <div class="week-time-heading" style="grid-column:1;grid-row:1">Room / time</div>
-                    <?php for ($hour = $calendarStartHour; $hour < $calendarEndHour; $hour++): $hourOffset = ($hour - $calendarStartHour) * 2; ?>
-                      <div class="week-hour-label" style="grid-column:<?= 2 + $hourOffset ?>/span 2;grid-row:1"><?= e(scheduleTimeLabel(sprintf('%02d:00:00', $hour))) ?></div>
+                    <?php for ($hour = $calendarStartHour; $hour < $calendarEndHour; $hour++): $hourOffset = ($hour - $calendarStartHour) * $perHour; ?>
+                      <div class="week-hour-label" style="grid-column:<?= 2 + $hourOffset ?>/span <?= $perHour ?>;grid-row:1"><?= e(scheduleTimeLabel(sprintf('%02d:00:00', $hour))) ?></div>
                     <?php endfor; ?>
                     <?php foreach ($dayRooms as $roomCode => $roomSchedules):
                       $room = $calendarRoomByCode[$roomCode] ?? [];
@@ -1919,7 +1935,7 @@ html[data-theme="dark"] .schedule-workflow .workflow-preview-loading::after {
                         <span class="week-room-name"><i class="bi bi-door-open" aria-hidden="true"></i><?= e($roomCode) ?></span>
                         <span class="week-room-details"><span class="week-room-type"><?= e($roomTypeLabel) ?></span><span class="week-room-capacity"><?= $roomCapacity > 0 ? e($roomCapacity . ' seats') : 'Capacity not set' ?></span><?php if ($roomStatusLabel !== ''): ?><span class="week-room-count"><?= e($roomStatusLabel) ?></span><?php endif; ?><span class="week-room-count"><?= count($roomSchedules) ?> <?= count($roomSchedules) === 1 ? 'class' : 'classes' ?></span></span>
                       </div>
-                      <div class="week-room-track" data-day="<?= e($day) ?>" data-start="<?= $calendarStartHour * 60 ?>" data-count="<?= $calendarSlotCount ?>" data-room-code="<?= e($roomCode) ?>" aria-hidden="true" style="--slot-count:<?= $calendarSlotCount ?>;grid-column:2/span <?= $calendarSlotCount ?>;grid-row:<?= $roomRow ?>">
+                      <div class="week-room-track" data-day="<?= e($day) ?>" data-start="<?= $calendarStartHour * 60 ?>" data-count="<?= $calendarSlotCount ?>" data-step="<?= $gridMinutes ?>" data-room-code="<?= e($roomCode) ?>" aria-hidden="true" style="--slot-count:<?= $calendarSlotCount ?>;grid-column:2/span <?= $calendarSlotCount ?>;grid-row:<?= $roomRow ?>">
                         <?php if (!$roomSchedules): ?><span class="week-room-empty">No classes today</span><?php endif; ?>
                       </div>
                     <?php endforeach; ?>
@@ -1927,8 +1943,8 @@ html[data-theme="dark"] .schedule-workflow .workflow-preview-loading::after {
                       $cohort = $schedule['cohort'];
                       $startMinute = scheduleTimeMinutes($schedule['start_time']);
                       $endMinute = scheduleTimeMinutes($schedule['end_time']);
-                      $startSlot = max(0, (int)floor(($startMinute - ($calendarStartHour * 60)) / 30));
-                      $durationSlots = max(1, (int)ceil(($endMinute - $startMinute) / 30));
+                      $startSlot = max(0, (int)floor(($startMinute - ($calendarStartHour * 60)) / $gridMinutes));
+                      $durationSlots = max(1, (int)ceil(($endMinute - $startMinute) / $gridMinutes));
                       $roomRow = $calendarRoomRows[$roomCode];
                       $cardStart = str_replace(':00 ', ' ', scheduleTimeLabel($schedule['start_time']));
                       $cardEnd = str_replace(':00 ', ' ', scheduleTimeLabel($schedule['end_time']));
@@ -2025,7 +2041,7 @@ document.querySelectorAll('.week-room-track[data-day]').forEach(row => {
     const bounds = row.getBoundingClientRect();
     const index = Math.floor((event.clientX - bounds.left) * Number(row.dataset.count) / bounds.width);
     const query = new URLSearchParams({preview_move:movingClass, drop_day:row.dataset.day,
-      drop_room:row.dataset.roomCode, drop_minute:Number(row.dataset.start) + index * 30});
+      drop_room:row.dataset.roomCode, drop_minute:Number(row.dataset.start) + index * Number(row.dataset.step)});
     location.assign('?' + query + '#move-preview');
   });
 });

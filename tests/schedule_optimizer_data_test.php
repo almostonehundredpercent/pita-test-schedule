@@ -91,7 +91,7 @@ $ddl = [
     'CREATE TABLE semesters (id INTEGER, semester_name TEXT)',
     'CREATE TABLE sections (id INTEGER, program_id INTEGER, year_level_id INTEGER, section_code TEXT, capacity INTEGER, status TEXT, meeting_pattern TEXT)',
     'CREATE TABLE year_levels (id INTEGER, year_number INTEGER)',
-    'CREATE TABLE programs (id INTEGER, department TEXT)',
+    'CREATE TABLE programs (id INTEGER, department TEXT,status TEXT)',
     'CREATE TABLE program_subjects (program_id INTEGER, subject_id INTEGER, year_level_id INTEGER, semester_number TEXT)',
     'CREATE TABLE subjects (id INTEGER, subject_code TEXT, subject_name TEXT, lecture_hours REAL, laboratory_hours REAL, room_type TEXT, status TEXT)',
     'CREATE TABLE student_registrations (id INTEGER, student_id INTEGER, academic_year_id INTEGER, semester_id INTEGER, program_id INTEGER, year_level_id INTEGER, section_id INTEGER, enrollment_type TEXT, status TEXT)',
@@ -109,7 +109,7 @@ foreach ($ddl as $statement) {
 $pdo->exec("INSERT INTO semesters VALUES (1, '1ST SEMESTER')");
 $pdo->exec("INSERT INTO sections VALUES (1, 1, 1, 'BSIT-1A', 40, 'ACTIVE','MWF')");
 $pdo->exec('INSERT INTO year_levels VALUES (1, 1)');
-$pdo->exec("INSERT INTO programs VALUES (1, 'Information Technology')");
+$pdo->exec("INSERT INTO programs VALUES (1, 'Information Technology','ACTIVE')");
 $pdo->exec("INSERT INTO program_subjects VALUES (1, 10, 1, '1ST')");
 $pdo->exec("INSERT INTO subjects VALUES (10, 'IT 110', 'Computing', 1, 0, 'REGULAR', 'ACTIVE')");
 $pdo->exec("INSERT INTO students VALUES (101, 'ACTIVE')");
@@ -167,7 +167,7 @@ dataExpect(!scheduleDemandCandidates($demand, $loaded), 'Never assign a faculty 
 $pdo->exec("UPDATE subjects SET lecture_hours=3,laboratory_hours=2");
 $pdo->exec("UPDATE rooms SET capacity=45 WHERE id=4");
 $pdo->exec("INSERT INTO rooms (id,room_code,room_type,capacity,status) VALUES (99,'IT LAB','LABORATORY',45,'AVAILABLE')");
-foreach (['WEDNESDAY','FRIDAY'] as $day) {
+foreach (['MONDAY','WEDNESDAY','FRIDAY'] as $day) {
     $pdo->exec("INSERT INTO instructor_availability VALUES (1,1,NULL,7,'$day','08:00:00','12:00:00','AVAILABLE')");
 }
 $plan = optimizeSchedule(loadScheduleOptimizationInput($pdo,1,1));
@@ -184,4 +184,16 @@ $pdo->exec('DELETE FROM faculty_qualifications');
 $pdo->exec("UPDATE rooms SET capacity=45 WHERE id=99");
 $withoutTeacher = optimizeSchedule(loadScheduleOptimizationInput($pdo,1,1));
 dataExpect(!$withoutTeacher['complete'] && str_contains($withoutTeacher['unplaced'][0]['reason'],'qualified'), 'Block generation after qualification removal.');
+$defaults = ['day_of_week'=>'MONDAY','start_time'=>'07:00:00','end_time'=>'17:00:00','availability'=>'AVAILABLE'];
+$termHours = ['academic_year_id'=>1,'semester_id'=>2,'day_of_week'=>'TUESDAY','start_time'=>'08:15:00','end_time'=>'09:15:00','availability'=>'AVAILABLE'];
+[$effective] = instructorAvailabilityForClass([$defaults,$termHours],['academic_year_id'=>1,'semester_id'=>2]);
+dataExpect($effective === [$termHours], 'Term hours replace global defaults across the entire week.');
+[$earlier] = instructorAvailabilityForClass([$defaults,$termHours],['academic_year_id'=>1,'semester_id'=>1]);
+dataExpect($earlier === [$defaults], 'Other terms retain their defaults.');
+$offset = buildScheduleTimeSlots([['id'=>1]+$defaults,['id'=>2,'day_of_week'=>'MONDAY']+$termHours],[['duration_minutes'=>60]]);
+dataExpect(in_array('08:15:00',array_column($offset,'start_time')), 'Keep overlapping faculty start times.');
+$pdo->exec("UPDATE programs SET status='INACTIVE'");
+dataExpect(!currentTeachingSubjects($pdo,$term), 'Inactive programs cannot supply preferred subjects.');
+$inactive = loadScheduleOptimizationInput($pdo,1,1);
+dataExpect(!$inactive['demands'] && !$inactive['preflight_errors'], 'Inactive programs neither generate nor block classes.');
 echo "schedule optimizer data tests passed\n";

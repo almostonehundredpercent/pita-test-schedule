@@ -29,7 +29,8 @@ function currentTeachingSubjects(PDO $pdo, array $term): array
     $codes = semesterCodes($term['semester_name']);
     $marks = implode(',', array_fill(0, count($codes), '?'));
     $stmt = $pdo->prepare("SELECT DISTINCT sec.id AS section_id, sub.id, sub.subject_code, sub.subject_name
-        FROM sections sec JOIN program_subjects ps ON ps.program_id = sec.program_id
+        FROM sections sec JOIN programs p ON p.id=sec.program_id AND p.status='ACTIVE'
+        JOIN program_subjects ps ON ps.program_id = sec.program_id
         AND (ps.year_level_id IS NULL OR ps.year_level_id = sec.year_level_id)
         JOIN subjects sub ON sub.id = ps.subject_id
         WHERE sec.status = 'ACTIVE' AND sub.status = 'ACTIVE'
