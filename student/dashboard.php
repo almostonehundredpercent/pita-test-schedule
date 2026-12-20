@@ -215,7 +215,7 @@ foreach ($schedules as $schedule) {
 </head>
 <body class="student-portal">
 <div class="student-ambient" aria-hidden="true"></div>
-<header class="site-header student-header pita-directory" data-theme-before-nav>
+<header class="site-header student-header pita-directory">
   <div class="student-container">
     <div class="header-inner">
       <a class="institution" href="/index.php" aria-label="Polytechnic Institute of Tabaco home">
@@ -375,7 +375,7 @@ foreach ($schedules as $schedule) {
     </div>
   </section>
 </main>
-<script src="/js/theme-mode.min.js?v=24"></script>
+<script>document.documentElement.dataset.theme="light";</script><link rel="stylesheet" href="/css/theme-mode.min.css?v=25">
 <script src="/js/mobile-directory.js?v=1" defer></script>
 <script src="/js/student-building-loader.js?v=4" defer></script>
 </body>

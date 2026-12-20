@@ -887,7 +887,7 @@ if (session_status() === PHP_SESSION_ACTIVE) {
 <div id="pita-navigation-progress" class="pita-navigation-progress" aria-hidden="true"></div>
 <p id="pita-navigation-status" class="pita-navigation-status" role="status" aria-live="polite"></p>
 
-<header class="login-header pita-directory" data-theme-before-nav>
+<header class="login-header pita-directory">
     <div class="container login-header-inner">
         <a class="login-brand" href="/index.php" aria-label="Polytechnic Institute of Tabaco home">
             <img src="/img/pita-optimized.webp" alt="" width="50" height="50">
@@ -1457,7 +1457,7 @@ document.addEventListener("DOMContentLoaded", function () {
 </script>
 
 
-<script src="/js/theme-mode.min.js?v=24"></script>
+<script>document.documentElement.dataset.theme="light";</script><link rel="stylesheet" href="/css/theme-mode.min.css?v=25">
 <script src="/js/mobile-directory.js?v=1" defer></script>
 <script src="/js/loading.min.js?v=1" defer></script>
 </body>

@@ -3588,7 +3588,7 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
      HEADER
 ====================================================== -->
 
-<header class="site-header" data-theme-before-nav>
+<header class="site-header">
 
     <div class="container">
 
@@ -4513,7 +4513,7 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
     })();
 </script>
 
-<script src="/js/theme-mode.min.js?v=24"></script>
+<script>document.documentElement.dataset.theme="light";</script><link rel="stylesheet" href="/css/theme-mode.min.css?v=25">
 <script src="/js/loading.min.js?v=1" defer></script>
 </body>
 

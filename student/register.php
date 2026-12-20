@@ -1371,7 +1371,7 @@ document.addEventListener("DOMContentLoaded", function () {
 });
 </script>
 
-<script src="/js/theme-mode.min.js?v=24"></script>
+<script>document.documentElement.dataset.theme="light";</script><link rel="stylesheet" href="/css/theme-mode.min.css?v=25">
 </body>
 </html>
 
