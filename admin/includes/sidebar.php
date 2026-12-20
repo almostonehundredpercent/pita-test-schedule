@@ -32,16 +32,35 @@ $currentPage = basename($_SERVER['PHP_SELF']);
     </div>
 </div>
 
-<aside id="sidebar" class="sidebar" data-admin-csrf-token="<?= htmlspecialchars((string)($_SESSION['admin_csrf_token'] ?? ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
+<aside id="sidebar" class="sidebar pita-admin-sidebar" aria-label="Administration navigation" data-admin-csrf-token="<?= htmlspecialchars((string)($_SESSION['admin_csrf_token'] ?? ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
 
     <a href="/admin/dashboard.php" class="sidebar-brand" aria-label="Polytechnic Institute of Tabaco, Smart Class Scheduling">
-        <img src="../assets/img/pita-optimized.png" alt="" width="42" height="42">
+        <img src="../assets/img/pita-optimized.png" alt="" width="32" height="32">
         <span>
             <strong>Polytechnic Institute of Tabaco</strong>
             <small>Smart Class Scheduling</small>
         </span>
     </a>
 
+    <?php
+    $sidebarIcons = [
+            'schedule-workflow' => 'M4 6h16v15H4z M4 10h16 M8 3v5 M16 3v5 M9 14h1m4 0h1m-6 3h1m4 0h1',
+            'instructor-availability' => 'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0Z M12 6v6l4 2',
+            'faculty-preferences' => 'M4 6h4m4 0h8M4 12h9m4 0h3M4 18h2m4 0h10M8 4v4m5 2v4m-7 2v4',
+            'term-timetables' => 'M6 9V3h12v6 M6 17H3V9h18v8h-3 M6 14h12v7H6z M17 12h1',
+            'academic-years' => 'M4 6h16v15H4z M4 10h16 M8 3v5 M16 3v5',
+            'semesters' => 'm12 3 9 5-9 5-9-5z M3 12l9 5 9-5 M3 16l9 5 9-5',
+            'programs' => 'm2 9 10-5 10 5-10 5z M6 11v6q6 4 12 0v-6 M22 9v6',
+            'year-levels' => 'M3 20h18 M5 20v-5h4v5m2 0V9h4v11m2 0V4h4v16',
+            'subjects' => 'M12 6q-4-4-9-2v15q5-2 9 2 4-4 9-2V4q-5-2-9 2v15',
+            'program-subjects' => 'm3 6 2 2 3-4m-5 9 2 2 3-4m-5 9 2 2 3-4M11 6h10m-10 7h10m-10 7h10',
+            'instructors' => 'M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z M4 21v-2a8 6 0 0 1 16 0v2',
+            'sections' => 'M4 4h6v6H4z M14 4h6v6h-6z M4 14h6v6H4z M14 14h6v6h-6z',
+            'rooms' => 'M4 21h16 M7 21V4h10v17 M13 12h1',
+    ];
+    ?>
+
+    <nav class="sidebar-scroll" aria-label="Administration sections">
     <ul class="sidebar-nav" id="sidebar-nav">
 
         <?php foreach ([
@@ -51,27 +70,18 @@ $currentPage = basename($_SERVER['PHP_SELF']);
         ] as $group => $pages): ?>
           <li class="nav-heading"><?= htmlspecialchars($group) ?></li>
           <?php foreach ($pages as $route => $label): $here = $currentPage === $route.'.php'; ?>
-            <li class="nav-item"><a class="nav-link <?= $here ? 'active' : 'collapsed' ?>" href="/admin/<?= $route ?>" <?= $here ? 'aria-current="page"' : '' ?>><i class="bi bi-<?= $here ? 'circle-fill' : 'circle' ?>" aria-hidden="true"></i><span><?= htmlspecialchars($label) ?></span></a></li>
+            <li class="nav-item"><a class="nav-link <?= $here ? 'active' : 'collapsed' ?>" href="/admin/<?= $route ?>" <?= $here ? 'aria-current="page"' : '' ?>><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="<?= $sidebarIcons[$route] ?>"/></svg><span><?= htmlspecialchars($label) ?></span></a></li>
           <?php endforeach; ?>
         <?php endforeach; ?>
-        <li class="nav-item mt-3">
-
-            <a
-                class="nav-link collapsed text-danger"
-                href="/logout.php"
-            >
-
-                <i class="bi bi-box-arrow-right text-danger"></i>
-
-                <span>
-                    Logout
-                </span>
-
-            </a>
-
-        </li>
-
     </ul>
+    </nav>
+
+    <div class="sidebar-footer">
+        <a class="nav-link collapsed text-danger" href="/logout.php">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M10 4H4v16h6 M9 12h12m-4-4 4 4-4 4"/></svg>
+            <span>Logout</span>
+        </a>
+    </div>
 
 
 <script>
@@ -177,5 +187,8 @@ $currentPage = basename($_SERVER['PHP_SELF']);
 </script>
 
 </aside>
-<script>document.documentElement.dataset.theme="light";</script><link rel="stylesheet" href="/css/theme-mode.min.css?v=26">
+<div class="pita-sidebar-overlay" aria-hidden="true"></div>
+<link rel="stylesheet" href="/css/admin-sidebar.css?v=1">
+<script src="/js/admin-sidebar.js?v=1" defer></script>
+<script>document.documentElement.dataset.theme="light";</script><link rel="stylesheet" href="/css/theme-mode.min.css?v=39">
 <script src="../js/loading.js?v=3" defer></script>
