@@ -132,6 +132,5 @@ foreach ($rooms as $room) {
   </div>
 </main>
 <script src="../bootstrap/js/bootstrap.bundle.min.js"></script><script src="../js/main.min.js?v=2"></script>
-<?php require __DIR__ . '/../includes/footer.php'; ?>
 </body>
 </html>

@@ -77,6 +77,5 @@ require_once __DIR__ . '/includes/require-admin.php';
 <script src="../bootstrap/js/bootstrap.bundle.min.js"></script>
 <script src="../js/main.min.js?v=2"></script>
     <script src="../js/building-preview.js?v=29"></script>
-<?php require __DIR__ . '/../includes/footer.php'; ?>
 </body>
 </html>

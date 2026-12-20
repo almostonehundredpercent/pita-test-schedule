@@ -2703,7 +2703,6 @@ include __DIR__ . '/includes/sidebar.php';
 
 
 
-<?php require __DIR__ . '/../includes/footer.php'; ?>
 
 
 <a

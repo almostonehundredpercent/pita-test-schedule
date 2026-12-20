@@ -804,7 +804,6 @@ foreach ($credits as $credit) {
 
 </main>
 
-<?php require __DIR__ . '/../includes/footer.php'; ?>
 
 <script src="../js/main.min.js?v=2"></script>
 <script src="../bootstrap/js/bootstrap.bundle.min.js"></script>

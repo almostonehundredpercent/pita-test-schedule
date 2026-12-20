@@ -1,5 +1,5 @@
 <?php if (defined('PITA_FOOTER_RENDERED')) return; define('PITA_FOOTER_RENDERED', true); ?>
-<footer class="pita-footer<?= basename(dirname($_SERVER['SCRIPT_FILENAME'] ?? '')) === 'admin' ? ' footer' : '' ?>" aria-label="PITA site footer">
+<footer class="pita-footer" aria-label="PITA site footer">
   <div class="pita-footer__inner pita-content-width">
     <div class="pita-footer__top">
       <div class="pita-footer__brand">

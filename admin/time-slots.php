@@ -3037,7 +3037,6 @@ include __DIR__ . '/includes/sidebar.php';
      FOOTER
 ====================================================== -->
 
-<?php require __DIR__ . '/../includes/footer.php'; ?>
 
 
 <a

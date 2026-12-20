@@ -2015,7 +2015,6 @@ html[data-theme="dark"] .schedule-workflow .workflow-preview-loading::after {
   </section>
 
 </main>
-<?php require __DIR__ . '/../includes/footer.php'; ?>
 <script src="../js/main.min.js?v=2"></script>
 <script>
 let movingClass;
