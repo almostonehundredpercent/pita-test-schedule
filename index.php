@@ -2937,15 +2937,6 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
 
                 </div>
 
-                <p class="hero-help">
-                    Need an account? Email the registrar:
-                    <a href="mailto:<?= htmlspecialchars($contactEmail, ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($contactEmail, ENT_QUOTES, 'UTF-8') ?></a>.
-                </p>
-
-                <p class="hero-audience">
-                    Administrator sign-in. Generate, edit and print the weekly timetable.
-                </p>
-
                     </div>
                 </div>
 
