@@ -158,7 +158,7 @@ $firstName = $nameParts[0] ?? $fullname;
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link href="../css/admin-theme.min.css?v=3" rel="stylesheet">
-    <link rel="stylesheet" href="/css/faculty-hours.css?v=3">
+    <link rel="stylesheet" href="/css/faculty-hours.css?v=4">
 </head>
 <body>
 <?php
@@ -271,6 +271,7 @@ require __DIR__ . '/includes/admin-header.php';
                         <p id="period-count" role="status" class="availability-help"><?= count($periods) ?> time period(s)</p>
                         <p id="availability-empty" class="faculty-hours-empty"<?= $periods ? ' hidden' : '' ?>>No availability periods have been entered. Enter available hours before generating a timetable.</p>
                         <?php if ($periods): ?>
+                                <div class="faculty-records-scroll" role="region" tabindex="0" aria-labelledby="recorded-availability-title">
                                 <table class="table availability-table" role="table" aria-labelledby="recorded-availability-title">
                                     <colgroup><col><col><col><col><col><col><col></colgroup>
                                     <thead role="rowgroup"><tr role="row"><th scope="col">Instructor</th><th scope="col">Subject</th><th scope="col">Semester</th><th scope="col">Day</th><th scope="col">Time</th><th scope="col">Status</th><th scope="col" class="text-end">Action</th></tr></thead>
@@ -304,6 +305,7 @@ require __DIR__ . '/includes/admin-header.php';
                                     <?php endforeach; ?>
                                     </tbody>
                                 </table>
+                                </div>
                         <?php endif; ?>
             </section>
         </div>
@@ -327,13 +329,40 @@ document.getElementById('preferred-date').addEventListener('change', function ()
 const days = [...document.querySelectorAll('.teaching-day')];
 const faculty = document.getElementById('instructor_id');
 const rows = [...document.querySelectorAll('tr[data-faculty]')];
-const availabilityTable = document.querySelector('.availability-table');
+const availabilityScroll = document.querySelector('.faculty-records-scroll');
+const availabilityTable = availabilityScroll?.querySelector('.availability-table');
+const visibleRowLimit = 10;
+let lastVisibleRow;
+
+function sizeRecordedAvailability() {
+    if (!lastVisibleRow) {
+        availabilityScroll?.style.removeProperty('--faculty-records-height');
+        return;
+    }
+    const height = lastVisibleRow.getBoundingClientRect().bottom - availabilityTable.getBoundingClientRect().top;
+    availabilityScroll.style.setProperty('--faculty-records-height', Math.ceil(height) + 'px');
+}
+
+const availabilityResize = availabilityTable && 'ResizeObserver' in window
+    ? new ResizeObserver(sizeRecordedAvailability)
+    : null;
 const availabilityEmpty = document.getElementById('availability-empty');
 function showFaculty() {
     document.getElementById('faculty-link').href = 'faculty-preferences' + (faculty.value ? '?faculty=' + faculty.value : '');
     rows.forEach(row => row.hidden = !!faculty.value && row.dataset.faculty !== faculty.value);
-    const count = rows.filter(row => !row.hidden).length;
-    if (availabilityTable) availabilityTable.hidden = count === 0;
+    const matchingRows = rows.filter(row => !row.hidden);
+    const count = matchingRows.length;
+    if (availabilityScroll) {
+        availabilityScroll.hidden = count === 0;
+        availabilityScroll.scrollTop = 0;
+        lastVisibleRow = matchingRows[visibleRowLimit - 1];
+        availabilityResize?.disconnect();
+        if (lastVisibleRow && availabilityResize) {
+            availabilityResize.observe(availabilityTable.tHead);
+            matchingRows.slice(0, visibleRowLimit).forEach(row => availabilityResize.observe(row));
+        }
+        sizeRecordedAvailability();
+    }
     availabilityEmpty.hidden = count > 0;
     document.getElementById('period-count').textContent = count + (count === 1 ? ' saved period' : ' saved periods') +
         (faculty.value ? ' · ' + faculty.selectedOptions[0].textContent.trim() : ' · All instructors');

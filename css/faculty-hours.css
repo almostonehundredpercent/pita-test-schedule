@@ -130,6 +130,14 @@ body:has(.faculty-hours-page) #header.admin-workspace-header.is-scrolled { backg
 }
 
 .faculty-hours-records { container: faculty-records / inline-size; }
+.faculty-records-scroll {
+    max-height: var(--faculty-records-height, 44rem);
+    overflow: auto;
+}
+#main.faculty-hours-page .faculty-records-scroll:focus-visible {
+    outline: 2px solid var(--primary-ink);
+    outline-offset: 2px;
+}
 .faculty-hours-page .availability-table { width: 100%; table-layout: fixed; margin: 0; color: var(--text); font-family: inherit; }
 .availability-table col:nth-child(1), .availability-table col:nth-child(2) { width: 22%; }
 .availability-table col:nth-child(3) { width: 15%; }
@@ -151,7 +159,7 @@ body:has(.faculty-hours-page) #header.admin-workspace-header.is-scrolled { backg
 }
 #main.faculty-hours-page .availability-table thead th {
     position: sticky;
-    top: var(--faculty-header-height);
+    top: 0;
     z-index: 2;
     border-bottom-color: var(--border);
     background: color-mix(in srgb, var(--text) 6%, var(--surface));
