@@ -145,7 +145,7 @@ if (session_status() === PHP_SESSION_ACTIVE) {
 
 
 <link rel="stylesheet" href="/css/public-header.css?v=1">
-<link rel="stylesheet" href="/css/theme-mode.min.css?v=37">
+<link rel="stylesheet" href="/css/theme-mode.min.css?v=38">
 </head>
 
 

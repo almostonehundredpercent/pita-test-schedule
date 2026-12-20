@@ -621,7 +621,8 @@ html[data-theme="dark"] body .hero.pita-hero-backdrop::after {
     outline-offset: 4px;
 }
 .login-form .login-field .form-control:-webkit-autofill {
-    -webkit-box-shadow: 0 0 0 52px color-mix(in srgb, var(--navy) 40%, var(--pita-blue)) inset;
+    -webkit-background-clip: text;
+    background-clip: text;
     -webkit-text-fill-color: white;
     caret-color: white;
 }
