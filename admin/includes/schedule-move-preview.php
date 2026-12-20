@@ -4,7 +4,21 @@ if (!isset($workflowCsrfToken)) {
     return;
 }
 ?>
-            <div class="workflow-move" id="move-preview" aria-live="polite">
+            <?php
+$dropRejections = [];
+if (!empty($destination) && empty($movePreview['options'])) {
+    $dropRejections = $moveError ? [$moveError] : array_values(array_unique($movePreview['rejections'] ?? []));
+    if (!$dropRejections) {
+        $dropRejections = [$selectedMeeting
+            ? 'There is no available time slot for this class in the selected room and time.'
+            : 'This class is no longer available to move. Reload the timetable and try again.'];
+    }
+}
+?>
+            <div class="workflow-move" id="move-preview" aria-live="polite"<?= $dropRejections ? ' data-drop-rejected' : '' ?>>
+              <?php if ($dropRejections): ?>
+                <ul data-drop-reasons><?php foreach (array_slice($dropRejections, 0, 4) as $reason): ?><li><?= e($reason) ?></li><?php endforeach; ?></ul>
+              <?php endif; ?>
               <?php if ($moveError): ?><p class="notice error" role="alert"><?= e($moveError) ?></p>
               <?php elseif ($movePreview): $meeting = $movePreview['meeting']; ?>
                 <h4>Edit <?= e($selectedMeeting['subject_code'] ?? '') ?> · <?= e($selectedMeeting['section_code'] ?? '') ?></h4>

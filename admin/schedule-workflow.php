@@ -1683,7 +1683,7 @@ html[data-theme="dark"] .schedule-workflow .workflow-preview-loading::after {
     <link rel="preload" as="style" href="../css/style.min.css">
     <link href="../css/admin-theme.min.css?v=2" rel="stylesheet">
 <link rel="stylesheet" href="/css/scheduling-intro.css?v=2">
-<link rel="stylesheet" href="/css/schedule-periods.css?v=2">
+<link rel="stylesheet" href="/css/schedule-periods.css?v=3">
 </head>
 <body>
 <?php $showSchedulingBreadcrumb = true; include __DIR__ . '/includes/admin-header.php'; ?>
@@ -2036,6 +2036,14 @@ html[data-theme="dark"] .schedule-workflow .workflow-preview-loading::after {
     <?php endif; ?>
   </section>
 
+<dialog id="timetable-drop-error" class="timetable-drop-error" aria-labelledby="timetable-drop-title" aria-describedby="timetable-drop-reasons">
+    <h2 id="timetable-drop-title">Can't move this class</h2>
+    <ul id="timetable-drop-reasons"></ul>
+    <div class="timetable-drop-actions">
+        <a class="button secondary" id="timetable-drop-alternatives" href="#move-preview" hidden>See suggested moves</a>
+        <form method="dialog"><button class="button" autofocus>Close</button></form>
+    </div>
+</dialog>
 </main>
 <script src="../js/main.min.js?v=2"></script>
 <script>
@@ -2054,25 +2062,56 @@ timetable?.addEventListener('dragend', () => {
   timetable.classList.remove('is-dragging-class');
   timetable.querySelectorAll('.drag-target').forEach(row => row.classList.remove('drag-target'));
 });
+const dropErrorDialog = document.getElementById('timetable-drop-error');
+const dropReasons = document.getElementById('timetable-drop-reasons');
+const dropAlternatives = document.getElementById('timetable-drop-alternatives');
+let pendingDrop;
+
+function showDropError(reasons, alternatives = '') {
+  if (!dropErrorDialog || typeof dropErrorDialog.showModal !== 'function') {
+    window.alert(reasons.join('\n'));
+    return;
+  }
+  dropReasons.replaceChildren(...reasons.map(reason => {
+    const item = document.createElement('li');
+    item.textContent = reason;
+    return item;
+  }));
+  dropAlternatives.hidden = !alternatives;
+  if (alternatives) dropAlternatives.href = alternatives;
+  if (!dropErrorDialog.open) dropErrorDialog.showModal();
+}
+
 function timetableDropTarget(target) {
-  return target.closest('.week-room-track[data-day], .is-compact-period .week-room-heading[data-room-code]');
+  const row = target?.closest?.('.week-room-track[data-day], .is-compact-period .week-room-heading[data-room-code]');
+  if (row) return row;
+  const card = target?.closest?.('.week-class');
+  const timeline = card?.closest('.week-day-timeline');
+  if (!timeline || timeline.classList.contains('is-compact-period')) return null;
+  return Array.from(timeline.querySelectorAll('.week-room-track')).find(track => track.dataset.roomCode === card.dataset.roomCode);
 }
 timetable?.addEventListener('dragover', event => {
-  const row = timetableDropTarget(event.target);
-  if (!movingClass || !row) return;
+  if (!movingClass) return;
   event.preventDefault();
-  row.classList.add('drag-target');
+  timetableDropTarget(event.target)?.classList.add('drag-target');
 });
 timetable?.addEventListener('dragleave', event => {
   const row = timetableDropTarget(event.target);
-  if (row && !row.contains(event.relatedTarget)) row.classList.remove('drag-target');
+  if (row && row !== timetableDropTarget(event.relatedTarget)) row.classList.remove('drag-target');
 });
-timetable?.addEventListener('drop', event => {
-  const row = timetableDropTarget(event.target);
-  if (!movingClass || !row) return;
+timetable?.addEventListener('drop', async event => {
+  if (!movingClass) return;
   event.preventDefault();
+  pendingDrop?.abort();
+  const row = timetableDropTarget(event.target);
+  if (!row) {
+    showDropError(['Drop the class onto a room and time in the grid, or onto a room name in the stacked view.']);
+    return;
+  }
   const query = new URLSearchParams({academic_year_id:<?= (int)$selectedYearId ?>, semester_id:<?= (int)$selectedSemesterId ?>,
-    preview_move:movingClass, drop_room:row.dataset.roomCode});
+    preview_move:movingClass});
+  const alternatives = '?' + query + '#move-preview';
+  query.set('drop_room', row.dataset.roomCode);
   if (row.matches('.week-room-heading')) {
     query.set('drop_day', row.closest('[data-week-panel]').dataset.weekPanel);
     query.set('drop_period', activePeriod);
@@ -2083,7 +2122,35 @@ timetable?.addEventListener('drop', event => {
     query.set('drop_day', row.dataset.day);
     query.set('drop_minute', Number(row.dataset.start) + index * Number(row.dataset.step));
   }
-  location.assign('?' + query + '#move-preview');
+  query.set('preview_fragment', '1');
+  const request = new AbortController();
+  pendingDrop = request;
+  try {
+    const response = await fetch('?' + query, { signal: request.signal });
+    if (!response.ok) throw new Error('Preview failed');
+    const page = new DOMParser().parseFromString(await response.text(), 'text/html');
+    if (request.signal.aborted) return;
+    const incoming = page.getElementById('move-preview');
+    if (!incoming) throw new Error('Preview missing');
+    if (incoming.hasAttribute('data-drop-rejected')) {
+      const reasons = Array.from(incoming.querySelectorAll('[data-drop-reasons] li'), item => item.textContent);
+      showDropError(reasons, alternatives);
+      return;
+    }
+    const preview = document.getElementById('move-preview');
+    if (!preview) {
+      query.delete('preview_fragment');
+      location.assign('?' + query + '#move-preview');
+      return;
+    }
+    preview.replaceChildren(...incoming.childNodes);
+    preview.scrollIntoView({ block: 'start' });
+    preview.querySelector('input[name="move_option"]')?.focus({ preventScroll: true });
+  } catch (error) {
+    if (!request.signal.aborted) showDropError(['Could not check this move. Try dropping the class again or open its suggested moves.'], alternatives);
+  } finally {
+    if (pendingDrop === request) pendingDrop = undefined;
+  }
 });
 const clashMeetingPicker = document.getElementById('clash-meeting');
 if (clashMeetingPicker) {

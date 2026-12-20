@@ -78,23 +78,28 @@ function scheduleAvailabilityAllows(array $records, array $candidate, bool $requ
 
 function scheduleCandidateFits(array $candidate, array $state): bool
 {
+    return scheduleCandidateRejection($candidate, $state) === null;
+}
+
+function scheduleCandidateRejection(array $candidate, array $state): ?string
+{
     $roomCapacity = (int)($candidate['room_capacity'] ?? 0);
     $requiredCapacity = (int)($candidate['required_capacity'] ?? 0);
     if ($roomCapacity < $requiredCapacity) {
-        return false;
+        return "The room does not have enough seats for this class.";
     }
 
     $requiredType = strtoupper((string)($candidate['required_room_type'] ?? 'CLASSROOM'));
     $roomType = strtoupper((string)($candidate['room_type'] ?? 'CLASSROOM'));
     $needsLab = str_contains($requiredType, 'LAB');
     if ($needsLab !== str_contains($roomType, 'LAB')) {
-        return false;
+        return "The class needs a different room type.";
     }
 
     $start = scheduleTimeMinutes((string)$candidate['start_time']);
     $end = scheduleTimeMinutes((string)$candidate['end_time']);
     if ($end <= $start || (isset($candidate['duration_minutes']) && $end - $start !== (int)$candidate['duration_minutes'])) {
-        return false;
+        return "The time slot does not match the class duration.";
     }
 
     $sectionGroup = $state['section_day_groups'][(int)$candidate['section_id']] ?? scheduleSectionDays($candidate);
@@ -103,24 +108,24 @@ function scheduleCandidateFits(array $candidate, array $state): bool
     }
     if (is_array($sectionGroup) && $sectionGroup
         && !in_array(strtoupper((string)$candidate['day_of_week']), array_map('strtoupper', $sectionGroup), true)) {
-        return false;
+        return "The section is not scheduled to meet on that day.";
     }
 
     $instructorRecords = $state['instructor_availability'][(int)$candidate['instructor_id']] ?? [];
     [$instructorRecords, $requiresHours] = instructorAvailabilityForClass($instructorRecords, $candidate);
     if (!scheduleAvailabilityAllows($instructorRecords, $candidate, $requiresHours)) {
-        return false;
+        return "The class falls outside the instructor's teaching hours.";
     }
     $roomRecords = $state['room_availability'][(int)$candidate['room_id']] ?? [];
     if (!scheduleAvailabilityAllows($roomRecords, $candidate)) {
-        return false;
+        return "The room is unavailable at this time.";
     }
 
     $candidateStudents = array_fill_keys(array_map('intval', $candidate['student_ids'] ?? []), true);
     foreach ($state['placements'] ?? [] as $placed) {
         if (!empty($candidate['block_course']) && $candidate['block_course'] === ($placed['block_course'] ?? null)) {
-            if ($candidate['instructor_id'] !== $placed['instructor_id']) return false;
-            if ($candidate['session_type'] === $placed['session_type'] && $candidate['day_of_week'] === $placed['day_of_week']) return false;
+            if ($candidate['instructor_id'] !== $placed['instructor_id']) return "This course must keep the same instructor for the section.";
+            if ($candidate['session_type'] === $placed['session_type'] && $candidate['day_of_week'] === $placed['day_of_week']) return "The section already has this type of session for the course that day.";
         }
         if (!empty($candidate['recurrence_key']) && $candidate['recurrence_key'] === ($placed['recurrence_key'] ?? null)) {
             if (strtoupper((string)$candidate['day_of_week']) === strtoupper((string)$placed['day_of_week'])
@@ -128,25 +133,29 @@ function scheduleCandidateFits(array $candidate, array $state): bool
                 || (string)$candidate['end_time'] !== (string)$placed['end_time']
                 || (int)$candidate['instructor_id'] !== (int)$placed['instructor_id']
                 || (int)$candidate['room_id'] !== (int)$placed['room_id']) {
-                return false;
+                return "This recurring class must keep the same time, room, and instructor across its meetings.";
             }
         }
         if (!scheduleIntervalsOverlap($candidate, $placed)) {
             continue;
         }
-        if ((int)$candidate['instructor_id'] === (int)$placed['instructor_id']
-            || (int)$candidate['room_id'] === (int)$placed['room_id']
-            || (int)$candidate['section_id'] === (int)$placed['section_id']) {
-            return false;
+        if ((int)$candidate['instructor_id'] === (int)$placed['instructor_id']) {
+            return "The instructor already has another class at this time.";
+        }
+        if ((int)$candidate['room_id'] === (int)$placed['room_id']) {
+            return "Another class is booked in this room at this time.";
+        }
+        if ((int)$candidate['section_id'] === (int)$placed['section_id']) {
+            return "This section already has another class at this time.";
         }
         foreach ($placed['student_ids'] ?? [] as $studentId) {
             if (isset($candidateStudents[(int)$studentId])) {
-                return false;
+                return "One or more enrolled students already have a class at this time.";
             }
         }
     }
 
-    return true;
+    return null;
 }
 
 function scheduleSectionDays(array $demand): ?array

@@ -11,11 +11,12 @@ function workflowMoveOptions(PDO $pdo, int $yearId, int $semesterId, int $meetin
     }
 
     $input ??= loadScheduleOptimizationInput($pdo, $yearId, $semesterId);
-    $result = ['meeting' => $meeting, 'options' => []];
+    $result = ['meeting' => $meeting, 'options' => [], 'rejections' => []];
     $instructorId = (int)$meeting['instructor_id'];
     $duration = scheduleTimeMinutes($meeting['end_time']) - scheduleTimeMinutes($meeting['start_time']);
     if (!isset($input['instructors'][$instructorId]['department'])
         || empty($input['instructors'][$instructorId]['availability'])) {
+        $result['rejections'][] = 'The instructor has no recorded teaching hours for this term.';
         return $result;
     }
 
@@ -40,7 +41,10 @@ function workflowMoveOptions(PDO $pdo, int $yearId, int $semesterId, int $meetin
         return $result;
     }
     $requirement = $requirementFor($meeting);
-    if (!$requirement) return $result;
+    if (!$requirement) {
+        $result['rejections'][] = 'This class has no matching curriculum requirement for the selected term.';
+        return $result;
+    }
 
     if (!isset($cache['students'])) {
         $linkedStudents = $pdo->prepare("
@@ -110,10 +114,6 @@ function workflowMoveOptions(PDO $pdo, int $yearId, int $semesterId, int $meetin
     if (isset($requirement['instructor_ids']) && !in_array($instructorId,$requirement['instructor_ids'],true)) return $result;
     foreach ($slots as $slot) {
         $day = strtoupper($slot['day_of_week']);
-        foreach ($input['blocked_slots'][$day] ?? [] as $closed) {
-            if (scheduleIntervalsOverlap($slot, $closed)) continue 2;
-        }
-        if ($sectionDays !== null && !in_array($day, $sectionDays, true)) continue;
         if ($destination) {
             if ($day !== $destination['day']) continue;
             $slotMinute = scheduleTimeMinutes($slot['start_time']);
@@ -123,6 +123,16 @@ function workflowMoveOptions(PDO $pdo, int $yearId, int $semesterId, int $meetin
             } elseif ($slotMinute !== $destination['minute']) {
                 continue;
             }
+        }
+        foreach ($input['blocked_slots'][$day] ?? [] as $closed) {
+            if (scheduleIntervalsOverlap($slot, $closed)) {
+                if ($destination) $result['rejections'][] = 'The class overlaps a blocked scheduling period.';
+                continue 2;
+            }
+        }
+        if ($sectionDays !== null && !in_array($day, $sectionDays, true)) {
+            if ($destination) $result['rejections'][] = 'The section is not scheduled to meet on that day.';
+            continue;
         }
         if ($balanceDay && ($day === $currentDay
             || ($dailyCounts[$currentDay] ?? 0) <= ($dailyCounts[$day] ?? 0)
@@ -134,6 +144,7 @@ function workflowMoveOptions(PDO $pdo, int $yearId, int $semesterId, int $meetin
             continue;
         }
         if (scheduleTimeMinutes($slot['end_time']) - scheduleTimeMinutes($slot['start_time']) !== $duration) {
+            if ($destination) $result['rejections'][] = 'The time slot does not match the class duration.';
             continue;
         }
         $sameTime = strcasecmp($slot['day_of_week'], $meeting['day_of_week']) === 0
@@ -143,6 +154,11 @@ function workflowMoveOptions(PDO $pdo, int $yearId, int $semesterId, int $meetin
             if ($destination && $roomCode !== $destination['room']) continue;
             if (($targetRoom && $targetRoom !== $roomId) || !isset($officialRooms[strtoupper(trim($roomCode))])
                 || ($sameTime && $roomId === $currentRoom)) {
+                if ($destination) {
+                    $result['rejections'][] = $sameTime && $roomId === $currentRoom
+                        ? 'The class is already in this room at this time.'
+                        : 'This room is not available for class scheduling.';
+                }
                 continue;
             }
             $candidate = $slot + $requirement + [
@@ -153,11 +169,16 @@ function workflowMoveOptions(PDO $pdo, int $yearId, int $semesterId, int $meetin
                 'room_capacity' => $room['capacity'],
             ];
             [$hours] = instructorAvailabilityForClass($state['instructor_availability'][$instructorId], $candidate);
-            if (scheduleAvailabilityAllows($hours, $candidate, true) && scheduleCandidateFits($candidate, $state)) {
+            $rejection = scheduleAvailabilityAllows($hours, $candidate, true)
+                ? scheduleCandidateRejection($candidate, $state)
+                : "The class falls outside the instructor's teaching hours.";
+            if ($rejection === null) {
                 $result['options'][] = $slot + ['room_id' => $roomId, 'room_code' => $roomCode];
                 if ($targetRoom || count($result['options']) >= $limit) {
                     return $result;
                 }
+            } elseif ($destination) {
+                $result['rejections'][] = $rejection;
             }
         }
     }
