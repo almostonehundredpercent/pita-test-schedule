@@ -130,6 +130,14 @@
 .schedule-workflow :is(.week-drag-guide, .week-drag-tooltip)[hidden] { display: none; }
 
 .schedule-workflow .week-drag-banner {
+    position: fixed;
+    z-index: 1035;
+    top: 76px;
+    inset-inline: 12px;
+    max-width: 680px;
+    margin-inline: auto;
+    box-sizing: border-box;
+    box-shadow: 0 4px 16px rgb(0 0 0 / 15%);
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -146,3 +154,5 @@
 .schedule-workflow .week-drag-banner[hidden] { display: none; }
 .schedule-workflow .week-drag-banner p { margin: 4px 0 0; color: inherit; }
 .schedule-workflow .week-drag-banner a { color: var(--primary-ink); font-weight: 600; text-decoration: underline; }
+
+.schedule-workflow .week-drag-banner-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }

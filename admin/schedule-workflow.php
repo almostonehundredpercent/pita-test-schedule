@@ -1717,7 +1717,7 @@ html[data-theme="dark"] .schedule-workflow .workflow-preview-loading::after {
     <link rel="preload" as="style" href="../css/style.min.css">
     <link href="../css/admin-theme.min.css?v=2" rel="stylesheet">
 <link rel="stylesheet" href="/css/scheduling-intro.css?v=2">
-<link rel="stylesheet" href="/css/schedule-periods.css?v=6">
+<link rel="stylesheet" href="/css/schedule-periods.css?v=7">
 </head>
 <body>
 <?php $showSchedulingBreadcrumb = true; include __DIR__ . '/includes/admin-header.php'; ?>
@@ -1964,7 +1964,10 @@ html[data-theme="dark"] .schedule-workflow .workflow-preview-loading::after {
           <strong id="week-drag-banner-title"></strong>
           <p id="week-drag-banner-message"></p>
         </div>
-        <a id="week-drag-banner-link" href="program-subjects.php">Check curriculum</a>
+        <div class="week-drag-banner-actions">
+          <a id="week-drag-banner-link" href="program-subjects.php">Check curriculum</a>
+          <button type="button" class="button secondary" id="week-drag-banner-dismiss">Dismiss</button>
+        </div>
       </div>
       <p class="week-drag-guide" id="week-drag-guide" role="status" hidden></p>
       <div class="week-drag-tooltip" id="week-drag-tooltip" aria-hidden="true" hidden></div>
@@ -2140,6 +2143,10 @@ const dragBanner = document.getElementById('week-drag-banner');
 const dragBannerTitle = document.getElementById('week-drag-banner-title');
 const dragBannerMessage = document.getElementById('week-drag-banner-message');
 const dragBannerLink = document.getElementById('week-drag-banner-link');
+document.getElementById('week-drag-banner-dismiss')?.addEventListener('click', () => {
+  delete dragBanner.dataset.keepVisible;
+  showClassDragIssue(null);
+});
 
 function showClassDragIssue(issue) {
   dragBanner.hidden = !issue;
@@ -2250,6 +2257,7 @@ async function refreshDragGuidance() {
     if (checks.class_issue) {
       dragGuide.hidden = true;
       timetable.querySelectorAll('.drag-target').forEach(row => row.classList.remove('drag-target'));
+      dragBanner.dataset.keepVisible = 'true';
       showClassDragIssue(checks.class_issue);
       updateDragTooltip();
       return;
