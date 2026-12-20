@@ -973,13 +973,20 @@ $canPublish = $hasDraftToPublish && $openConflicts === 0 && $unlistedScheduleCou
 $movePreview = null;
 $moveError = '';
 $previewId = (int)($_GET['preview_move'] ?? 0);
-$editable = array_column(array_filter($schedules, static fn($row) => $row['status'] === 'DRAFT'), null, 'id');
+$editable = array_column(array_filter($schedules, static fn($row) => in_array($row['status'], ['DRAFT', 'APPROVED', 'PUBLISHED'], true)), null, 'id');
 $selectedMeeting = $affectedMeetings[$previewId] ?? $editable[$previewId] ?? null;
-$destination = isset($_GET['drop_day']) ? [
-    'day' => strtoupper((string)$_GET['drop_day']),
-    'room' => (string)($_GET['drop_room'] ?? ''),
-    'minute' => (int)($_GET['drop_minute'] ?? -1),
-] : [];
+$destination = [];
+if (isset($_GET['drop_day'])) {
+    $destination = [
+        'day' => strtoupper((string)$_GET['drop_day']),
+        'room' => (string)($_GET['drop_room'] ?? ''),
+    ];
+    if (in_array($_GET['drop_period'] ?? '', ['morning', 'afternoon'], true)) {
+        $destination['period'] = $_GET['drop_period'];
+    } else {
+        $destination['minute'] = (int)($_GET['drop_minute'] ?? -1);
+    }
+}
 if ($selectedMeeting) {
     try {
         $movePreview = workflowMoveOptions($pdo, $selectedYearId, $selectedSemesterId, $previewId, $officialRoomCodeSet, limit: 24, destination: $destination);
@@ -1676,7 +1683,7 @@ html[data-theme="dark"] .schedule-workflow .workflow-preview-loading::after {
     <link rel="preload" as="style" href="../css/style.min.css">
     <link href="../css/admin-theme.min.css?v=2" rel="stylesheet">
 <link rel="stylesheet" href="/css/scheduling-intro.css?v=2">
-<link rel="stylesheet" href="/css/schedule-periods.css?v=1">
+<link rel="stylesheet" href="/css/schedule-periods.css?v=2">
 </head>
 <body>
 <?php $showSchedulingBreadcrumb = true; include __DIR__ . '/includes/admin-header.php'; ?>
@@ -1776,7 +1783,7 @@ html[data-theme="dark"] .schedule-workflow .workflow-preview-loading::after {
 
   <section class="review-section" aria-labelledby="review-title">
     <div class="review-heading"><div><h2 id="review-title">Weekly timetable</h2>
-      <?php if ($editable): ?><p>Choose <strong>Edit</strong> to see available times and rooms, or drag a class to preview a move.</p>
+      <?php if ($editable): ?><p>Choose <strong>Edit</strong> or drag a class to preview a move. In the stacked view, drop onto a room name to see available times. Applying a move to a published class updates the published timetable.</p>
       <?php elseif ($counts['PUBLISHED']): ?><p>Published timetable · Open the print view for a copy.</p><?php endif; ?>
     </div>
       <div class="actions">
@@ -2038,33 +2045,44 @@ timetable?.addEventListener('dragstart', event => {
   const card = event.target.closest('.week-class[data-meeting]');
   if (!card) return;
   movingClass = card.dataset.meeting;
+  timetable.classList.add('is-dragging-class');
   event.dataTransfer.setData('text/plain', movingClass);
   event.dataTransfer.effectAllowed = 'move';
 });
 timetable?.addEventListener('dragend', () => {
   movingClass = null;
+  timetable.classList.remove('is-dragging-class');
   timetable.querySelectorAll('.drag-target').forEach(row => row.classList.remove('drag-target'));
 });
+function timetableDropTarget(target) {
+  return target.closest('.week-room-track[data-day], .is-compact-period .week-room-heading[data-room-code]');
+}
 timetable?.addEventListener('dragover', event => {
-  const row = event.target.closest('.week-room-track[data-day]');
+  const row = timetableDropTarget(event.target);
   if (!movingClass || !row) return;
   event.preventDefault();
   row.classList.add('drag-target');
 });
 timetable?.addEventListener('dragleave', event => {
-  const row = event.target.closest('.week-room-track');
+  const row = timetableDropTarget(event.target);
   if (row && !row.contains(event.relatedTarget)) row.classList.remove('drag-target');
 });
 timetable?.addEventListener('drop', event => {
-  const row = event.target.closest('.week-room-track[data-day]');
+  const row = timetableDropTarget(event.target);
   if (!movingClass || !row) return;
   event.preventDefault();
-  const bounds = row.getBoundingClientRect();
-  const slots = Number(row.dataset.count);
-  const index = Math.max(0, Math.min(slots - 1, Math.floor((event.clientX - bounds.left) * slots / bounds.width)));
   const query = new URLSearchParams({academic_year_id:<?= (int)$selectedYearId ?>, semester_id:<?= (int)$selectedSemesterId ?>,
-    preview_move:movingClass, drop_day:row.dataset.day,
-    drop_room:row.dataset.roomCode, drop_minute:Number(row.dataset.start) + index * Number(row.dataset.step)});
+    preview_move:movingClass, drop_room:row.dataset.roomCode});
+  if (row.matches('.week-room-heading')) {
+    query.set('drop_day', row.closest('[data-week-panel]').dataset.weekPanel);
+    query.set('drop_period', activePeriod);
+  } else {
+    const bounds = row.getBoundingClientRect();
+    const slots = Number(row.dataset.count);
+    const index = Math.max(0, Math.min(slots - 1, Math.floor((event.clientX - bounds.left) * slots / bounds.width)));
+    query.set('drop_day', row.dataset.day);
+    query.set('drop_minute', Number(row.dataset.start) + index * Number(row.dataset.step));
+  }
   location.assign('?' + query + '#move-preview');
 });
 const clashMeetingPicker = document.getElementById('clash-meeting');
@@ -2228,7 +2246,6 @@ function applyRoomFilters() {
     const from = Math.max(start, Number(card.dataset.startMinute));
     const to = Math.min(end, Number(card.dataset.endMinute));
     card.hidden = from >= to;
-    if (card.hasAttribute('data-meeting')) card.draggable = !compact;
     if (card.hidden) return;
     card.style.gridColumn = compact ? '1' : (2 + (from - start) / step) + ' / span ' + ((to - from) / step);
     if (!periodClasses.has(card.dataset.roomCode)) periodClasses.set(card.dataset.roomCode, []);

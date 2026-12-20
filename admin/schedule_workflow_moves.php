@@ -114,7 +114,16 @@ function workflowMoveOptions(PDO $pdo, int $yearId, int $semesterId, int $meetin
             if (scheduleIntervalsOverlap($slot, $closed)) continue 2;
         }
         if ($sectionDays !== null && !in_array($day, $sectionDays, true)) continue;
-        if ($destination && ($day !== $destination['day'] || scheduleTimeMinutes($slot['start_time']) !== $destination['minute'])) continue;
+        if ($destination) {
+            if ($day !== $destination['day']) continue;
+            $slotMinute = scheduleTimeMinutes($slot['start_time']);
+            if (isset($destination['period'])) {
+                $slotPeriod = $slotMinute < 12 * 60 ? 'morning' : 'afternoon';
+                if ($slotPeriod !== $destination['period']) continue;
+            } elseif ($slotMinute !== $destination['minute']) {
+                continue;
+            }
+        }
         if ($balanceDay && ($day === $currentDay
             || ($dailyCounts[$currentDay] ?? 0) <= ($dailyCounts[$day] ?? 0)
             || ($sectionDays !== null && !in_array($day, $sectionDays, true)))) {

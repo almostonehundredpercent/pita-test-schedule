@@ -44,7 +44,15 @@
 .schedule-workflow .is-compact-period .week-room-track { background-image: none; }
 .schedule-workflow .is-compact-period .week-room-empty { position: static; min-height: 36px; }
 .schedule-workflow .is-compact-period .week-class { margin: 6px 10px; }
-.schedule-workflow .is-compact-period .week-class[draggable="true"] { cursor: default; }
+.schedule-workflow .is-dragging-class .is-compact-period .week-room-heading {
+    outline: 1px dashed var(--theme-link);
+    outline-offset: -3px;
+}
+.schedule-workflow .is-dragging-class .is-compact-period .week-room-heading.drag-target {
+    outline-style: solid;
+    outline-width: 2px;
+    background: color-mix(in srgb, var(--theme-link) 15%, var(--theme-surface));
+}
 .schedule-workflow:has(.has-week-periods) .week-day-nav { flex-wrap: wrap; overflow-x: visible; }
 @media (max-width: 767px) {
     .schedule-workflow:has(.has-week-periods) .week-day-nav { position: static; justify-content: flex-start; }
