@@ -110,9 +110,8 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
 
             --pita-deep-blue: #00005B;
 
-            --pita-highlight: #EFF100;
+            --pita-highlight: var(--accent);
 
-            --pita-highlight-rgb: 239, 241, 0;
 
             --text-dark: #243447;
 
@@ -128,7 +127,7 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
 
         html[data-theme="dark"] body {
             --pita-highlight: #62c6f2;
-            --pita-highlight-rgb: 98, 198, 242;
+
         }
 
 
@@ -597,7 +596,7 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
 
             background: var(--pita-highlight);
 
-            box-shadow: 0 0 10px rgba(var(--pita-highlight-rgb), 0.72);
+            box-shadow: 0 0 10px color-mix(in srgb, var(--pita-highlight) 72%, transparent);
 
         }
 
@@ -1346,7 +1345,7 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
 
             background: rgba(255, 255, 255, 0.11);
 
-            border-color: rgba(var(--pita-highlight-rgb), 0.48);
+            border-color: color-mix(in srgb, var(--pita-highlight) 48%, transparent);
 
             box-shadow: 0 20px 34px rgba(0, 0, 40, 0.24);
 
@@ -1367,11 +1366,11 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
 
             justify-content: center;
 
-            border: 1px solid rgba(var(--pita-highlight-rgb), 0.32);
+            border: 1px solid color-mix(in srgb, var(--pita-highlight) 32%, transparent);
 
             border-radius: 13px;
 
-            background: rgba(var(--pita-highlight-rgb), 0.1);
+            background: color-mix(in srgb, var(--pita-highlight) 10%, transparent);
 
             color: var(--pita-highlight);
 
@@ -1455,7 +1454,7 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
 
             background: var(--pita-highlight);
 
-            box-shadow: 0 0 8px rgba(var(--pita-highlight-rgb), 0.6);
+            box-shadow: 0 0 8px color-mix(in srgb, var(--pita-highlight) 60%, transparent);
 
         }
 
@@ -2253,7 +2252,7 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
 
         html[data-theme="dark"] body .site-header .pita-theme-star {
             background: #b8e9ff !important;
-            box-shadow: 0 0 5px rgba(var(--pita-highlight-rgb), 0.85) !important;
+            box-shadow: 0 0 5px color-mix(in srgb, var(--pita-highlight) 85%, transparent) !important;
         }
 
         .hero {
@@ -2921,20 +2920,13 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
 
                     <div class="pressure-hero__actions">
                 <div class="hero-buttons">
-                    <a href="/login" class="primary-button btn">
-
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M14 4h5v16h-5M3 12h12m-4-4 4 4-4 4"/></svg>
-
-                        Sign in to the system
-
-                    </a>
-
-                    <a href="/index.php#about" class="secondary-button btn">
-
+                    <a href="/index.php#about" class="primary-button btn">
                         Explore the system <span class="btn-arrow" aria-hidden="true">→</span>
-
                     </a>
-
+                    <a href="/login" class="secondary-button btn">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M14 4h5v16h-5M3 12h12m-4-4 4 4-4 4"/></svg>
+                        Sign in to the system
+                    </a>
                 </div>
 
                     </div>
@@ -2946,6 +2938,10 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
 
     </div>
 
+    <a class="pressure-hero__scroll" href="/index.php#about" aria-label="Scroll to About section">
+        <span>Scroll</span>
+        <span class="pressure-hero__scroll-line" aria-hidden="true"></span>
+    </a>
 </section>
 
 
@@ -3322,10 +3318,10 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
 
 
 
-<script>document.documentElement.dataset.theme="light";</script><link rel="stylesheet" href="/css/theme-mode.min.css?v=30">
+<script>document.documentElement.dataset.theme="light";</script><link rel="stylesheet" href="/css/theme-mode.min.css?v=31">
 <script src="/js/loading.min.js?v=1" defer></script>
 <script src="/js/hero-pressure.js?v=1" defer></script>
-<script src="/js/home-header.js?v=1" defer></script>
+<script src="/js/home-header.js?v=2" defer></script>
 </body>
 
 </html>
