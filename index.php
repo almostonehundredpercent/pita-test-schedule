@@ -1234,14 +1234,6 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
         }
 
 
-        .welcome-box {
-
-            max-width: 1180px;
-
-            margin:
-                0 auto;
-
-        }
 
 
         .welcome-heading {
@@ -1273,12 +1265,12 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
         }
 
 
-        .welcome-heading h2 {
+        #benefits .welcome-heading h2 {
 
             margin:
                 0 0 12px;
 
-            color: var(--pita-highlight);
+            color: #fff;
 
             font-size: clamp(32px, 2.6vw, 36px);
 
@@ -1423,9 +1415,11 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
 
         .welcome-details li {
 
-            position: relative;
+            display: grid;
+            grid-template-columns: 6px minmax(0, 1fr);
+            column-gap: 10px;
 
-            padding-left: 17px;
+            padding: 0;
 
             color: rgba(255, 255, 255, 0.88);
 
@@ -1440,11 +1434,7 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
 
             content: "";
 
-            position: absolute;
-
-            left: 0;
-
-            top: 0.58em;
+            margin-top: .58em;
 
             width: 6px;
 
@@ -1452,9 +1442,7 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
 
             border-radius: 50%;
 
-            background: var(--pita-highlight);
-
-            box-shadow: 0 0 8px color-mix(in srgb, var(--pita-highlight) 60%, transparent);
+            background: var(--accent);
 
         }
 
@@ -2676,9 +2664,6 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
             --about-lab: #d9b751;
         }
 
-        #about > .container {
-            max-width: 1000px;
-        }
 
         .about-intro {
             margin-bottom: clamp(22px, 4vw, 36px);
@@ -2899,7 +2884,7 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
         <span></span><span></span><span></span><span></span>
     </div>
 
-    <div class="container">
+    <div class="container pita-content-width">
 
         <div class="hero-inner">
 
@@ -2951,7 +2936,7 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
 ====================================================== -->
 
 <section id="about" class="content-section" aria-labelledby="about-title">
-    <div class="container">
+    <div class="container pita-content-width">
         <div class="about-intro">
             <h2 id="about-title">About the System</h2>
             <p>Plan classes, check for conflicts, and publish an approved timetable from one workspace.</p>
@@ -3005,7 +2990,7 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
     class="welcome-section"
 >
 
-    <div class="container">
+    <div class="container pita-content-width">
 
         <div class="welcome-box">
 
@@ -3054,7 +3039,7 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
 
                     <div class="welcome-icon">
 
-                        <i class="bi bi-calendar-check"></i>
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 3v4m10-4v4M4 10h16m-9 5 2 2 4-4M6 5h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Z"/></svg>
 
                     </div>
 
@@ -3087,7 +3072,7 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
 
                     <div class="welcome-icon">
 
-                        <i class="bi bi-shield-check"></i>
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 22s7-4 7-11V6l-7-3-7 3v5c0 7 7 11 7 11Zm-3-10 2 2 4-4"/></svg>
 
                     </div>
 
@@ -3120,7 +3105,7 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
 
                     <div class="welcome-icon">
 
-                        <i class="bi bi-diagram-3"></i>
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 8v4m-7 4v-4h14v4M10 3h4v5h-4zM3 16h4v5H3zm14 0h4v5h-4z"/></svg>
 
                     </div>
 
@@ -3318,7 +3303,7 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
 
 
 
-<script>document.documentElement.dataset.theme="light";</script><link rel="stylesheet" href="/css/theme-mode.min.css?v=31">
+<script>document.documentElement.dataset.theme="light";</script><link rel="stylesheet" href="/css/theme-mode.min.css?v=32">
 <script src="/js/loading.min.js?v=1" defer></script>
 <script src="/js/hero-pressure.js?v=1" defer></script>
 <script src="/js/home-header.js?v=2" defer></script>

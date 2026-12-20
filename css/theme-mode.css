@@ -20,7 +20,7 @@ html[data-theme] body .header .toggle-sidebar-btn {
     border-top: 1px solid var(--theme-border);
 }
 .pita-footer.footer { padding: 0; }
-.pita-footer__inner { max-width: 72rem; margin-inline: auto; padding-inline: clamp(1rem, 4vw, 2.5rem); }
+.pita-content-width, body.home-hero .container.pita-content-width { box-sizing: border-box; width: 100%; max-width: 72rem; margin-inline: auto; padding-inline: 1.5rem; }
 .pita-footer__top { display: grid; gap: 2rem; padding-block: clamp(2rem, 5vw, 4rem); }
 .pita-footer__brand { display: flex; align-items: flex-start; gap: .75rem; }
 .pita-footer__brand img { flex: none; }
@@ -45,12 +45,12 @@ html[data-theme] body .header .toggle-sidebar-btn {
 .pita-footer__tools time { font-variant-numeric: tabular-nums; }
 .pita-footer__tools button { display: inline-flex; align-items: center; gap: .375rem; min-height: 44px; border: 0; padding: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; }
 .pita-footer__tools button[hidden] { display: none; }
-.pita-footer__wordmark { position: relative; overflow: hidden; height: calc(var(--wordmark-size, 34vw) * .7); }
-.pita-footer__letters, .pita-footer__measure { font-weight: 600; letter-spacing: -.065em; line-height: .8; white-space: nowrap; }
-.pita-footer__letters { position: relative; font-size: var(--wordmark-size, 34vw); }
-.pita-footer__measure { position: absolute; visibility: hidden; width: max-content; font-size: 100px; pointer-events: none; }
-.pita-footer__rest, .pita-footer__glow { display: block; width: max-content; background-clip: text; color: transparent; }
-.pita-footer__rest { background-image: linear-gradient(color-mix(in srgb, var(--theme-text) 14%, transparent), color-mix(in srgb, var(--theme-text) 3%, transparent)); }
+.pita-footer__wordmark { position: relative; overflow: hidden; height: calc(var(--wordmark-size, 0px) * .7); margin-inline: 0; }
+.pita-footer__letters, .pita-footer__measure { font-weight: 600; letter-spacing: -.065em; line-height: .8; white-space: nowrap; font-family: inherit; font-kerning: none; }
+.pita-footer__letters { position: relative; font-size: var(--wordmark-size, 0px); margin-inline: 0; }
+.pita-footer__measure { position: absolute; visibility: hidden; width: max-content; padding-inline-end: .065em; font-size: 100px; pointer-events: none; }
+.pita-footer__rest, .pita-footer__glow { display: block; width: max-content; padding-inline-end: .065em; background-clip: text; color: transparent; }
+.pita-footer__rest { background-image: linear-gradient(color-mix(in srgb, var(--theme-text) 10%, transparent), color-mix(in srgb, var(--theme-text) 8%, transparent)); }
 .pita-footer__glow { display: none; }
 @media (min-width: 48rem) {
     .pita-footer__top { grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr); }
@@ -323,3 +323,5 @@ body.home-hero .pressure-hero .hero-audience {
 @media (max-height: 639px) {
     .pressure-hero__scroll { display: none; }
 }
+
+body.home-hero #benefits .welcome-icon { color: var(--accent); }

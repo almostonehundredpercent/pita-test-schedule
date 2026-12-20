@@ -22,7 +22,7 @@
     const fit = () => {
         const width = measure.getBoundingClientRect().width;
         if (width && mark.clientWidth) {
-            mark.style.setProperty('--wordmark-size', (mark.clientWidth / width * 100) + 'px');
+            mark.style.setProperty('--wordmark-size', (Math.floor(mark.clientWidth / width * 10000) / 100) + 'px');
         }
     };
     fit();

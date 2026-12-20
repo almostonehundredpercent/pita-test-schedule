@@ -1,6 +1,6 @@
 <?php if (defined('PITA_FOOTER_RENDERED')) return; define('PITA_FOOTER_RENDERED', true); ?>
 <footer class="pita-footer<?= basename(dirname($_SERVER['SCRIPT_FILENAME'] ?? '')) === 'admin' ? ' footer' : '' ?>" aria-label="PITA site footer">
-  <div class="pita-footer__inner">
+  <div class="pita-footer__inner pita-content-width">
     <div class="pita-footer__top">
       <div class="pita-footer__brand">
         <img src="/img/pita-optimized.webp" alt="" width="28" height="28" loading="lazy" decoding="async">
@@ -33,6 +33,7 @@
       </div>
     </div>
   </div>
+  <div class="pita-content-width">
   <div class="pita-footer__wordmark" aria-hidden="true">
     <div class="pita-footer__letters">
       <span class="pita-footer__rest">PITA</span>
@@ -40,5 +41,6 @@
     </div>
     <span class="pita-footer__measure">PITA</span>
   </div>
+  </div>
 </footer>
-<script defer src="/js/footer-wordmark.js?v=1"></script>
+<script defer src="/js/footer-wordmark.js?v=2"></script>
