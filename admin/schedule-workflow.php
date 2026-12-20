@@ -741,8 +741,8 @@ $unlistedRoomCodes = array_keys($unlistedRoomCodes);
 $calendarRoomStmt = $pdo->query("
     SELECT room.room_code, room.room_name, room.building, room.floor, room.room_type, room.capacity, room.status
     FROM rooms AS room
-    WHERE UPPER(TRIM(room.room_code)) NOT IN ('AVR','LIBRARY','SCO OFFICE','PRESIDENT OFFICE','STAFF RESTROOM','TEACHERS LOUNGE')
-      AND UPPER(TRIM(COALESCE(room.room_name, ''))) NOT IN ('SCO OFFICE','PRESIDENT OFFICE','STAFF RESTROOM','TEACHERS LOUNGE')
+    WHERE UPPER(TRIM(room.room_code)) NOT IN ('AVR','LIBRARY','SCO OFFICE','PRESIDENT OFFICE','STAFF RESTROOM','TEACHERS LOUNGE','MAIN OFFICE')
+      AND UPPER(TRIM(COALESCE(room.room_name, ''))) NOT IN ('SCO OFFICE','PRESIDENT OFFICE','STAFF RESTROOM','TEACHERS LOUNGE','MAIN OFFICE')
     ORDER BY room.floor, room.room_code
 ");
 $calendarRooms = $calendarRoomStmt->fetchAll(PDO::FETCH_ASSOC);
