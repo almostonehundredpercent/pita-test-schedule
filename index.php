@@ -2686,7 +2686,7 @@ $contactEmail = getenv('CONTACT_EMAIL') ?: 'registrar@example.com';
 
 
 
-<script>document.documentElement.dataset.theme="light";</script><link rel="stylesheet" href="/css/theme-mode.min.css?v=34">
+<script>document.documentElement.dataset.theme="light";</script><link rel="stylesheet" href="/css/theme-mode.min.css?v=35">
 <script src="/js/loading.min.js?v=1" defer></script>
 <script src="/js/hero-pressure.js?v=1" defer></script>
 <script src="/js/home-header.js?v=2" defer></script>
