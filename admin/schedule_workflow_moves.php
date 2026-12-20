@@ -11,7 +11,8 @@ function workflowMoveOptions(PDO $pdo, int $yearId, int $semesterId, int $meetin
     }
 
     $input ??= loadScheduleOptimizationInput($pdo, $yearId, $semesterId);
-    $result = ['meeting' => $meeting, 'options' => [], 'rejections' => []];
+    $grid = !empty($destination['grid']);
+    $result = ['meeting' => $meeting, 'options' => [], 'rejections' => [], 'grid' => [], 'time_rejections' => []];
     $instructorId = (int)$meeting['instructor_id'];
     $duration = scheduleTimeMinutes($meeting['end_time']) - scheduleTimeMinutes($meeting['start_time']);
     if (!isset($input['instructors'][$instructorId]['department'])
@@ -99,7 +100,25 @@ function workflowMoveOptions(PDO $pdo, int $yearId, int $semesterId, int $meetin
     if (isset($rooms[$currentRoom])) {
         $rooms = [$currentRoom => $rooms[$currentRoom]] + $rooms;
     }
-    $slots = $cache['slots'] ??= $pdo->query("SELECT id, day_of_week, start_time, end_time FROM time_slots WHERE UPPER(status) = 'AVAILABLE' ORDER BY day_of_week, start_time, id")->fetchAll(PDO::FETCH_ASSOC);
+    if (isset($destination['starts'])) {
+        $day = $destination['day'];
+        $slots = [];
+        foreach ($destination['starts'] as $start) {
+            $end = $start + $duration;
+            if ($start < 0 || $end >= 1440) {
+                $result['time_rejections'][$start] = 'The full class would extend past the end of the day.';
+                continue;
+            }
+            $slots[] = [
+                'id' => 0,
+                'day_of_week' => $day,
+                'start_time' => sprintf('%02d:%02d:00', intdiv($start, 60), $start % 60),
+                'end_time' => sprintf('%02d:%02d:00', intdiv($end, 60), $end % 60),
+            ];
+        }
+    } else {
+        $slots = $cache['slots'] ??= $pdo->query("SELECT id, day_of_week, start_time, end_time FROM time_slots WHERE UPPER(status) = 'AVAILABLE' ORDER BY day_of_week, start_time, id")->fetchAll(PDO::FETCH_ASSOC);
+    }
     if (isset($destination['minute'])) {
         $start = $destination['minute'];
         $day = $destination['day'];
@@ -134,12 +153,15 @@ function workflowMoveOptions(PDO $pdo, int $yearId, int $semesterId, int $meetin
     usort($slots, static fn(array $a, array $b): int => $slotRank($a) <=> $slotRank($b));
     $currentDay = strtoupper($meeting['day_of_week']);
     $sectionDays = scheduleSectionDays($requirement);
-    if (isset($requirement['instructor_ids']) && !in_array($instructorId,$requirement['instructor_ids'],true)) return $result;
+    if (isset($requirement['instructor_ids']) && !in_array($instructorId, $requirement['instructor_ids'], true)) {
+        $result['rejections'][] = 'The instructor is not assigned to teach this class.';
+        return $result;
+    }
     foreach ($slots as $slot) {
         $day = strtoupper($slot['day_of_week']);
+        $slotMinute = scheduleTimeMinutes($slot['start_time']);
         if ($destination) {
             if ($day !== $destination['day']) continue;
-            $slotMinute = scheduleTimeMinutes($slot['start_time']);
             if (isset($destination['period'])) {
                 $slotPeriod = $slotMinute < 12 * 60 ? 'morning' : 'afternoon';
                 if ($slotPeriod !== $destination['period']) continue;
@@ -149,12 +171,16 @@ function workflowMoveOptions(PDO $pdo, int $yearId, int $semesterId, int $meetin
         }
         foreach ($input['blocked_slots'][$day] ?? [] as $closed) {
             if (scheduleIntervalsOverlap($slot, $closed)) {
-                if ($destination) $result['rejections'][] = 'The class overlaps a blocked scheduling period.';
+                $reason = 'The class overlaps a blocked scheduling period.';
+                if ($grid) $result['time_rejections'][$slotMinute] = $reason;
+                elseif ($destination) $result['rejections'][] = $reason;
                 continue 2;
             }
         }
         if ($sectionDays !== null && !in_array($day, $sectionDays, true)) {
-            if ($destination) $result['rejections'][] = 'The section is not scheduled to meet on that day.';
+            $reason = 'The section is not scheduled to meet on that day.';
+            if ($grid) $result['time_rejections'][$slotMinute] = $reason;
+            elseif ($destination) $result['rejections'][] = $reason;
             continue;
         }
         if ($balanceDay && ($day === $currentDay
@@ -175,13 +201,13 @@ function workflowMoveOptions(PDO $pdo, int $yearId, int $semesterId, int $meetin
         foreach ($rooms as $roomId => $room) {
             $roomCode = (string)($roomRows[$roomId]['room_code'] ?? '');
             if (isset($destination['room']) && $roomCode !== $destination['room']) continue;
-            if (($targetRoom && $targetRoom !== $roomId) || !isset($officialRooms[strtoupper(trim($roomCode))])
-                || ($sameTime && $roomId === $currentRoom)) {
-                if ($destination) {
-                    $result['rejections'][] = $sameTime && $roomId === $currentRoom
-                        ? 'The class is already in this room at this time.'
-                        : 'This room is not available for class scheduling.';
-                }
+            if ($targetRoom && $targetRoom !== $roomId) continue;
+            if (!isset($officialRooms[strtoupper(trim($roomCode))]) || ($sameTime && $roomId === $currentRoom)) {
+                $reason = $sameTime && $roomId === $currentRoom
+                    ? 'The class is already in this room at this time.'
+                    : 'This room is not available for class scheduling.';
+                if ($grid) $result['grid'][$roomCode][$slotMinute] = $reason;
+                elseif ($destination) $result['rejections'][] = $reason;
                 continue;
             }
             $candidate = $slot + $requirement + [
@@ -195,6 +221,11 @@ function workflowMoveOptions(PDO $pdo, int $yearId, int $semesterId, int $meetin
             $rejection = scheduleAvailabilityAllows($hours, $candidate, true)
                 ? scheduleCandidateRejection($candidate, $state)
                 : "The class falls outside the instructor's teaching hours.";
+            if ($grid) {
+                // A null reason means this exact start can be previewed.
+                $result['grid'][$roomCode][$slotMinute] = $rejection;
+                continue;
+            }
             if ($rejection === null) {
                 $result['options'][] = $slot + ['room_id' => $roomId, 'room_code' => $roomCode];
                 if ($targetRoom || count($result['options']) >= $limit) {

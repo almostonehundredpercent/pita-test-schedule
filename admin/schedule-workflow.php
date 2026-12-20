@@ -991,23 +991,37 @@ $previewId = (int)($_GET['preview_move'] ?? 0);
 $editable = array_column(array_filter($schedules, static fn($row) => in_array($row['status'], ['DRAFT', 'APPROVED', 'PUBLISHED'], true)), null, 'id');
 $selectedMeeting = $affectedMeetings[$previewId] ?? $editable[$previewId] ?? null;
 $destination = [];
-if (isset($_GET['drop_day'])) {
-    $destination = [
-        'day' => strtoupper((string)$_GET['drop_day']),
-        'room' => (string)($_GET['drop_room'] ?? ''),
-    ];
+$dropGrid = ($_GET['drop_grid'] ?? '') === '1';
+if (isset($_GET['drop_day']) && is_string($_GET['drop_day'])) {
+    $destination['day'] = strtoupper($_GET['drop_day']);
+    if (!$dropGrid) $destination['room'] = (string)($_GET['drop_room'] ?? '');
     if (in_array($_GET['drop_period'] ?? '', ['morning', 'afternoon'], true)) {
         $destination['period'] = $_GET['drop_period'];
+        $morning = $destination['period'] === 'morning';
+        $start = $morning ? min($calendarStartHour * 60, 11 * 60) : 12 * 60;
+        $end = $morning ? 12 * 60 : max($calendarEndHour * 60, 13 * 60);
+        $destination['starts'] = range($start, $end - $gridMinutes, $gridMinutes);
+        if ($dropGrid) $destination['grid'] = true;
     } else {
         $destination['minute'] = (int)($_GET['drop_minute'] ?? -1);
     }
 }
-if ($selectedMeeting) {
+if ($selectedMeeting && (!$dropGrid || (!empty($destination['grid']) && isset($weekDays[$destination['day']])))) {
     try {
         $movePreview = workflowMoveOptions($pdo, $selectedYearId, $selectedSemesterId, $previewId, $officialRoomCodeSet, limit: 24, destination: $destination);
     } catch (RuntimeException $error) {
         $moveError = $error->getMessage();
     }
+}
+if ($dropGrid) {
+    header('Content-Type: application/json; charset=UTF-8');
+    header('Cache-Control: private, no-store');
+    echo json_encode([
+        'rooms' => (object)($movePreview['grid'] ?? []),
+        'times' => (object)($movePreview['time_rejections'] ?? []),
+        'fallback' => ($movePreview['rejections'][0] ?? null) ?: ($moveError ?: 'This room is not available for class scheduling.'),
+    ], JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE);
+    exit;
 }
 $csrf = e($workflowCsrfToken);
 
@@ -1698,7 +1712,7 @@ html[data-theme="dark"] .schedule-workflow .workflow-preview-loading::after {
     <link rel="preload" as="style" href="../css/style.min.css">
     <link href="../css/admin-theme.min.css?v=2" rel="stylesheet">
 <link rel="stylesheet" href="/css/scheduling-intro.css?v=2">
-<link rel="stylesheet" href="/css/schedule-periods.css?v=3">
+<link rel="stylesheet" href="/css/schedule-periods.css?v=4">
 </head>
 <body>
 <?php $showSchedulingBreadcrumb = true; include __DIR__ . '/includes/admin-header.php'; ?>
@@ -1940,6 +1954,8 @@ html[data-theme="dark"] .schedule-workflow .workflow-preview-loading::after {
         <button type="button" data-week-period="morning" aria-pressed="true">Morning</button>
         <button type="button" data-week-period="afternoon" aria-pressed="false">Afternoon</button>
       </div>
+      <p class="week-drag-guide" id="week-drag-guide" role="status" hidden></p>
+      <div class="week-drag-tooltip" id="week-drag-tooltip" aria-hidden="true" hidden></div>
       <div class="week-calendar-wrap" role="region" aria-label="Weekly class schedule, with room rows aligned to a shared time axis.">
         <div class="week-calendar">
           <?php $firstVisibleDay = true; foreach ($weekDays as $day => $dayRooms):
@@ -2071,9 +2087,11 @@ timetable?.addEventListener('dragstart', event => {
   timetable.classList.add('is-dragging-class');
   event.dataTransfer.setData('text/plain', movingClass);
   event.dataTransfer.effectAllowed = 'move';
+  refreshDragGuidance();
 });
 timetable?.addEventListener('dragend', () => {
   movingClass = null;
+  clearDragGuidance();
   timetable.classList.remove('is-dragging-class');
   timetable.querySelectorAll('.drag-target').forEach(row => row.classList.remove('drag-target'));
 });
@@ -2097,6 +2115,137 @@ function showDropError(reasons, alternatives = '') {
   if (!dropErrorDialog.open) dropErrorDialog.showModal();
 }
 
+const dragGuide = document.getElementById('week-drag-guide');
+const dragTooltip = document.getElementById('week-drag-tooltip');
+let dragGuideRequest;
+let dragGuideKey = '';
+let dragChecks;
+let hoveredDrop;
+let lastDragPoint;
+
+function clearDragHighlights() {
+  timetable?.querySelectorAll('[data-drag-room-state]').forEach(room => delete room.dataset.dragRoomState);
+  timetable?.querySelectorAll('.week-room-track').forEach(row => row.style.removeProperty('--drop-guide'));
+}
+
+function clearDragGuidance() {
+  dragGuideRequest?.abort();
+  dragGuideKey = '';
+  dragChecks = undefined;
+  hoveredDrop = undefined;
+  lastDragPoint = undefined;
+  if (dragGuide) dragGuide.hidden = true;
+  if (dragTooltip) dragTooltip.hidden = true;
+  clearDragHighlights();
+}
+
+function dragReason(roomCode, minute) {
+  const room = Object.hasOwn(dragChecks.rooms, roomCode) ? dragChecks.rooms[roomCode] : null;
+  return room && Object.hasOwn(room, minute) ? room[minute]
+    : dragChecks.times[minute] ?? dragChecks.fallback;
+}
+
+function dropMinuteAt(row, clientX) {
+  const bounds = row.getBoundingClientRect();
+  const slots = Number(row.dataset.count);
+  const index = Math.max(0, Math.min(slots - 1, Math.floor((clientX - bounds.left) * slots / bounds.width)));
+  return Number(row.dataset.start) + index * Number(row.dataset.step);
+}
+
+function roomDragAvailability(row) {
+  const track = row.matches('.week-room-track') ? row : Array.from(row.closest('.week-day-timeline')
+    .querySelectorAll('.week-room-track')).find(item => item.dataset.roomCode === row.dataset.roomCode);
+  const count = Number(track.dataset.count);
+  const start = Number(track.dataset.start);
+  const step = Number(track.dataset.step);
+  return Array.from({ length: count }, (_, index) => dragReason(row.dataset.roomCode, start + index * step));
+}
+
+function paintDragHighlights(panel) {
+  clearDragHighlights();
+  if (!dragChecks) return;
+  const timeline = panel.querySelector('.week-day-timeline');
+  if (!timeline) return;
+  if (timeline.classList.contains('is-compact-period')) {
+    timeline.querySelectorAll('.week-room-heading:not([hidden])').forEach(room => {
+      room.dataset.dragRoomState = roomDragAvailability(room).includes(null) ? 'valid' : 'blocked';
+    });
+    return;
+  }
+  timeline.querySelectorAll('.week-room-track:not([hidden])').forEach(row => {
+    const cells = roomDragAvailability(row);
+    const bands = [];
+    let first = 0;
+    cells.forEach((reason, index) => {
+      const valid = reason === null;
+      if (index < cells.length - 1 && valid === (cells[index + 1] === null)) return;
+      const color = valid ? 'var(--drop-valid)' : 'var(--drop-blocked)';
+      bands.push(`${color} ${100 * first / cells.length}% ${100 * (index + 1) / cells.length}%`);
+      first = index + 1;
+    });
+    if (bands.length) row.style.setProperty('--drop-guide', 'linear-gradient(to right,' + bands.join(',') + ')');
+  });
+}
+
+async function refreshDragGuidance() {
+  const panel = timetable?.querySelector('[data-week-panel]:not([hidden])');
+  if (!movingClass || !panel || !dragGuide) return;
+  const key = [movingClass, panel.dataset.weekPanel, activePeriod].join(':');
+  if (key === dragGuideKey) {
+    paintDragHighlights(panel);
+    return;
+  }
+  dragGuideRequest?.abort();
+  dragGuideKey = key;
+  dragChecks = undefined;
+  clearDragHighlights();
+  dragGuide.hidden = false;
+  dragGuide.textContent = 'Checking available drop times…';
+  const request = new AbortController();
+  dragGuideRequest = request;
+  const query = new URLSearchParams({
+    drop_grid: '1', preview_move: movingClass, drop_day: panel.dataset.weekPanel, drop_period: activePeriod
+  });
+  try {
+    const response = await fetch('?' + query, { signal: request.signal });
+    if (!response.ok) throw new Error('Availability check failed');
+    const checks = await response.json();
+    if (request.signal.aborted || dragGuideKey !== key) return;
+    dragChecks = checks;
+    paintDragHighlights(panel);
+    dragGuide.textContent = 'Green means available. Point at a blocked time or room to see why.';
+    updateDragTooltip();
+  } catch {
+    if (request.signal.aborted) return;
+    dragGuide.textContent = 'Live highlights are unavailable. Drop a class to check the move.';
+    updateDragTooltip();
+  }
+}
+
+function updateDragTooltip() {
+  if (!dragTooltip || !hoveredDrop || !lastDragPoint || !dragChecks) {
+    if (dragTooltip) dragTooltip.hidden = true;
+    return;
+  }
+  const row = hoveredDrop;
+  let message;
+  if (row.matches('.week-room-heading')) {
+    const reasons = roomDragAvailability(row);
+    const valid = reasons.filter(reason => reason === null).length;
+    message = valid ? `${valid} available ${valid === 1 ? 'start' : 'starts'}. Drop to see the times.`
+      : [...new Set(reasons)].slice(0, 2).join(' ');
+  } else {
+    const reason = dragReason(row.dataset.roomCode, dropMinuteAt(row, lastDragPoint.x));
+    message = reason ?? 'Available. Drop to preview this move.';
+  }
+  dragTooltip.textContent = message;
+  dragTooltip.hidden = false;
+  const width = dragTooltip.offsetWidth;
+  const height = dragTooltip.offsetHeight;
+  dragTooltip.style.left = Math.max(8, Math.min(lastDragPoint.x + 14, innerWidth - width - 8)) + 'px';
+  dragTooltip.style.top = Math.max(8, Math.min(lastDragPoint.y + 14, innerHeight - height - 8)) + 'px';
+}
+
 function timetableDropTarget(target) {
   const row = target?.closest?.('.week-room-track[data-day], .is-compact-period .week-room-heading[data-room-code]');
   if (row) return row;
@@ -2108,11 +2257,20 @@ function timetableDropTarget(target) {
 timetable?.addEventListener('dragover', event => {
   if (!movingClass) return;
   event.preventDefault();
-  timetableDropTarget(event.target)?.classList.add('drag-target');
+  hoveredDrop = timetableDropTarget(event.target);
+  lastDragPoint = { x: event.clientX, y: event.clientY };
+  hoveredDrop?.classList.add('drag-target');
+  updateDragTooltip();
 });
 timetable?.addEventListener('dragleave', event => {
   const row = timetableDropTarget(event.target);
-  if (row && row !== timetableDropTarget(event.relatedTarget)) row.classList.remove('drag-target');
+  if (row && row !== timetableDropTarget(event.relatedTarget)) {
+    row.classList.remove('drag-target');
+    if (hoveredDrop === row) {
+      hoveredDrop = undefined;
+      updateDragTooltip();
+    }
+  }
 });
 timetable?.addEventListener('drop', async event => {
   if (!movingClass) return;
@@ -2131,11 +2289,8 @@ timetable?.addEventListener('drop', async event => {
     query.set('drop_day', row.closest('[data-week-panel]').dataset.weekPanel);
     query.set('drop_period', activePeriod);
   } else {
-    const bounds = row.getBoundingClientRect();
-    const slots = Number(row.dataset.count);
-    const index = Math.max(0, Math.min(slots - 1, Math.floor((event.clientX - bounds.left) * slots / bounds.width)));
     query.set('drop_day', row.dataset.day);
-    query.set('drop_minute', Number(row.dataset.start) + index * Number(row.dataset.step));
+    query.set('drop_minute', dropMinuteAt(row, event.clientX));
   }
   query.set('preview_fragment', '1');
   const request = new AbortController();
@@ -2392,6 +2547,7 @@ function applyRoomFilters() {
     roomFilterStatus.textContent = `Showing ${visibleCount} of ${roomHeadings.length} ${roomHeadings.length === 1 ? 'room' : 'rooms'}`;
   }
   if (roomFilterEmpty) roomFilterEmpty.hidden = visibleCount > 0;
+  if (movingClass) refreshDragGuidance();
 }
 
 if (periodControls && timetable) {

@@ -70,3 +70,49 @@
 .schedule-workflow .timetable-drop-error ul { padding-inline-start: 20px; margin: 12px 0 20px; }
 .schedule-workflow .timetable-drop-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
 .schedule-workflow .timetable-drop-actions [hidden] { display: none; }
+.schedule-workflow .week-drag-guide {
+    position: fixed;
+    right: 12px;
+    bottom: max(80px, env(safe-area-inset-bottom));
+    z-index: 1099;
+    max-width: min(340px, calc(100vw - 24px));
+    margin: 0;
+    padding: 8px 12px;
+    border: 1px solid var(--border, var(--theme-border));
+    border-radius: 8px;
+    color: var(--text, var(--theme-text));
+    background: var(--surface, var(--theme-surface));
+    font-size: 14px;
+    pointer-events: none;
+}
+.schedule-workflow .is-dragging-class {
+    --drop-valid: color-mix(in srgb, var(--bs-success, #198754) 45%, transparent);
+    --drop-blocked: color-mix(in srgb, var(--bs-danger, #dc3545) 24%, transparent);
+}
+.schedule-workflow .is-dragging-class .week-room-track::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: var(--drop-guide, none);
+}
+.schedule-workflow .is-dragging-class [data-drag-room-state="valid"] {
+    box-shadow: inset 4px 0 var(--bs-success, #198754);
+}
+.schedule-workflow .is-dragging-class [data-drag-room-state="blocked"] {
+    box-shadow: inset 4px 0 var(--bs-danger, #dc3545);
+}
+.schedule-workflow .week-drag-tooltip {
+    position: fixed;
+    z-index: 1100;
+    max-width: min(320px, calc(100vw - 16px));
+    padding: 8px 12px;
+    border: 1px solid var(--border, var(--theme-border));
+    border-radius: 8px;
+    background: var(--surface, var(--theme-surface));
+    color: var(--text, var(--theme-text));
+    font-size: 14px;
+    pointer-events: none;
+    box-shadow: 0 4px 14px rgb(0 0 0 / 14%);
+}
+.schedule-workflow :is(.week-drag-guide, .week-drag-tooltip)[hidden] { display: none; }
