@@ -6,6 +6,9 @@ body.home-hero .public-backdrop { background-position: center, center, 0% 50%; }
 [data-public-page-content] { view-transition-name: page-content; }
 [data-public-primary-cta] { view-transition-name: primary-cta; }
 
+/* Headings receive focus on arrival to announce the new page. */
+[data-public-page-content] h1[tabindex="-1"]:focus { outline: none; }
+
 body.home-hero .site-header .main-navigation a:is(.is-active:not(.login-badge), .login-badge[aria-current="page"])::before {
     content: "";
     position: absolute;

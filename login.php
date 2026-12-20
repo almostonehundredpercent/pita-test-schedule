@@ -146,7 +146,7 @@ if (session_status() === PHP_SESSION_ACTIVE) {
 
 <link rel="stylesheet" href="/css/public-header.css?v=1">
 <link rel="stylesheet" href="/css/theme-mode.min.css?v=38">
-<link rel="stylesheet" href="/css/public-transitions.css?v=1">
+<link rel="stylesheet" href="/css/public-transitions.css?v=2">
 <script src="/js/public-transitions.js?v=1" defer></script>
 </head>
 
