@@ -1013,7 +1013,16 @@ if (($_GET['preview_fragment'] ?? '') === '1') {
 .schedule-workflow :is(#review-title,#before-generate-title,#move-preview,#fix-clashes){scroll-margin-top:96px}
 .schedule-workflow .workflow-publish{margin-block:12px}
 .schedule-workflow .workflow-publish p{margin-top:12px}
-.schedule-workflow .week-class[draggable=true]{cursor:grab;position:relative}
+.schedule-workflow .week-class[data-meeting]{cursor:grab;user-select:none;-webkit-user-select:none}
+.week-class[data-meeting] .week-class-header{touch-action:none;cursor:grab}
+.week-class[data-meeting] .week-class-time::before{content:"⠿ ";font-size:15px}
+.week-class.moving{opacity:.42;cursor:grabbing}
+.drop-marker{position:absolute;inset-block:4px;border:2px dashed #075dcc;background:#287aff33;pointer-events:none;border-radius:8px}
+.drop-hint:not(:empty){position:fixed;z-index:10000;background:#102b54;color:white;padding:9px 12px;border-radius:8px;font:600 13px system-ui;pointer-events:none;max-width:235px}
+#drop-confirm{margin:auto;width:min(94vw,490px);border:0;border-radius:16px;padding:22px;color:#142c4e;box-shadow:0 16px 60px #061b6833}
+#drop-confirm::backdrop{background:#071e4470}
+#drop-confirm h3{font-size:18px;font-weight:700}
+#drop-confirm .workflow-move{margin:12px 0}
 .schedule-workflow .week-class a.edit-class{position:absolute;bottom:4px;right:4px;display:inline-flex;align-items:center;gap:5px;min-height:30px;padding:4px 10px;border-radius:8px;background:#133f88;color:#fff;font-size:13px;font-weight:650;text-decoration:none}
 .schedule-workflow .week-class a.edit-class:is(:hover,:focus-visible){background:#075dcc;text-decoration:underline}
 .schedule-workflow .week-class a.edit-class:focus-visible{outline:2px solid #061b68;outline-offset:1px}
@@ -1766,7 +1775,8 @@ html[data-theme="dark"] .schedule-workflow .workflow-preview-loading::after {
 
   <section class="review-section" aria-labelledby="review-title">
     <div class="review-heading"><div><h2 id="review-title">Weekly timetable</h2>
-      <?php if ($editable): ?><p>Choose <strong>Edit</strong> to see available times and rooms, or drag a class to preview a move.</p>
+      <?php if ($editable): ?><p>Drag a class by its time to preview a move. Choose <strong>Edit</strong> for other days and rooms.</p>
+      <dialog id="drop-confirm" aria-label="Review class move"><h3></h3><section class="workflow-move" aria-live="polite"></section><button type="button" class="button secondary">Cancel</button></dialog>
       <?php elseif ($counts['PUBLISHED']): ?><p>Published timetable · Open the print view for a copy.</p><?php endif; ?>
     </div>
       <div class="actions">
@@ -1958,7 +1968,7 @@ html[data-theme="dark"] .schedule-workflow .workflow-preview-loading::after {
                           $cardStart = substr($cardStart, 0, -strlen($meridiem[0]));
                       }
                     ?>
-                      <article class="week-class" <?php if (isset($editable[$schedule['id']])): ?>draggable="true" data-meeting="<?= (int)$schedule['id'] ?>"<?php endif; ?> data-room-code="<?= e($roomCode) ?>" data-cohort="<?= e($cohort['key']) ?>" style="grid-column:<?= 2 + $startSlot ?>/span <?= $durationSlots ?>;grid-row:<?= $roomRow ?>;--cohort-color:<?= e($cohort['color']) ?>;--cohort-bg:<?= e($cohort['bg']) ?>;--cohort-ink:<?= e($cohort['ink']) ?>">
+                      <article class="week-class" <?php if (isset($editable[$schedule['id']])): ?>data-duration="<?= $endMinute-$startMinute ?>" data-meeting="<?= (int)$schedule['id'] ?>"<?php endif; ?> data-room-code="<?= e($roomCode) ?>" data-cohort="<?= e($cohort['key']) ?>" style="grid-column:<?= 2 + $startSlot ?>/span <?= $durationSlots ?>;grid-row:<?= $roomRow ?>;--cohort-color:<?= e($cohort['color']) ?>;--cohort-bg:<?= e($cohort['bg']) ?>;--cohort-ink:<?= e($cohort['ink']) ?>">
                         <div class="week-class-header">
                           <div class="week-class-time"><?= e($cardStart) ?>–<?= e($cardEnd) ?></div>
                           <span class="week-class-section" title="<?= e($cohort['label']) ?>" aria-label="<?= e($schedule['section_code'] . ' · ' . $cohort['label']) ?>"><?= e($schedule['section_code']) ?></span>
@@ -2022,36 +2032,123 @@ html[data-theme="dark"] .schedule-workflow .workflow-preview-loading::after {
 </footer>
 <script src="../js/main.min.js?v=2"></script>
 <script>
-let movingClass;
-document.querySelectorAll('[data-meeting]').forEach(card => {
-  card.addEventListener('dragstart', event => {
-    movingClass = card.dataset.meeting;
-    event.dataTransfer.setData('text/plain', movingClass);
-    event.dataTransfer.effectAllowed = 'move';
+if (document.getElementById('drop-confirm')) {
+const moveDialog = document.getElementById('drop-confirm');
+const dropBody = moveDialog.querySelector('section');
+let previewRequest;
+moveDialog.querySelector('button').onclick = () => moveDialog.close();
+moveDialog.addEventListener('close', () => previewRequest?.abort());
+async function previewDrop(card, target) {
+  const query = new URLSearchParams({academic_year_id:<?= (int)$selectedYearId ?>, semester_id:<?= (int)$selectedSemesterId ?>,
+    preview_move:card.dataset.meeting, preview_fragment:1, drop_day:target.row.dataset.day,
+    drop_room:target.row.dataset.roomCode, drop_minute:target.minute});
+  const request = previewRequest = new AbortController();
+  moveDialog.querySelector('h3').textContent = target.label;
+  dropBody.textContent = 'Checking availability and conflicts…';
+  moveDialog.showModal();
+  try {
+    const response = await fetch('?' + query, {signal:request.signal});
+    const preview = new DOMParser().parseFromString(await response.text(),'text/html').querySelector('#move-preview');
+    if (!response.ok || !preview || !preview.querySelector('h4, [role="alert"]')) throw Error();
+    if (request.signal.aborted) return;
+    const choice = preview.querySelector('[name="move_option"]');
+    if (choice) {
+      choice.checked = true;
+      preview.querySelector('legend').textContent = 'New time and room';
+    }
+    dropBody.replaceChildren(...preview.childNodes);
+  } catch {
+    if (!request.signal.aborted) dropBody.textContent = 'Could not check this move. Nothing changed. Refresh and try again.';
+  }
+}
+const marker = document.createElement('div');
+marker.className = 'drop-marker';
+const hint = document.createElement('div');
+hint.className = 'drop-hint';
+document.body.append(hint);
+const clockLabel = minutes => (Math.floor(minutes/60)%12 || 12) + ':' + String(minutes%60).padStart(2,'0') + (minutes>=720?' PM':' AM');
+let drag;
+function clearDrag() {
+  if (!drag) return;
+  const {card,id,frame} = drag;
+  drag = null;
+  cancelAnimationFrame(frame);
+  card.classList.remove('moving');
+  if (card.hasPointerCapture(id)) card.releasePointerCapture(id);
+  marker.remove();
+  hint.textContent = '';
+}
+function pointAtRoom() {
+  const {card,x,y,offset} = drag;
+  const layers = document.elementsFromPoint(x,y);
+  const row = !layers.some(el=>el.matches('.week-room-heading')) &&
+    layers.find(el=>el.matches('.week-room-track[data-day]'));
+  drag.target = null;
+  marker.remove();
+  hint.style.left = Math.min(Math.max(8,x-95),innerWidth-245)+'px';
+  hint.style.top = Math.max(8,y-62)+'px';
+  if (!row) { hint.textContent='Drop on a room row'; return; }
+  const bounds = row.getBoundingClientRect();
+  const cell = bounds.width / Number(row.dataset.count);
+  const index = Math.max(0,Math.round((x-offset-bounds.left)/cell));
+  const minute = Number(row.dataset.start)+index*Number(row.dataset.step);
+  const end = minute+Number(card.dataset.duration);
+  if (end>=1440) { hint.textContent='Outside the day'; return; }
+  const label = row.dataset.roomCode+' · '+clockLabel(minute)+' – '+clockLabel(end);
+  hint.textContent = label;
+  marker.style.left = (index*cell)+'px';
+  marker.style.width = Math.min(bounds.width-index*cell,cell*Number(card.dataset.duration)/Number(row.dataset.step))+'px';
+  row.append(marker);
+  drag.target = {row,minute,label};
+}
+function scrollDrag() {
+  const {scroller,x,y} = drag;
+  const bounds = scroller.getBoundingClientRect();
+  const left = scroller.scrollLeft, top = scrollY;
+  const edge = Math.min(innerWidth,bounds.right);
+  const direction = x<bounds.left+14 ? -1 : x>edge-14 ? 1 : 0;
+  if (direction !== drag.direction) {
+    drag.direction = direction;
+    drag.edgeSince = performance.now();
+  }
+  if (direction && performance.now()-drag.edgeSince>350) scroller.scrollLeft+=direction*5;
+  if (y<90 || y>innerHeight-65) window.scrollBy(0,y<90?-10:10);
+  if (left!==scroller.scrollLeft || top!==scrollY) pointAtRoom();
+  drag.frame=requestAnimationFrame(scrollDrag);
+}
+document.querySelectorAll('[data-meeting]').forEach(card=>{
+  card.addEventListener('pointerdown',e=>{
+    if (drag || !e.isPrimary || e.button!==0 || e.target.closest('a,button')) return;
+    if (e.pointerType==='touch' && !e.target.closest('.week-class-header')) return;
+    const rect=card.getBoundingClientRect();
+    drag={card,id:e.pointerId,x:e.clientX,y:e.clientY,offset:e.clientX-rect.left+5,scroller:card.closest('.week-day-timeline-scroll')};
+    card.setPointerCapture(e.pointerId);
   });
-  card.addEventListener('dragend', () => {
-    movingClass = null;
-    document.querySelectorAll('.drag-target').forEach(row => row.classList.remove('drag-target'));
+  card.addEventListener('pointermove',e=>{
+    if (!drag || drag.id!==e.pointerId) return;
+    if (!drag.frame && Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<5) return;
+    drag.x=e.clientX; drag.y=e.clientY;
+    card.classList.add('moving');
+    pointAtRoom();
+    if (!drag.frame) drag.frame=requestAnimationFrame(scrollDrag);
+  });
+  card.addEventListener('pointerup',e=>{
+    if (!drag || drag.id!==e.pointerId) return;
+    if (drag.frame) {
+      drag.x=e.clientX; drag.y=e.clientY;
+      pointAtRoom();
+    }
+    const target=drag.target;
+    clearDrag();
+    if (target) previewDrop(card,target);
+  });
+  for (const name of ['pointercancel','lostpointercapture']) card.addEventListener(name,e=>{
+    if (drag?.id===e.pointerId) clearDrag();
   });
 });
-document.querySelectorAll('.week-room-track[data-day]').forEach(row => {
-  row.addEventListener('dragover', event => {
-    if (!movingClass) return;
-    event.preventDefault();
-    row.classList.add('drag-target');
-  });
-  row.addEventListener('dragleave', () => row.classList.remove('drag-target'));
-  row.addEventListener('drop', event => {
-    if (!movingClass) return;
-    event.preventDefault();
-    const bounds = row.getBoundingClientRect();
-    const index = Math.floor((event.clientX - bounds.left) * Number(row.dataset.count) / bounds.width);
-    const query = new URLSearchParams({academic_year_id:<?= (int)$selectedYearId ?>, semester_id:<?= (int)$selectedSemesterId ?>,
-      preview_move:movingClass, drop_day:row.dataset.day,
-      drop_room:row.dataset.roomCode, drop_minute:Number(row.dataset.start) + index * Number(row.dataset.step)});
-    location.assign('?' + query + '#move-preview');
-  });
-});
+window.addEventListener('blur',clearDrag);
+document.addEventListener('keydown',e=>{if(e.key==='Escape') clearDrag();});
+}
 const clashMeetingPicker = document.getElementById('clash-meeting');
 if (clashMeetingPicker) {
   const pickerForm = clashMeetingPicker.form;
