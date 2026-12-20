@@ -227,7 +227,7 @@ function buildScheduleOptimizationInput(array $records): array
 
 /** Build half-hour start choices for each required meeting length inside the
  * institution's continuous available-time windows. */
-function buildScheduleTimeSlots(array $baseSlots, array $demands): array
+function buildScheduleTimeSlots(array $baseSlots, array $demands, array $boundaries = []): array
 {
     $durationSet = [];
     foreach ($demands as $demand) {
@@ -276,6 +276,15 @@ function buildScheduleTimeSlots(array $baseSlots, array $demands): array
             foreach ($intervals as [$from, $until]) {
                 if ($from < $windowStart || $from >= $windowEnd) continue;
                 for ($t = $from; $t < $until; $t += 30) $starts[$t] = true;
+            }
+            // Fit a meeting directly after an opening or just before a closure.
+            // Boundaries never extend the underlying faculty windows.
+            foreach (array_keys($boundaries[$day] ?? []) as $minute) {
+                if ($minute < $windowStart || $minute > $windowEnd) continue;
+                if ($minute < $windowEnd) $starts[$minute] = true;
+                foreach ($durationMinutes as $duration) {
+                    if ($minute - $duration >= $windowStart) $starts[$minute - $duration] = true;
+                }
             }
             ksort($starts);
             foreach (array_keys($starts) as $start) {
@@ -378,11 +387,22 @@ function loadScheduleOptimizationInput(PDO $pdo, int $yearId, int $semesterId): 
         'rooms' => $rooms,
         'slots' => [],
     ]);
-    $slots = buildScheduleTimeSlots($baseSlots, $built['demands']);
     $blocked = [];
     foreach (adminPreparedQuery($pdo, "SELECT day_of_week,start_time,end_time FROM time_slots WHERE UPPER(status)='UNAVAILABLE'")->fetchAll(PDO::FETCH_ASSOC) as $slot) {
         $blocked[strtoupper($slot['day_of_week'])][] = $slot;
     }
+    $boundaries = [];
+    foreach ([$blocked, array_column($rooms, 'availability'), array_column($instructors, 'availability')] as $groups) {
+        foreach ($groups as $windows) {
+            foreach ($windows as $window) {
+                $day = strtoupper($window['day_of_week']);
+                foreach (['start_time', 'end_time'] as $key) {
+                    $boundaries[$day][scheduleTimeMinutes($window[$key])] = true;
+                }
+            }
+        }
+    }
+    $slots = buildScheduleTimeSlots($baseSlots, $built['demands'], $boundaries);
     $slots = array_values(array_filter($slots, static function ($slot) use ($blocked) {
         foreach ($blocked[$slot['day_of_week']] ?? [] as $other) {
             if (scheduleIntervalsOverlap($slot,$other)) return false;

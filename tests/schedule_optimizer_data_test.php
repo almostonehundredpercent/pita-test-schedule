@@ -136,6 +136,14 @@ dataExpect(array_keys($loaded['rooms']) === [4], 'The AVR and library must stay 
 dataExpect(count($loaded['instructors'][7]['availability']) === 1 && count($loaded['rooms'][4]['availability']) === 1, 'Instructor and room availability windows should be loaded for the solver.');
 dataExpect((bool)array_filter($loaded['slots'], static fn(array $slot): bool => $slot['start_time'] === '09:30:00' && $slot['end_time'] === '10:30:00'), 'The loader should offer half-hour-offset starts inside continuous institution windows.');
 dataExpect($loaded['preflight_errors'] === [], 'A fully mapped fixture should pass loader preflight.');
+$pdo->exec("UPDATE room_availability SET start_time='08:15:00', end_time='09:15:00'");
+$tightRoom = optimizeSchedule(loadScheduleOptimizationInput($pdo,1,1));
+dataExpect($tightRoom['complete'], 'Fit the only hour available in a room opening at 08:15.');
+$pdo->exec("UPDATE room_availability SET start_time='08:00:00', end_time='12:00:00'");
+$pdo->exec("INSERT INTO time_slots VALUES (4,'MONDAY','08:00:00','10:47:00','UNAVAILABLE')");
+$reopen = loadScheduleOptimizationInput($pdo,1,1);
+dataExpect(in_array('10:47:00',array_column($reopen['slots'],'start_time'),true),'Offer a start immediately after a closure.');
+$pdo->exec('DELETE FROM time_slots');
 
 $variableSlots = buildScheduleTimeSlots([
     ['id' => 1, 'day_of_week' => 'TUESDAY', 'start_time' => '16:00:00', 'end_time' => '17:00:00', 'status' => 'AVAILABLE'],

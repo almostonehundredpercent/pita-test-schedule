@@ -1013,7 +1013,9 @@ if (($_GET['preview_fragment'] ?? '') === '1') {
 .schedule-workflow .workflow-publish{margin-block:12px}
 .schedule-workflow .workflow-publish p{margin-top:12px}
 .schedule-workflow .week-class[draggable=true]{cursor:grab;position:relative}
-.schedule-workflow .edit-class{position:absolute;bottom:3px;right:3px;padding:3px 9px;border-radius:6px;background:#133f88;color:white;font-size:12px;font-weight:700}
+.schedule-workflow .week-class a.edit-class{position:absolute;bottom:4px;right:4px;display:inline-flex;align-items:center;gap:5px;min-height:30px;padding:4px 10px;border-radius:8px;background:#133f88;color:#fff;font-size:13px;font-weight:650;text-decoration:none}
+.schedule-workflow .week-class a.edit-class:is(:hover,:focus-visible){background:#075dcc;text-decoration:underline}
+.schedule-workflow .week-class a.edit-class:focus-visible{outline:2px solid #061b68;outline-offset:1px}
 .schedule-workflow .week-room-track[data-day]{pointer-events:auto}
 .schedule-workflow .week-room-track.drag-target{outline:2px solid #147aff;outline-offset:-2px;background-color:#bedaff}
 </style>
@@ -1762,7 +1764,10 @@ html[data-theme="dark"] .schedule-workflow .workflow-preview-loading::after {
   </section>
 
   <section class="review-section" aria-labelledby="review-title">
-    <div class="review-heading"><div><h2 id="review-title">Weekly timetable</h2><p>Select Edit on a draft class or drag it to a room row. Confirm a valid time to move it.</p></div>
+    <div class="review-heading"><div><h2 id="review-title">Weekly timetable</h2>
+      <?php if ($editable): ?><p>Choose <strong>Edit</strong> to see available times and rooms, or drag a class to preview a move.</p>
+      <?php elseif ($counts['PUBLISHED']): ?><p>Published timetable · Open the print view for a copy.</p><?php endif; ?>
+    </div>
       <div class="actions">
       <a class="button secondary" href="term-timetables">View and print</a>
       </div>
@@ -1964,7 +1969,7 @@ html[data-theme="dark"] .schedule-workflow .workflow-preview-loading::after {
                         <?php if (isset($clashMeetings[(int)$schedule['id']])): ?>
                           <a class="workflow-clash-link" href="?<?= e($periodQuery) ?>&amp;preview_move=<?= (int)$schedule['id'] ?>#move-preview" aria-label="Review clash for <?= e($schedule['subject_code'] . ' · ' . $schedule['section_code']) ?>"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i><span>Fix clash</span><i class="bi bi-arrow-right" aria-hidden="true"></i></a>
                         <?php elseif (isset($editable[$schedule['id']])): ?>
-                          <a class="edit-class" href="?<?= e($periodQuery) ?>&amp;preview_move=<?= (int)$schedule['id'] ?>#move-preview" aria-label="Edit <?= e($schedule['subject_code'].' '.$schedule['section_code']) ?>">Edit</a>
+                          <a class="edit-class" href="?<?= e($periodQuery) ?>&amp;preview_move=<?= (int)$schedule['id'] ?>#move-preview" aria-label="Edit <?= e($schedule['subject_code'].' '.$schedule['section_code']) ?>"><i class="bi bi-pencil" aria-hidden="true"></i>Edit</a>
                         <?php endif; ?>
                       </article>
                     <?php endforeach; endforeach; ?>
@@ -2040,7 +2045,8 @@ document.querySelectorAll('.week-room-track[data-day]').forEach(row => {
     event.preventDefault();
     const bounds = row.getBoundingClientRect();
     const index = Math.floor((event.clientX - bounds.left) * Number(row.dataset.count) / bounds.width);
-    const query = new URLSearchParams({preview_move:movingClass, drop_day:row.dataset.day,
+    const query = new URLSearchParams({academic_year_id:<?= (int)$selectedYearId ?>, semester_id:<?= (int)$selectedSemesterId ?>,
+      preview_move:movingClass, drop_day:row.dataset.day,
       drop_room:row.dataset.roomCode, drop_minute:Number(row.dataset.start) + index * Number(row.dataset.step)});
     location.assign('?' + query + '#move-preview');
   });
