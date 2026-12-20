@@ -28,7 +28,9 @@ if (file_exists($migrationPath)) {
     schemaExpect(is_string($migration) && stripos($migration, 'ADD COLUMN IF NOT EXISTS') !== false, 'PostgreSQL column migration must be idempotent.');
     schemaExpect(is_string($migration) && stripos($migration, 'CREATE TABLE IF NOT EXISTS') !== false, 'PostgreSQL table migration must be idempotent.');
     schemaExpect(is_string($migration) && stripos($migration, 'WHERE NOT EXISTS') !== false && str_contains($migration, "('SATURDAY', TIME '18:00', TIME '19:00')") && str_contains($migration, "('MONDAY', TIME '11:30', TIME '12:30')"), 'Runtime migration must add midday, evening, and Saturday availability idempotently.');
-    schemaExpect(is_string($entrypoint) && str_contains($entrypoint, '2026-11-17-scheduling-inputs.sql'), 'Container startup must apply the scheduling migration.');
+    schemaExpect(is_string($entrypoint) && str_contains($entrypoint, '--file=/var/www/html/database/startup-on-change.sql')
+        && str_contains(file_get_contents($root . '/database/startup-on-change.sql'), 'startup.sql')
+        && str_contains(file_get_contents($root . '/database/startup.sql'), 'migrations/2026-11-17-scheduling-inputs.sql'), 'Container startup must apply the scheduling migration.');
 }
 
 echo "schedule schema tests passed\n";

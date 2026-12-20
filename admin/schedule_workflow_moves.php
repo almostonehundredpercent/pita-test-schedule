@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 /** Find bounded alternatives for one meeting without changing its instructor or duration. */
-function workflowMoveOptions(PDO $pdo, int $yearId, int $semesterId, int $meetingId, array $officialRooms, int $targetRoom = 0, int $targetSlot = 0, ?array $input = null, array $planned = [], int $limit = 5, bool $balanceDay = false, array &$cache = []): array
+function workflowMoveOptions(PDO $pdo, int $yearId, int $semesterId, int $meetingId, array $officialRooms, int $targetRoom = 0, int $targetSlot = 0, ?array $input = null, array $planned = [], int $limit = 5, bool $balanceDay = false, array &$cache = [], array $destination = []): array
 {
     $meeting = $cache['meetings'][$meetingId] ?? adminSchedule($pdo, $meetingId);
     if (!$meeting || (int)$meeting['academic_year_id'] !== $yearId || (int)$meeting['semester_id'] !== $semesterId
@@ -111,6 +111,7 @@ function workflowMoveOptions(PDO $pdo, int $yearId, int $semesterId, int $meetin
     $sectionDays = scheduleSectionDays(['section_code' => $meeting['section_code'] ?? '']);
     foreach ($slots as $slot) {
         $day = strtoupper($slot['day_of_week']);
+        if ($destination && ($day !== $destination['day'] || scheduleTimeMinutes($slot['start_time']) !== $destination['minute'])) continue;
         if ($balanceDay && ($day === $currentDay
             || ($dailyCounts[$currentDay] ?? 0) <= ($dailyCounts[$day] ?? 0)
             || ($sectionDays !== null && !in_array($day, $sectionDays, true)))) {
@@ -127,6 +128,7 @@ function workflowMoveOptions(PDO $pdo, int $yearId, int $semesterId, int $meetin
             && $slot['start_time'] === $meeting['start_time'] && $slot['end_time'] === $meeting['end_time'];
         foreach ($rooms as $roomId => $room) {
             $roomCode = (string)($roomRows[$roomId]['room_code'] ?? '');
+            if ($destination && $roomCode !== $destination['room']) continue;
             if (($targetRoom && $targetRoom !== $roomId) || !isset($officialRooms[strtoupper(trim($roomCode))])
                 || ($sameTime && $roomId === $currentRoom)) {
                 continue;
@@ -138,7 +140,8 @@ function workflowMoveOptions(PDO $pdo, int $yearId, int $semesterId, int $meetin
                 'room_type' => $room['type'],
                 'room_capacity' => $room['capacity'],
             ];
-            if (scheduleCandidateFits($candidate, $state)) {
+            [$hours] = instructorAvailabilityForClass($state['instructor_availability'][$instructorId], $candidate);
+            if (scheduleAvailabilityAllows($hours, $candidate, true) && scheduleCandidateFits($candidate, $state)) {
                 $result['options'][] = $slot + ['room_id' => $roomId, 'room_code' => $roomCode];
                 if ($targetRoom || count($result['options']) >= $limit) {
                     return $result;

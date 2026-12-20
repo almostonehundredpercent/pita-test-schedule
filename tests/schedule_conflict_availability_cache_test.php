@@ -27,9 +27,8 @@ $schedule = [
     'start_time' => '09:00:00',
     'end_time' => '10:00:00',
 ];
-$availabilityByInstructorAndDay = [
+$availabilityByInstructor = [
     7 => [
-        'MONDAY' => [
             [
                 'id' => 1,
                 'instructor_id' => 7,
@@ -46,15 +45,14 @@ $availabilityByInstructorAndDay = [
                 'end_time' => '11:00:00',
                 'availability' => 'AVAILABLE',
             ],
-        ],
     ],
 ];
 
-$conflicts = getInstructorAvailabilityConflicts($pdo, $schedule, $availabilityByInstructorAndDay);
+$conflicts = getInstructorAvailabilityConflicts($pdo, $schedule, $availabilityByInstructor);
 cachedAvailabilityExpect(count($conflicts) === 1, 'A cached overlapping unavailable period should be returned once.');
 cachedAvailabilityExpect($conflicts[0]['mode'] === 'UNAVAILABLE', 'A cached available period that contains the class should not create a conflict.');
 
-$availabilityByInstructorAndDay[7]['MONDAY'] = [[
+$availabilityByInstructor[7] = [[
     'id' => 3,
     'instructor_id' => 7,
     'day_of_week' => 'MONDAY',
@@ -62,7 +60,7 @@ $availabilityByInstructorAndDay[7]['MONDAY'] = [[
     'end_time' => '12:00:00',
     'availability' => 'AVAILABLE',
 ]];
-$conflicts = getInstructorAvailabilityConflicts($pdo, $schedule, $availabilityByInstructorAndDay);
+$conflicts = getInstructorAvailabilityConflicts($pdo, $schedule, $availabilityByInstructor);
 cachedAvailabilityExpect(count($conflicts) === 1, 'A cached available period that excludes the class should create one conflict.');
 cachedAvailabilityExpect($conflicts[0]['mode'] === 'OUTSIDE_AVAILABLE', 'The outside-window conflict should keep its existing mode.');
 

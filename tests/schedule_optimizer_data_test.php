@@ -96,7 +96,7 @@ $ddl = [
     'CREATE TABLE students (id INTEGER, status TEXT)',
     'CREATE TABLE student_subject_enrollments (id INTEGER, registration_id INTEGER, subject_id INTEGER, enrollment_status TEXT)',
     'CREATE TABLE instructors (id INTEGER, department TEXT, status TEXT)',
-    'CREATE TABLE instructor_availability (instructor_id INTEGER, day_of_week TEXT, start_time TEXT, end_time TEXT, availability TEXT)',
+    'CREATE TABLE instructor_availability (academic_year_id INTEGER, semester_id INTEGER, subject_id INTEGER, instructor_id INTEGER, day_of_week TEXT, start_time TEXT, end_time TEXT, availability TEXT)',
     'CREATE TABLE rooms (id INTEGER, room_code TEXT, room_type TEXT, capacity INTEGER, status TEXT)',
     'CREATE TABLE room_availability (room_id INTEGER, day_of_week TEXT, start_time TEXT, end_time TEXT, availability TEXT)',
     'CREATE TABLE time_slots (id INTEGER, day_of_week TEXT, start_time TEXT, end_time TEXT, status TEXT)',
@@ -114,7 +114,7 @@ $pdo->exec("INSERT INTO students VALUES (101, 'ACTIVE')");
 $pdo->exec("INSERT INTO student_registrations VALUES (11, 101, 1, 1, 1, 1, 1, 'REGULAR', 'ACTIVE')");
 $pdo->exec("INSERT INTO student_subject_enrollments VALUES (99, 11, 10, 'ENROLLED')");
 $pdo->exec("INSERT INTO instructors VALUES (7, 'Information Technology', 'ACTIVE')");
-$pdo->exec("INSERT INTO instructor_availability VALUES (7, 'MONDAY', '08:00:00', '12:00:00', 'AVAILABLE')");
+$pdo->exec("INSERT INTO instructor_availability VALUES (NULL, NULL, NULL, 7, 'MONDAY', '08:00:00', '12:00:00', 'AVAILABLE')");
 $pdo->exec("INSERT INTO rooms VALUES (4, '201', 'CLASSROOM', 40, 'AVAILABLE'), (5, 'AVR', 'CLASSROOM', 80, 'AVAILABLE'), (6, 'LIBRARY', 'LIBRARY', 40, 'AVAILABLE')");
 $pdo->exec("INSERT INTO room_availability VALUES (4, 'MONDAY', '08:00:00', '12:00:00', 'AVAILABLE')");
 $pdo->exec("INSERT INTO time_slots VALUES (1, 'MONDAY', '09:00:00', '10:00:00', 'AVAILABLE')");
@@ -140,4 +140,19 @@ $variableSlots = buildScheduleTimeSlots([
 dataExpect((bool)array_filter($variableSlots, static fn(array $slot): bool => $slot['day_of_week'] === 'TUESDAY' && $slot['start_time'] === '17:30:00' && $slot['end_time'] === '19:00:00'), 'A 90-minute meeting should support the sample 5:30–7:00 PM block.');
 dataExpect((bool)array_filter($variableSlots, static fn(array $slot): bool => $slot['day_of_week'] === 'MONDAY' && $slot['start_time'] === '09:00:00' && $slot['end_time'] === '12:00:00'), 'A three-hour weekly course should support the sample Monday capstone block.');
 
+$term = ['semester_name' => '1st Semester'];
+dataExpect(count(currentTeachingSubjects($pdo, $term)) === 1, 'Show the current offering.');
+dataExpect(!currentTeachingSubjects($pdo, ['semester_name' => 'Second Semester']), 'Hide first-term classes in second term.');
+$loaded['slots'] = [['id'=>1, 'day_of_week'=>'MONDAY','start_time'=>'08:00:00','end_time'=>'09:00:00']];
+$demand = $loaded['demands'][0];
+$demand['duration_minutes'] = 60;
+$demand['required_room_type'] = $loaded['rooms'][4]['type'];
+$demand['required_capacity'] = 1;
+$demand['section_code'] = 'A';
+$loaded['instructors'][8] = $loaded['instructors'][7];
+$loaded['instructors'][8]['availability'][0]['subject_id'] = 10;
+$options = scheduleDemandCandidates($demand, $loaded);
+dataExpect(($options[0]['instructor_id'] ?? 0) === 8, 'Prefer recorded subject hours over department alone.');
+$loaded['slots'][0]['day_of_week'] = 'TUESDAY';
+dataExpect(!scheduleDemandCandidates($demand, $loaded), 'Never assign a faculty member outside their weekly hours.');
 echo "schedule optimizer data tests passed\n";

@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/includes/require-admin.php';
+require_once __DIR__ . '/scheduling-term.php';
 
 if (!isset($_SESSION['user_id'])) {
     redirect('login.php');
@@ -303,89 +304,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             |--------------------------------------------------------------------------
             */
 
-            $mappingType = 'none';
-
-            try {
-
-                $tableStmt = databaseTableProbe($pdo, 'section_subjects');
-
-                if ($tableStmt->fetchColumn()) {
-                    $mappingType = 'section';
-                }
-
-            } catch (PDOException $e) {
-                $mappingType = 'none';
+            $activeTerm = currentSchedulingTerm($pdo);
+            if (!$activeTerm || $academicYearId !== (int)$activeTerm['year_id'] || $semesterId !== (int)$activeTerm['semester_id']) {
+                throw new Exception('Select the active academic year and semester.');
             }
-
-            if ($mappingType === 'none') {
-
-                try {
-
-                    $tableStmt = databaseTableProbe($pdo, 'program_subjects');
-
-                    if ($tableStmt->fetchColumn()) {
-                        $mappingType = 'program';
-                    }
-
-                } catch (PDOException $e) {
-                    $mappingType = 'none';
+            $offered = false;
+            foreach (currentTeachingSubjects($pdo, $activeTerm) as $item) {
+                if ((int)$item['section_id'] === $sectionId && (int)$item['id'] === $subjectId) {
+                    $offered = true;
+                    break;
                 }
             }
-
-            if ($mappingType === 'section') {
-
-                $subjectCheck = $pdo->prepare("
-                    SELECT COUNT(*)
-                    FROM section_subjects ss
-                    INNER JOIN subjects sub
-                        ON sub.id = ss.subject_id
-                    WHERE ss.section_id = ?
-                      AND ss.subject_id = ?
-                      AND sub.status = 'ACTIVE'
-                ");
-
-                $subjectCheck->execute([
-                    $sectionId,
-                    $subjectId
-                ]);
-
-                if ((int)$subjectCheck->fetchColumn() === 0) {
-
-                    throw new Exception(
-                        'The selected subject is not assigned to this section.'
-                    );
-                }
-
-            } elseif ($mappingType === 'program') {
-
-                $subjectCheck = $pdo->prepare("
-                    SELECT COUNT(*)
-                    FROM program_subjects ps
-                    INNER JOIN subjects sub
-                        ON sub.id = ps.subject_id
-                    WHERE ps.program_id = ?
-                      AND ps.subject_id = ?
-                      AND sub.status = 'ACTIVE'
-                ");
-
-                $subjectCheck->execute([
-                    $selectedSection['program_id'],
-                    $subjectId
-                ]);
-
-                if ((int)$subjectCheck->fetchColumn() === 0) {
-
-                    throw new Exception(
-                        'The selected subject is not assigned to this section\'s program.'
-                    );
-                }
-            }
-
-            /*
-            |--------------------------------------------------------------------------
-            | EXISTING SCHEDULE
-            |--------------------------------------------------------------------------
-            */
+            if (!$offered) throw new Exception('Choose a subject offered for this section this semester.');
 
             // Serialize the final read/check/write so two admins cannot both
             // save a room or instructor that appeared free to each of them.
@@ -793,8 +723,8 @@ $academicYears = adminPreparedQuery($pdo, "
     SELECT
         id,
         academic_year
-    FROM academic_years
-    ORDER BY academic_year DESC
+    FROM academic_years WHERE status = 'ACTIVE'
+    ORDER BY academic_year DESC LIMIT 1
 ")->fetchAll(PDO::FETCH_ASSOC);
 
 /*
@@ -807,8 +737,8 @@ $semesters = adminPreparedQuery($pdo, "
     SELECT
         id,
         semester_name
-    FROM semesters
-    ORDER BY id
+    FROM semesters WHERE status = 'ACTIVE'
+    ORDER BY id LIMIT 1
 ")->fetchAll(PDO::FETCH_ASSOC);
 
 /*
@@ -835,206 +765,9 @@ $sections = adminPreparedQuery($pdo, "
 |--------------------------------------------------------------------------
 */
 
-$subjects = adminPreparedQuery($pdo, "
-    SELECT
-        id,
-        subject_code,
-        subject_name
-    FROM subjects
-    WHERE status = 'ACTIVE'
-    ORDER BY subject_code
-")->fetchAll(PDO::FETCH_ASSOC);
-
-/*
-|--------------------------------------------------------------------------
-| BUILD SECTION → SUBJECT MAP
-|--------------------------------------------------------------------------
-*/
-
 $subjectsBySection = [];
-
-$subjectMappingType = 'none';
-
-/*
-|--------------------------------------------------------------------------
-| CHECK section_subjects
-|--------------------------------------------------------------------------
-*/
-
-try {
-
-    $tableStmt = databaseTableProbe($pdo, 'section_subjects');
-
-    if ($tableStmt->fetchColumn()) {
-        $subjectMappingType = 'section';
-    }
-
-} catch (PDOException $e) {
-    $subjectMappingType = 'none';
-}
-
-/*
-|--------------------------------------------------------------------------
-| CHECK program_subjects
-|--------------------------------------------------------------------------
-*/
-
-if ($subjectMappingType === 'none') {
-
-    try {
-
-        $tableStmt = databaseTableProbe($pdo, 'program_subjects');
-
-        if ($tableStmt->fetchColumn()) {
-            $subjectMappingType = 'program';
-        }
-
-    } catch (PDOException $e) {
-        $subjectMappingType = 'none';
-    }
-}
-
-/*
-|--------------------------------------------------------------------------
-| SECTION-BASED SUBJECTS
-|--------------------------------------------------------------------------
-*/
-
-if ($subjectMappingType === 'section') {
-
-    try {
-
-        $stmt = adminPreparedQuery($pdo, "
-            SELECT
-                ss.section_id,
-                sub.id,
-                sub.subject_code,
-                sub.subject_name
-            FROM section_subjects ss
-            INNER JOIN subjects sub
-                ON sub.id = ss.subject_id
-            WHERE sub.status = 'ACTIVE'
-            ORDER BY
-                ss.section_id,
-                sub.subject_code
-        ");
-
-        $mappedSubjects =
-            $stmt->fetchAll(PDO::FETCH_ASSOC);
-
-        foreach ($mappedSubjects as $subject) {
-
-            $sectionKey =
-                (string)$subject['section_id'];
-
-            if (!isset($subjectsBySection[$sectionKey])) {
-                $subjectsBySection[$sectionKey] = [];
-            }
-
-            $subjectsBySection[$sectionKey][] = [
-                'id' => (int)$subject['id'],
-                'subject_code' => $subject['subject_code'],
-                'subject_name' => $subject['subject_name']
-            ];
-        }
-
-    } catch (PDOException $e) {
-
-        $subjectMappingType = 'none';
-        $subjectsBySection = [];
-    }
-}
-
-/*
-|--------------------------------------------------------------------------
-| PROGRAM-BASED SUBJECTS
-|--------------------------------------------------------------------------
-*/
-
-if ($subjectMappingType === 'program') {
-
-    $subjectsByProgram = [];
-
-    try {
-
-        $stmt = adminPreparedQuery($pdo, "
-            SELECT
-                ps.program_id,
-                sub.id,
-                sub.subject_code,
-                sub.subject_name
-            FROM program_subjects ps
-            INNER JOIN subjects sub
-                ON sub.id = ps.subject_id
-            WHERE sub.status = 'ACTIVE'
-            ORDER BY
-                ps.program_id,
-                sub.subject_code
-        ");
-
-        $mappedSubjects =
-            $stmt->fetchAll(PDO::FETCH_ASSOC);
-
-        foreach ($mappedSubjects as $subject) {
-
-            $programKey =
-                (string)$subject['program_id'];
-
-            if (!isset($subjectsByProgram[$programKey])) {
-                $subjectsByProgram[$programKey] = [];
-            }
-
-            $subjectsByProgram[$programKey][] = [
-                'id' => (int)$subject['id'],
-                'subject_code' => $subject['subject_code'],
-                'subject_name' => $subject['subject_name']
-            ];
-        }
-
-        foreach ($sections as $section) {
-
-            $sectionKey =
-                (string)$section['id'];
-
-            $programKey =
-                (string)$section['program_id'];
-
-            $subjectsBySection[$sectionKey] =
-                $subjectsByProgram[$programKey] ?? [];
-        }
-
-    } catch (PDOException $e) {
-
-        $subjectMappingType = 'none';
-        $subjectsBySection = [];
-    }
-}
-
-/*
-|--------------------------------------------------------------------------
-| FALLBACK
-|--------------------------------------------------------------------------
-*/
-
-if ($subjectMappingType === 'none') {
-
-    foreach ($sections as $section) {
-
-        $sectionKey =
-            (string)$section['id'];
-
-        $subjectsBySection[$sectionKey] =
-            array_map(
-                function ($subject) {
-                    return [
-                        'id' => (int)$subject['id'],
-                        'subject_code' => $subject['subject_code'],
-                        'subject_name' => $subject['subject_name']
-                    ];
-                },
-                $subjects
-            );
-    }
+foreach (currentTeachingSubjects($pdo, currentSchedulingTerm($pdo)) as $subject) {
+    $subjectsBySection[$subject['section_id']][] = $subject;
 }
 
 /*

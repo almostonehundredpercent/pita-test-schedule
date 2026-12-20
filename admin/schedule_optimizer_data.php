@@ -276,17 +276,14 @@ function buildScheduleTimeSlots(array $baseSlots, array $demands): array
 }
 
 /** Load a whole academic period in a small fixed number of queries. */
+require_once __DIR__ . '/scheduling-term.php';
+
 function loadScheduleOptimizationInput(PDO $pdo, int $yearId, int $semesterId): array
 {
     $semesterStmt = $pdo->prepare('SELECT semester_name FROM semesters WHERE id = ?');
     $semesterStmt->execute([$semesterId]);
     $semesterName = (string)($semesterStmt->fetchColumn() ?: '');
-    $semester = strtoupper($semesterName);
-    $semesterCodes = str_contains($semester, 'SUMMER')
-        ? ['SUMMER', '3', '3RD']
-        : (str_contains($semester, '2') || str_contains($semester, 'SECOND')
-            ? ['2ND', '2', 'SECOND', '2ND SEMESTER']
-            : ['1ST', '1', 'FIRST', '1ST SEMESTER']);
+    $semesterCodes = semesterCodes($semesterName);
 
     $sections = adminPreparedQuery($pdo, "SELECT sec.id AS section_id, sec.program_id, sec.section_code, sec.capacity, yl.year_number, p.department
         FROM sections sec JOIN year_levels yl ON yl.id = sec.year_level_id JOIN programs p ON p.id = sec.program_id
@@ -298,7 +295,7 @@ function loadScheduleOptimizationInput(PDO $pdo, int $yearId, int $semesterId): 
         FROM sections sec JOIN year_levels yl ON yl.id = sec.year_level_id JOIN programs p ON p.id = sec.program_id
         JOIN program_subjects ps ON ps.program_id = sec.program_id AND (ps.year_level_id IS NULL OR ps.year_level_id = sec.year_level_id)
         JOIN subjects sub ON sub.id = ps.subject_id
-        WHERE sec.status = 'ACTIVE' AND sub.status = 'ACTIVE' AND (ps.semester_number IS NULL OR UPPER(COALESCE(ps.semester_number,'')) IN ($courseMarks))
+        WHERE sec.status = 'ACTIVE' AND sub.status = 'ACTIVE' AND UPPER(TRIM(ps.semester_number)) IN ($courseMarks)
         ORDER BY sec.section_code, sub.subject_code");
     $coursesStmt->execute($semesterCodes);
     $courses = $coursesStmt->fetchAll(PDO::FETCH_ASSOC);
@@ -320,7 +317,7 @@ function loadScheduleOptimizationInput(PDO $pdo, int $yearId, int $semesterId): 
 
     $instructors = [];
     foreach (adminPreparedQuery($pdo, "SELECT id, department FROM instructors WHERE UPPER(status) = 'ACTIVE'")->fetchAll(PDO::FETCH_ASSOC) as $row) {
-        $instructors[(int)$row['id']] = ['department' => (string)($row['department'] ?? ''), 'availability' => []];
+        $instructors[(int)$row['id']] = ['department' => (string)($row['department'] ?? ''), 'availability' => [], 'require_hours' => true];
     }
     $availability = $pdo->prepare('SELECT instructor_id, day_of_week, start_time, end_time, availability, subject_id
         FROM instructor_availability

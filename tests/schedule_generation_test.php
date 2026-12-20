@@ -13,7 +13,7 @@ function generationExpect(bool $condition, string $message): void
     }
 }
 
-$completeGuard = strpos($workflow, 'if (!$result[\'complete\']) {');
+$completeGuard = strpos($workflow, 'if (!$result[\'complete\'] && (!$addMissing || !$result[\'placements\'])) {');
 $draftDelete = strpos($workflow, "DELETE FROM schedules WHERE academic_year_id = ? AND semester_id = ? AND status = 'DRAFT'");
 $optimizerCall = strpos($workflow, 'optimizeSchedule($input, 10000)');
 generationExpect($optimizerCall !== false, 'Generation must use the whole-period optimizer.');

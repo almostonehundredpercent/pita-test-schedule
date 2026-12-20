@@ -187,10 +187,11 @@ function scheduleDemandCandidates(array $demand, array $input): array
             }
             $instructorAvailability = $instructor['availability'] ?? [];
             [$subjectHours, $requiresHours] = $hoursByInstructor[$instructorId];
-            if (!scheduleAvailabilityAllows($subjectHours, $slot, $requiresHours)) {
+            if (!scheduleAvailabilityAllows($subjectHours, $slot, $requiresHours || !empty($instructor['require_hours']))) {
                 continue;
             }
             $validInstructors[$instructorId] = [
+                'preferred_subject' => $requiresHours,
                 'department_match' => isset($preferredInstructorIds[$instructorId])
                     || (!isset($demand['preferred_instructor_ids']) && !empty($instructor['department_match'])),
                 'availability' => $instructorAvailability,
@@ -260,6 +261,7 @@ function scheduleDemandCandidates(array $demand, array $input): array
                 'enrollment_ids' => $enrollmentIds,
                 'cohort_key' => (string)($demand['cohort_key'] ?? ('section:' . (int)$demand['section_id'])),
                 'instructor_id' => $instructorId,
+                'preferred_subject' => $instructor['preferred_subject'],
                 'instructor_department_match' => (bool)$instructor['department_match'],
                 'instructor_availability' => $instructor['availability'],
                 'room_id' => $roomId,
@@ -281,8 +283,8 @@ function scheduleDemandCandidates(array $demand, array $input): array
             }
         }
         usort($slotCandidates, static function (array $a, array $b): int {
-            $aScore = ($a['room_capacity'] - $a['required_capacity']) * 2 + ($a['instructor_department_match'] ? 0 : 250);
-            $bScore = ($b['room_capacity'] - $b['required_capacity']) * 2 + ($b['instructor_department_match'] ? 0 : 250);
+            $aScore = ($a['preferred_subject'] ? 0 : 1000) + ($a['room_capacity'] - $a['required_capacity']) * 2 + ($a['instructor_department_match'] ? 0 : 250);
+            $bScore = ($b['preferred_subject'] ? 0 : 1000) + ($b['room_capacity'] - $b['required_capacity']) * 2 + ($b['instructor_department_match'] ? 0 : 250);
             return $aScore <=> $bScore;
         });
         $candidates = array_merge($candidates, $slotCandidates);
@@ -360,6 +362,7 @@ function schedulePlacementCost(array $candidate, array $placements, array $daily
     $cost = intdiv($cost, count($attendees));
     $cost += ($dailyCounts[strtoupper((string)$candidate['day_of_week'])] ?? 0) * 4000;
     $cost += max(0, $candidate['room_capacity'] - $candidate['required_capacity']) * 2;
+    $cost += !empty($candidate['preferred_subject']) ? 0 : 1000;
     $cost += $candidate['instructor_department_match'] ? 0 : 250;
     $cost += count(array_filter($placements, static fn(array $p): bool => (int)$p['instructor_id'] === (int)$candidate['instructor_id'])) * 5;
     return $cost;

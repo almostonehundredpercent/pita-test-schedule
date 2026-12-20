@@ -1,5 +1,9 @@
 <?php
 require_once __DIR__ . '/includes/require-admin.php';
+if (!isset($_GET['overview'])) {
+    header('Location: /admin/schedule-workflow.php');
+    exit;
+}
 
 // =====================================================
 // AUTHENTICATION CHECK

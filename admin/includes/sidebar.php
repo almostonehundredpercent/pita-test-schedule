@@ -52,14 +52,14 @@ $currentPage = basename($_SERVER['PHP_SELF']);
 
             <a
                 class="nav-link <?= $currentPage === 'dashboard.php' ? 'active' : 'collapsed' ?>"
-                href="/admin/dashboard.php"
+                href="/admin/dashboard.php?overview=1"
                 <?= $currentPage === 'dashboard.php' ? 'aria-current="page"' : '' ?>
             >
 
                 <i class="bi bi-grid"></i>
 
                 <span>
-                    Dashboard
+                    Overview
                 </span>
 
             </a>
@@ -73,17 +73,13 @@ $currentPage = basename($_SERVER['PHP_SELF']);
                class="nav-link primary-schedule-link <?= $currentPage === 'schedule-workflow.php' ? 'active' : 'collapsed' ?>"
                <?= $currentPage === 'schedule-workflow.php' ? 'aria-current="page"' : '' ?>>
                 <i class="bi bi-calendar2-check" aria-hidden="true"></i>
-                <span>Make the schedule</span>
+                <span>Timetable</span>
             </a>
 
         </li>
 
 
-        <li class="nav-item">
-            <a href="/admin/building-preview.php" class="nav-link <?= $currentPage === 'building-preview.php' ? 'active' : 'collapsed' ?>">
-                <i class="bi bi-building" aria-hidden="true"></i><span>Building preview</span>
-            </a>
-        </li>
+
 
         <!-- =================================================
              ACADEMIC MANAGEMENT
