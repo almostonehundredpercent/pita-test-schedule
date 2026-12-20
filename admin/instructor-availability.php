@@ -158,7 +158,7 @@ $firstName = $nameParts[0] ?? $fullname;
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link href="../css/admin-theme.min.css?v=3" rel="stylesheet">
-    <link rel="stylesheet" href="/css/faculty-hours.css?v=4">
+    <link rel="stylesheet" href="/css/faculty-hours.css?v=5">
 </head>
 <body>
 <?php
@@ -282,14 +282,13 @@ require __DIR__ . '/includes/admin-header.php';
                                         $isAvailable = strtoupper((string)$period['availability']) === 'AVAILABLE';
                                         $subject = $period['subject_code'] ? $period['subject_code'] . ' · ' . $period['subject_name'] : 'All subjects';
                                         $semester = $period['academic_year'] ? $period['academic_year'] . ' · ' . strtolower($period['semester_name']) : 'All semesters';
-                                        $shortSemester = preg_replace('/\bsemester$/i', 'sem.', $semester);
                                         $dayLabel = ucwords(strtolower((string)$period['day_of_week']));
                                         $timeLabel = date('g:i A', strtotime((string)$period['start_time'])) . '–' . date('g:i A', strtotime((string)$period['end_time']));
                                         ?>
                                         <tr role="row" data-faculty="<?= (int)$period['instructor_id'] ?>">
                                             <td role="cell" class="faculty-person"><div><strong><?= availabilityEscape($instructorName) ?></strong><?php if (!empty($period['employee_number'])): ?><div class="faculty-employee-number"><?= availabilityEscape($period['employee_number']) ?></div><?php endif; ?></div></td>
                                             <td role="cell" class="faculty-subject"><span title="<?= availabilityEscape($subject) ?>"><?= availabilityEscape($subject) ?></span></td>
-                                            <td role="cell" class="faculty-semester"><span title="<?= availabilityEscape($semester) ?>" aria-label="<?= availabilityEscape($semester) ?>"><?= availabilityEscape($shortSemester) ?></span></td>
+                                            <td role="cell" class="faculty-semester"><span title="<?= availabilityEscape($semester) ?>" aria-label="<?= availabilityEscape($semester) ?>"><?= availabilityEscape($semester) ?></span></td>
                                             <td role="cell" class="faculty-day"><?= availabilityEscape($dayLabel) ?></td>
                                             <td role="cell" class="faculty-time"><?= availabilityEscape($timeLabel) ?></td>
                                             <td role="cell" class="faculty-status"><span class="faculty-status-label <?= $isAvailable ? 'available' : 'unavailable' ?>"><?= $isAvailable ? 'Available' : 'Unavailable' ?></span></td>
