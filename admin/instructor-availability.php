@@ -158,31 +158,18 @@ $firstName = $nameParts[0] ?? $fullname;
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link href="../css/admin-theme.min.css?v=2" rel="stylesheet">
-    <link rel="stylesheet" href="/css/faculty-hours.css?v=1">
+    <link rel="stylesheet" href="/css/faculty-hours.css?v=2">
 </head>
 <body>
-<header id="header" class="header fixed-top d-flex align-items-center">
-    <div class="d-flex align-items-center justify-content-between">
-        <a href="dashboard.php" class="logo d-flex align-items-center">
-            <img src="../img/pita-optimized.png" alt="PITA" width="60" height="60">
-            <span class="d-none d-lg-block">PITA - Smart Scheduler</span>
-        </a>
-        <i class="bi bi-list toggle-sidebar-btn" aria-label="Toggle navigation"></i>
-    </div>
-    <nav class="header-nav ms-auto pe-3">
-        <span class="fw-semibold text-primary"><?= availabilityEscape($firstName) ?></span>
-    </nav>
-</header>
-
-<?php require __DIR__ . '/includes/sidebar.php'; ?>
+<?php
+$adminBreadcrumbPage = 'Faculty hours';
+$adminBreadcrumbHref = 'dashboard.php';
+$adminHeaderName = $firstName;
+require __DIR__ . '/includes/admin-header.php';
+?>
 
 <main id="main" class="main faculty-hours-page">
-    <div class="pagetitle">
-        <h1>Instructor Availability</h1>
-        <nav aria-label="breadcrumb">
-            <ol class="breadcrumb"><li class="breadcrumb-item"><a href="dashboard.php">Home</a></li><li class="breadcrumb-item active">Instructor Availability</li></ol>
-        </nav>
-    </div>
+    <h1 class="faculty-hours-title">Faculty hours</h1>
 
     <section class="section">
         <p class="availability-intro">Set when instructors can teach or mark time periods they cannot teach. The scheduling workflow checks these periods when generating and reviewing timetables.</p>
@@ -248,8 +235,8 @@ $firstName = $nameParts[0] ?? $fullname;
                                 <div class="faculty-weekdays">
                                 <?php foreach ($days as $day): ?>
                                     <input class="btn-check teaching-day" id="day-<?= $day ?>" name="days[]" value="<?= $day ?>"
-                                           type="checkbox" aria-controls="hours-<?= $day ?>" <?= in_array($day, $formDays, true) ? 'checked' : '' ?>>
-                                    <label class="faculty-weekday-chip" for="day-<?= $day ?>"><?= ucfirst(strtolower($day)) ?></label>
+                                           type="checkbox" hidden aria-controls="hours-<?= $day ?>" <?= in_array($day, $formDays, true) ? 'checked' : '' ?>>
+                                    <button type="button" class="faculty-weekday-chip" data-weekday-input="day-<?= $day ?>" aria-controls="hours-<?= $day ?>" aria-pressed="<?= in_array($day, $formDays, true) ? 'true' : 'false' ?>"><?= ucfirst(strtolower($day)) ?></button>
                                 <?php endforeach; ?>
                                 </div>
                                 <?php foreach ($days as $day): ?>
@@ -288,12 +275,8 @@ $firstName = $nameParts[0] ?? $fullname;
                                     <colgroup><col><col><col><col><col><col><col></colgroup>
                                     <thead role="rowgroup"><tr role="row"><th scope="col">Instructor</th><th scope="col">Subject</th><th scope="col">Semester</th><th scope="col">Day</th><th scope="col">Time</th><th scope="col">Status</th><th scope="col" class="text-end">Action</th></tr></thead>
                                     <tbody role="rowgroup">
-                                    <?php $previousInstructorId = null; ?>
                                     <?php foreach ($periods as $period): ?>
                                         <?php
-                                        $instructorId = (int)$period['instructor_id'];
-                                        $newInstructor = $instructorId !== $previousInstructorId;
-                                        $previousInstructorId = $instructorId;
                                         $instructorName = trim($period['first_name'] . ' ' . ($period['middle_name'] ?? '') . ' ' . $period['last_name']);
                                         $isAvailable = strtoupper((string)$period['availability']) === 'AVAILABLE';
                                         $subject = $period['subject_code'] ? $period['subject_code'] . ' · ' . $period['subject_name'] : 'All subjects';
@@ -302,8 +285,8 @@ $firstName = $nameParts[0] ?? $fullname;
                                         $dayLabel = ucwords(strtolower((string)$period['day_of_week']));
                                         $timeLabel = date('g:i A', strtotime((string)$period['start_time'])) . '–' . date('g:i A', strtotime((string)$period['end_time']));
                                         ?>
-                                        <tr role="row" data-faculty="<?= (int)$period['instructor_id'] ?>"<?= $newInstructor ? ' class="faculty-group-start"' : '' ?>>
-                                            <td role="cell" class="faculty-person"><div<?= $newInstructor ? '' : ' class="visually-hidden"' ?>><strong><?= availabilityEscape($instructorName) ?></strong><?php if (!empty($period['employee_number'])): ?><div class="faculty-employee-number"><?= availabilityEscape($period['employee_number']) ?></div><?php endif; ?></div></td>
+                                        <tr role="row" data-faculty="<?= (int)$period['instructor_id'] ?>">
+                                            <td role="cell" class="faculty-person"><div><strong><?= availabilityEscape($instructorName) ?></strong><?php if (!empty($period['employee_number'])): ?><div class="faculty-employee-number"><?= availabilityEscape($period['employee_number']) ?></div><?php endif; ?></div></td>
                                             <td role="cell" class="faculty-subject"><span title="<?= availabilityEscape($subject) ?>"><?= availabilityEscape($subject) ?></span></td>
                                             <td role="cell" class="faculty-semester"><span title="<?= availabilityEscape($semester) ?>" aria-label="<?= availabilityEscape($semester) ?>"><?= availabilityEscape($shortSemester) ?></span></td>
                                             <td role="cell" class="faculty-day"><?= availabilityEscape($dayLabel) ?></td>
@@ -314,7 +297,7 @@ $firstName = $nameParts[0] ?? $fullname;
                                                     <input type="hidden" name="csrf_token" value="<?= availabilityEscape($_SESSION['instructor_availability_csrf']) ?>">
                                                     <input type="hidden" name="action" value="delete">
                                                     <input type="hidden" name="id" value="<?= (int)$period['id'] ?>">
-                                                    <button type="submit" class="btn faculty-delete" aria-label="<?= availabilityEscape('Delete period for ' . $instructorName . ', ' . $dayLabel . ' ' . $timeLabel) ?>"><i class="bi bi-trash" aria-hidden="true"></i><span class="visually-hidden">Remove</span></button>
+                                                    <button type="submit" class="btn faculty-delete" aria-label="Delete period"><i class="bi bi-trash" aria-hidden="true"></i><span class="visually-hidden">Remove</span></button>
                                                 </form>
                                             </td>
                                         </tr>
@@ -410,6 +393,11 @@ function updateFields() {
     });
     updateSaveState();
 }
+document.querySelectorAll('[data-weekday-input]').forEach(button => {
+    const day = document.getElementById(button.dataset.weekdayInput);
+    button.addEventListener('click', () => day.click());
+    day.addEventListener('change', () => button.setAttribute('aria-pressed', String(day.checked)));
+});
 days.forEach(day => day.addEventListener('change', updateFields));
 updateFields();
 </script>

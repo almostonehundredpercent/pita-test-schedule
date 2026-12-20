@@ -5,14 +5,22 @@
     <div class="d-flex align-items-center justify-content-between">
         <button type="button" class="bi bi-list toggle-sidebar-btn" aria-label="Toggle navigation"></button>
     </div>
-    <?php if (!empty($showSchedulingBreadcrumb)): ?>
+    <?php if (!empty($showSchedulingBreadcrumb) || isset($adminBreadcrumbPage)): ?>
     <nav class="header-context" aria-label="Breadcrumb">
-        <span>Administration</span><span aria-hidden="true">/</span><span aria-current="page">Scheduling</span>
+        <?php if (!empty($adminBreadcrumbHref)): ?>
+        <a href="<?= htmlspecialchars($adminBreadcrumbHref, ENT_QUOTES, 'UTF-8') ?>">Administration</a>
+        <?php else: ?>
+        <span>Administration</span>
+        <?php endif; ?>
+        <span aria-hidden="true">/</span><span aria-current="page"><?= htmlspecialchars($adminBreadcrumbPage ?? 'Scheduling', ENT_QUOTES, 'UTF-8') ?></span>
     </nav>
     <?php else: ?>
     <div class="header-context">
         <i class="bi bi-grid-1x2" aria-hidden="true"></i>
         Administration workspace
     </div>
+    <?php endif; ?>
+    <?php if (isset($adminHeaderName)): ?>
+    <span class="admin-workspace-name ms-auto"><?= htmlspecialchars($adminHeaderName, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></span>
     <?php endif; ?>
 </header>
