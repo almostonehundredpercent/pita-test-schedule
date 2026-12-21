@@ -9,9 +9,10 @@ function availabilityEscape(mixed $value): string {
 $term = currentSchedulingTerm($pdo);
 
 
-$faculty = $pdo->query("SELECT id, first_name, last_name, department FROM instructors WHERE status='ACTIVE' ORDER BY last_name,first_name")->fetchAll(PDO::FETCH_ASSOC);
+$faculty = $pdo->query("SELECT id, first_name, last_name, department FROM instructors WHERE status='ACTIVE' ORDER BY last_name,first_name,id")->fetchAll(PDO::FETCH_ASSOC);
 $id = (int)($_GET['faculty'] ?? $faculty[0]['id'] ?? 0);
 $valid = isset(array_column($faculty,null,'id')[$id]);
+$next = $valid ? ($faculty[array_search($id,array_column($faculty,'id'))+1] ?? null) : null;
 $subjects = array_column(currentTeachingSubjects($pdo,$term),null,'id');
 $key = [$term['year_id'] ?? 0,$term['semester_id'] ?? 0,$id];
 function preferenceSnapshot(PDO $pdo, array $key, array $subjects): array {
@@ -41,22 +42,29 @@ if ($_SERVER['REQUEST_METHOD']==='POST') {
             if (!$lock->fetchColumn()) throw new RuntimeException();
             $active = currentSchedulingTerm($pdo);
             $current = array_column(currentTeachingSubjects($pdo,$active),null,'id');
+            [$previousChoices,$previousQualifications,$version] = preferenceSnapshot($pdo,$key,$current);
             if (!$active || $active != $term || array_diff_key($current,$subjects) || array_diff_key($subjects,$current)
-                || ($_POST['snapshot'] ?? '') !== preferenceSnapshot($pdo,$key,$current)[2]) {
+                || ($_POST['snapshot'] ?? '') !== $version) {
                 throw new UnexpectedValueException('The term, subjects or faculty choices changed. Reload before saving again. No changes were saved.');
             }
             $remove=$pdo->prepare('DELETE FROM faculty_qualifications WHERE instructor_id=? AND subject_id=?');
             $qualify=$pdo->prepare('INSERT INTO faculty_qualifications (instructor_id,subject_id) VALUES (?,?) ON CONFLICT DO NOTHING');
             foreach (array_keys($subjects) as $subject) {
+                if (in_array($subject,$qualified) === in_array($subject,$previousQualifications)) continue;
                 $statement = in_array($subject,$qualified) ? $qualify : $remove;
                 $statement->execute([$id,$subject]);
             }
-            $pdo->prepare('DELETE FROM faculty_subject_preferences WHERE academic_year_id=? AND semester_id=? AND instructor_id=?')->execute($key);
+            $clear=$pdo->prepare('DELETE FROM faculty_subject_preferences WHERE academic_year_id=? AND semester_id=? AND instructor_id=? AND subject_id=?');
+            foreach (array_diff(array_intersect($previousChoices,array_keys($subjects)),$ids) as $subject) {
+                $clear->execute([...$key,$subject]);
+            }
             $add=$pdo->prepare('INSERT INTO faculty_subject_preferences (academic_year_id,semester_id,instructor_id,subject_id) VALUES (?,?,?,?)');
-            foreach (array_unique($ids) as $subject) $add->execute([...$key,(int)$subject]);
+            foreach (array_diff(array_unique($ids),$previousChoices) as $subject) $add->execute([...$key,(int)$subject]);
             $pdo->commit();
-            $_SESSION['prefs_saved']=$id;
-            header('Location: /admin/faculty-preferences?faculty='.$id);
+            $person = array_column($faculty,null,'id')[$id];
+            $_SESSION['prefs_saved_name']=$person['first_name'].' '.$person['last_name'];
+            $destination = $next && (int)($_POST['next'] ?? 0)===(int)$next['id'] ? (int)$next['id'] : $id;
+            header('Location: /admin/faculty-preferences?faculty='.$destination,true,303);
             exit;
         } catch (Throwable $ex) {
             if ($pdo->inTransaction()) $pdo->rollBack();
@@ -117,19 +125,37 @@ $firstName = $nameParts[0] ?? $fullname;
 
 <main id="main" class="main">
 <div class="pagetitle"><h1>Subject preferences</h1></div>
-<div class="card p-4">
-<p>Mark the subjects this instructor is qualified to teach. Qualifications carry over to future terms. Preferred subjects apply only to <?= availabilityEscape($term['semester_name'] ?? 'this semester') ?>. Only qualified instructors can be scheduled.</p>
+<style>
+#choices .save-bar{position:sticky;bottom:0;background:white;border-top:1px solid #d5e1ee;padding:14px 0;z-index:5}
+#choices label{cursor:pointer;padding:9px 0}
+#choices fieldset:has(input:checked){background:#f1f7ff;border-color:#91b8ee!important}
+#choices .form-check-input{width:18px;height:18px;margin:2px 4px 0 0}
+#choices fieldset{min-width:0}
+#choices legend{overflow-wrap:anywhere}
+#choices [hidden]{display:none!important}
+</style>
+<div class="card p-3 p-md-4">
+<p class="text-primary fw-semibold mb-2"><?= availabilityEscape($term['semester_name'] ?? 'No active semester') ?></p>
+<p><b>Qualified</b> means the instructor can teach the subject. This carries over to future terms.
+<b>Preferred</b> means they want to teach it this semester.</p>
+<p class="small text-muted">Several instructors can share a subject. The scheduler assigns classes when you generate a draft.</p>
 <?php if ($error): ?><p role="alert" class="alert alert-danger"><?= availabilityEscape($error) ?></p><?php endif; ?>
-<?php if (($_SESSION['prefs_saved'] ?? null)===$id): ?><p class="alert alert-success">Preferences saved for the next draft.</p><?php endif; unset($_SESSION['prefs_saved']); ?>
-<form method="get" class="d-flex gap-2 mb-4"><select name="faculty" class="form-select" aria-label="Faculty member" onchange="this.form.submit()">
+<?php if (isset($_SESSION['prefs_saved_name'])): ?><p role="status" class="alert alert-success">Saved for <?= availabilityEscape($_SESSION['prefs_saved_name']) ?>. Changes apply to the next draft.</p><?php endif; unset($_SESSION['prefs_saved_name']); ?>
+<form method="get" class="mb-3"><label for="faculty" class="form-label fw-semibold">Instructor</label>
+<select id="faculty" name="faculty" class="form-select">
+<?php if (!$valid): ?><option value="">Select an active instructor</option><?php endif; ?>
 <?php foreach ($faculty as $person): ?><option value="<?= (int)$person['id'] ?>" <?= $id===(int)$person['id']?'selected':'' ?>><?= availabilityEscape($person['last_name'].', '.$person['first_name'].' · '.$person['department']) ?></option><?php endforeach; ?>
-</select><button class="btn btn-outline-primary">Load</button></form>
+</select><noscript><button class="btn btn-outline-primary">Load</button></noscript></form>
 <?php if ($valid && $subjects): ?>
-<form method="post" action="?faculty=<?= $id ?>">
+<form id="choices" method="post" action="?faculty=<?= $id ?>">
 <input type="hidden" name="snapshot" value="<?= $snapshot ?>">
 <input type="hidden" name="csrf_token" value="<?= availabilityEscape($_SESSION['admin_csrf_token']) ?>"><input type="hidden" name="context" value="<?= implode('-', $key) ?>">
-<input class="form-control mb-3" type="search" aria-label="Filter subjects" placeholder="Find a subject by code or name" onkeydown="if(event.key==='Enter')event.preventDefault()" oninput="document.querySelectorAll('[data-subject]').forEach(el=>el.hidden=!el.textContent.toLowerCase().includes(this.value.trim().toLowerCase()));document.getElementById('no-subjects').hidden=!!document.querySelector('[data-subject]:not([hidden])')">
-<p id="no-subjects" role="status" hidden>No matching subjects. Try another code or name.</p>
+<div class="d-flex flex-wrap gap-2 mb-3">
+<input class="form-control flex-fill w-auto" type="search" aria-label="Filter subjects" placeholder="Search code or subject">
+<select class="form-select w-auto" aria-label="Show subjects">
+<option value="all">All subjects</option><option value="qualified">Qualified</option><option value="preferred">Preferred</option><option value="new">Not qualified</option>
+</select></div>
+<p id="no-subjects" role="status" hidden>No matches. Clear the search or choose All subjects.</p>
 <div class="row g-2">
 <?php foreach ($subjects as $subject): ?>
 <div class="col-md-6" data-subject>
@@ -140,9 +166,65 @@ $firstName = $nameParts[0] ?? $fullname;
 <label><input data-pref class="form-check-input" type="checkbox" name="subjects[]" value="<?= $sid ?>" <?= $eligible?(in_array($sid,$chosen)?'checked':''):'disabled' ?>> Preferred</label>
 </fieldset></div>
 <?php endforeach; ?></div>
-<button class="btn btn-primary mt-4">Save preferences</button>
+<div class="save-bar d-flex flex-wrap align-items-center gap-2 mt-3">
+<span class="small me-auto" id="totals" role="status"></span>
+<button class="btn btn-primary">Save preferences</button>
+<?php if ($next): ?><button class="btn btn-outline-primary" name="next" value="<?= (int)$next['id'] ?>">Save &amp; next instructor</button><?php endif; ?>
+</div>
 </form><?php else: ?><p>Activate a term, faculty and block curriculum to begin.</p><?php endif; ?>
 </div></main>
+<script>
+(() => {
+    const picker = document.querySelector('#faculty');
+    const form = document.querySelector('#choices');
+    let dirty = false;
+    picker.addEventListener('change', () => {
+        if (dirty && !confirm('Discard unsaved choices and switch instructors?')) {
+            picker.value = '<?= $id ?>';
+            return;
+        }
+        dirty = false;
+        picker.form.submit();
+    });
+    if (!form) return;
+    const search = form.querySelector('input[type=search]');
+    const filter = form.querySelector('select');
+    const rows = Array.from(form.querySelectorAll('[data-subject]'), el => ({
+        el, name:el.querySelector('legend').textContent.toLowerCase(),
+        qualified:el.querySelector('input'), preferred:el.querySelector('[data-pref]')
+    }));
+    function refresh() {
+        let qualified=0, preferred=0, visible=0;
+        dirty=false;
+        const query=search.value.trim().toLowerCase();
+        for (const row of rows) {
+            const q=row.qualified.checked, p=row.preferred.checked;
+            qualified+=Number(q);
+            preferred+=Number(p);
+            dirty ||= q!==row.qualified.defaultChecked || p!==row.preferred.defaultChecked;
+            row.el.hidden = !row.name.includes(query) || !({all:true,qualified:q,preferred:p,new:!q})[filter.value];
+            if (!row.el.hidden) visible++;
+        }
+        document.querySelector('#no-subjects').hidden=visible>0;
+        document.querySelector('#totals').textContent=qualified+' qualified · '+preferred+' preferred'+(dirty?' · Unsaved changes':'');
+    }
+    search.addEventListener('keydown',e=>{if(e.key==='Enter')e.preventDefault()});
+    search.addEventListener('input',refresh);
+    form.addEventListener('change',e=>{
+        // Keep Preferred within reach when qualifying a new subject.
+        if (filter.value==='new' && e.target.name==='qualified[]' && e.target.checked) {
+            filter.value='all';
+            refresh();
+            e.target.scrollIntoView({block:'nearest'});
+            return;
+        }
+        refresh();
+    });
+    form.addEventListener('submit',()=>{dirty=false});
+    window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=''}});
+    refresh();
+})();
+</script>
 
 <footer id="footer" class="footer">
     <div class="copyright"><strong>Smart Class Scheduling and Conflict Detection System</strong></div>
