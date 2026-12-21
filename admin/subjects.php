@@ -990,11 +990,10 @@ foreach ($subjects as $subject) {
         ===================================================== */
 
         .subject-pagination-wrapper {
-            display: flex;
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
             align-items: center;
-            justify-content: space-between;
             gap: 15px;
-            flex-wrap: wrap;
             margin-top: 18px;
             padding-top: 16px;
             border-top: 1px solid #edf1f6;
@@ -1388,8 +1387,8 @@ foreach ($subjects as $subject) {
             }
 
             .subject-pagination-wrapper {
-                align-items: stretch;
-                flex-direction: column;
+                grid-template-columns: minmax(0, 1fr);
+                justify-items: center;
             }
 
             .subject-pagination {
@@ -2172,7 +2171,7 @@ foreach ($subjects as $subject) {
 
 
                             <div
-                                class="d-flex align-items-center gap-2"
+                                class="d-flex flex-wrap justify-content-center align-items-center gap-2"
                             >
 
                                 <select
@@ -3412,7 +3411,7 @@ function renderSubjectPagination(
     // ---------------------------------------------
 
     paginationWrapper.style.display =
-        "flex";
+        "grid";
 
 
     emptyState.style.display =
