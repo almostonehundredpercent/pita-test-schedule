@@ -348,7 +348,9 @@ function schedulePlacementCost(array $candidate, array $placements, array $daily
     foreach ($attendees as $attendee) {
         $sameDay = [];
         foreach ($placements as $placed) {
-            $placedAttendees = $placed['student_ids'] ?: ['cohort:' . $placed['cohort_key']];
+            // Existing timetable rows may only identify the section.
+            $placedAttendees = ($placed['student_ids'] ?? [])
+                ?: ['cohort:' . ($placed['cohort_key'] ?? 'section:' . (int)$placed['section_id'])];
             if (in_array($attendee, $placedAttendees, true)
                 && strtoupper((string)$placed['day_of_week']) === strtoupper((string)$candidate['day_of_week'])) {
                 $sameDay[] = $placed;
