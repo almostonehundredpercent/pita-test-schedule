@@ -158,7 +158,7 @@ $firstName = $nameParts[0] ?? $fullname;
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link href="../css/admin-theme.min.css?v=3" rel="stylesheet">
-    <link rel="stylesheet" href="/css/faculty-hours.css?v=5">
+    <link rel="stylesheet" href="/css/faculty-hours.css?v=6">
 </head>
 <body>
 <?php

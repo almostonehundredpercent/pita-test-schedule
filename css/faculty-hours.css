@@ -1,5 +1,6 @@
 .faculty-hours-page {
     --faculty-header-height: 64px;
+    --faculty-panel-height: max(20rem, calc(100svh - var(--faculty-header-height) - 9rem));
     --faculty-muted: color-mix(in srgb, var(--text) 75%, transparent);
     --faculty-line: color-mix(in srgb, var(--text) 12%, transparent);
     color: var(--text);
@@ -7,6 +8,7 @@
     font-weight: 400;
 }
 body:has(.faculty-hours-page) { background: var(--page); }
+#main.main.faculty-hours-page { padding-block: 16px 20px; }
 body:has(.faculty-hours-page) #header.admin-workspace-header.is-scrolled { background: var(--page); }
 #header.admin-workspace-header:has(~ .faculty-hours-page) .header-context :is(a, [aria-current]),
 #header.admin-workspace-header:has(~ .faculty-hours-page) .admin-workspace-name { color: var(--text); font-size: 14px; }
@@ -131,7 +133,7 @@ body:has(.faculty-hours-page) #header.admin-workspace-header.is-scrolled { backg
 
 .faculty-hours-records { container: faculty-records / inline-size; }
 .faculty-records-scroll {
-    max-height: var(--faculty-records-height, 44rem);
+    max-height: min(var(--faculty-records-height, 44rem), 55svh);
     overflow-x: hidden;
     overflow-y: auto;
     padding-inline-end: 6px;
@@ -215,8 +217,11 @@ body:has(.faculty-hours-page) #header.admin-workspace-header.is-scrolled { backg
     .faculty-hours-editor {
         position: sticky;
         top: calc(var(--faculty-header-height) + 16px);
-        max-height: calc(100svh - var(--faculty-header-height) - 32px);
+        max-height: var(--faculty-panel-height);
         overflow: auto;
+    }
+    .faculty-records-scroll {
+        max-height: min(var(--faculty-records-height, 44rem), calc(var(--faculty-panel-height) - 7rem));
     }
 }
 @media (max-width: 480px) {
