@@ -6,7 +6,7 @@ require_once __DIR__.'/scheduling-term.php';
 function availabilityEscape(mixed $value): string {
     return htmlspecialchars((string)$value, ENT_QUOTES, 'UTF-8');
 }
-$term = currentSchedulingTerm($pdo);
+$term = workingSchedulingTerm($pdo);
 
 
 $faculty = $pdo->query("SELECT id, first_name, last_name, department FROM instructors WHERE status='ACTIVE' ORDER BY last_name,first_name,id")->fetchAll(PDO::FETCH_ASSOC);
@@ -40,7 +40,7 @@ if ($_SERVER['REQUEST_METHOD']==='POST') {
             $lock=$pdo->prepare("SELECT id FROM instructors WHERE status='ACTIVE' AND id=? FOR UPDATE");
             $lock->execute([$id]);
             if (!$lock->fetchColumn()) throw new RuntimeException();
-            $active = currentSchedulingTerm($pdo);
+            $active = workingSchedulingTerm($pdo);
             $current = array_column(currentTeachingSubjects($pdo,$active),null,'id');
             [$previousChoices,$previousQualifications,$version] = preferenceSnapshot($pdo,$key,$current);
             if (!$active || $active != $term || array_diff_key($current,$subjects) || array_diff_key($subjects,$current)
@@ -135,7 +135,8 @@ $firstName = $nameParts[0] ?? $fullname;
 #choices [hidden]{display:none!important}
 </style>
 <div class="card p-3 p-md-4">
-<p class="text-primary fw-semibold mb-2"><?= availabilityEscape($term['semester_name'] ?? 'No active semester') ?></p>
+<p class="text-primary fw-semibold mb-2"><?= availabilityEscape($term ? $term['academic_year'].' · '.$term['semester_name'] : 'No active semester') ?></p>
+<?php if (!empty($term['planning'])): ?><p class="alert alert-warning">Planning ahead. Preferences apply to this future term. Qualifications are shared across terms.</p><?php endif; ?>
 <p><b>Qualified</b> means the instructor can teach the subject. This carries over to future terms.
 <b>Preferred</b> means they want to teach it this semester.</p>
 <p class="small text-muted">Several instructors can share a subject. The scheduler assigns classes when you generate a draft.</p>
@@ -171,7 +172,9 @@ $firstName = $nameParts[0] ?? $fullname;
 <button class="btn btn-primary">Save preferences</button>
 <?php if ($next): ?><button class="btn btn-outline-primary" name="next" value="<?= (int)$next['id'] ?>">Save &amp; next instructor</button><?php endif; ?>
 </div>
-</form><?php else: ?><p>Activate a term, faculty and block curriculum to begin.</p><?php endif; ?>
+</form><?php elseif (!$term): ?><p>No current semester. <a href="semesters">Check semester dates</a> or <a href="schedule-workflow">plan ahead</a>.</p>
+<?php elseif (!$valid): ?><p>Choose an active instructor or <a href="instructors">add faculty</a>.</p>
+<?php else: ?><p>No subjects for this term. Check the <a href="program-subjects">curriculum</a> and <a href="sections">active blocks</a>.</p><?php endif; ?>
 </div></main>
 <script>
 (() => {

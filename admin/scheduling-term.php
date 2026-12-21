@@ -15,18 +15,68 @@ function semesterCodes(string $semesterName): array
 }
 
 
-function currentSchedulingTerm(PDO $pdo): array
+function schoolDate(): string
 {
-    return $pdo->query("SELECT ay.id AS year_id, sem.id AS semester_id, sem.semester_name
+    return (new DateTimeImmutable('now',new DateTimeZone('Asia/Manila')))->format('Y-m-d');
+}
+
+function schedulingCalendar(PDO $pdo): array
+{
+    if ($pdo->getAttribute(PDO::ATTR_DRIVER_NAME)==='sqlite' &&
+        !$pdo->query("SELECT 1 FROM sqlite_master WHERE name='scheduling_calendar'")->fetchColumn()) return [];
+    return $pdo->query("SELECT c.academic_year_id AS year_id,c.semester_id,c.start_date,c.end_date,
+        c.curriculum_code,ay.academic_year,ay.status AS year_status,s.semester_name
+        FROM scheduling_calendar c JOIN academic_years ay ON ay.id=c.academic_year_id
+        JOIN semesters s ON s.id=c.semester_id ORDER BY c.start_date")->fetchAll(PDO::FETCH_ASSOC);
+}
+
+function calendarKey(array $term): string
+{
+    return $term ? $term['year_id'].'-'.$term['semester_id'] : '';
+}
+
+function currentSchedulingTerm(PDO $pdo, ?string $date=null, ?array $calendar=null): array
+{
+    $date ??= schoolDate();
+    $calendar ??= schedulingCalendar($pdo);
+    if ($calendar) {
+        foreach ($calendar as $term) {
+            if ($term['year_status']!=='CLOSED' && $term['start_date'] <= $date && $date <= $term['end_date']) return $term;
+        }
+        return [];
+    }
+    return $pdo->query("SELECT ay.id AS year_id,ay.academic_year, sem.id AS semester_id, sem.semester_name
         FROM academic_years ay CROSS JOIN semesters sem
         WHERE ay.status = 'ACTIVE' AND sem.status = 'ACTIVE'
         ORDER BY ay.academic_year DESC, sem.id LIMIT 1")->fetch(PDO::FETCH_ASSOC) ?: [];
 }
 
+function workingSchedulingTerm(PDO $pdo, ?array $calendar=null): array
+{
+    $calendar ??= schedulingCalendar($pdo);
+    $planning = $_SESSION['planning_term'] ?? '';
+    if ($planning !== '') {
+        foreach ($calendar as $term) {
+            if (calendarKey($term)===$planning && $term['start_date']>schoolDate() && $term['year_status']!=='CLOSED') {
+                return $term + ['planning'=>true];
+            }
+        }
+    }
+    return currentSchedulingTerm($pdo,null,$calendar);
+}
+
+function termCurriculum(PDO $pdo,int $yearId,int $semesterId,string $fallback): string
+{
+    foreach (schedulingCalendar($pdo) as $term) {
+        if (calendarKey($term)==="$yearId-$semesterId") return $term['curriculum_code'];
+    }
+    return $fallback;
+}
+
 function currentTeachingSubjects(PDO $pdo, array $term): array
 {
     if (!$term) return [];
-    $codes = semesterCodes($term['semester_name']);
+    $codes = semesterCodes($term['curriculum_code'] ?? $term['semester_name']);
     $marks = implode(',', array_fill(0, count($codes), '?'));
     $stmt = $pdo->prepare("SELECT DISTINCT sec.id AS section_id, sub.id, sub.subject_code, sub.subject_name
         FROM sections sec JOIN programs p ON p.id=sec.program_id AND p.status='ACTIVE'

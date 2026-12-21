@@ -6,7 +6,7 @@ require_once __DIR__ . '/../config/database.php';
 
 
 require_once __DIR__ . '/scheduling-term.php';
-$term = currentSchedulingTerm($pdo);
+$term = workingSchedulingTerm($pdo);
 
 
 date_default_timezone_set('Asia/Manila');
@@ -34,11 +34,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         $action = (string)($_POST['action'] ?? '');
         if ($action === 'delete') {
+            if (!$term || ($_POST['period'] ?? '') !== calendarKey($term)) {
+                throw new RuntimeException('The working semester changed. Reload the faculty hours.');
+            }
             $id = filter_var($_POST['id'] ?? null, FILTER_VALIDATE_INT);
             if (!$id || $id < 1) {
                 throw new RuntimeException('Choose a valid availability record.');
             }
-            $delete = $pdo->prepare('DELETE FROM instructor_availability WHERE id = ? AND ((academic_year_id = ? AND semester_id = ?) OR (academic_year_id IS NULL AND semester_id IS NULL)) RETURNING instructor_id');
+            $defaults = empty($term['planning']) ? ' OR (academic_year_id IS NULL AND semester_id IS NULL)' : '';
+            $delete = $pdo->prepare("DELETE FROM instructor_availability WHERE id = ? AND ((academic_year_id = ? AND semester_id = ?)$defaults) RETURNING instructor_id");
             $delete->execute([(int)$id, $term['year_id'] ?? 0, $term['semester_id'] ?? 0]);
             $instructorId = (int)$delete->fetchColumn();
             if (!$instructorId) throw new RuntimeException('This period has already been removed or the active term changed. Check the current hours.');
@@ -114,8 +118,8 @@ if (isset($_SESSION['instructor_availability_flash'])) {
 }
 
 $instructors = adminPreparedQuery($pdo, "SELECT id, employee_number, first_name, middle_name, last_name FROM instructors WHERE status = 'ACTIVE' ORDER BY last_name, first_name")->fetchAll(PDO::FETCH_ASSOC);
-$years = adminPreparedQuery($pdo, "SELECT id, academic_year FROM academic_years WHERE status = 'ACTIVE' ORDER BY academic_year DESC LIMIT 1")->fetchAll(PDO::FETCH_ASSOC);
-$semesters = adminPreparedQuery($pdo, "SELECT id, semester_name FROM semesters WHERE status = 'ACTIVE' ORDER BY id LIMIT 1")->fetchAll(PDO::FETCH_ASSOC);
+$years = $term ? [['id'=>$term['year_id'],'academic_year'=>$term['academic_year']]] : [];
+$semesters = $term ? [['id'=>$term['semester_id'],'semester_name'=>$term['semester_name']]] : [];
 $formDays = is_array($_POST['days'] ?? null) ? $_POST['days'] : [];
 $periods = adminPreparedQuery($pdo, "
     SELECT ia.id, ia.instructor_id, ia.day_of_week, ia.start_time, ia.end_time, ia.availability,
@@ -196,7 +200,8 @@ $firstName = $nameParts[0] ?? $fullname;
     </div>
 
     <section class="section">
-        <p class="availability-intro">Set when instructors can teach or mark time periods they cannot teach. The scheduling workflow checks these periods when generating and reviewing timetables.</p>
+        <?php if (!$term): ?><p class="alert alert-warning">No current term. <a href="semesters">Check semester dates</a> or <a href="schedule-workflow">plan ahead</a>.</p>
+        <?php elseif (!empty($term['planning'])): ?><p class="alert alert-warning">Planning ahead for <?= availabilityEscape($term['academic_year'].' · '.$term['semester_name']) ?>. All-semester defaults are shared.</p><?php endif; ?>
 
         <?php if ($message !== ''): ?>
             <div class="alert alert-<?= availabilityEscape($messageType) ?> alert-dismissible fade show" role="alert">
@@ -314,12 +319,16 @@ $firstName = $nameParts[0] ?? $fullname;
                                             <td><?= availabilityEscape(date('g:i A', strtotime((string)$period['start_time']))) ?>–<?= availabilityEscape(date('g:i A', strtotime((string)$period['end_time']))) ?></td>
                                             <td><span class="availability-type <?= $isAvailable ? 'available' : 'unavailable' ?>"><?= $isAvailable ? 'Available' : 'Unavailable' ?></span></td>
                                             <td class="text-end">
+                                                <?php if (!$term || (!empty($term['planning']) && !$period['academic_year'])): ?>Shared hours
+                                                <?php else: ?>
                                                 <form method="post" class="d-inline" onsubmit="return confirm('Remove this instructor time period?');">
+                                                    <input type="hidden" name="period" value="<?= calendarKey($term) ?>">
                                                     <input type="hidden" name="csrf_token" value="<?= availabilityEscape($_SESSION['instructor_availability_csrf']) ?>">
                                                     <input type="hidden" name="action" value="delete">
                                                     <input type="hidden" name="id" value="<?= (int)$period['id'] ?>">
                                                     <button type="submit" class="btn btn-sm btn-outline-danger" aria-label="Remove time period"><i class="bi bi-trash" aria-hidden="true"></i><span class="visually-hidden">Remove</span></button>
                                                 </form>
+                                                <?php endif; ?>
                                             </td>
                                         </tr>
                                     <?php endforeach; ?>

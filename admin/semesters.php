@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/includes/require-admin.php';
 require_once __DIR__ . '/../config/database.php';
+require_once __DIR__.'/scheduling-term.php';
 
 date_default_timezone_set('Asia/Manila');
 
@@ -31,10 +32,60 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
 
         $action = (string)($_POST['action'] ?? '');
+        if ($action==='calendar') {
+            $year=(int)($_POST['year_id'] ?? 0);
+            $semester=(int)($_POST['semester_id'] ?? 0);
+            $code=$_POST['curriculum_code'] ?? '';
+            $start=(string)($_POST['start_date'] ?? '');
+            $end=(string)($_POST['end_date'] ?? '');
+            foreach ([$start,$end] as $date) {
+                if (!preg_match('/^(\d{4})-(\d{2})-(\d{2})$/D',$date,$m) || !checkdate((int)$m[2],(int)$m[3],(int)$m[1])) {
+                    throw new RuntimeException('Choose valid start and end dates.');
+                }
+            }
+            if ($start>$end) throw new RuntimeException('The end date must be on or after the start date.');
+            if (!in_array($code,['1ST','2ND','SUMMER'],true)) throw new RuntimeException('Choose the curriculum semester.');
+            $pdo->beginTransaction();
+            $pdo->exec('LOCK TABLE scheduling_calendar IN SHARE ROW EXCLUSIVE MODE');
+            $check=$pdo->prepare("SELECT ay.start_date,ay.end_date FROM academic_years ay CROSS JOIN semesters s
+                WHERE ay.id=? AND s.id=? AND ay.status <> 'CLOSED' FOR UPDATE OF ay,s");
+            $check->execute([$year,$semester]);
+            $bounds=$check->fetch(PDO::FETCH_ASSOC);
+            if (!$bounds || ($bounds['start_date'] && $start<$bounds['start_date']) || ($bounds['end_date'] && $end>$bounds['end_date'])) {
+                throw new RuntimeException('Choose dates inside the selected academic year.');
+            }
+            $existing=null;
+            foreach (schedulingCalendar($pdo) as $row) {
+                if (calendarKey($row)==="$year-$semester") { $existing=$row; continue; }
+                if ($row['start_date']<=$end && $start<=$row['end_date']) throw new RuntimeException('Dates overlap '.$row['semester_name'].' in '.$row['academic_year'].'. Both boundary dates count.');
+                if ((int)$row['year_id']===$year && $row['curriculum_code']===$code) throw new RuntimeException('That curriculum semester is already scheduled for this year.');
+            }
+            if (($existing ? calendarKey($existing).'|'.$existing['start_date'].'|'.$existing['end_date'].'|'.$existing['curriculum_code'] : '') !== ($_POST['original'] ?? '')) {
+                throw new RuntimeException('This semester already has dates or was changed. Use Edit dates on the latest row.');
+            }
+            $previousCode = $existing['curriculum_code'] ?? null;
+            if ($previousCode===null) {
+                $label=$pdo->prepare('SELECT semester_name FROM semesters WHERE id=?');
+                $label->execute([$semester]);
+                $previousCode=semesterCodes((string)$label->fetchColumn())[0];
+            }
+            if ($previousCode!==$code && $previousCode!=='__NO_TERM__') {
+                $used=$pdo->prepare('SELECT 1 FROM schedules WHERE academic_year_id=? AND semester_id=? LIMIT 1');
+                $used->execute([$year,$semester]);
+                if ($used->fetchColumn()) throw new RuntimeException('This term already has classes. Its curriculum cannot be reassigned.');
+            }
+            $save=$pdo->prepare('INSERT INTO scheduling_calendar (academic_year_id,semester_id,curriculum_code,start_date,end_date)
+                VALUES (?,?,?,?,?) ON CONFLICT (academic_year_id,semester_id) DO UPDATE SET curriculum_code=excluded.curriculum_code,start_date=excluded.start_date,end_date=excluded.end_date');
+            $save->execute([$year,$semester,$code,$start,$end]);
+            $pdo->commit();
+            $_SESSION['semester_admin_flash']=['message'=>'Dates saved. The timetable now follows the calendar.','type'=>'success'];
+            semesterRedirect();
+        }
         if ($action === 'save') {
             $id = filter_var($_POST['id'] ?? null, FILTER_VALIDATE_INT);
             $name = trim((string)($_POST['semester_name'] ?? ''));
-            $status = strtoupper(trim((string)($_POST['status'] ?? 'INACTIVE')));
+            $dated = (bool)schedulingCalendar($pdo);
+            $status = $dated ? 'INACTIVE' : strtoupper(trim((string)($_POST['status'] ?? 'INACTIVE')));
             if ($name === '' || (function_exists('mb_strlen') ? mb_strlen($name, 'UTF-8') : strlen($name)) > 100) {
                 throw new RuntimeException('Enter a semester name up to 100 characters.');
             }
@@ -57,8 +108,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 if (!$exists->fetchColumn()) {
                     throw new RuntimeException('The semester record no longer exists.');
                 }
-                $save = $pdo->prepare('UPDATE semesters SET semester_name = ?, status = ? WHERE id = ?');
-                $save->execute([$name, $status, (int)$id]);
+                $save = $pdo->prepare($dated ? 'UPDATE semesters SET semester_name=? WHERE id=?' : 'UPDATE semesters SET semester_name = ?, status = ? WHERE id = ?');
+                $save->execute($dated ? [$name,(int)$id] : [$name, $status, (int)$id]);
                 $messageText = 'Semester updated.';
             } else {
                 $save = $pdo->prepare('INSERT INTO semesters (semester_name, status) VALUES (?, ?)');
@@ -91,7 +142,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($pdo->inTransaction()) {
             $pdo->rollBack();
         }
-        $message = $exception->getMessage();
+        $message = $exception instanceof PDOException ? 'Could not save this change. Check linked dates and schedules.' : $exception->getMessage();
         $messageType = 'danger';
     }
 }
@@ -105,6 +156,13 @@ if (isset($_SESSION['semester_admin_flash'])) {
 $semesters = adminPreparedQuery($pdo, 'SELECT id, semester_name, status FROM semesters ORDER BY id')->fetchAll(PDO::FETCH_ASSOC);
 $editId = filter_input(INPUT_GET, 'edit', FILTER_VALIDATE_INT) ?: 0;
 $editingSemester = null;
+$calendar=schedulingCalendar($pdo);
+$todayTerm=currentSchedulingTerm($pdo,null,$calendar);
+$calendarEdit=null;
+foreach ($calendar as $row) {
+    if (calendarKey($row)===($_GET['dates'] ?? '')) $calendarEdit=$row;
+}
+$calendarYears=$pdo->query("SELECT id,academic_year,status FROM academic_years WHERE status<>'CLOSED' ORDER BY CASE WHEN status='ACTIVE' THEN 0 ELSE 1 END,academic_year DESC")->fetchAll(PDO::FETCH_ASSOC);
 foreach ($semesters as $semester) {
     if ((int)$semester['id'] === $editId) {
         $editingSemester = $semester;
@@ -156,12 +214,47 @@ $firstName = preg_split('/\s+/', trim($fullname))[0] ?? $fullname;
         <nav aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="dashboard.php">Home</a></li><li class="breadcrumb-item active">Semesters</li></ol></nav>
     </div>
     <section class="section">
-        <p class="semester-intro">Manage semester records used with academic years in the schedule workflow. The active semester is used as the current period for instructor and student schedule views.</p>
         <?php if ($message !== ''): ?>
             <div class="alert alert-<?= semesterEscape($messageType) ?> alert-dismissible fade show" role="alert">
                 <?= semesterEscape($message) ?><button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
             </div>
         <?php endif; ?>
+        <div class="card p-3">
+        <h2 class="h5">Semester calendar</h2>
+        <p><strong><?= semesterEscape($todayTerm ? (($todayTerm['academic_year'] ?? '').' '.$todayTerm['semester_name']) : 'No current semester') ?></strong> · <?= semesterEscape(schoolDate()) ?> (Manila)</p>
+        <p><?= $calendar ? 'Dates select the current semester automatically. Between terms, use Weekly timetable to plan ahead.' : 'Manual settings are active. Save the current semester first. Once you save dates, only dated terms can become current.' ?></p>
+        <?php if ($calendar): ?><div class="table-responsive"><table class="table align-middle">
+        <thead><tr><th>Year</th><th>Semester</th><th>Curriculum</th><th>Start</th><th>End</th><th>Status</th><th></th></tr></thead><tbody>
+        <?php foreach ($calendar as $row): ?><tr>
+        <?php foreach (['academic_year','semester_name','curriculum_code','start_date','end_date'] as $field): ?><td><?= semesterEscape($row[$field]) ?></td><?php endforeach; ?>
+        <td><?= $row['year_status']==='CLOSED' ? 'Closed' : ($row['start_date']>schoolDate()?'Upcoming':($row['end_date']<schoolDate()?'Ended':'Current')) ?></td>
+        <td><?php if ($row['year_status']!=='CLOSED'): ?><a href="?dates=<?= calendarKey($row) ?>#dates">Edit dates</a><?php endif; ?></td></tr><?php endforeach; ?>
+        </tbody></table></div><?php endif; ?>
+        <?php if (!$calendarYears): ?><p><a href="academic-years">Add or open an academic year</a> before saving dates.</p><?php endif; ?>
+        <form method="post" id="dates" class="row g-3 align-items-end">
+        <input type="hidden" name="csrf_token" value="<?= semesterEscape($_SESSION['semester_admin_csrf']) ?>">
+        <input type="hidden" name="action" value="calendar">
+        <input type="hidden" name="original" value="<?= $calendarEdit ? semesterEscape(calendarKey($calendarEdit).'|'.$calendarEdit['start_date'].'|'.$calendarEdit['end_date'].'|'.$calendarEdit['curriculum_code']) : '' ?>">
+        <?php foreach (['year_id'=>['Academic year',$calendarYears,'academic_year'],'semester_id'=>['Semester',$semesters,'semester_name']] as $field=>[$label,$options,$name]): ?>
+        <label class="col-md-4"><?= $label ?><select class="form-select" name="<?= $field ?>" required>
+        <?php foreach ($options as $item): if ($calendarEdit && $calendarEdit[$field]!=$item['id']) continue; ?>
+        <option value="<?= (int)$item['id'] ?>" data-code="<?= semesterEscape(semesterCodes($item[$name])[0]) ?>" <?= ($calendarEdit[$field] ?? $_POST[$field] ?? (!$calendar ? ($todayTerm[$field] ?? 0) : 0))==$item['id']?'selected':'' ?>><?= semesterEscape($item[$name]) ?></option>
+        <?php endforeach; ?></select></label><?php endforeach; ?>
+        <label class="col-md-4">Use subjects from<select class="form-select" name="curriculum_code" required>
+        <option value="">Choose curriculum</option>
+        <?php foreach (['1ST'=>'1st Semester','2ND'=>'2nd Semester','SUMMER'=>'Summer'] as $key=>$label): ?><option value="<?= $key ?>" <?= ($_POST['curriculum_code'] ?? $calendarEdit['curriculum_code'] ?? '')===$key?'selected':'' ?>><?= $label ?></option><?php endforeach; ?>
+        </select></label>
+        <?php foreach (['start_date'=>'Start date','end_date'=>'End date'] as $key=>$label): ?><label class="col-md-4"><?= $label ?><input class="form-control" type="date" name="<?= $key ?>" required value="<?= semesterEscape($_POST[$key] ?? $calendarEdit[$key] ?? '') ?>"></label><?php endforeach; ?>
+        <div class="col-md-4"><button class="btn btn-primary" <?= !$calendarYears || !$semesters?'disabled':'' ?>><?= $calendarEdit?'Update dates':'Save dates' ?></button>
+        <?php if ($calendarEdit): ?><a href="semesters">Cancel</a><?php endif; ?></div></form>
+        <script>
+        const datesForm=document.getElementById('dates');
+        const semesterPicker=datesForm.elements.semester_id;
+        function suggestCurriculum(){datesForm.elements.curriculum_code.value=semesterPicker.selectedOptions[0]?.dataset.code || ''}
+        semesterPicker.addEventListener('change',suggestCurriculum);
+        if(!datesForm.elements.curriculum_code.value) suggestCurriculum();
+        </script></div>
+        <details <?= $editingSemester || !$semesters ? 'open':'' ?>><summary class="mb-3">Manage semester names<?= !$calendar?' and manual status':'' ?></summary>
         <div class="row g-4">
             <div class="col-lg-4">
                 <div class="card semester-card"><div class="card-body">
@@ -171,7 +264,9 @@ $firstName = preg_split('/\s+/', trim($fullname))[0] ?? $fullname;
                         <input type="hidden" name="action" value="save">
                         <input type="hidden" name="id" value="<?= (int)($editingSemester['id'] ?? 0) ?>">
                         <div class="mb-3"><label class="form-label" for="semester_name">Semester name</label><input class="form-control" id="semester_name" name="semester_name" maxlength="100" required value="<?= semesterEscape($editingSemester['semester_name'] ?? '') ?>" placeholder="e.g. 1st Semester"></div>
+<?php if (!$calendar): ?>
                         <div class="mb-4"><label class="form-label" for="status">Status</label><select class="form-select" name="status" id="status"><option value="ACTIVE" <?= strtoupper((string)($editingSemester['status'] ?? '')) === 'ACTIVE' ? 'selected' : '' ?>>Active</option><option value="INACTIVE" <?= strtoupper((string)($editingSemester['status'] ?? 'INACTIVE')) === 'INACTIVE' ? 'selected' : '' ?>>Inactive</option></select><div class="form-text">Only one semester can be active at a time.</div></div>
+<?php endif; ?>
                         <button class="btn btn-primary w-100" type="submit"><i class="bi bi-check2-circle me-1" aria-hidden="true"></i><?= $editingSemester ? 'Save changes' : 'Add semester' ?></button>
                         <?php if ($editingSemester): ?><a class="btn btn-link w-100 mt-2" href="semesters.php">Cancel edit</a><?php endif; ?>
                     </form>
@@ -183,7 +278,7 @@ $firstName = preg_split('/\s+/', trim($fullname))[0] ?? $fullname;
                     <?php if (!$semesters): ?><div class="alert alert-info mb-0">No semester records yet. Add a semester to start scheduling.</div>
                     <?php else: ?><div class="table-responsive"><table class="table align-middle">
                         <thead><tr><th>Semester</th><th>Status</th><th class="text-end">Actions</th></tr></thead>
-                        <tbody><?php foreach ($semesters as $semester): $active = strtoupper((string)$semester['status']) === 'ACTIVE'; ?>
+                        <tbody><?php foreach ($semesters as $semester): $active = (int)($todayTerm['semester_id'] ?? 0)===(int)$semester['id']; ?>
                             <tr><td class="fw-semibold"><?= semesterEscape($semester['semester_name']) ?></td><td><span class="semester-status <?= $active ? 'active' : 'inactive' ?>"><?= $active ? 'Active' : 'Inactive' ?></span></td>
                             <td class="text-end text-nowrap"><a class="btn btn-sm btn-outline-primary" href="semesters.php?edit=<?= (int)$semester['id'] ?>">Edit</a>
                                 <form method="post" class="d-inline" onsubmit="return confirm('Remove this semester record?');">
@@ -197,6 +292,7 @@ $firstName = preg_split('/\s+/', trim($fullname))[0] ?? $fullname;
                 </div></div>
             </div>
         </div>
+        </details>
     </section>
 </main>
 <footer id="footer" class="footer"><div class="copyright"><strong>Smart Class Scheduling and Conflict Detection System</strong></div><div class="credits">Polytechnic Institute of Tabaco</div></footer>

@@ -571,7 +571,9 @@ $yearLevels = $yearLevelStmt->fetchAll(
 // LOAD ACTIVE SUBJECTS
 // =====================================================
 
-$subjectStmt = adminPreparedQuery($pdo, "
+$fullCatalog = ($_GET['catalog'] ?? '')==='all';
+$catalogScope = $fullCatalog ? '' : ' AND EXISTS (SELECT 1 FROM program_subjects link WHERE link.subject_id=subjects.id AND link.program_id=?)';
+$subjectStmt = $pdo->prepare("
     SELECT
         id,
         subject_code,
@@ -582,8 +584,10 @@ $subjectStmt = adminPreparedQuery($pdo, "
         room_type
     FROM subjects
     WHERE status = 'ACTIVE'
+    $catalogScope
     ORDER BY subject_code ASC
 ");
+$subjectStmt->execute($fullCatalog ? [] : [$programId]);
 
 $subjects = $subjectStmt->fetchAll(
     PDO::FETCH_ASSOC
@@ -2381,6 +2385,14 @@ include __DIR__ . '/includes/sidebar.php';
                             <button type="button" class="btn btn-sm btn-outline-dark" id="show-missing">Review missing semesters</button>
                         </div>
                         <?php endif; ?>
+                        <div class="mb-3 small">
+                        <?php if ($fullCatalog): ?>
+                        Showing all active subjects. <a href="?program_id=<?= $programId ?>#curriculum-form">Show only <?= e($program['program_code']) ?></a>
+                        <?php else: ?>
+                        <?= $subjects ? 'Showing only '.e($program['program_code']).' subjects.' : 'No active subjects linked yet.' ?>
+                        <a href="?program_id=<?= $programId ?>&amp;catalog=all#curriculum-form">Add from full subject list</a>
+                        <?php endif; ?>
+                        </div>
                         <form id="curriculum-form" method="POST" action="">
                             <input type="hidden" name="edit_id" value="">
                             <input type="hidden" name="edit_version" value="">

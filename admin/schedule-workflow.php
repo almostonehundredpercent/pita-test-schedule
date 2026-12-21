@@ -227,7 +227,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $yearId = (int)($_POST['academic_year_id'] ?? 0);
         $semesterId = (int)($_POST['semester_id'] ?? 0);
 
-        $term = currentSchedulingTerm($pdo);
+        if ($action==='select_term') {
+            $requested = $_POST['planning_term'] ?? '';
+            $valid = $requested==='';
+            foreach (schedulingCalendar($pdo) as $row) {
+                if (calendarKey($row)===$requested && $row['start_date']>schoolDate() && $row['year_status']!=='CLOSED') $valid=true;
+            }
+            if (!$valid) throw new RuntimeException('Choose an upcoming semester from the calendar.');
+            $_SESSION['planning_term']=$requested;
+            unset($_SESSION['workflow_bulk_plan']);
+            flash($requested ? 'Planning a future draft. The current timetable is unchanged.' : 'Returned to the school calendar.');
+        }
+        $term = workingSchedulingTerm($pdo);
+        if (!empty($term['planning']) && in_array($action,['approve','publish','approve_publish'],true)) {
+            throw new RuntimeException('This is a future draft. Publish when the semester begins.');
+        }
         if (!$term || $yearId !== (int)$term['year_id'] || $semesterId !== (int)$term['semester_id']) {
             throw new RuntimeException('The active term changed. Reload the timetable before saving.');
         }
@@ -661,50 +675,17 @@ $workflowQueryOptions = $pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'pgsql'
     ? [PDO::PGSQL_ATTR_DISABLE_PREPARES => true]
     : [];
 
-$years = $pdo->query("
-    SELECT id, academic_year, status
-    FROM academic_years
-    ORDER BY CASE WHEN status = 'ACTIVE' THEN 0 ELSE 1 END, academic_year DESC
-")->fetchAll(PDO::FETCH_ASSOC);
-$semesters = $pdo->query("
-    SELECT id, semester_name, status
-    FROM semesters
-    ORDER BY CASE WHEN status = 'ACTIVE' THEN 0 ELSE 1 END, id
-")->fetchAll(PDO::FETCH_ASSOC);
-
-$activeYearId = 0;
-foreach ($years as $year) {
-    if (strtoupper((string)$year['status']) === 'ACTIVE') {
-        $activeYearId = (int)$year['id'];
-        break;
-    }
-}
-$activeSemesterId = 0;
-foreach ($semesters as $semester) {
-    if (strtoupper((string)$semester['status']) === 'ACTIVE') {
-        $activeSemesterId = (int)$semester['id'];
-        break;
-    }
-}
-$selectedYearId = $activeYearId;
-$selectedSemesterId = $activeSemesterId;
-$selectedYearName = '';
-foreach ($years as $year) {
-    if ((int)$year['id'] === $selectedYearId) {
-        $selectedYearName = (string)$year['academic_year'];
-        break;
-    }
-}
-$selectedSemesterName = '';
-foreach ($semesters as $semester) {
-    if ((int)$semester['id'] === $selectedSemesterId) {
-        $selectedSemesterName = (string)$semester['semester_name'];
-        break;
-    }
-}
+$calendar = schedulingCalendar($pdo);
+$working = workingSchedulingTerm($pdo,$calendar);
+$selectedYearId = (int)($working['year_id'] ?? 0);
+$selectedSemesterId = (int)($working['semester_id'] ?? 0);
+$selectedYearName = $working['academic_year'] ?? '';
+$selectedSemesterName = $working['semester_name'] ?? '';
+$planning = !empty($working['planning']);
+if ($bulkPlan && ((int)$bulkPlan['year']!==$selectedYearId || (int)$bulkPlan['semester']!==$selectedSemesterId)) $bulkPlan=null;
 
 $readiness = $selectedSemesterId > 0
-    ? getWorkflowReadiness($pdo, $selectedSemesterName)
+    ? getWorkflowReadiness($pdo, $working['curriculum_code'] ?? $selectedSemesterName)
     : ['course_count' => 0, 'section_count' => 0, 'has_instructors' => false];
 
 $scheduleStmt = $pdo->prepare("
@@ -921,12 +902,14 @@ foreach ($schedules as $schedule) {
     }
 }
 $setup = [];
-if ($selectedYearName === '' || $selectedSemesterName === '') {
+if ($calendar && !$working) {
+    $setup['semesters.php']='No semester covers today. Check dates or choose an upcoming term to plan.';
+} elseif ($selectedYearName === '' || $selectedSemesterName === '') {
     if (!$selectedYearId) $setup['academic-years.php'] = 'Activate an academic year.';
     if (!$selectedSemesterId) $setup['semesters.php'] = 'Activate a semester.';
 }
 if (!$schedules && $selectedYearId && $selectedSemesterId) {
-    $offerings = currentTeachingSubjects($pdo, ['semester_name'=>$selectedSemesterName]);
+    $offerings = currentTeachingSubjects($pdo, $working);
     $covered = array_column($offerings, 'section_id');
     $active = $pdo->query("SELECT sec.id,sec.section_code FROM sections sec JOIN programs p ON p.id=sec.program_id WHERE sec.status='ACTIVE' AND p.status='ACTIVE' ORDER BY sec.section_code")->fetchAll(PDO::FETCH_KEY_PAIR);
     $missing = array_diff_key($active,array_flip($covered));
@@ -967,7 +950,7 @@ if ($readiness['has_instructors'] && !$schedules) {
 }
 $periodQuery = http_build_query(['academic_year_id' => $selectedYearId, 'semester_id' => $selectedSemesterId]);
 $hasDraftToPublish = $counts['DRAFT'] + $counts['APPROVED'] > 0;
-$canPublish = $hasDraftToPublish && $openConflicts === 0 && $unlistedScheduleCount === 0;
+$canPublish = !$planning && $hasDraftToPublish && $openConflicts === 0 && $unlistedScheduleCount === 0;
 $movePreview = null;
 $moveError = '';
 $previewId = (int)($_GET['preview_move'] ?? 0);
@@ -981,6 +964,10 @@ $destination = isset($_GET['drop_day']) ? [
 if ($selectedMeeting) {
     try {
         $movePreview = workflowMoveOptions($pdo, $selectedYearId, $selectedSemesterId, $previewId, $officialRoomCodeSet, limit: 24, destination: $destination, includeNewHours: true);
+        if ($destination && !$movePreview['options']) {
+            $movePreview = workflowMoveOptions($pdo, $selectedYearId, $selectedSemesterId, $previewId, $officialRoomCodeSet, limit: 5, includeNewHours: true);
+            $movePreview['alternatives'] = true;
+        }
     } catch (RuntimeException $error) {
         $moveError = $error->getMessage();
     }
@@ -1686,6 +1673,19 @@ html[data-theme="dark"] .schedule-workflow .workflow-preview-loading::after {
 <body>
 <?php include __DIR__ . '/includes/admin-header.php'; ?>
 <main id="main" class="main schedule-workflow">
+<?php $futureTerms=array_filter($calendar,static fn($r)=>$r['start_date']>schoolDate() && $r['year_status']!=='CLOSED'); ?>
+<?php if ($futureTerms): ?>
+<form method="post" class="d-flex align-items-center gap-2 flex-wrap mb-3">
+<input type="hidden" name="csrf_token" value="<?= $csrf ?>"><input type="hidden" name="action" value="select_term">
+<label for="plan-term">Work on</label>
+<select id="plan-term" name="planning_term" class="form-select w-auto" style="max-width:100%">
+<option value="">Current semester (automatic)</option>
+<?php foreach ($futureTerms as $upcoming): ?>
+<option value="<?= calendarKey($upcoming) ?>" <?= $planning && calendarKey($working)===calendarKey($upcoming)?'selected':'' ?>><?= e($upcoming['academic_year'].' · '.$upcoming['semester_name'].' · Draft only') ?></option>
+<?php endforeach; ?></select><button class="button secondary">Open term</button>
+</form>
+<?php endif; ?>
+<?php if ($planning): ?><p class="alert alert-warning">Planning ahead. Publication opens on <?= e($working['start_date']) ?>. To leave, choose Current semester and Open term.</p><?php endif; ?>
   <div class="page-heading">
     <h1>Scheduling</h1>
     <p>Make and publish the school’s timetable.</p>
@@ -2051,10 +2051,11 @@ async function previewDrop(card, target) {
     if (!response.ok || !preview || !preview.querySelector('h4, [role="alert"]')) throw Error();
     if (request.signal.aborted) return;
     const choice = preview.querySelector('[name="move_option"]');
-    if (choice) {
+    if (choice && !preview.querySelector('[data-alternatives]')) {
       choice.checked = true;
       preview.querySelector('legend').textContent = 'New time and room';
     }
+    if (preview.querySelector('[data-alternatives]')) moveDialog.querySelector('h3').textContent='Choose another time or room';
     dropBody.replaceChildren(...preview.childNodes);
   } catch {
     if (!request.signal.aborted) dropBody.textContent = 'Could not check this move. Nothing changed. Refresh and try again.';

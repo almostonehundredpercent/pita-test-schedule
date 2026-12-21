@@ -9,6 +9,9 @@ if (!isset($workflowCsrfToken)) {
               <?php elseif ($movePreview): $meeting = $movePreview['meeting']; ?>
                 <h4>Edit <?= e($selectedMeeting['subject_code'] ?? '') ?> · <?= e($selectedMeeting['section_code'] ?? '') ?></h4>
                 <p class="workflow-current">Current: <?= e(ucfirst(strtolower($meeting['day_of_week']))) ?> · <?= e(scheduleTimeLabel($meeting['start_time'])) ?>–<?= e(scheduleTimeLabel($meeting['end_time'])) ?> · Room <?= e($selectedMeeting['room_code'] ?? '') ?></p>
+                <?php if (!empty($movePreview['alternatives']) && $movePreview['options']): ?>
+                  <p data-alternatives class="alert alert-warning">That move is unavailable. Your class has not moved. Choose another available time or room below.</p>
+                <?php endif; ?>
                 <?php if (!$movePreview['options']): ?>
                   <p>That move is unavailable. Check the room, time slot and faculty hours. <?php if (!empty($destination)): ?><a href="?<?= e($periodQuery) ?>&amp;preview_move=<?= (int)$meeting['id'] ?>#move-preview">Show other options</a><?php endif; ?></p>
                 <?php else: ?>

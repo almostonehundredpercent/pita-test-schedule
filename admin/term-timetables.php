@@ -6,13 +6,14 @@ require_once __DIR__.'/scheduling-term.php';
 function availabilityEscape(mixed $value): string {
     return htmlspecialchars((string)$value, ENT_QUOTES, 'UTF-8');
 }
-$term = currentSchedulingTerm($pdo);
+$term = workingSchedulingTerm($pdo);
 
 $terms=$pdo->query("SELECT DISTINCT ay.id AS year_id,sem.id AS semester_id,ay.academic_year,sem.semester_name FROM schedules s JOIN academic_years ay ON ay.id=s.academic_year_id JOIN semesters sem ON sem.id=s.semester_id WHERE s.status IN ('DRAFT','APPROVED','PUBLISHED') ORDER BY ay.academic_year DESC,sem.id")->fetchAll(PDO::FETCH_ASSOC);
 function periodKey(array $row): string { return $row['year_id'].'-'.$row['semester_id']; }
 $periods=[];
 foreach ($terms as $item) $periods[periodKey($item)]=$item;
-$period=$_GET['term'] ?? ($term && isset($periods[periodKey($term)]) ? periodKey($term) : array_key_first($periods));
+if ($term && !isset($periods[periodKey($term)])) $periods=[periodKey($term)=>$term]+$periods;
+$period=$_GET['term'] ?? ($term ? periodKey($term) : array_key_first($periods));
 $rows=[];
 if (isset($periods[$period])) {
     $stmt=$pdo->prepare("SELECT ts.day_of_week,ts.start_time,ts.end_time,sec.section_code,sub.subject_code,sub.subject_name,i.first_name,i.last_name,r.room_code,s.status FROM schedules s
@@ -77,6 +78,7 @@ $firstName = $nameParts[0] ?? $fullname;
 
 <main id="main" class="main">
 <div class="pagetitle"><h1>View and print schedules</h1></div>
+<?php if (!$term && $periods && !isset($_GET['term'])): ?><p class="alert alert-info">No current semester. Showing a saved timetable. Check the term before printing.</p><?php endif; ?>
 <style>@media print{#header,#sidebar,form,footer,.back-to-top,.pagetitle{display:none!important}#main{margin:0!important;padding:0!important}.table-responsive{overflow:visible}tr{break-inside:avoid}body{background:white!important}table{font-size:10pt}}</style>
 <?php if (!$rows): ?><p>No saved timetable for this term.</p><?php endif; ?>
 <form class="d-flex flex-wrap gap-2 my-3">
@@ -86,8 +88,8 @@ $firstName = $nameParts[0] ?? $fullname;
 $choices=array_unique(array_column($rows,$field));natcasesort($choices); ?>
 <select class="form-select w-auto" aria-label="<?= $label ?>" data-field="<?= $field ?>"><option value="">All <?= $label ?></option>
 <?php foreach ($choices as $value): ?><option><?= availabilityEscape($value) ?></option><?php endforeach; ?></select>
-<?php endforeach; ?><button type="button" id="clear-filters" class="btn btn-outline-secondary">Clear filters</button>
-<button type="button" id="print-results" class="btn btn-primary" onclick="window.print()">Print / Save PDF</button></form>
+<?php endforeach; ?><button type="button" id="clear-filters" class="btn btn-outline-secondary" disabled>Clear filters</button>
+<button type="button" id="print-results" class="btn btn-primary" <?= !$rows?'disabled':'' ?> onclick="window.print()">Print / Save PDF</button></form>
 <?php if ($rows): ?>
 <h2 class="h5"><?= availabilityEscape($periods[$period]['academic_year'].' · '.$periods[$period]['semester_name']) ?></h2>
 <div class="table-responsive"><table class="table table-striped"><thead><tr><th>Day</th><th>Time</th><th>Block</th><th>Subject</th><th>Faculty</th><th>Room</th><th>Status</th></tr></thead><tbody>

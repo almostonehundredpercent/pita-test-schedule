@@ -75,4 +75,5 @@ WHERE p.status = 'ACTIVE'
 ON CONFLICT (section_code) DO NOTHING;
 
 \ir migrations/2026-11-28-course-program-reference.sql
+\ir migrations/2026-12-21-term-calendar.sql
 

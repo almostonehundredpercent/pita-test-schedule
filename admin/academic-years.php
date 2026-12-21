@@ -558,6 +558,12 @@ if (
                 );
             }
 
+            $dates = $pdo->prepare("SELECT 1 FROM scheduling_calendar WHERE academic_year_id=? AND (start_date < ? OR end_date > ?) LIMIT 1");
+            $dates->execute([$id,$startDate,$endDate]);
+            if ($dates->fetchColumn()) {
+                throw new Exception('The year must include all saved semester dates. Check Semesters first.');
+            }
+
             // ---------------------------------------------
             // IF ACTIVE, CLOSE OTHER ACTIVE YEARS
             // ---------------------------------------------
