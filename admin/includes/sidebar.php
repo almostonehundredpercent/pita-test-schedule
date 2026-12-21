@@ -188,7 +188,7 @@ $currentPage = basename($_SERVER['PHP_SELF']);
 
 </aside>
 <div class="pita-sidebar-overlay" aria-hidden="true"></div>
-<link rel="stylesheet" href="/css/admin-sidebar.css?v=1">
+<link rel="stylesheet" href="/css/admin-sidebar.css?v=2">
 <script src="/js/admin-sidebar.js?v=1" defer></script>
 <script>document.documentElement.dataset.theme="light";</script><link rel="stylesheet" href="/css/theme-mode.min.css?v=39">
 <script src="../js/loading.js?v=3" defer></script>
