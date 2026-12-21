@@ -13,7 +13,10 @@ if (!isset($workflowCsrfToken)) {
                   <p data-alternatives class="alert alert-warning">That move is unavailable. Your class has not moved. Choose another available time or room below.</p>
                 <?php endif; ?>
                 <?php if (!$movePreview['options']): ?>
-                  <p>That move is unavailable. Check the room, time slot and faculty hours. <?php if (!empty($destination)): ?><a href="?<?= e($periodQuery) ?>&amp;preview_move=<?= (int)$meeting['id'] ?>#move-preview">Show other options</a><?php endif; ?></p>
+                  <?php if (!empty($destination)): ?><p>The selected destination is unavailable. The class has not moved.</p><?php endif; ?>
+                  <p><?= e($movePreview['reason'] ?? 'No alternative time and room found. Check block meeting days, other meetings of this subject, faculty hours and room requirements.') ?></p>
+                  <a href="faculty-preferences?faculty=<?= (int)$meeting['instructor_id'] ?>#qualifications">Review qualifications</a>
+                  · <a href="instructor-availability?instructor_id=<?= (int)$meeting['instructor_id'] ?>">Check faculty hours</a>
                 <?php else: ?>
                   <form method="post" data-loading-action="clash-move">
                     <input type="hidden" name="csrf_token" value="<?= $csrf ?>"><input type="hidden" name="action" value="move_clash">

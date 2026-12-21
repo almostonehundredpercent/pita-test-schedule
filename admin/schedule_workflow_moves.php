@@ -36,9 +36,8 @@ function workflowMoveOptions(PDO $pdo, int $yearId, int $semesterId, int $meetin
     $result = ['meeting' => $meeting, 'options' => []];
     $instructorId = (int)$meeting['instructor_id'];
     $duration = scheduleTimeMinutes($meeting['end_time']) - scheduleTimeMinutes($meeting['start_time']);
-    if (!isset($input['instructors'][$instructorId]['department'])
-        || empty($input['instructors'][$instructorId]['availability'])) {
-        return $result;
+    if (!isset($input['instructors'][$instructorId])) {
+        return $result + ['reason'=>'The assigned instructor is not active. Review the faculty record.'];
     }
 
     $demands = [];
@@ -62,7 +61,18 @@ function workflowMoveOptions(PDO $pdo, int $yearId, int $semesterId, int $meetin
         return $result;
     }
     $requirement = $requirementFor($meeting);
-    if (!$requirement) return $result;
+    if (!$requirement) {
+        return $result + ['reason'=>empty($demands[$meeting['section_id']][$meeting['subject_id']])
+            ? 'No matching class in the active curriculum for this block and semester. Check the subject, block and curriculum.'
+            : 'The meeting length or room type does not match the current curriculum. Review the subject hours and room type.'];
+    }
+    if (isset($requirement['instructor_ids']) && !in_array($instructorId,$requirement['instructor_ids'],true)) {
+        return $result + ['reason'=>'The assigned instructor has no recorded qualification for this subject. Review eligibility before moving the class.'];
+    }
+    [$teachingHours] = instructorAvailabilityForClass($input['instructors'][$instructorId]['availability'] ?? [],$requirement);
+    if (!array_filter($teachingHours,static fn($h)=>strtoupper($h['availability'] ?? 'AVAILABLE')==='AVAILABLE')) {
+        return $result + ['reason'=>'No available teaching hours are recorded for this instructor and subject this semester.'];
+    }
 
     if (!isset($cache['students'])) {
         $linkedStudents = $pdo->prepare("
@@ -135,7 +145,6 @@ function workflowMoveOptions(PDO $pdo, int $yearId, int $semesterId, int $meetin
     usort($slots, static fn(array $a, array $b): int => $slotRank($a) <=> $slotRank($b));
     $currentDay = strtoupper($meeting['day_of_week']);
     $sectionDays = scheduleSectionDays($requirement);
-    if (isset($requirement['instructor_ids']) && !in_array($instructorId,$requirement['instructor_ids'],true)) return $result;
     $otherRooms = [];
     foreach ($slots as $slot) {
         $offeredTime = false;
@@ -173,8 +182,7 @@ function workflowMoveOptions(PDO $pdo, int $yearId, int $semesterId, int $meetin
                 'room_type' => $room['type'],
                 'room_capacity' => $room['capacity'],
             ];
-            [$hours] = instructorAvailabilityForClass($state['instructor_availability'][$instructorId], $candidate);
-            if (scheduleAvailabilityAllows($hours, $candidate, true) && scheduleCandidateFits($candidate, $state)) {
+            if (scheduleAvailabilityAllows($teachingHours, $candidate, true) && scheduleCandidateFits($candidate, $state)) {
                 $option = $slot + ['room_id' => $roomId, 'room_code' => $roomCode];
                 // Give the editor distinct start times before filling it with alternate rooms.
                 if ($includeNewHours && $offeredTime) {

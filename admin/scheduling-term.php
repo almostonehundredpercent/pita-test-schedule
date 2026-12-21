@@ -91,3 +91,24 @@ function currentTeachingSubjects(PDO $pdo, array $term): array
     $stmt->execute($codes);
     return $stmt->fetchAll(PDO::FETCH_ASSOC);
 }
+
+// Include scheduled subjects for review without expanding the generator's curriculum.
+function facultyReviewSubjects(PDO $pdo, array $term, int $instructor): array
+{
+    if (!$term) return [];
+    $subjects = array_column(currentTeachingSubjects($pdo,$term),null,'id');
+    $query = $pdo->prepare("SELECT DISTINCT sub.id, sub.subject_code, sub.subject_name, s.instructor_id, s.status
+        FROM schedules s JOIN subjects sub ON sub.id=s.subject_id
+        WHERE s.academic_year_id=? AND s.semester_id=? AND sub.status='ACTIVE'
+          AND s.status IN ('DRAFT','APPROVED','PUBLISHED') ORDER BY sub.subject_code");
+    $query->execute([$term['year_id'],$term['semester_id']]);
+    foreach ($query->fetchAll(PDO::FETCH_ASSOC) as $row) {
+        $sid=(int)$row['id'];
+        $subjects[$sid] ??= ['id'=>$sid,'subject_code'=>$row['subject_code'],
+            'subject_name'=>$row['subject_name'],'schedule_only'=>true];
+        if ((int)$row['instructor_id']===$instructor) {
+            $subjects[$sid]['assigned'][$row['status']]=true;
+        }
+    }
+    return $subjects;
+}

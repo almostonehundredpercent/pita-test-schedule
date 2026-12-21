@@ -13,7 +13,7 @@ $faculty = $pdo->query("SELECT id, first_name, last_name, department FROM instru
 $id = (int)($_GET['faculty'] ?? $faculty[0]['id'] ?? 0);
 $valid = isset(array_column($faculty,null,'id')[$id]);
 $next = $valid ? ($faculty[array_search($id,array_column($faculty,'id'))+1] ?? null) : null;
-$subjects = array_column(currentTeachingSubjects($pdo,$term),null,'id');
+$subjects = facultyReviewSubjects($pdo,$term,$id);
 $key = [$term['year_id'] ?? 0,$term['semester_id'] ?? 0,$id];
 function preferenceSnapshot(PDO $pdo, array $key, array $subjects): array {
     $query = $pdo->prepare('SELECT subject_id FROM faculty_subject_preferences WHERE academic_year_id=? AND semester_id=? AND instructor_id=? ORDER BY subject_id');
@@ -83,7 +83,7 @@ if ($_SERVER['REQUEST_METHOD']==='POST' && isset($_POST['assign'])) {
             $lock->execute([$id]);
             if (!$lock->fetchColumn()) throw new RuntimeException();
             $active = workingSchedulingTerm($pdo);
-            $current = array_column(currentTeachingSubjects($pdo,$active),null,'id');
+            $current = facultyReviewSubjects($pdo,$active,$id);
             [$previousChoices,$previousQualifications,$version] = preferenceSnapshot($pdo,$key,$current);
             if (!$active || $active != $term || array_diff_key($current,$subjects) || array_diff_key($subjects,$current)
                 || ($_POST['snapshot'] ?? '') !== $version) {
@@ -241,6 +241,12 @@ $firstName = $nameParts[0] ?? $fullname;
 <fieldset class="border rounded p-3 h-100">
 <legend class="fs-6"><strong><?= availabilityEscape($subject['subject_code']) ?></strong> &middot; <?= availabilityEscape($subject['subject_name']) ?></legend>
 <?php $sid=(int)$subject['id']; $eligible=in_array($sid,$approved); ?>
+<?php if (!empty($subject['schedule_only'])): ?>
+<p class="small mb-2">On this timetable only. Check the <a href="program-subjects">curriculum</a> before generating a new draft.</p>
+<?php endif; ?>
+<?php if (!empty($subject['assigned'])): ?>
+<p class="small mb-2 <?= $eligible?'text-primary':'text-danger' ?>">Assigned on the <?= availabilityEscape(strtolower(implode(' and ',array_keys($subject['assigned'])))) ?> timetable.<?= $eligible?'':' No qualification on file. Confirm eligibility before checking Qualified.' ?></p>
+<?php endif; ?>
 <label class="me-3"><input class="form-check-input" type="checkbox" name="qualified[]" value="<?= $sid ?>" <?= $eligible?'checked':'' ?> onchange="const pref=this.closest('fieldset').querySelector('[data-pref]');pref.disabled=!this.checked;if(!this.checked)pref.checked=false"> Qualified</label>
 <label><input data-pref class="form-check-input" type="checkbox" name="subjects[]" value="<?= $sid ?>" <?= $eligible?(in_array($sid,$chosen)?'checked':''):'disabled' ?>> Preferred</label>
 </fieldset></div>
@@ -270,14 +276,15 @@ $firstName = $nameParts[0] ?? $fullname;
     if (!form) return;
     const search = form.querySelector('input[type=search]');
     const filter = form.querySelector('select');
+    const normalize = value => value.toLowerCase().replace(/[\s‐‑–—-]+/g,'');
     const rows = Array.from(form.querySelectorAll('[data-subject]'), el => ({
-        el, name:el.querySelector('legend').textContent.toLowerCase(),
+        el, name:normalize(el.querySelector('legend').textContent),
         qualified:el.querySelector('input'), preferred:el.querySelector('[data-pref]')
     }));
     function refresh() {
         let qualified=0, preferred=0, visible=0;
         dirty=false;
-        const query=search.value.trim().toLowerCase();
+        const query=normalize(search.value);
         for (const row of rows) {
             const q=row.qualified.checked, p=row.preferred.checked;
             qualified+=Number(q);
