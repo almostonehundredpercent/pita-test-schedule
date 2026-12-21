@@ -2373,6 +2373,7 @@ include __DIR__ . '/includes/sidebar.php';
 
                                 <option
                                     value="<?= (int) $program['id'] ?>"
+                                    data-code="<?= htmlspecialchars($program['program_code'], ENT_QUOTES, 'UTF-8') ?>"
                                 >
 
                                     <?= htmlspecialchars(
@@ -2421,6 +2422,7 @@ include __DIR__ . '/includes/sidebar.php';
 
                                 <option
                                     value="<?= (int) $yearLevel['id'] ?>"
+                                    data-level="<?= (int)$yearLevel['year_number'] ?>"
                                 >
 
                                     <?= htmlspecialchars(

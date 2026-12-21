@@ -86,7 +86,8 @@ $firstName = $nameParts[0] ?? $fullname;
 $choices=array_unique(array_column($rows,$field));natcasesort($choices); ?>
 <select class="form-select w-auto" aria-label="<?= $label ?>" data-field="<?= $field ?>"><option value="">All <?= $label ?></option>
 <?php foreach ($choices as $value): ?><option><?= availabilityEscape($value) ?></option><?php endforeach; ?></select>
-<?php endforeach; ?><button type="button" class="btn btn-primary" onclick="window.print()">Print / Save PDF</button></form>
+<?php endforeach; ?><button type="button" id="clear-filters" class="btn btn-outline-secondary">Clear filters</button>
+<button type="button" id="print-results" class="btn btn-primary" onclick="window.print()">Print / Save PDF</button></form>
 <?php if ($rows): ?>
 <h2 class="h5"><?= availabilityEscape($periods[$period]['academic_year'].' · '.$periods[$period]['semester_name']) ?></h2>
 <div class="table-responsive"><table class="table table-striped"><thead><tr><th>Day</th><th>Time</th><th>Block</th><th>Subject</th><th>Faculty</th><th>Room</th><th>Status</th></tr></thead><tbody>
@@ -101,8 +102,11 @@ function filterSchedule(){
    row.hidden=filters.some(el=>el.value && row.querySelector('[data-key="'+el.dataset.field+'"]').textContent.trim()!==el.value);
    if(!row.hidden) count++;
  });
- document.getElementById('matches').textContent=count+' meetings';
+ document.getElementById('matches').textContent=count ? count+' meetings' : 'No matching classes. Clear filters or choose another term.';
+ document.getElementById('print-results').disabled=!count;
+ document.getElementById('clear-filters').disabled=!filters.some(el=>el.value);
 }
+document.getElementById('clear-filters').onclick=()=>{filters.forEach(el=>el.value='');filterSchedule()};
 filters.forEach(el=>el.addEventListener('change',filterSchedule));filterSchedule();
 </script><?php endif; ?></main>
 

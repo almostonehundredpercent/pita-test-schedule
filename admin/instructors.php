@@ -1972,6 +1972,10 @@ include __DIR__ . '/includes/sidebar.php';
                                                 <td>
 
                                                     <div class="instructor-actions">
+                                                        <?php if ($instructor['status']==='ACTIVE'): ?>
+                                                        <a class="instructor-action-btn" href="instructor-availability?instructor_id=<?= (int)$instructor['id'] ?>" title="Faculty hours" aria-label="Faculty hours"><i class="bi bi-clock"></i></a>
+                                                        <a class="instructor-action-btn" href="faculty-preferences?faculty=<?= (int)$instructor['id'] ?>" title="Subject preferences" aria-label="Subject preferences"><i class="bi bi-book"></i></a>
+                                                        <?php endif; ?>
 
                                                         <button
                                                             type="button"

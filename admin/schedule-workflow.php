@@ -925,15 +925,14 @@ if ($selectedYearName === '' || $selectedSemesterName === '') {
     if (!$selectedYearId) $setup['academic-years.php'] = 'Activate an academic year.';
     if (!$selectedSemesterId) $setup['semesters.php'] = 'Activate a semester.';
 }
-if (!(int)$readiness['course_count']) {
-    $setup['program-subjects.php'] = 'Assign curriculum subjects to the active sections for this semester.';
-}
-if (!$schedules && $selectedYearId && $selectedSemesterId && (int)$readiness['course_count']) {
+if (!$schedules && $selectedYearId && $selectedSemesterId) {
     $offerings = currentTeachingSubjects($pdo, ['semester_name'=>$selectedSemesterName]);
     $covered = array_column($offerings, 'section_id');
     $active = $pdo->query("SELECT sec.id,sec.section_code FROM sections sec JOIN programs p ON p.id=sec.program_id WHERE sec.status='ACTIVE' AND p.status='ACTIVE' ORDER BY sec.section_code")->fetchAll(PDO::FETCH_KEY_PAIR);
     $missing = array_diff_key($active,array_flip($covered));
-    if ($missing) {
+    if (!$active) {
+        $setup['sections.php'] = 'Add or activate a block in an active program.';
+    } elseif ($missing) {
         $setup['program-subjects.php'] = 'Assign semester subjects to '.count($missing).' active block(s), including '.implode(', ',array_slice($missing,0,4)).'.';
     }
     $qualifiedSubjects = $pdo->query("SELECT DISTINCT q.subject_id FROM faculty_qualifications q JOIN instructors i ON i.id=q.instructor_id WHERE i.status='ACTIVE'")->fetchAll(PDO::FETCH_COLUMN);
@@ -1701,7 +1700,7 @@ html[data-theme="dark"] .schedule-workflow .workflow-preview-loading::after {
         <h2 id="schedule-title">Timetable generator</h2>
         <p>Generate a weekly draft using faculty hours, subject preferences and available rooms.</p>
         <div class="current-period"><span>Schedule for</span><strong><?= e($selectedYearName ?: 'No school year selected') ?><?= $selectedSemesterName !== '' ? ' · ' . e($selectedSemesterName) : '' ?></strong></div>
-        <p style="margin-top:16px"><a style="color:inherit;text-decoration:underline" href="instructor-availability.php">Set faculty hours</a></p>
+        <p style="margin-top:16px"><a style="color:inherit;text-decoration:underline" href="academic-years">Set up a semester</a> · <a style="color:inherit;text-decoration:underline" href="instructor-availability.php">Set faculty hours</a></p>
       </div>
     <?php if ($schedules): ?>
       <div class="generate-panel"><a class="button generate" href="<?= $openConflicts > 0 ? '#fix-clashes' : '#review-title' ?>"><?= $openConflicts > 0 ? 'Fix clashes' : ($hasDraftToPublish ? 'Review draft' : 'View published schedule') ?></a>
@@ -1762,12 +1761,12 @@ html[data-theme="dark"] .schedule-workflow .workflow-preview-loading::after {
         </details>
       <?php endif; ?>
     <nav class="setup-links" aria-label="Scheduling information">
-      <a href="program-subjects.php">Semester subjects</a>
-      <a href="sections.php">Classes and sections</a>
-      <a href="instructors.php">Teachers</a>
+      <a href="program-subjects.php">Curriculum</a>
+      <a href="sections.php">Blocks</a>
+      <a href="instructors.php">Faculty</a>
       <a href="instructor-availability.php">Faculty hours</a>
       <a href="faculty-preferences">Subject preferences</a>
-      <a href="rooms.php">Rooms and seats</a>
+      <a href="rooms.php">Rooms</a>
       <a href="term-timetables">View and print schedules</a>
     </nav>
     </div>

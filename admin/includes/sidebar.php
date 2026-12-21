@@ -179,3 +179,4 @@ $currentPage = basename($_SERVER['PHP_SELF']);
 </aside>
 <script>document.documentElement.dataset.theme="light";</script><link rel="stylesheet" href="/css/theme-mode.min.css?v=25">
 <script src="../js/loading.js?v=3" defer></script>
+<script src="/js/scheduling-steps.js?v=1" defer></script>

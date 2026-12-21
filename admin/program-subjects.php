@@ -152,12 +152,11 @@ if (!$programId || $programId <= 0) {
     <title>Curriculum | PITA Smart Scheduler</title>
     <link rel="stylesheet" href="/bootstrap/css/bootstrap.min.css"></head>
     <body class="bg-light"><main class="container py-5" style="max-width:820px">
-    <a href="/admin/schedule-workflow">Back to timetable</a>
     <h1 class="h3 mt-4">Curriculum</h1><p>Select a program to assign subjects by year level and semester.</p>
     <div class="list-group"><?php foreach ($programs as $program): ?>
     <a class="list-group-item list-group-item-action p-3" href="?program_id=<?= (int)$program['id'] ?>"><strong><?= htmlspecialchars($program['program_code']) ?></strong> &middot; <?= htmlspecialchars($program['program_name']) ?></a>
     <?php endforeach; ?></div><a class="btn btn-outline-primary mt-4" href="/admin/programs">Manage programs</a>
-    </main></body></html>
+    </main><script defer src="/js/scheduling-steps.js?v=1"></script></body></html>
     <?php exit;
 }
 
@@ -217,10 +216,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     if ($action === 'assign') {
 
-        $subjectId = filter_var(
-            $_POST['subject_id'] ?? '',
-            FILTER_VALIDATE_INT
-        );
+        $extra = $_POST['extra_subjects'] ?? [];
+        if (!is_array($extra) || ($extra && !empty($_POST['edit_id']))) {
+            throw new DomainException('Edit one existing assignment at a time.');
+        }
+        $batch = [$_POST['subject_id'] ?? '', ...array_values($extra)];
+        $seen = [];
+        foreach ($batch as $rawId) {
+        $subjectId = filter_var($rawId, FILTER_VALIDATE_INT);
+        if (isset($seen[$subjectId])) throw new DomainException('A subject was selected twice. Nothing was saved.');
+        $seen[$subjectId] = true;
 
         $yearLevelId = filter_var(
             $_POST['year_level_id'] ?? '',
@@ -338,7 +343,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $message = 'This assignment changed. Open it again to edit the latest version.';
                     $messageType = 'error';
                 } elseif ($duplicate) {
-                    $message = 'This subject is already assigned to that year and semester.';
+                    $message = $subject['subject_code'].' is already assigned to that year and semester.';
                     $messageType = 'error';
                 } elseif (!$editId && count($blank) > 1) {
                     $message = 'Multiple rows need a semester. Use Edit on the row you want to complete.';
@@ -388,6 +393,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 }
             }
         }
+        if ($messageType === 'error') throw new DomainException($message.' Nothing was saved.');
+        }
+        if (count($batch)>1) $message = count($batch).' subjects saved for '.semesterLabel($semesterNumber).'.';
     }
 
     // =================================================
@@ -2552,6 +2560,8 @@ include __DIR__ . '/includes/sidebar.php';
 
                             </div>
 
+                            <div id="extra-subjects"></div>
+                            <button type="button" class="btn btn-outline-primary mt-3" id="add-another">+ Another subject for this year and semester</button>
                         </form>
 
                     </div>
@@ -3424,7 +3434,40 @@ document.addEventListener(
         const subjectPicker = document.getElementById('subject_id');
         const lockedSubject = document.getElementById('locked-subject');
         const cancelEdit = document.getElementById('cancel-assignment');
+        const extra = document.getElementById('extra-subjects');
+        const another = document.getElementById('add-another');
+        function syncBatch() {
+            const selects = [subjectPicker,...extra.querySelectorAll('select')];
+            const selected = new Set(selects.map(s=>s.value).filter(Boolean));
+            for (const select of selects) {
+                for (const option of select.options) option.disabled = option.value!==select.value && selected.has(option.value);
+            }
+            if (!subjectPicker.disabled) document.getElementById('save-assignment').textContent =
+                selects.length===1 ? 'Assign subject' : 'Assign '+selects.length+' subjects';
+        }
+        another.addEventListener('click',()=>{
+            const line = document.createElement('div');
+            line.className='d-flex gap-2 mt-2';
+            const select = subjectPicker.cloneNode(true);
+            select.removeAttribute('id');
+            select.setAttribute('aria-label','Additional subject');
+            select.name='extra_subjects[]';
+            select.value='';
+            const remove=document.createElement('button');
+            remove.type='button';
+            remove.className='btn btn-outline-secondary';
+            remove.textContent='Remove';
+            remove.onclick=()=>{line.remove();syncBatch()};
+            line.append(select,remove);
+            extra.append(line);
+            syncBatch();
+            select.focus();
+        });
+        curriculumForm.addEventListener('change',syncBatch);
         function setAssignment(button) {
+            if (button && extra.childElementCount && !confirm('Discard the unsaved group and edit this row?')) return;
+            extra.replaceChildren();
+            syncBatch();
             const row = button?.closest('tr');
             const subject = button?.dataset.subject || '';
             subjectPicker.value = subject;
@@ -3433,6 +3476,7 @@ document.addEventListener(
                 return;
             }
             lockedSubject.disabled = !button;
+            another.hidden = !!button;
             lockedSubject.value = subject;
             subjectPicker.disabled = !!button;
             curriculumForm.elements.edit_id.value = button?.dataset.id || '';
