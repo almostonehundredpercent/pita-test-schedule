@@ -90,7 +90,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $insert->execute([$instructorId,$yearId,$semesterId,$day,$start,$end,$type]);
             }
             $pdo->commit();
-            $_SESSION['instructor_availability_flash'] = ['type'=>'success','message'=>'Weekly hours saved. Choose subject preferences separately.'];
+            $_SESSION['instructor_availability_flash'] = ['type'=>'success','message'=>'Weekly hours saved. Review Faculty Teaching Assignments.'];
         } else {
             throw new RuntimeException('Choose a valid action.');
         }

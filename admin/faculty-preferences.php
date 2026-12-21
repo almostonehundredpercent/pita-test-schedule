@@ -27,7 +27,49 @@ function preferenceSnapshot(PDO $pdo, array $key, array $subjects): array {
     return [$chosen, $approved, hash('sha256',serialize([$key,$offered,$chosen,$approved]))];
 }
 $error = '';
-if ($_SERVER['REQUEST_METHOD']==='POST') {
+require_once __DIR__.'/faculty-assignments.php';
+$groups=$choices=$rank=[];
+$names=[];
+foreach ($faculty as $person) $names[$person['id']]=$person['first_name'].' '.$person['last_name'];
+$course=(string)($_GET['course']??'');
+if ($term) {
+    [$year,$semester]=$key;
+    $input=loadScheduleOptimizationInput($pdo,$year,$semester);
+    foreach ($input['demands'] as $meeting) $groups[$meeting['block_course']][]=$meeting;
+    $choices=teachingChoices($pdo,$year,$semester);
+    if (isset($groups[$course])) {
+        $q=$pdo->prepare("SELECT s.section_id,s.subject_id,s.instructor_id,s.room_id,t.day_of_week,t.start_time,t.end_time
+            FROM schedules s JOIN time_slots t ON s.time_slot_id=t.id
+            WHERE s.academic_year_id=? AND s.semester_id=? AND s.status IN ('DRAFT','APPROVED','PUBLISHED')");
+        $q->execute([$year,$semester]);
+        $rank=recommendFaculty($input,$groups[$course],$q->fetchAll(PDO::FETCH_ASSOC));
+    }
+}
+$context=implode('-',[$key[0],$key[1],$course,$choices[$course]??0]);
+if ($_SERVER['REQUEST_METHOD']==='POST' && isset($_POST['assign'])) {
+    $teacher=filter_var($_POST['teacher']??null,FILTER_VALIDATE_INT);
+    if (!isset($groups[$course]) || ($_POST['context']??'')!==$context || $teacher===false
+        || ($teacher && empty($rank[$teacher]['fits']))) {
+        $error='This selection is unavailable or has changed. Refresh and check the recommendations.';
+    } else {
+        $meeting=$groups[$course][0];
+        $params=[$year,$semester,$meeting['section_id'],$meeting['subject_id']];
+        try {
+            $pdo->beginTransaction();
+            $pdo->prepare('SELECT id FROM sections WHERE id=? FOR UPDATE')->execute([$meeting['section_id']]);
+            if ((teachingChoices($pdo,$year,$semester)[$course]??0)!==($choices[$course]??0)) throw new RuntimeException();
+            $pdo->prepare('DELETE FROM faculty_teaching_assignments WHERE academic_year_id=? AND semester_id=? AND section_id=? AND subject_id=?')->execute($params);
+            if ($teacher) $pdo->prepare('INSERT INTO faculty_teaching_assignments (academic_year_id,semester_id,section_id,subject_id,instructor_id) VALUES (?,?,?,?,?)')->execute([...$params,$teacher]);
+            $pdo->commit();
+            $_SESSION['assignment_saved']=true;
+            header('Location: /admin/faculty-preferences?course='.rawurlencode($course),true,303);
+            exit;
+        } catch (Throwable $ex) {
+            if ($pdo->inTransaction()) $pdo->rollBack();
+            $error='Could not save the assignment. Refresh and try again.';
+        }
+    }
+} elseif ($_SERVER['REQUEST_METHOD']==='POST') {
     $ids = $_POST['subjects'] ?? [];
     $qualified = $_POST['qualified'] ?? [];
     if (!$term || !$valid
@@ -86,7 +128,7 @@ $firstName = $nameParts[0] ?? $fullname;
     <link rel="icon" href="/img/pita.ico">
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Subject preferences | PITA Smart Scheduler</title>
+    <title>Faculty Teaching Assignments | PITA Smart Scheduler</title>
     <link href="../bootstrap/css/bootstrap.min.css" rel="stylesheet">
     <link href="../bootstrap-icons/bootstrap-icons.css" rel="stylesheet">
     <link href="../css/style.min.css" rel="stylesheet">
@@ -124,7 +166,7 @@ $firstName = $nameParts[0] ?? $fullname;
 <?php require __DIR__ . '/includes/sidebar.php'; ?>
 
 <main id="main" class="main">
-<div class="pagetitle"><h1>Subject preferences</h1></div>
+<div class="pagetitle"><h1>Faculty Teaching Assignments</h1></div>
 <style>
 #choices .save-bar{position:sticky;bottom:0;background:white;border-top:1px solid #d5e1ee;padding:14px 0;z-index:5}
 #choices label{cursor:pointer;padding:9px 0}
@@ -137,10 +179,46 @@ $firstName = $nameParts[0] ?? $fullname;
 <div class="card p-3 p-md-4">
 <p class="text-primary fw-semibold mb-2"><?= availabilityEscape($term ? $term['academic_year'].' · '.$term['semester_name'] : 'No active semester') ?></p>
 <?php if (!empty($term['planning'])): ?><p class="alert alert-warning">Planning ahead. Preferences apply to this future term. Qualifications are shared across terms.</p><?php endif; ?>
+<?php if (!empty($_SESSION['assignment_saved'])): unset($_SESSION['assignment_saved']); ?>
+<p class="alert alert-success" role="status">Saved for the next draft. Existing meetings are unchanged.</p>
+<?php endif; ?>
+<?php if ($error): ?><p role="alert" class="alert alert-danger"><?= availabilityEscape($error) ?></p><?php endif; ?>
+<h2 class="h5 fw-bold">Instructor recommendations</h2>
+<p class="text-muted">Leave classes on Automatic to let the scheduler choose. Select a class to compare qualified instructors or reserve your choice for the next draft.</p>
+<?php if ($groups): ?>
+<form method="get" class="mb-3">
+<label class="form-label fw-semibold" for="course">Subject and block</label>
+<div class="d-flex flex-wrap gap-2">
+<select class="form-select flex-fill w-auto" style="min-width:0;max-width:100%" name="course" id="course" required onchange="this.form.requestSubmit()">
+<option value="">Choose a class</option>
+<?php foreach ($groups as $k=>$meetings): $m=$meetings[0]; ?>
+<option value="<?= availabilityEscape($k) ?>" <?= $course===$k?'selected':'' ?>><?= availabilityEscape($m['section_code'].' · '.$m['subject_code'].' '.$m['subject_name'].' — '.(isset($choices[$k])?($names[$choices[$k]]??'Review assignment'):'Automatic')) ?></option>
+<?php endforeach; ?>
+</select><button class="btn btn-outline-primary">Compare</button></div></form>
+<?php if (isset($groups[$course])): $selected=$choices[$course]??0; ?>
+<form method="post">
+<input type="hidden" name="context" value="<?= availabilityEscape($context) ?>">
+<input type="hidden" name="assign" value="1">
+<?php if ($selected && empty($rank[$selected]['fits'])): ?><p class="alert alert-warning">The saved instructor needs review. Choose another instructor or switch to Automatic.</p><?php endif; ?>
+<label class="d-block border rounded p-3 mb-2"><input type="radio" name="teacher" value="0" required <?= !$selected?'checked':'' ?>> <b>Automatic</b> · Choose when generating the timetable</label>
+<?php $top=true; foreach ($rank as $tid=>$r): ?>
+<label class="d-block border rounded p-3 mb-2 <?= !$r['fits']?'bg-light text-muted':'' ?>">
+<input type="radio" name="teacher" value="<?= $tid ?>" <?= !$r['fits']?'disabled':($selected===$tid?'checked':'') ?>>
+<b><?= availabilityEscape($names[$tid]) ?></b>
+<span class="badge <?= $r['fits']?'bg-success':'bg-secondary' ?>"><?= !$r['fits']?'No full fit found':($top?'Recommended':'Available') ?></span>
+<span class="d-block small ms-3 mt-1">Qualified <?= $r['preferred']?' · Preferred':'' ?><?= $r['department']?' · Same department':'' ?> · <?= round($r['minutes']/60,1) ?> h/week in other classes</span>
+</label>
+<?php $top=false; endforeach; ?>
+<?php if (!$rank): ?><p>No qualified instructors yet. Add qualifications below.</p>
+<?php else: ?><p class="small text-muted">Checks all meetings against faculty hours, rooms and other bookings. The scheduler checks again during generation. Automatic may pick another instructor to fit the whole timetable.</p><?php endif; ?>
+<button class="btn btn-primary" <?= !$rank && !$selected?'disabled':'' ?>>Save assignment</button>
+</form>
+<?php endif; else: ?><p>Check the semester, curriculum and active blocks to see classes.</p><?php endif; ?>
+<hr><h2 class="h5 fw-bold" id="qualifications">Qualifications and preferences</h2>
 <p><b>Qualified</b> means the instructor can teach the subject. This carries over to future terms.
 <b>Preferred</b> means they want to teach it this semester.</p>
 <p class="small text-muted">Several instructors can share a subject. The scheduler assigns classes when you generate a draft.</p>
-<?php if ($error): ?><p role="alert" class="alert alert-danger"><?= availabilityEscape($error) ?></p><?php endif; ?>
+
 <?php if (isset($_SESSION['prefs_saved_name'])): ?><p role="status" class="alert alert-success">Saved for <?= availabilityEscape($_SESSION['prefs_saved_name']) ?>. Changes apply to the next draft.</p><?php endif; unset($_SESSION['prefs_saved_name']); ?>
 <form method="get" class="mb-3"><label for="faculty" class="form-label fw-semibold">Instructor</label>
 <select id="faculty" name="faculty" class="form-select">

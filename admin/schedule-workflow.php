@@ -4,7 +4,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/includes/require-admin.php';
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/schedule_conflict_helper.php';
-require_once __DIR__ . '/schedule_optimizer.php';
+require_once __DIR__ . '/faculty-assignments.php';
 require_once __DIR__ . '/schedule_optimizer_data.php';
 require_once __DIR__ . '/schedule_workflow_persistence.php';
 require_once __DIR__ . '/schedule_workflow_moves.php';
@@ -183,7 +183,7 @@ function verifyDraftForPublication(PDO $pdo, int $year, int $semester): void
         unset($matches);
         $teacher = (int)$row['instructor_id'];
         $label = $row['section_code'].' / '.$demand['subject_code'];
-        if (!in_array($teacher,$demand['instructor_ids'],true)) throw new RuntimeException($label.' requires a qualified instructor. Check Subject preferences.');
+        if (!in_array($teacher,$demand['instructor_ids'],true)) throw new RuntimeException($label.' requires a qualified instructor. Check Faculty Teaching Assignments.');
         $candidate = $row + $demand + ['room_capacity'=>$room['capacity'],'room_type'=>$room['type']];
         [$hours] = instructorAvailabilityForClass($state['instructor_availability'][$teacher],$candidate);
         if (!scheduleAvailabilityAllows($hours,$candidate,true) || !scheduleCandidateFits($candidate,$state)) {
@@ -335,6 +335,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 throw new RuntimeException('Add active instructors before generating a timetable.');
             }
 
+            applyTeachingChoices($input, teachingChoices($pdo,$yearId,$semesterId));
             $hasInstructorHours = false;
             foreach ($input['instructors'] as $instructor) {
                 foreach (($instructor['availability'] ?? []) as $availability) {
@@ -357,7 +358,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 if (!$demand['instructor_ids']) $unqualified[$demand['subject_code']] = true;
             }
             if ($unqualified && !$addMissing) {
-                throw new RuntimeException('Mark at least one qualified instructor in Subject preferences for '.implode(', ',array_keys($unqualified)).'.');
+                throw new RuntimeException('Mark at least one qualified instructor in Faculty Teaching Assignments for '.implode(', ',array_keys($unqualified)).'.');
             }
             $result = optimizeSchedule($input, 10000);
             if (!$result['complete'] && (!$addMissing || !$result['placements'])) {
@@ -1765,7 +1766,7 @@ html[data-theme="dark"] .schedule-workflow .workflow-preview-loading::after {
       <a href="sections.php">Blocks</a>
       <a href="instructors.php">Faculty</a>
       <a href="instructor-availability.php">Faculty hours</a>
-      <a href="faculty-preferences">Subject preferences</a>
+      <a href="faculty-preferences">Faculty Teaching Assignments</a>
       <a href="rooms.php">Rooms</a>
       <a href="term-timetables">View and print schedules</a>
     </nav>

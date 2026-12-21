@@ -436,7 +436,7 @@ function optimizeSchedule(array $input, int $budgetMs = 2500): array
                 'subject_code' => (string)($demand['subject_code'] ?? ''),
                 'session_type' => (string)($demand['session_type'] ?? 'CLASS'),
                 'reason' => ($demand['instructor_ids'] ?? null) === []
-                    ? 'No active instructor is qualified. Update Subject preferences.'
+                    ? 'No active instructor is qualified. Update Faculty Teaching Assignments.'
                     : sprintf('No matching %s with %d seats and %d continuous minutes fits faculty hours on %s.',
                     strtolower($demand['required_room_type'] ?? 'classroom'), $demand['required_capacity'] ?? 0,
                     $demand['duration_minutes'], implode(', ', scheduleSectionDays($demand) ?? ['available days'])),
