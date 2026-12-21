@@ -298,6 +298,8 @@ html[data-theme="dark"] {
     --border: color-mix(in srgb, var(--text) 18%, transparent);
     --primary: var(--pita-blue);
     --primary-ink: var(--primary);
+    --warning-bg: color-mix(in srgb, #b56b00 14%, var(--surface));
+    --warning-text: #704200;
     --success-bg: color-mix(in srgb, var(--bs-success, #198754) 12%, var(--surface));
     --success-text: var(--bs-success-text-emphasis, #0a3622);
     --danger-bg: color-mix(in srgb, var(--bs-danger, #dc3545) 12%, var(--surface));
@@ -308,6 +310,7 @@ html[data-theme="dark"] {
     --surface: #0b0e13;
     --page: color-mix(in srgb, var(--surface) 94%, black);
     --text: #f1f4f8;
+    --warning-text: #ffd486;
     --primary-ink: color-mix(in srgb, var(--primary) 45%, white);
     --success-text: color-mix(in srgb, var(--bs-success, #198754) 45%, white);
     --danger-text: color-mix(in srgb, var(--bs-danger, #dc3545) 45%, white);

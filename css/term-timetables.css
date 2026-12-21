@@ -1,0 +1,68 @@
+.term-timetables .schedule-list-title { color: var(--text); font-size: 28px; font-weight: 600; }
+.term-timetables .schedule-card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 24px; box-shadow: 0 1px 2px rgb(0 0 0 / 6%); }
+.schedule-list-filters, .schedule-filters, .schedule-actions, .schedule-summary { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.schedule-list-filters { justify-content: space-between; row-gap: 12px; }
+.schedule-list-filters :is(.form-select, .btn) { min-height: 44px; border-width: 1.5px; border-radius: 10px; font-size: 15px; }
+.schedule-list-filters .form-select { max-width: 100%; background-color: var(--surface); color: var(--text); border-color: var(--border); }
+#main.term-timetables .schedule-actions .btn-primary { color: white; background: var(--primary); border-color: var(--primary); }
+#main.term-timetables .schedule-actions .btn-outline-primary { color: var(--primary-ink); border-color: var(--primary-ink); }
+#main.term-timetables .schedule-actions .btn-outline-primary:hover { background: color-mix(in srgb, var(--primary) 8%, transparent); }
+.term-timetables :is(select, button, a):focus-visible { outline: 2px solid var(--primary-ink); outline-offset: 2px; box-shadow: none; }
+.schedule-summary { margin: 20px 0 12px; gap: 12px; }
+#main .schedule-list-term { margin: 0; color: var(--text); font-size: 18px; font-weight: 600; }
+.schedule-list-count, .schedule-meta { font-size: 14px; color: color-mix(in srgb, var(--text) 75%, var(--surface)); }
+.schedule-list .table { table-layout: fixed; width: 100%; margin: 0; }
+.schedule-list th:nth-child(1) { width: 9%; }
+.schedule-list th:nth-child(2) { width: 12%; }
+.schedule-list th:nth-child(3) { width: 10%; }
+.schedule-list th:nth-child(4) { width: 31%; }
+.schedule-list th:nth-child(5) { width: 16%; }
+.schedule-list th:nth-child(6) { width: 7%; }
+.schedule-list th:nth-child(7) { width: 15%; }
+#main.term-timetables .schedule-list :is(th, td) { padding: 12px clamp(6px, 1vw, 16px); vertical-align: middle; color: var(--text); background: var(--surface); border-bottom: 1px solid color-mix(in srgb, var(--text) 12%, transparent); font-size: 15px; }
+#main.term-timetables .schedule-list th { position: sticky; top: 64px; z-index: 2; background: color-mix(in srgb, var(--text) 6%, var(--surface)); border-bottom-color: var(--border); font-size: 14px; font-weight: 600; text-transform: none; letter-spacing: normal; }
+.schedule-list tbody tr { height: 52px; }
+#main.term-timetables .schedule-list .schedule-day-start td { border-top: 1px solid color-mix(in srgb, var(--text) 28%, transparent); }
+#main.term-timetables .schedule-list tbody tr:hover td { background: color-mix(in srgb, var(--text) 5%, var(--surface)); }
+.schedule-list td[data-key] { overflow: hidden; text-overflow: ellipsis; }
+.schedule-list td:is([data-key="day_of_week"], [data-key="time"], [data-key="section_code"], [data-key="room_code"], [data-key="course"]) { white-space: nowrap; }
+.schedule-list td[data-key="time"] { font-variant-numeric: tabular-nums; }
+.schedule-status { display: inline-flex; align-items: center; min-height: 28px; border-radius: 999px; padding: 0 12px; font-size: 13px; font-weight: 700; background: var(--page); }
+.schedule-status[data-status="PUBLISHED"] { background: var(--success-bg); color: var(--success-text); }
+.schedule-status[data-status="DRAFT"] { background: var(--warning-bg); color: var(--warning-text); }
+.schedule-empty { margin: 16px 0; text-align: center; font-size: 15px; }
+.schedule-meta { display: none; }
+.term-timetables [hidden] { display: none !important; }
+@media screen and (max-width: 767px) {
+    .term-timetables .schedule-card { padding: 16px; }
+    .schedule-list-filters, .schedule-filters, .schedule-filters .form-select { width: 100% !important; }
+    .schedule-list :is(table, tbody) { display: block; }
+    .schedule-list thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .schedule-list tbody tr { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 5px 8px; padding: 12px 0; height: auto; border-bottom: 1px solid var(--border); }
+    #main.term-timetables .schedule-list tbody td { padding: 0; border: 0; white-space: normal; background: transparent; }
+    .schedule-list td:is([data-key="day_of_week"], [data-key="time"]) { font-weight: 600; }
+    .schedule-list td[data-key="status"] { grid-area: 1 / 3; }
+    .schedule-list td[data-key="course"], .schedule-list .schedule-meta { grid-column: 1 / -1; }
+    .schedule-list td:is([data-key="section_code"], [data-key="faculty"], [data-key="room_code"]) { display: none; }
+    .schedule-list .schedule-meta { display: block; }
+}
+@media print {
+    #header, #sidebar, footer, .back-to-top, .term-timetables .pagetitle, .schedule-list-filters, .schedule-list-count, .schedule-empty { display: none !important; }
+    body { background: white !important; }
+    #main.term-timetables { margin: 0 !important; padding: 0 !important; }
+    .term-timetables .schedule-card { border: 0; padding: 0; box-shadow: none; background: white; }
+    #main.term-timetables .schedule-list-term { color: black; }
+    .schedule-list thead { display: table-header-group; }
+    .schedule-list tr { break-inside: avoid; height: auto; }
+    #main.term-timetables .schedule-list :is(th, td), #main.term-timetables .schedule-list tbody tr:hover td {
+        position: static; font-size: 12px; padding: 5px; color: black; background: white; white-space: normal; border-color: #ccc;
+    }
+    #main.term-timetables .schedule-status[data-status] { display: inline; border: 1px solid; border-radius: 0; background: white; color: black; font-size: inherit; padding: 1px 4px; }
+}
+body:has(.term-timetables) { background: var(--page); }
+body:has(.term-timetables) #header .header-context { color: var(--text); font-size: 13px; }
+body:has(.term-timetables) #header .header-context > a { color: inherit; opacity: .75; }
+@media screen and (max-width: 767px) {
+    .schedule-list tbody .schedule-day-start { border-top: 1px solid color-mix(in srgb, var(--text) 28%, transparent); }
+}
+@media print { body:has(.term-timetables) { background: white !important; } }
