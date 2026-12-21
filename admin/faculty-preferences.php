@@ -83,16 +83,20 @@ $firstName = $nameParts[0] ?? $fullname;
     <link href="../bootstrap-icons/bootstrap-icons.css" rel="stylesheet">
     <link href="../css/style.min.css" rel="stylesheet">
     <style>
-        .availability-intro { color:#5b6b82; margin-bottom:20px; }
-        .availability-card { border:1px solid #e5eaf2; border-radius:14px; box-shadow:0 8px 24px rgba(1,41,112,.05); }
-        .availability-card .card-body { padding:22px; }
-        .availability-table th { color:#52647d; font-size:12px; text-transform:uppercase; letter-spacing:.04em; }
-        .availability-table td, .availability-table th { vertical-align:middle; }
-        .availability-type { display:inline-flex; align-items:center; border-radius:999px; padding:5px 10px; font-size:12px; font-weight:700; }
-        .availability-type.available { background:#e8f7ef; color:#167244; }
-        .availability-type.unavailable { background:#fff0ee; color:#b42318; }
-        .availability-help { color:#65758b; font-size:13px; }
-        @media(max-width:767px) { .availability-card .card-body { padding:16px; } }
+        .preferences [hidden] { display: none !important; }
+        .preferences-toolbar { display: grid; grid-template-columns: minmax(0, 1fr) minmax(10rem, 16rem); gap: 16px; }
+        .preferences-row { display: grid; grid-template-columns: minmax(0, 1fr) repeat(2, minmax(0, 12rem)); gap: 12px; align-items: center; padding: 10px 12px; border-bottom: 1px solid var(--border, var(--theme-border)); }
+        .preferences-head { align-items: start; background: var(--theme-surface-raised, transparent); }
+        .preferences-head small { display: block; color: var(--theme-muted, currentColor); }
+        .preference-check { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; cursor: pointer; }
+        .preference-check .form-check-input { width: 18px; height: 18px; margin: 0; }
+        .preference-check:has(:disabled) { cursor: not-allowed; }
+        .preferences-actions { display: flex; justify-content: end; align-items: center; flex-wrap: wrap; gap: 16px; margin-top: 20px; }
+        @media (max-width: 640px) {
+            .preferences-toolbar { grid-template-columns: minmax(0, 1fr); }
+            .preferences-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .preference-name, .preferences-head > strong { grid-column: 1 / -1; }
+        }
     </style>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -106,35 +110,125 @@ $firstName = $nameParts[0] ?? $fullname;
 
 <main id="main" class="main">
 <div class="pagetitle"><h1>Subject preferences</h1></div>
-<div class="card p-4">
-<p>Mark the subjects this instructor is qualified to teach. Qualifications carry over to future terms. Preferred subjects apply only to <?= availabilityEscape($term['semester_name'] ?? 'this semester') ?>. Only qualified instructors can be scheduled.</p>
+<div class="card preferences p-3 p-md-4">
 <?php if ($error): ?><p role="alert" class="alert alert-danger"><?= availabilityEscape($error) ?></p><?php endif; ?>
-<?php if (($_SESSION['prefs_saved'] ?? null)===$id): ?><p class="alert alert-success">Preferences saved for the next draft.</p><?php endif; unset($_SESSION['prefs_saved']); ?>
-<form method="get" class="d-flex gap-2 mb-4"><select name="faculty" class="form-select" aria-label="Faculty member" onchange="this.form.submit()">
-<?php foreach ($faculty as $person): ?><option value="<?= (int)$person['id'] ?>" <?= $id===(int)$person['id']?'selected':'' ?>><?= availabilityEscape($person['last_name'].', '.$person['first_name'].' · '.$person['department']) ?></option><?php endforeach; ?>
-</select><button class="btn btn-outline-primary">Load</button></form>
+<?php if (($_SESSION['prefs_saved'] ?? null)===$id): ?><p role="status" class="alert alert-success">Preferences saved for the next draft.</p><?php endif; unset($_SESSION['prefs_saved']); ?>
+<div class="preferences-toolbar mb-4">
+<form method="get" id="choose-faculty">
+<label for="preference-faculty" class="form-label fw-semibold">Instructor</label>
+<div class="d-flex gap-2">
+<select id="preference-faculty" name="faculty" class="form-select">
+<?php foreach ($faculty as $person): ?><option value="<?= (int)$person['id'] ?>" <?= $id===(int)$person['id']?'selected':'' ?>><?= availabilityEscape($person['last_name'].', '.$person['first_name'].' Â· '.$person['department']) ?></option><?php endforeach; ?>
+</select><button class="btn btn-outline-primary" id="load-faculty">Load</button>
+</div>
+</form>
+<div><div class="fw-semibold mb-2">Active term</div><?= availabilityEscape($term ? $term['academic_year'].' Â· '.$term['semester_name'] : 'No active term') ?></div>
+</div>
 <?php if ($valid && $subjects): ?>
-<form method="post" action="?faculty=<?= $id ?>">
+<form method="post" action="?faculty=<?= $id ?>" id="save-preferences">
 <input type="hidden" name="snapshot" value="<?= $snapshot ?>">
-<input type="hidden" name="csrf_token" value="<?= availabilityEscape($_SESSION['admin_csrf_token']) ?>"><input type="hidden" name="context" value="<?= implode('-', $key) ?>">
-<input class="form-control mb-3" type="search" aria-label="Filter subjects" placeholder="Find a subject by code or name" onkeydown="if(event.key==='Enter')event.preventDefault()" oninput="document.querySelectorAll('[data-subject]').forEach(el=>el.hidden=!el.textContent.toLowerCase().includes(this.value.trim().toLowerCase()));document.getElementById('no-subjects').hidden=!!document.querySelector('[data-subject]:not([hidden])')">
-<p id="no-subjects" role="status" hidden>No matching subjects. Try another code or name.</p>
-<div class="row g-2">
+<input type="hidden" name="csrf_token" value="<?= availabilityEscape($_SESSION['admin_csrf_token']) ?>">
+<input type="hidden" name="context" value="<?= implode('-', $key) ?>">
+<div class="preferences-toolbar mb-3" id="preference-filters" hidden>
+<div><label for="subject-search" class="form-label fw-semibold">Find a subject</label><input id="subject-search" class="form-control" type="search" placeholder="Search by code or name"></div>
+<div><label for="subject-view" class="form-label fw-semibold">Show</label><select id="subject-view" class="form-select"><option value="all">All subjects</option><option value="qualified">Qualified</option><option value="preferred">Preferred</option></select></div>
+</div>
+<div class="preferences-row preferences-head">
+<strong>Subject</strong>
+<div><strong>Qualified</strong><small>Carries over to future terms. Required for scheduling.</small></div>
+<div><strong>Preferred</strong><small>Applies to the active term. Requires qualification.</small></div>
+</div>
 <?php foreach ($subjects as $subject): ?>
-<div class="col-md-6" data-subject>
-<fieldset class="border rounded p-3 h-100">
-<legend class="fs-6"><strong><?= availabilityEscape($subject['subject_code']) ?></strong> &middot; <?= availabilityEscape($subject['subject_name']) ?></legend>
-<?php $sid=(int)$subject['id']; $eligible=in_array($sid,$approved); ?>
-<label class="me-3"><input class="form-check-input" type="checkbox" name="qualified[]" value="<?= $sid ?>" <?= $eligible?'checked':'' ?> onchange="const pref=this.closest('fieldset').querySelector('[data-pref]');pref.disabled=!this.checked;if(!this.checked)pref.checked=false"> Qualified</label>
-<label><input data-pref class="form-check-input" type="checkbox" name="subjects[]" value="<?= $sid ?>" <?= $eligible?(in_array($sid,$chosen)?'checked':''):'disabled' ?>> Preferred</label>
-</fieldset></div>
-<?php endforeach; ?></div>
-<button class="btn btn-primary mt-4">Save preferences</button>
-</form><?php else: ?><p>Activate a term, faculty and block curriculum to begin.</p><?php endif; ?>
+<?php $sid = (int)$subject['id']; $eligible = in_array($sid, $approved); ?>
+<div class="preferences-row" data-subject>
+<div id="preference-subject-<?= $sid ?>" class="preference-name"><strong><?= availabilityEscape($subject['subject_code']) ?></strong> Â· <?= availabilityEscape($subject['subject_name']) ?></div>
+<label class="preference-check"><input class="form-check-input" type="checkbox" name="qualified[]" value="<?= $sid ?>" <?= $eligible?'checked':'' ?> aria-labelledby="qualified-label-<?= $sid ?> preference-subject-<?= $sid ?>"> <span id="qualified-label-<?= $sid ?>">Qualified</span></label>
+<label class="preference-check"><input data-pref class="form-check-input" type="checkbox" name="subjects[]" value="<?= $sid ?>" <?= $eligible && in_array($sid,$chosen)?'checked':'' ?> aria-labelledby="preferred-label-<?= $sid ?> preference-subject-<?= $sid ?>"> <span id="preferred-label-<?= $sid ?>">Preferred</span></label>
+</div>
+<?php endforeach; ?>
+<p id="no-subjects" class="mt-3" role="status" hidden>No subjects match these filters.</p>
+<div class="preferences-actions"><span id="preference-changes" role="status"></span><button class="btn btn-primary" id="save-preferences-button">Save preferences</button></div>
+</form>
+<?php else: ?><p>Activate a term, faculty and block curriculum to begin.</p><?php endif; ?>
 </div></main>
 
 <a href="#" class="back-to-top d-flex align-items-center justify-content-center" aria-label="Back to top"><i class="bi bi-arrow-up-short" aria-hidden="true"></i></a>
 <script src="../bootstrap/js/bootstrap.bundle.min.js"></script>
 <script src="../js/main.min.js?v=2"></script>
 
+<script>
+const facultyPicker = document.getElementById('preference-faculty');
+const initialFaculty = facultyPicker.value;
+const preferencesForm = document.getElementById('save-preferences');
+const subjectRows = [...document.querySelectorAll('[data-subject]')].map(row => {
+    const qualified = row.querySelector('[name="qualified[]"]');
+    const preferred = row.querySelector('[data-pref]');
+    return {row, qualified, preferred, name: row.querySelector('.preference-name').textContent.toLowerCase()};
+});
+let changedSubjects = 0;
+let submittingPreferences = false;
+
+facultyPicker.addEventListener('change', () => {
+    if (changedSubjects && !window.confirm('Discard unsaved changes and switch instructors?')) {
+        facultyPicker.value = initialFaculty;
+        return;
+    }
+    submittingPreferences = true;
+    facultyPicker.form.requestSubmit();
+});
+document.getElementById('load-faculty').hidden = true;
+
+if (preferencesForm) {
+    const search = document.getElementById('subject-search');
+    const view = document.getElementById('subject-view');
+    const save = document.getElementById('save-preferences-button');
+    document.getElementById('preference-filters').hidden = false;
+
+    function filterSubjects() {
+        const query = search.value.trim().toLowerCase();
+        let matches = 0;
+        for (const {row, qualified, preferred, name} of subjectRows) {
+            row.hidden = !name.includes(query)
+                || (view.value === 'qualified' && !qualified.checked)
+                || (view.value === 'preferred' && !preferred.checked);
+            if (!row.hidden) matches++;
+        }
+        document.getElementById('no-subjects').hidden = matches > 0;
+    }
+
+    function refreshChanges() {
+        changedSubjects = subjectRows.filter(({qualified, preferred}) =>
+            qualified.checked !== qualified.defaultChecked || preferred.checked !== preferred.defaultChecked
+        ).length;
+        save.disabled = changedSubjects === 0;
+        document.getElementById('preference-changes').textContent = changedSubjects
+            ? changedSubjects + (changedSubjects === 1 ? ' subject with unsaved changes' : ' subjects with unsaved changes')
+            : 'No unsaved changes';
+    }
+
+    for (const {qualified, preferred} of subjectRows) {
+        preferred.disabled = !qualified.checked;
+        qualified.addEventListener('change', () => {
+            preferred.disabled = !qualified.checked;
+            if (!qualified.checked) preferred.checked = false;
+        });
+    }
+    preferencesForm.addEventListener('change', event => {
+        if (event.target.type === 'checkbox') refreshChanges();
+    });
+    search.addEventListener('input', filterSubjects);
+    search.addEventListener('keydown', event => {
+        if (event.key === 'Enter') event.preventDefault();
+    });
+    view.addEventListener('change', filterSubjects);
+    preferencesForm.addEventListener('submit', () => { submittingPreferences = true; });
+    window.addEventListener('beforeunload', event => {
+        if (!changedSubjects || submittingPreferences) return;
+        event.preventDefault();
+        event.returnValue = true;
+    });
+    refreshChanges();
+    filterSubjects();
+}
+</script>
 </body></html>
