@@ -49,6 +49,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             $pdo->beginTransaction();
             if ($status === 'ACTIVE') {
+                $yearId = filter_var($_POST['academic_year_id'] ?? null, FILTER_VALIDATE_INT);
+                $year = $pdo->prepare('SELECT id FROM academic_years WHERE id = ? FOR UPDATE');
+                $year->execute([$yearId ?: 0]);
+                if (!$year->fetchColumn()) {
+                    throw new RuntimeException('Choose an academic year for the active semester.');
+                }
+                $closeYears = $pdo->prepare("UPDATE academic_years SET status = 'CLOSED' WHERE status = 'ACTIVE' AND id <> ?");
+                $closeYears->execute([$yearId]);
+                $activateYear = $pdo->prepare("UPDATE academic_years SET status = 'ACTIVE' WHERE id = ?");
+                $activateYear->execute([$yearId]);
                 $pdo->exec("UPDATE semesters SET status = 'INACTIVE'");
             }
             if ($id && $id > 0) {
@@ -103,6 +113,15 @@ if (isset($_SESSION['semester_admin_flash'])) {
 }
 
 $semesters = adminPreparedQuery($pdo, 'SELECT id, semester_name, status FROM semesters ORDER BY id')->fetchAll(PDO::FETCH_ASSOC);
+$academicYears = $pdo->query('SELECT id, academic_year, status FROM academic_years ORDER BY academic_year DESC')->fetchAll(PDO::FETCH_ASSOC);
+$activeYear = null;
+foreach ($academicYears as $year) {
+    if ($year['status'] === 'ACTIVE') {
+        $activeYear = $year;
+        break;
+    }
+}
+$selectedYearId = filter_var($_POST['academic_year_id'] ?? $activeYear['id'] ?? null, FILTER_VALIDATE_INT);
 $editId = filter_input(INPUT_GET, 'edit', FILTER_VALIDATE_INT) ?: 0;
 $editingSemester = null;
 foreach ($semesters as $semester) {
@@ -148,7 +167,7 @@ $firstName = preg_split('/\s+/', trim($fullname))[0] ?? $fullname;
         <nav aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="dashboard.php">Home</a></li><li class="breadcrumb-item active">Semesters</li></ol></nav>
     </div>
     <section class="section">
-        <p class="semester-intro">Manage semester records used with academic years in the schedule workflow. The active semester is used as the current period for instructor and student schedule views.</p>
+        <p class="semester-intro">Choose an academic year and an active semester to set the current term for scheduling and student schedule views.</p>
         <?php if ($message !== ''): ?>
             <div class="alert alert-<?= semesterEscape($messageType) ?> alert-dismissible fade show" role="alert">
                 <?= semesterEscape($message) ?><button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
@@ -163,6 +182,16 @@ $firstName = preg_split('/\s+/', trim($fullname))[0] ?? $fullname;
                         <input type="hidden" name="action" value="save">
                         <input type="hidden" name="id" value="<?= (int)($editingSemester['id'] ?? 0) ?>">
                         <div class="mb-3"><label class="form-label" for="semester_name">Semester name</label><input class="form-control" id="semester_name" name="semester_name" maxlength="100" required value="<?= semesterEscape($editingSemester['semester_name'] ?? '') ?>" placeholder="e.g. 1st Semester"></div>
+                        <div class="mb-3">
+                            <label class="form-label" for="academic_year_id">Academic year</label>
+                            <select class="form-select" id="academic_year_id" name="academic_year_id" aria-describedby="semester-year-help">
+                                <option value="">Choose an academic year</option>
+                                <?php foreach ($academicYears as $year): ?>
+                                    <option value="<?= (int)$year['id'] ?>" <?= $selectedYearId === (int)$year['id'] ? 'selected' : '' ?>><?= semesterEscape($year['academic_year']) ?></option>
+                                <?php endforeach; ?>
+                            </select>
+                            <div class="form-text" id="semester-year-help">Setting the semester to Active also activates the selected year. <a href="academic-years.php">Manage academic years</a></div>
+                        </div>
                         <div class="mb-4"><label class="form-label" for="status">Status</label><select class="form-select" name="status" id="status"><option value="ACTIVE" <?= strtoupper((string)($editingSemester['status'] ?? '')) === 'ACTIVE' ? 'selected' : '' ?>>Active</option><option value="INACTIVE" <?= strtoupper((string)($editingSemester['status'] ?? 'INACTIVE')) === 'INACTIVE' ? 'selected' : '' ?>>Inactive</option></select><div class="form-text">Only one semester can be active at a time.</div></div>
                         <button class="btn btn-primary w-100" type="submit"><i class="bi bi-check2-circle me-1" aria-hidden="true"></i><?= $editingSemester ? 'Save changes' : 'Add semester' ?></button>
                         <?php if ($editingSemester): ?><a class="btn btn-link w-100 mt-2" href="semesters.php">Cancel edit</a><?php endif; ?>
@@ -176,7 +205,9 @@ $firstName = preg_split('/\s+/', trim($fullname))[0] ?? $fullname;
                     <?php else: ?><div class="table-responsive"><table class="table align-middle">
                         <thead><tr><th>Semester</th><th>Status</th><th class="text-end">Actions</th></tr></thead>
                         <tbody><?php foreach ($semesters as $semester): $active = strtoupper((string)$semester['status']) === 'ACTIVE'; ?>
-                            <tr><td class="fw-semibold"><?= semesterEscape($semester['semester_name']) ?></td><td><span class="semester-status <?= $active ? 'active' : 'inactive' ?>"><?= $active ? 'Active' : 'Inactive' ?></span></td>
+                            <tr><td class="fw-semibold"><?= semesterEscape($semester['semester_name']) ?>
+                                <?php if ($active && $activeYear): ?><div class="small text-muted"><?= semesterEscape($activeYear['academic_year']) ?></div><?php endif; ?>
+                            </td><td><span class="semester-status <?= $active ? 'active' : 'inactive' ?>"><?= $active ? 'Active' : 'Inactive' ?></span></td>
                             <td class="text-end text-nowrap"><a class="btn btn-sm btn-outline-primary" href="semesters.php?edit=<?= (int)$semester['id'] ?>">Edit</a>
                                 <form method="post" class="d-inline" onsubmit="return confirm('Remove this semester record?');">
                                     <input type="hidden" name="csrf_token" value="<?= semesterEscape($_SESSION['semester_admin_csrf']) ?>">
