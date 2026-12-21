@@ -3870,7 +3870,7 @@ document.addEventListener(
                 paginationWrapper.style.display =
                     totalItems === 0
                         ? "none"
-                        : "flex";
+                        : "";
 
                 return;
 
@@ -3878,7 +3878,7 @@ document.addEventListener(
 
 
             paginationWrapper.style.display =
-                "flex";
+                "";
 
 
             // ---------------------------------------------
