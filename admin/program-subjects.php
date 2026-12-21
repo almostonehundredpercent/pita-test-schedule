@@ -1352,11 +1352,10 @@ foreach ($assignedSubjects as $assignedSubject) {
         ===================================================== */
 
         .program-pagination-wrapper {
-            display: flex;
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
             align-items: center;
-            justify-content: space-between;
             gap: 15px;
-            flex-wrap: wrap;
             margin-top: 20px;
             padding-top: 15px;
             border-top: 1px solid #edf1f6;
@@ -1371,6 +1370,8 @@ foreach ($assignedSubjects as $assignedSubject) {
         .program-pagination {
             display: flex;
             align-items: center;
+            justify-content: center;
+            flex-wrap: wrap;
             gap: 5px;
             margin: 0;
             padding: 0;
@@ -1748,7 +1749,7 @@ foreach ($assignedSubjects as $assignedSubject) {
             }
 
             .program-pagination-wrapper {
-                justify-content: center;
+                grid-template-columns: minmax(0, 1fr);
             }
 
             .program-pagination-info {
