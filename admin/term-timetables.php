@@ -65,7 +65,11 @@ require __DIR__ . '/includes/admin-header.php';
 <select name="term" aria-label="Term" onchange="this.form.submit()" class="form-select w-auto">
 <?php foreach ($periods as $code=>$item): ?><option value="<?= $code ?>" <?= $period===$code?'selected':'' ?>><?= availabilityEscape($item['academic_year'].' · '.strtolower($item['semester_name'])) ?></option><?php endforeach; ?></select>
 <?php foreach (['section_code'=>'blocks','faculty'=>'faculty','room_code'=>'rooms','status'=>'statuses'] as $field=>$label):
-$choices=array_unique(array_column($rows,$field));natcasesort($choices); ?>
+$choices = array_unique(array_column($rows, $field));
+if ($field === 'status') {
+    $choices = array_unique(array_merge(['DRAFT', 'PUBLISHED'], $choices));
+}
+natcasesort($choices); ?>
 <select class="form-select w-auto" aria-label="<?= $label ?>" data-field="<?= $field ?>"><option value="">All <?= $label ?></option>
 <?php foreach ($choices as $value): ?><option value="<?= availabilityEscape($value) ?>"><?= availabilityEscape($field === 'status' ? ucfirst(strtolower($value)) : $value) ?></option><?php endforeach; ?></select>
 <?php endforeach; ?>
