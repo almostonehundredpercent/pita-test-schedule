@@ -3,15 +3,18 @@ declare(strict_types=1);
 
 function semesterCodes(string $semesterName): array
 {
-    $name = strtoupper(trim($semesterName));
+    $name = str_replace('_', ' ', strtoupper(trim($semesterName)));
+    // Keep compact labels such as SEM2 and 1STSEM separate from year digits.
+    $name = preg_replace('/\bSEM(?:ESTER)?(?=[123]\b)/', 'SEM ', $name);
+    $name = preg_replace('/(1ST|2ND|3RD|FIRST|SECOND|THIRD)(?=SEM)/', '$1 ', $name);
     if (str_contains($name, 'SUMMER')) return ['SUMMER', '3', '3RD', 'THIRD'];
-    if (str_contains($name, '1') || str_contains($name, 'FIRST')) {
+    if (preg_match('/\b(?:1(?:ST)?|FIRST)\b/', $name)) {
         return ['1ST', '1', 'FIRST', '1ST SEMESTER', 'FIRST SEMESTER'];
     }
-    if (str_contains($name, '2') || str_contains($name, 'SECOND')) {
+    if (preg_match('/\b(?:2(?:ND)?|SECOND)\b/', $name)) {
         return ['2ND', '2', 'SECOND', '2ND SEMESTER', 'SECOND SEMESTER'];
     }
-    return preg_match('/SUMMER|3RD|THIRD|^3$/', $name) ? ['SUMMER', '3', '3RD', 'THIRD'] : ['__NO_TERM__'];
+    return preg_match('/\b(?:3(?:RD)?|THIRD)\b/', $name) ? ['SUMMER', '3', '3RD', 'THIRD'] : ['__NO_TERM__'];
 }
 
 

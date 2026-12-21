@@ -255,6 +255,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if ($pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'pgsql') {
                 $pdo->exec('LOCK TABLE schedules IN SHARE ROW EXCLUSIVE MODE');
             }
+            if (!$addMissing && !empty($_POST['replace_drafts'])) {
+                checkTimetableRevision($pdo,$yearId,$semesterId,(string)($_POST['revision'] ?? ''));
+            }
             $periodStmt = $pdo->prepare("SELECT id, status FROM schedules WHERE academic_year_id = ? AND semester_id = ? FOR UPDATE");
             $periodStmt->execute([$yearId, $semesterId]);
             $existingRows = $periodStmt->fetchAll(PDO::FETCH_ASSOC);
@@ -468,6 +471,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if ($pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'pgsql') {
                 $pdo->exec('LOCK TABLE schedules IN SHARE ROW EXCLUSIVE MODE');
             }
+            checkTimetableRevision($pdo,$yearId,$semesterId,(string)($_POST['revision'] ?? ''));
             verifyDraftForPublication($pdo,$yearId,$semesterId);
             syncScheduleConflicts($pdo);
             $conflicts = $pdo->prepare("
@@ -708,6 +712,7 @@ $scheduleStmt = $pdo->prepare("
 ", $workflowQueryOptions);
 $scheduleStmt->execute([$selectedYearId, $selectedSemesterId]);
 $schedules = $scheduleStmt->fetchAll(PDO::FETCH_ASSOC);
+$revision = timetableRevision($schedules);
 $unlistedRoomCodes = [];
 $unlistedScheduleCount = 0;
 foreach ($schedules as $schedule) {
@@ -1721,6 +1726,7 @@ html[data-theme="dark"] .schedule-workflow .workflow-preview-loading::after {
               <input type="hidden" name="csrf_token" value="<?= $csrf ?>"><input type="hidden" name="action" value="generate">
               <input type="hidden" name="academic_year_id" value="<?= $selectedYearId ?>"><input type="hidden" name="semester_id" value="<?= $selectedSemesterId ?>">
               <input type="hidden" name="replace_drafts" value="1">
+              <input type="hidden" name="revision" value="<?= $revision ?>">
               <p class="hero-help">The saved draft stays until a complete replacement is found.</p>
               <button type="submit" class="button secondary">Regenerate draft</button>
             </form>
@@ -1891,6 +1897,7 @@ html[data-theme="dark"] .schedule-workflow .workflow-preview-loading::after {
         <form method="post">
           <input type="hidden" name="csrf_token" value="<?= $csrf ?>"><input type="hidden" name="action" value="approve_publish">
           <input type="hidden" name="academic_year_id" value="<?= $selectedYearId ?>"><input type="hidden" name="semester_id" value="<?= $selectedSemesterId ?>">
+          <input type="hidden" name="revision" value="<?= $revision ?>">
           <button class="button" type="submit">Confirm publication</button>
         </form>
       </details>

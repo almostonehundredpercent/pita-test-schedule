@@ -5,6 +5,10 @@ require_once __DIR__.'/../admin/scheduling-term.php';
 function calendarCheck(bool $pass, string $message): void {
     if (!$pass) throw new RuntimeException($message);
 }
+calendarCheck(semesterCodes('2nd Semester 2020-2021')[0]==='2ND','Ignore year digits in second semester');
+calendarCheck(semesterCodes('AY 2026-2027 Third Semester')[0]==='SUMMER','Third semester with year');
+calendarCheck(semesterCodes('AY 2026-2027')[0]==='__NO_TERM__','No semester inferred from year alone');
+calendarCheck(semesterCodes('SEM2')[0]==='2ND' && semesterCodes('1STSEM')[0]==='1ST','Compact semester names');
 $db=new PDO('sqlite::memory:');
 $db->exec("CREATE TABLE academic_years(id INTEGER,academic_year TEXT,status TEXT);
 CREATE TABLE semesters(id INTEGER,semester_name TEXT,status TEXT);
