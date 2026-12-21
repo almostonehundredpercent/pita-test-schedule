@@ -118,11 +118,11 @@ $firstName = $nameParts[0] ?? $fullname;
 <label for="preference-faculty" class="form-label fw-semibold">Instructor</label>
 <div class="d-flex gap-2">
 <select id="preference-faculty" name="faculty" class="form-select">
-<?php foreach ($faculty as $person): ?><option value="<?= (int)$person['id'] ?>" <?= $id===(int)$person['id']?'selected':'' ?>><?= availabilityEscape($person['last_name'].', '.$person['first_name'].' Â· '.$person['department']) ?></option><?php endforeach; ?>
+<?php foreach ($faculty as $person): ?><option value="<?= (int)$person['id'] ?>" <?= $id===(int)$person['id']?'selected':'' ?>><?= availabilityEscape($person['last_name'].', '.$person['first_name'].' · '.$person['department']) ?></option><?php endforeach; ?>
 </select><button class="btn btn-outline-primary" id="load-faculty">Load</button>
 </div>
 </form>
-<div><div class="fw-semibold mb-2">Active term</div><?= availabilityEscape($term ? $term['academic_year'].' Â· '.$term['semester_name'] : 'No active term') ?></div>
+<div><div class="fw-semibold mb-2">Active term</div><?= availabilityEscape($term ? ucwords(strtolower($term['semester_name'])) : 'No active term') ?></div>
 </div>
 <?php if ($valid && $subjects): ?>
 <form method="post" action="?faculty=<?= $id ?>" id="save-preferences">
@@ -141,7 +141,7 @@ $firstName = $nameParts[0] ?? $fullname;
 <?php foreach ($subjects as $subject): ?>
 <?php $sid = (int)$subject['id']; $eligible = in_array($sid, $approved); ?>
 <div class="preferences-row" data-subject>
-<div id="preference-subject-<?= $sid ?>" class="preference-name"><strong><?= availabilityEscape($subject['subject_code']) ?></strong> Â· <?= availabilityEscape($subject['subject_name']) ?></div>
+<div id="preference-subject-<?= $sid ?>" class="preference-name"><strong><?= availabilityEscape($subject['subject_code']) ?></strong> · <?= availabilityEscape($subject['subject_name']) ?></div>
 <label class="preference-check"><input class="form-check-input" type="checkbox" name="qualified[]" value="<?= $sid ?>" <?= $eligible?'checked':'' ?> aria-labelledby="qualified-label-<?= $sid ?> preference-subject-<?= $sid ?>"> <span id="qualified-label-<?= $sid ?>">Qualified</span></label>
 <label class="preference-check"><input data-pref class="form-check-input" type="checkbox" name="subjects[]" value="<?= $sid ?>" <?= $eligible && in_array($sid,$chosen)?'checked':'' ?> aria-labelledby="preferred-label-<?= $sid ?> preference-subject-<?= $sid ?>"> <span id="preferred-label-<?= $sid ?>">Preferred</span></label>
 </div>
