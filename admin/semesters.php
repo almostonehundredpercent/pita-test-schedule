@@ -34,6 +34,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $action = (string)($_POST['action'] ?? '');
         if ($action==='calendar') {
             $year=(int)($_POST['year_id'] ?? 0);
+            if ($year < 1) throw new RuntimeException('Select an academic year.');
             $semester=(int)($_POST['semester_id'] ?? 0);
             $code=$_POST['curriculum_code'] ?? '';
             $start=(string)($_POST['start_date'] ?? '');
@@ -47,6 +48,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if (!in_array($code,['1ST','2ND','SUMMER'],true)) throw new RuntimeException('Choose the curriculum semester.');
             $pdo->beginTransaction();
             $pdo->exec('LOCK TABLE scheduling_calendar IN SHARE ROW EXCLUSIVE MODE');
+            if (isset($_POST['new_semester_name'])) {
+                $name = trim((string)$_POST['new_semester_name']);
+                if ($name === '' || (function_exists('mb_strlen') ? mb_strlen($name, 'UTF-8') : strlen($name)) > 100) {
+                    throw new RuntimeException('Enter a semester name up to 100 characters.');
+                }
+                $duplicate = $pdo->prepare('SELECT id FROM semesters WHERE LOWER(semester_name)=LOWER(?)');
+                $duplicate->execute([$name]);
+                if ($duplicate->fetchColumn()) throw new RuntimeException('This semester already exists. Select its name in the calendar to add another year.');
+                $insert = $pdo->prepare("INSERT INTO semesters (semester_name,status) VALUES (?, 'INACTIVE') RETURNING id");
+                $insert->execute([$name]);
+                $semester = (int)$insert->fetchColumn();
+            }
             $check=$pdo->prepare("SELECT ay.start_date,ay.end_date FROM academic_years ay CROSS JOIN semesters s
                 WHERE ay.id=? AND s.id=? AND ay.status <> 'CLOSED' FOR UPDATE OF ay,s");
             $check->execute([$year,$semester]);
@@ -112,9 +125,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $save->execute($dated ? [$name,(int)$id] : [$name, $status, (int)$id]);
                 $messageText = 'Semester updated.';
             } else {
-                $save = $pdo->prepare('INSERT INTO semesters (semester_name, status) VALUES (?, ?)');
-                $save->execute([$name, $status]);
-                $messageText = 'Semester added.';
+                throw new RuntimeException('Use Add semester to select an academic year and dates.');
             }
             $pdo->commit();
             $_SESSION['semester_admin_flash'] = ['message' => $messageText, 'type' => 'success'];
@@ -154,14 +165,12 @@ if (isset($_SESSION['semester_admin_flash'])) {
 }
 
 $semesters = adminPreparedQuery($pdo, 'SELECT id, semester_name, status FROM semesters ORDER BY id')->fetchAll(PDO::FETCH_ASSOC);
-$editId = filter_input(INPUT_GET, 'edit', FILTER_VALIDATE_INT) ?: 0;
+$editId = filter_var($_GET['edit'] ?? 0, FILTER_VALIDATE_INT) ?: 0;
 $editingSemester = null;
 $calendar=schedulingCalendar($pdo);
 $todayTerm=currentSchedulingTerm($pdo,null,$calendar);
-$calendarEdit=null;
-foreach ($calendar as $row) {
-    if (calendarKey($row)===($_GET['dates'] ?? '')) $calendarEdit=$row;
-}
+$adding = isset($_GET['new']) || isset($_POST['new_semester_name']);
+[$yearLinks,$calendarEdit] = semesterYearView($calendar, $adding ? 0 : $editId, $adding ? '' : (string)($_GET['dates'] ?? ''));
 $calendarYears=$pdo->query("SELECT id,academic_year,status FROM academic_years WHERE status<>'CLOSED' ORDER BY CASE WHEN status='ACTIVE' THEN 0 ELSE 1 END,academic_year DESC")->fetchAll(PDO::FETCH_ASSOC);
 foreach ($semesters as $semester) {
     if ((int)$semester['id'] === $editId) {
@@ -233,32 +242,44 @@ $firstName = preg_split('/\s+/', trim($fullname))[0] ?? $fullname;
         <?php if (!$calendarYears): ?><p><a href="academic-years">Add or open an academic year</a> before saving dates.</p><?php endif; ?>
         <form method="post" id="dates" class="row g-3 align-items-end">
         <input type="hidden" name="csrf_token" value="<?= semesterEscape($_SESSION['semester_admin_csrf']) ?>">
+        <h3 class="h6"><?= $adding ? 'Add semester' : ($calendarEdit ? 'Edit dates' : 'Assign semester dates') ?></h3>
+        <?php if ($editingSemester && !$calendarEdit): ?>
+        <div>Academic year for <?= semesterEscape($editingSemester['semester_name']) ?>: <strong><?= semesterEscape(semesterYearLabel($yearLinks,$editId)) ?></strong>.
+        <?php if (isset($yearLinks[$editId])): ?>Use Edit dates above for an existing year. Choose a new year below to add a link.<?php endif; ?></div>
+        <?php endif; ?>
         <input type="hidden" name="action" value="calendar">
         <input type="hidden" name="original" value="<?= $calendarEdit ? semesterEscape(calendarKey($calendarEdit).'|'.$calendarEdit['start_date'].'|'.$calendarEdit['end_date'].'|'.$calendarEdit['curriculum_code']) : '' ?>">
         <?php foreach (['year_id'=>['Academic year',$calendarYears,'academic_year'],'semester_id'=>['Semester',$semesters,'semester_name']] as $field=>[$label,$options,$name]): ?>
+        <?php if ($adding && $field==='semester_id'): ?>
+        <label class="col-md-4">Semester name<input class="form-control" name="new_semester_name" required maxlength="100" value="<?= semesterEscape($_POST['new_semester_name'] ?? '') ?>"></label>
+        <?php continue; endif; ?>
         <label class="col-md-4"><?= $label ?><select class="form-select" name="<?= $field ?>" required>
+        <?php if (!$calendarEdit): ?><option value=""><?= $field==='year_id'?'Select academic year':'Select semester' ?></option><?php endif; ?>
         <?php foreach ($options as $item): if ($calendarEdit && $calendarEdit[$field]!=$item['id']) continue; ?>
-        <option value="<?= (int)$item['id'] ?>" data-code="<?= semesterEscape(semesterCodes($item[$name])[0]) ?>" <?= ($calendarEdit[$field] ?? $_POST[$field] ?? (!$calendar ? ($todayTerm[$field] ?? 0) : 0))==$item['id']?'selected':'' ?>><?= semesterEscape($item[$name]) ?></option>
+        <option value="<?= (int)$item['id'] ?>" data-code="<?= semesterEscape(semesterCodes($item[$name])[0]) ?>" <?= ($calendarEdit[$field] ?? $_POST[$field] ?? ($field==='semester_id' ? $editId : 0))==$item['id']?'selected':'' ?>><?= semesterEscape($item[$name]) ?></option>
         <?php endforeach; ?></select></label><?php endforeach; ?>
         <label class="col-md-4">Use subjects from<select class="form-select" name="curriculum_code" required>
         <option value="">Choose curriculum</option>
         <?php foreach (['1ST'=>'1st Semester','2ND'=>'2nd Semester','SUMMER'=>'Summer'] as $key=>$label): ?><option value="<?= $key ?>" <?= ($_POST['curriculum_code'] ?? $calendarEdit['curriculum_code'] ?? '')===$key?'selected':'' ?>><?= $label ?></option><?php endforeach; ?>
         </select></label>
         <?php foreach (['start_date'=>'Start date','end_date'=>'End date'] as $key=>$label): ?><label class="col-md-4"><?= $label ?><input class="form-control" type="date" name="<?= $key ?>" required value="<?= semesterEscape($_POST[$key] ?? $calendarEdit[$key] ?? '') ?>"></label><?php endforeach; ?>
-        <div class="col-md-4"><button class="btn btn-primary" <?= !$calendarYears || !$semesters?'disabled':'' ?>><?= $calendarEdit?'Update dates':'Save dates' ?></button>
-        <?php if ($calendarEdit): ?><a href="semesters">Cancel</a><?php endif; ?></div></form>
+        <div class="col-md-4"><button class="btn btn-primary" <?= !$calendarYears || (!$semesters && !$adding)?'disabled':'' ?>><?= $adding?'Add semester':($calendarEdit?'Update dates':'Save dates') ?></button>
+        <?php if ($calendarEdit || $adding || $editingSemester): ?><a href="semesters">Cancel</a>
+        <?php else: ?><a class="ms-2" href="?new=1#dates">Add semester</a><?php endif; ?></div></form>
         <script>
         const datesForm=document.getElementById('dates');
         const semesterPicker=datesForm.elements.semester_id;
         function suggestCurriculum(){datesForm.elements.curriculum_code.value=semesterPicker.selectedOptions[0]?.dataset.code || ''}
-        semesterPicker.addEventListener('change',suggestCurriculum);
-        if(!datesForm.elements.curriculum_code.value) suggestCurriculum();
+        semesterPicker?.addEventListener('change',suggestCurriculum);
+        if(semesterPicker && !datesForm.elements.curriculum_code.value) suggestCurriculum();
         </script></div>
-        <details <?= $editingSemester || !$semesters ? 'open':'' ?>><summary class="mb-3">Manage semester names<?= !$calendar?' and manual status':'' ?></summary>
+        <details open><summary class="mb-3">Manage semester names<?= !$calendar?' and manual status':'' ?></summary>
         <div class="row g-4">
+            <?php if ($editingSemester): ?>
             <div class="col-lg-4">
                 <div class="card semester-card"><div class="card-body">
-                    <h2 class="h5 mb-3"><?= $editingSemester ? 'Edit semester' : 'Add semester' ?></h2>
+                    <h2 class="h5 mb-3">Edit semester name</h2>
+                    <p>Academic year: <?= semesterEscape(semesterYearLabel($yearLinks,$editId)) ?></p>
                     <form method="post">
                         <input type="hidden" name="csrf_token" value="<?= semesterEscape($_SESSION['semester_admin_csrf']) ?>">
                         <input type="hidden" name="action" value="save">
@@ -267,20 +288,21 @@ $firstName = preg_split('/\s+/', trim($fullname))[0] ?? $fullname;
 <?php if (!$calendar): ?>
                         <div class="mb-4"><label class="form-label" for="status">Status</label><select class="form-select" name="status" id="status"><option value="ACTIVE" <?= strtoupper((string)($editingSemester['status'] ?? '')) === 'ACTIVE' ? 'selected' : '' ?>>Active</option><option value="INACTIVE" <?= strtoupper((string)($editingSemester['status'] ?? 'INACTIVE')) === 'INACTIVE' ? 'selected' : '' ?>>Inactive</option></select><div class="form-text">Only one semester can be active at a time.</div></div>
 <?php endif; ?>
-                        <button class="btn btn-primary w-100" type="submit"><i class="bi bi-check2-circle me-1" aria-hidden="true"></i><?= $editingSemester ? 'Save changes' : 'Add semester' ?></button>
+                        <button class="btn btn-primary w-100" type="submit"><i class="bi bi-check2-circle me-1" aria-hidden="true"></i>Save changes</button>
                         <?php if ($editingSemester): ?><a class="btn btn-link w-100 mt-2" href="semesters.php">Cancel edit</a><?php endif; ?>
                     </form>
                 </div></div>
             </div>
-            <div class="col-lg-8">
+            <?php endif; ?>
+            <div class="<?= $editingSemester?'col-lg-8':'col-12' ?>">
                 <div class="card semester-card"><div class="card-body">
                     <div class="d-flex justify-content-between align-items-center mb-3"><h2 class="h5 mb-0">Semester records</h2><span class="text-muted small"><?= count($semesters) ?> total</span></div>
                     <?php if (!$semesters): ?><div class="alert alert-info mb-0">No semester records yet. Add a semester to start scheduling.</div>
                     <?php else: ?><div class="table-responsive"><table class="table align-middle">
-                        <thead><tr><th>Semester</th><th>Status</th><th class="text-end">Actions</th></tr></thead>
+                        <thead><tr><th>Semester</th><th>Academic year</th><th>Status</th><th class="text-end">Actions</th></tr></thead>
                         <tbody><?php foreach ($semesters as $semester): $active = (int)($todayTerm['semester_id'] ?? 0)===(int)$semester['id']; ?>
-                            <tr><td class="fw-semibold"><?= semesterEscape($semester['semester_name']) ?></td><td><span class="semester-status <?= $active ? 'active' : 'inactive' ?>"><?= $active ? 'Active' : 'Inactive' ?></span></td>
-                            <td class="text-end text-nowrap"><a class="btn btn-sm btn-outline-primary" href="semesters.php?edit=<?= (int)$semester['id'] ?>">Edit</a>
+                            <tr><td class="fw-semibold"><?= semesterEscape($semester['semester_name']) ?></td><td><?= semesterEscape(semesterYearLabel($yearLinks,(int)$semester['id'])) ?></td><td><span class="semester-status <?= $active ? 'active' : 'inactive' ?>"><?= $active ? 'Active' : 'Inactive' ?></span></td>
+                            <td class="text-end text-nowrap"><a class="btn btn-sm btn-outline-primary" href="semesters.php?edit=<?= (int)$semester['id'] ?>#dates">Edit</a>
                                 <form method="post" class="d-inline" onsubmit="return confirm('Remove this semester record?');">
                                     <input type="hidden" name="csrf_token" value="<?= semesterEscape($_SESSION['semester_admin_csrf']) ?>">
                                     <input type="hidden" name="action" value="delete"><input type="hidden" name="id" value="<?= (int)$semester['id'] ?>">

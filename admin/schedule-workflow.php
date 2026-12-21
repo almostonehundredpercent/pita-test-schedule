@@ -2045,12 +2045,22 @@ const dropBody = moveDialog.querySelector('section');
 let previewRequest;
 moveDialog.querySelector('button').onclick = () => moveDialog.close();
 moveDialog.addEventListener('close', () => previewRequest?.abort());
-async function previewDrop(card, target) {
+document.addEventListener('click', event => {
+  const link = event.target.closest('a.edit-class');
+  if (!link || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0 || !moveDialog.showModal) return;
+  event.preventDefault();
+  previewDrop(link.closest('[data-meeting]'));
+});
+async function previewDrop(card, target = null) {
   const query = new URLSearchParams({academic_year_id:<?= (int)$selectedYearId ?>, semester_id:<?= (int)$selectedSemesterId ?>,
-    preview_move:card.dataset.meeting, preview_fragment:1, drop_day:target.row.dataset.day,
-    drop_room:target.row.dataset.roomCode, drop_minute:target.minute});
+    preview_move:card.dataset.meeting, preview_fragment:1});
+  if (target) {
+    query.set('drop_day', target.row.dataset.day);
+    query.set('drop_room', target.row.dataset.roomCode);
+    query.set('drop_minute', target.minute);
+  }
   const request = previewRequest = new AbortController();
-  moveDialog.querySelector('h3').textContent = target.label;
+  moveDialog.querySelector('h3').textContent = target?.label ?? 'Available times and rooms';
   dropBody.textContent = 'Checking availability and conflicts…';
   moveDialog.showModal();
   try {
@@ -2059,7 +2069,7 @@ async function previewDrop(card, target) {
     if (!response.ok || !preview || !preview.querySelector('h4, [role="alert"]')) throw Error();
     if (request.signal.aborted) return;
     const choice = preview.querySelector('[name="move_option"]');
-    if (choice && !preview.querySelector('[data-alternatives]')) {
+    if (target && choice && !preview.querySelector('[data-alternatives]')) {
       choice.checked = true;
       preview.querySelector('legend').textContent = 'New time and room';
     }

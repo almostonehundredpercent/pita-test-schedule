@@ -38,6 +38,29 @@ function calendarKey(array $term): string
     return $term ? $term['year_id'].'-'.$term['semester_id'] : '';
 }
 
+// A semester name can be reused across years. Never infer a link from active status.
+function semesterYearView(array $calendar, int $semesterId, string $dateKey = ''): array
+{
+    $links = [];
+    $edit = null;
+    foreach ($calendar as $row) {
+        $links[(int)$row['semester_id']][] = $row;
+        if ($dateKey === calendarKey($row) && $row['year_status'] !== 'CLOSED') {
+            $edit = $row;
+        }
+    }
+    $years = $links[$semesterId] ?? [];
+    if ($dateKey === '' && count($years) === 1 && $years[0]['year_status'] !== 'CLOSED') {
+        $edit = $years[0];
+    }
+    return [$links, $edit];
+}
+
+function semesterYearLabel(array $links, int $semesterId): string
+{
+    return implode(', ', array_column($links[$semesterId] ?? [], 'academic_year')) ?: 'Not assigned';
+}
+
 function currentSchedulingTerm(PDO $pdo, ?string $date=null, ?array $calendar=null): array
 {
     $date ??= schoolDate();

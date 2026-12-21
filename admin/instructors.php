@@ -594,6 +594,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 
 $instructors = [];
+$instructorLoadFailed = false;
 
 try {
 
@@ -621,6 +622,7 @@ try {
 
 } catch (PDOException $e) {
 
+    $instructorLoadFailed = true;
     $message =
         'Unable to load instructors from the database: ' .
         $e->getMessage();
@@ -1788,7 +1790,7 @@ include __DIR__ . '/includes/sidebar.php';
                                                 class="text-center text-muted py-4"
                                             >
 
-                                                No instructors have been added yet.
+                                                <?= $instructorLoadFailed ? 'Unable to load instructors. Please try again.' : 'No instructors have been added yet.' ?>
 
                                             </td>
 
@@ -2037,7 +2039,11 @@ include __DIR__ . '/includes/sidebar.php';
                                             </tr>
 
                                         <?php endforeach; ?>
-
+                                        <tr id="instructorNoMatches" hidden>
+                                            <td colspan="8" class="text-center text-muted py-4">
+                                                <span role="status">No instructors found</span>
+                                            </td>
+                                        </tr>
                                     <?php endif; ?>
 
                                 </tbody>
@@ -3738,6 +3744,13 @@ function renderInstructors() {
 
     const totalRows =
         filteredRows.length;
+
+    // Only a successfully populated table has this row.
+    const noMatches = instructorTableBody.querySelector("#instructorNoMatches");
+    if (noMatches) {
+        noMatches.hidden = totalRows !== 0 || allRows.length === 0 ||
+            Boolean(instructorTableBody.closest('[aria-busy="true"]'));
+    }
 
     const totalPages =
         Math.max(

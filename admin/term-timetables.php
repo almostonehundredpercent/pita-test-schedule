@@ -79,7 +79,23 @@ $firstName = $nameParts[0] ?? $fullname;
 <main id="main" class="main">
 <div class="pagetitle"><h1>View and print schedules</h1></div>
 <?php if (!$term && $periods && !isset($_GET['term'])): ?><p class="alert alert-info">No current semester. Showing a saved timetable. Check the term before printing.</p><?php endif; ?>
-<style>@media print{#header,#sidebar,form,footer,.back-to-top,.pagetitle{display:none!important}#main{margin:0!important;padding:0!important}.table-responsive{overflow:visible}tr{break-inside:avoid}body{background:white!important}table{font-size:10pt}}</style>
+<style>
+@media print {
+  #header,#sidebar,#main form,footer,.back-to-top,.pagetitle {display:none!important}
+  #main {margin:0!important;padding:0!important}
+  #main .table-responsive {overflow:visible!important}
+  body {background:white!important}
+  #main .table {width:100%!important;min-width:0!important;table-layout:fixed;font-size:9pt}
+  #main .table tr {break-inside:avoid}
+  #main .table :is(th,td) {
+    padding:4pt 2pt!important;white-space:normal!important;overflow:visible!important;
+    text-overflow:clip!important;overflow-wrap:anywhere;vertical-align:top
+  }
+  #main .table th:first-child {width:68pt}
+  #main .table th:nth-child(4) {width:22%}
+  #main .table th:nth-child(5) {width:17%}
+}
+</style>
 <?php if (!$rows): ?><p>No saved timetable for this term.</p><?php endif; ?>
 <form class="d-flex flex-wrap gap-2 my-3">
 <select name="term" aria-label="Term" onchange="this.form.submit()" class="form-select w-auto">
