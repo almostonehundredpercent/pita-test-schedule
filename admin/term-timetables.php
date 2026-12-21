@@ -43,16 +43,24 @@ $firstName = $nameParts[0] ?? $fullname;
     <link href="../bootstrap-icons/bootstrap-icons.css" rel="stylesheet">
     <link href="../css/style.min.css" rel="stylesheet">
     <style>
-        .availability-intro { color:#5b6b82; margin-bottom:20px; }
-        .availability-card { border:1px solid #e5eaf2; border-radius:14px; box-shadow:0 8px 24px rgba(1,41,112,.05); }
-        .availability-card .card-body { padding:22px; }
-        .availability-table th { color:#52647d; font-size:12px; text-transform:uppercase; letter-spacing:.04em; }
-        .availability-table td, .availability-table th { vertical-align:middle; }
-        .availability-type { display:inline-flex; align-items:center; border-radius:999px; padding:5px 10px; font-size:12px; font-weight:700; }
-        .availability-type.available { background:#e8f7ef; color:#167244; }
-        .availability-type.unavailable { background:#fff0ee; color:#b42318; }
-        .availability-help { color:#65758b; font-size:13px; }
-        @media(max-width:767px) { .availability-card .card-body { padding:16px; } }
+        #main .schedule-list-title { font-size: 28px; font-weight: 600; }
+        #main .schedule-list-term { font-size: 18px; font-weight: 600; }
+        .schedule-list-filters .form-select { max-width: 100%; }
+        .schedule-list .table { margin-bottom: 0; }
+        #main .schedule-list .table th {
+            font-size: 14px;
+            font-weight: 600;
+            letter-spacing: normal;
+            text-transform: none;
+        }
+        .schedule-list :is(th, td) { padding: 10px 12px; vertical-align: top; }
+        .schedule-list td { font-size: 15px; }
+        .schedule-list [data-key="course"] strong { font-weight: 600; }
+        .schedule-list [data-key="time"] { white-space: nowrap; font-variant-numeric: tabular-nums; }
+        .schedule-status { font-weight: 600; }
+        .schedule-status[data-status="PUBLISHED"] { color: var(--success-text, currentColor); }
+        .schedule-list-count { margin-top: 12px; }
+        @media print { .schedule-list td { font-size: 10pt; } }
     </style>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -65,33 +73,72 @@ $firstName = $nameParts[0] ?? $fullname;
 
 
 <main id="main" class="main">
-<div class="pagetitle"><h1>View and print schedules</h1></div>
+<div class="pagetitle"><h1 class="schedule-list-title">View and print schedules</h1></div>
 <style>@media print{#header,#sidebar,form,footer,.back-to-top,.pagetitle{display:none!important}#main{margin:0!important;padding:0!important}.table-responsive{overflow:visible}tr{break-inside:avoid}body{background:white!important}table{font-size:10pt}}</style>
 <?php if (!$rows): ?><p>No saved timetable for this term.</p><?php endif; ?>
-<form class="d-flex flex-wrap gap-2 my-3">
+<form class="schedule-list-filters d-flex flex-wrap gap-2 my-3">
 <select name="term" aria-label="Term" onchange="this.form.submit()" class="form-select w-auto">
 <?php foreach ($periods as $code=>$item): ?><option value="<?= $code ?>" <?= $period===$code?'selected':'' ?>><?= availabilityEscape($item['academic_year'].' · '.$item['semester_name']) ?></option><?php endforeach; ?></select>
 <?php foreach (['section_code'=>'blocks','faculty'=>'faculty','room_code'=>'rooms','status'=>'statuses'] as $field=>$label):
 $choices=array_unique(array_column($rows,$field));natcasesort($choices); ?>
 <select class="form-select w-auto" aria-label="<?= $label ?>" data-field="<?= $field ?>"><option value="">All <?= $label ?></option>
-<?php foreach ($choices as $value): ?><option><?= availabilityEscape($value) ?></option><?php endforeach; ?></select>
-<?php endforeach; ?><button type="button" class="btn btn-primary" onclick="window.print()">Print / Save PDF</button></form>
+<?php foreach ($choices as $value): ?><option value="<?= availabilityEscape($value) ?>"><?= availabilityEscape($field === 'status' ? ucfirst(strtolower($value)) : $value) ?></option><?php endforeach; ?></select>
+<?php endforeach; ?>
+<button type="button" class="btn btn-primary" onclick="window.print()">Print / Save PDF</button>
+<button type="button" class="btn btn-outline-primary" id="export-schedules" <?= $rows ? '' : 'disabled' ?>>Export CSV for Excel</button>
+</form>
 <?php if ($rows): ?>
-<h2 class="h5"><?= availabilityEscape($periods[$period]['academic_year'].' · '.$periods[$period]['semester_name']) ?></h2>
-<div class="table-responsive"><table class="table table-striped"><thead><tr><th>Day</th><th>Time</th><th>Block</th><th>Subject</th><th>Faculty</th><th>Room</th><th>Status</th></tr></thead><tbody>
+<h2 class="schedule-list-term"><?= availabilityEscape($periods[$period]['academic_year'].' · '.$periods[$period]['semester_name']) ?></h2>
+<p id="matches" class="schedule-list-count" role="status"></p>
+<div class="schedule-list table-responsive"><table class="table table-striped" id="schedule-list"><thead><tr><th scope="col">Day</th><th scope="col">Time</th><th scope="col">Block</th><th scope="col">Subject</th><th scope="col">Faculty</th><th scope="col">Room</th><th scope="col">Status</th></tr></thead><tbody>
 <?php foreach ($rows as $row): ?><tr>
-<?php foreach (['day_of_week'=>ucfirst(strtolower($row['day_of_week'])),'time'=>substr($row['start_time'],0,5).' – '.substr($row['end_time'],0,5),'section_code'=>$row['section_code'],'course'=>$row['subject_code'].' · '.$row['subject_name'],'faculty'=>$row['faculty'],'room_code'=>$row['room_code'],'status'=>$row['status']] as $field=>$value): ?><td data-key="<?= $field ?>"><?= availabilityEscape($value) ?></td><?php endforeach; ?>
-</tr><?php endforeach; ?></tbody></table></div><p id="matches" role="status"></p>
+<?php foreach (['day_of_week'=>ucfirst(strtolower($row['day_of_week'])),'time'=>substr($row['start_time'],0,5).' – '.substr($row['end_time'],0,5),'section_code'=>$row['section_code'],'course'=>$row['subject_name'],'faculty'=>$row['faculty'],'room_code'=>$row['room_code'],'status'=>$row['status']] as $field=>$value): ?>
+<td data-key="<?= $field ?>">
+    <?php if ($field === 'course'): ?><strong><?= availabilityEscape($row['subject_code']) ?></strong> · <?php endif; ?>
+    <?php if ($field === 'status'): ?>
+        <span class="schedule-status" data-status="<?= availabilityEscape($value) ?>"><?= availabilityEscape(ucfirst(strtolower($value))) ?></span>
+    <?php else: ?>
+        <?= availabilityEscape($value) ?>
+    <?php endif; ?>
+</td>
+<?php endforeach; ?>
+</tr><?php endforeach; ?></tbody></table></div>
 <script>
 const filters=[...document.querySelectorAll('select[data-field]')];
+const scheduleTable = document.getElementById('schedule-list');
+const scheduleRows = [...scheduleTable.tBodies[0].rows];
+const exportButton = document.getElementById('export-schedules');
 function filterSchedule(){
  let count=0;
- document.querySelectorAll('tbody tr').forEach(row=>{
-   row.hidden=filters.some(el=>el.value && row.querySelector('[data-key="'+el.dataset.field+'"]').textContent.trim()!==el.value);
+ scheduleRows.forEach(row=>{
+   row.hidden=filters.some(el=>{
+     const cell = row.querySelector('[data-key="'+el.dataset.field+'"]');
+     const value = cell.firstElementChild?.dataset.status ?? cell.textContent.trim();
+     return el.value && value !== el.value;
+   });
    if(!row.hidden) count++;
  });
- document.getElementById('matches').textContent=count+' meetings';
+ document.getElementById('matches').textContent = count === 0 ? 'No meetings match these filters.' : count + (count === 1 ? ' meeting' : ' meetings');
+ exportButton.disabled = count === 0;
 }
+function csvField(cell) {
+ const text = cell.textContent.trim().replace(/\s+/g, ' ');
+ // Keep spreadsheet apps from interpreting schedule data as formulas.
+ const safeText = /^[=+@-]/.test(text) ? "'" + text : text;
+ return '"' + safeText.replace(/"/g, '""') + '"';
+}
+exportButton.addEventListener('click', () => {
+ const exportedRows = [...scheduleTable.tHead.rows, ...scheduleRows.filter(row => !row.hidden)];
+ const csv = exportedRows.map(row => [...row.cells].map(csvField).join(',')).join('\r\n');
+ const url = URL.createObjectURL(new Blob(['\uFEFF', csv + '\r\n'], {type: 'text/csv;charset=utf-8'}));
+ const link = document.createElement('a');
+ link.href = url;
+ link.download = 'schedule-' + document.querySelector('select[name="term"]').value + '.csv';
+ document.body.appendChild(link);
+ link.click();
+ link.remove();
+ setTimeout(() => URL.revokeObjectURL(url), 1000);
+});
 filters.forEach(el=>el.addEventListener('change',filterSchedule));filterSchedule();
 </script><?php endif; ?></main>
 
