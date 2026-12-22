@@ -70,8 +70,8 @@ button:not(:disabled) { cursor: pointer; }
 a.public-button, .public-footer a { text-decoration: none; }
 .public-button:hover:not(:disabled) { background: color-mix(in srgb, var(--public-white) 92%, var(--public-navy)); }
 .public-primary { background: var(--public-gold); }
-.public-header nav a { text-decoration: none; }
-.public-header nav a[aria-current="page"] { font-weight: 700; text-decoration: none; }
+.public-header nav a { font-weight: 700; text-decoration: none; }
+.public-header nav a[aria-current="page"] { text-decoration: none; }
 .public-primary:hover:not(:disabled) { background: color-mix(in srgb, var(--public-gold) 92%, var(--public-navy)); }
 .public-button:disabled { cursor: wait; }
 
@@ -112,6 +112,7 @@ a.public-button, .public-footer a { text-decoration: none; }
     height: 48px;
     border: 0;
     background: var(--public-white);
+    font-weight: 700;
     text-decoration: underline;
 }
 .public-password button:focus-visible { outline-offset: -3px; }
