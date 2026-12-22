@@ -25,10 +25,9 @@ body {
 body > main { flex: 1; width: 100%; }
 
 h1, h2, h3, p { margin: 0; }
-h1, h2, h3 { font-weight: 700; line-height: 1.2; }
-h1 { font-size: 40px; margin-bottom: 16px; }
-h2 { font-size: 28px; margin-bottom: 24px; }
-h3 { font-size: 20px; }
+h1, h2, h3 { font-size: inherit; font-weight: 700; line-height: 1.2; }
+h1 { margin-bottom: 16px; }
+h2 { margin-bottom: 24px; }
 .public-brand small { font-size: inherit; }
 a { color: inherit; text-decoration: underline; }
 a:hover { text-decoration-thickness: 2px; }
@@ -127,8 +126,6 @@ a.public-button, .public-footer a { text-decoration: none; }
 .public-footer nav { column-gap: 8px; row-gap: 0; }
 
 @media (max-width: 767px) {
-    h1 { font-size: 30px; }
-    h2 { font-size: 24px; }
     .public-header-inner { align-items: start; flex-direction: column; }
     .public-section { padding-block: 40px; }
 }
