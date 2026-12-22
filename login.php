@@ -59,375 +59,78 @@ if (session_status() === PHP_SESSION_ACTIVE) {
 
 ?>
 <!DOCTYPE html>
-<html lang="en" data-theme="light">
-
+<html lang="en">
 <head>
     <?php require __DIR__ . '/config/deployment-meta.php'; ?>
-
     <meta charset="utf-8">
-
-    <meta
-        content="width=device-width, initial-scale=1.0"
-        name="viewport"
-    >
-
-    <title>
-        Login | Smart Class Scheduling System
-    </title>
-
-    <meta
-        content="Smart Class Scheduling and Conflict Detection System of Polytechnic Institute of Tabaco"
-        name="description"
-    >
-
-    <meta
-        content="Polytechnic Institute of Tabaco"
-        name="author"
-    >
-
-
-    <!-- =======================================================
-         Favicons
-    ======================================================== -->
-
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Log in | Smart Class Scheduling</title>
     <link rel="icon" href="/img/pita.ico">
-
-    <link rel="preload" as="image" href="/img/pita-optimized.webp" type="image/webp">
-    <link rel="preload" as="style" href="/assets/css/style.min.css">
-    <link rel="stylesheet" href="/css/loading.min.css?v=1">
-
-
-    <!-- =======================================================
-         Google Fonts
-    ======================================================== -->
-
-    <link
-        href="https://fonts.gstatic.com"
-        rel="preconnect"
-    >
-
-    <link
-        href="https://fonts.googleapis.com/css?family=Nunito:400,500,600,700&display=swap"
-        rel="stylesheet"
-    >
-
-
     <link rel="stylesheet" href="/css/ibm-plex-sans-v23.css">
-
-    <!-- =======================================================
-         Vendor CSS Files
-    ======================================================== -->
-
-    <link
-        href="assets/vendor/bootstrap/css/bootstrap.min.css"
-        rel="stylesheet"
-    >
-
-    <link
-        href="/bootstrap-icons/portal-icons.css?v=1"
-        rel="stylesheet"
-    >
-
-
-    <!-- =======================================================
-         NiceAdmin Main CSS
-    ======================================================== -->
-
-    <link
-        href="assets/css/style.min.css"
-        rel="stylesheet"
-    >
-
-
-    <!-- =======================================================
-         Login Custom CSS
-    ======================================================== -->
-
-
-<link rel="stylesheet" href="/css/public-header.css?v=1">
-<link rel="stylesheet" href="/css/theme-mode.min.css?v=38">
-<link rel="stylesheet" href="/css/public-transitions.css?v=3">
-<script src="/js/public-transitions.js?v=1" defer></script>
+    <link rel="stylesheet" href="/css/public-pages.css">
 </head>
-
-
-<body class="home-hero login-page">
-
-<div id="pita-navigation-progress" class="pita-navigation-progress" aria-hidden="true"></div>
-<p id="pita-navigation-status" class="pita-navigation-status" role="status" aria-live="polite"></p>
-
+<body>
 <?php $publicLoginHeader = true; require __DIR__ . '/includes/public-header.php'; ?>
-
-
-
-<!-- =========================================================
-     MAIN
-========================================================= -->
-
-<main>
-
-    <section class="login-section" aria-labelledby="login-title">
-        <?php require __DIR__ . '/includes/hero-stars.php'; ?>
-
-        <div class="container pita-content-width login-layout" data-public-page-content>
-            <div class="login-copy">
-                <p class="login-eyebrow">Administrator sign-in</p>
-                <h1 id="login-title" tabindex="-1" class="login-title">
-                    Sign in
-                    <em class="pressure-hero__accent">to Smart Class Scheduling</em>
-                </h1>
-                <p class="login-description">Sign in to manage and access your academic schedule.</p>
+<main class="public-container public-section">
+    <div class="public-login">
+        <h1 id="login-title" tabindex="-1">Log in</h1>
+        <p>Use the username and password you were given.</p>
+        <?php if (!empty($error)): ?>
+            <p class="login-alert" role="alert">Problem: <?= htmlspecialchars($error, ENT_QUOTES, 'UTF-8') ?></p>
+        <?php endif; ?>
+        <form action="auth/authenticate" method="POST" class="login-form needs-validation">
+            <div>
+                <label for="username">Username</label>
+                <input type="text" name="username" id="username" value="" placeholder="Enter your username" autocomplete="off" autocapitalize="none" spellcheck="false" required aria-describedby="username-error">
+                <p id="username-error" class="invalid-feedback">Please enter your username.</p>
             </div>
-
-            <form
-                action="auth/authenticate"
-                method="POST"
-                class="login-form needs-validation"
-                novalidate
-            >
-                <div class="col-12">
-                    <label
-                        for="username"
-                        class="form-label"
-                    >
-                        Username
-                    </label>
-                    <div class="login-field">
-                        <span class="login-field-icon" aria-hidden="true">
-                            <i class="bi bi-person"></i>
-                        </span>
-                        <input
-                            type="text"
-                            name="username"
-                            id="username"
-                            class="form-control"
-                            value=""
-                            placeholder="Enter your username"
-                            autocomplete="off"
-                            autocapitalize="none"
-                            spellcheck="false"
-                            required
-                        >
-                        <div class="invalid-feedback">
-                            Please enter your username.
-                        </div>
-                    </div>
+            <div>
+                <label for="password">Password</label>
+                <div class="public-password">
+                    <input type="password" name="password" id="password" placeholder="Enter your password" autocomplete="new-password" required aria-describedby="password-error">
+                    <button type="button" id="togglePassword" aria-label="Show password" hidden><span id="passwordIcon">Show</span></button>
                 </div>
-                <div class="col-12">
-                    <label
-                        for="password"
-                        class="form-label"
-                    >
-                        Password
-                    </label>
-                    <div class="login-field">
-                        <span class="login-field-icon" aria-hidden="true">
-                            <i class="bi bi-lock"></i>
-                        </span>
-                        <input
-                            type="password"
-                            name="password"
-                            id="password"
-                            class="form-control"
-                            placeholder="Enter your password"
-                            autocomplete="new-password"
-                            required
-                        >
-                        <button
-                            type="button"
-                            class="password-toggle"
-                            id="togglePassword"
-                            aria-label="Show password"
-                        >
-                            <i
-                                class="bi bi-eye"
-                                id="passwordIcon"
-                            ></i>
-                        </button>
-                        <div class="invalid-feedback">
-                            Please enter your password.
-                        </div>
-                    </div>
-                </div>
-            <?php if (!empty($error)): ?>
-                <div
-                    class="login-alert"
-                    role="alert"
-                >
-                    <?= htmlspecialchars($error) ?>
-                    <button
-                        type="button"
-                        class="btn-close"
-                        aria-label="Close"
-                    ></button>
-                </div>
-            <?php endif; ?>
-                <div class="col-12">
-                    <button
-                        type="submit"
-                        class="btn primary-button login-button w-100" data-public-primary-cta
-                        data-loading-label="Signing in…"
-                    >
-                        Sign in <span class="btn-arrow" aria-hidden="true">→</span>
-                    </button>
-                </div>
-                <div class="login-footnotes">
-                    <p>For scheduling administrators only</p>
-                    <a href="/index.php"><span aria-hidden="true">←</span> Back to homepage</a>
-                </div>
-            </form>
+                <p id="password-error" class="invalid-feedback">Please enter your password.</p>
+            </div>
+            <button type="submit" class="public-button public-primary" data-loading-label="Logging in...">Log in</button>
+        </form>
+        <div class="public-login-notes">
+            <p>Only for scheduling administrators.</p>
+            <p>Forgot your password? Email the registrar at <a href="mailto:registrar@example.com">registrar@example.com</a>.</p>
+            <a class="public-back" href="/index.php">&larr; Back to home</a>
         </div>
-    </section>
-
+    </div>
 </main>
 <?php require __DIR__ . '/includes/footer.php'; ?>
-
-
-<!-- =========================================================
-     BACK TO TOP
-========================================================= -->
-
-
-
-
-<!-- =========================================================
-     VENDOR JS FILES
-========================================================= -->
-
-
-
-<!-- =========================================================
-     NICEADMIN MAIN JS
-========================================================= -->
-
-<script src="assets/js/main.min.js?v=2"></script>
-
-
-<!-- =========================================================
-     LOGIN JAVASCRIPT
-========================================================= -->
-
 <script>
+const form = document.querySelector('.login-form');
+const password = document.getElementById('password');
+const toggle = document.getElementById('togglePassword');
+const submit = form.querySelector('[type="submit"]');
 
-document.addEventListener("DOMContentLoaded", function () {
-
-    const loginAlert = document.querySelector(".login-alert");
-    loginAlert?.querySelector(".btn-close")?.addEventListener("click", () => {
-        loginAlert.remove();
-        document.getElementById("username")?.focus();
-    });
-
-    /*
-    |--------------------------------------------------------------------------
-    | Password Show / Hide
-    |--------------------------------------------------------------------------
-    */
-
-    const togglePassword =
-        document.getElementById("togglePassword");
-
-    const password =
-        document.getElementById("password");
-
-    const passwordIcon =
-        document.getElementById("passwordIcon");
-
-
-    if (togglePassword && password && passwordIcon) {
-
-        togglePassword.addEventListener("click", function () {
-
-            if (password.type === "password") {
-
-                password.type = "text";
-
-                passwordIcon.classList.remove("bi-eye");
-
-                passwordIcon.classList.add("bi-eye-slash");
-
-                togglePassword.setAttribute(
-                    "aria-label",
-                    "Hide password"
-                );
-
-            } else {
-
-                password.type = "password";
-
-                passwordIcon.classList.remove("bi-eye-slash");
-
-                passwordIcon.classList.add("bi-eye");
-
-                togglePassword.setAttribute(
-                    "aria-label",
-                    "Show password"
-                );
-
-            }
-
-        });
-
-    }
-
-
-    /*
-    |--------------------------------------------------------------------------
-    | Bootstrap Form Validation
-    |--------------------------------------------------------------------------
-    */
-
-    const forms =
-        document.querySelectorAll(".needs-validation");
-
-
-    Array.from(forms).forEach(function (form) {
-
-        form.addEventListener(
-            "submit",
-            function (event) {
-
-                if (!form.checkValidity()) {
-
-                    event.preventDefault();
-
-                    event.stopPropagation();
-
-                }
-
-                form.classList.add("was-validated");
-
-            },
-            false
-        );
-
-    });
-
-
-    /*
-    |--------------------------------------------------------------------------
-    | Auto Focus Username
-    |--------------------------------------------------------------------------
-    */
-
-    const username =
-        document.getElementById("username");
-
-
-    if (username && !window.matchMedia("(max-width: 767px)").matches) {
-
-        username.focus();
-
-    }
-
+toggle.hidden = false;
+toggle.addEventListener('click', () => {
+    const show = password.type === 'password';
+    password.type = show ? 'text' : 'password';
+    document.getElementById('passwordIcon').textContent = show ? 'Hide' : 'Show';
+    toggle.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
 });
 
+form.noValidate = true;
+form.addEventListener('submit', event => {
+    if (!form.checkValidity()) {
+        event.preventDefault();
+        form.classList.add('was-validated');
+        form.querySelector('input:invalid').focus();
+        return;
+    }
+    submit.disabled = true;
+    submit.textContent = submit.dataset.loadingLabel;
+});
+window.addEventListener('pageshow', () => {
+    submit.disabled = false;
+    submit.textContent = 'Log in';
+});
 </script>
-
-
-
-<script src="/js/home-header.js?v=3" defer></script>
-<script src="/js/loading.min.js?v=1" defer></script>
 </body>
-
 </html>
-
