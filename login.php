@@ -68,7 +68,7 @@ if (session_status() === PHP_SESSION_ACTIVE) {
     <title>Log in | Smart Class Scheduling</title>
     <link rel="icon" href="/img/pita.ico">
     <link rel="stylesheet" href="/css/ibm-plex-sans-v23.css">
-    <link rel="stylesheet" href="/css/public-pages.css">
+    <link rel="stylesheet" href="/css/public-pages.css?v=2">
 </head>
 <body class="page-login">
 <?php $publicLoginHeader = true; require __DIR__ . '/includes/public-header.php'; ?>
