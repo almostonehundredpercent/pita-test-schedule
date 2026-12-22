@@ -14,7 +14,7 @@ if (PHP_SAPI !== 'cli' && getenv('PITA_PROFILE_REQUESTS') === '1') {
     <link rel="icon" href="/img/pita.ico">
     <link rel="apple-touch-icon" href="/img/pita-optimized.png">
     <link rel="stylesheet" href="/css/ibm-plex-sans-v23.css">
-    <link rel="stylesheet" href="/css/public-pages.css?v=3">
+    <link rel="stylesheet" href="/css/public-pages.css?v=4">
 </head>
 <body id="home">
 <?php require __DIR__ . '/includes/public-header.php'; ?>

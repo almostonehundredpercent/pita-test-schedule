@@ -67,8 +67,7 @@ button:not(:disabled) { cursor: pointer; }
     font-weight: 700;
     text-align: center;
 }
-a.public-button { text-decoration: none; }
-a.public-button:hover { text-decoration: underline; }
+a.public-button, .public-footer a { text-decoration: none; }
 .public-button:hover:not(:disabled) { background: color-mix(in srgb, var(--public-white) 92%, var(--public-navy)); }
 .public-primary { background: var(--public-gold); }
 .public-header nav a { text-decoration: none; }
