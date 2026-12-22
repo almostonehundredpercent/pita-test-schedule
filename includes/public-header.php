@@ -8,7 +8,9 @@
         <nav id="homepage-navigation" aria-label="Main navigation">
             <a href="/index.php#home"<?= empty($publicLoginHeader) ? ' aria-current="page"' : '' ?>>Home</a>
             <a href="/index.php#how">How it works</a>
-            <a href="/login" class="public-button public-primary"<?= !empty($publicLoginHeader) ? ' aria-current="page"' : '' ?>>Log in</a>
+            <?php if (empty($publicLoginHeader)): ?>
+                <a href="/login" class="public-button public-primary">Log in</a>
+            <?php endif; ?>
         </nav>
     </div>
 </header>

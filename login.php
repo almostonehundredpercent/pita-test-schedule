@@ -51,9 +51,10 @@ if (isset($_SESSION['user_id']) && isset($_SESSION['role'])) {
 */
 
 $error = $_SESSION['login_error'] ?? '';
+$previousUsername = $error !== '' ? ($_SESSION['login_error_username'] ?? '') : '';
 
 if (session_status() === PHP_SESSION_ACTIVE) {
-    unset($_SESSION['login_error']);
+    unset($_SESSION['login_error'], $_SESSION['login_error_username']);
     session_write_close();
 }
 
@@ -69,7 +70,7 @@ if (session_status() === PHP_SESSION_ACTIVE) {
     <link rel="stylesheet" href="/css/ibm-plex-sans-v23.css">
     <link rel="stylesheet" href="/css/public-pages.css">
 </head>
-<body>
+<body class="page-login">
 <?php $publicLoginHeader = true; require __DIR__ . '/includes/public-header.php'; ?>
 <main class="public-container public-section">
     <div class="public-login">
@@ -81,14 +82,14 @@ if (session_status() === PHP_SESSION_ACTIVE) {
         <form action="auth/authenticate" method="POST" class="login-form needs-validation">
             <div>
                 <label for="username">Username</label>
-                <input type="text" name="username" id="username" value="" placeholder="Enter your username" autocomplete="off" autocapitalize="none" spellcheck="false" required aria-describedby="username-error">
+                <input type="text" name="username" id="username" value="<?= htmlspecialchars($previousUsername, ENT_QUOTES, 'UTF-8') ?>" placeholder="Enter your username" autocomplete="username" autocapitalize="none" spellcheck="false" autofocus required aria-describedby="username-error">
                 <p id="username-error" class="invalid-feedback">Please enter your username.</p>
             </div>
             <div>
                 <label for="password">Password</label>
                 <div class="public-password">
-                    <input type="password" name="password" id="password" placeholder="Enter your password" autocomplete="new-password" required aria-describedby="password-error">
-                    <button type="button" id="togglePassword" aria-label="Show password" hidden><span id="passwordIcon">Show</span></button>
+                    <input type="password" name="password" id="password" placeholder="Enter your password" autocomplete="current-password" required aria-describedby="password-error">
+                    <button type="button" id="togglePassword" aria-label="Show password" aria-pressed="false" aria-controls="password" hidden><span id="passwordIcon">Show</span></button>
                 </div>
                 <p id="password-error" class="invalid-feedback">Please enter your password.</p>
             </div>
@@ -114,6 +115,7 @@ toggle.addEventListener('click', () => {
     password.type = show ? 'text' : 'password';
     document.getElementById('passwordIcon').textContent = show ? 'Hide' : 'Show';
     toggle.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+    toggle.setAttribute('aria-pressed', String(show));
 });
 
 form.noValidate = true;

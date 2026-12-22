@@ -13,11 +13,16 @@
 }
 
 body {
+    min-height: 100svh;
+    display: flex;
+    flex-direction: column;
     margin: 0;
     background: var(--public-white);
     color: var(--public-navy);
     font: 400 18px/1.6 "IBM Plex Sans", sans-serif;
 }
+
+body > main { flex: 1; width: 100%; }
 
 h1, h2, h3, p { margin: 0; }
 h1, h2, h3 { font-weight: 700; line-height: 1.2; }
@@ -85,7 +90,7 @@ a.public-button:hover { text-decoration: underline; }
 }
 .public-benefits > div { padding-block: 16px; border-top: 1px solid var(--public-border); }
 
-.public-login { max-width: 440px; margin-inline: auto; }
+.public-login { max-width: 440px; margin: 0; }
 .login-form { display: grid; gap: 24px; margin-top: 24px; }
 .login-form label { display: block; font-weight: 700; margin-bottom: 6px; }
 .login-form input {

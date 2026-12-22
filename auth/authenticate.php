@@ -106,6 +106,7 @@ if ($username === '' || $password === '') {
     $_SESSION['login_error'] =
         'Please enter your username and password.';
 
+    $_SESSION['login_error_username'] = $username;
     redirect('login');
 }
 
@@ -156,6 +157,7 @@ try {
         $_SESSION['login_error'] =
             'Invalid username or password.';
 
+        $_SESSION['login_error_username'] = $username;
         redirect('login');
     }
 
@@ -181,6 +183,7 @@ try {
         $_SESSION['login_error'] =
             'Invalid username or password.';
 
+        $_SESSION['login_error_username'] = $username;
         redirect('login');
     }
 
@@ -209,6 +212,7 @@ try {
             ? 'This student number has already been verified on another account. Use your own student ID or contact the registrar.'
             : 'Your account is not active.';
 
+        $_SESSION['login_error_username'] = $username;
         redirect('login');
     }
 
@@ -219,6 +223,7 @@ try {
 
     if (!in_array($user['role'], ['SUPER_ADMIN','SCHEDULING_ADMIN'], true)) {
         $_SESSION['login_error'] = 'Only scheduling administrators can sign in.';
+        $_SESSION['login_error_username'] = $username;
         redirect('login');
         exit;
     }
@@ -328,6 +333,7 @@ try {
             $_SESSION['login_error'] =
                 'Invalid account role.';
 
+            $_SESSION['login_error_username'] = $username;
             redirect('login');
 
             break;
@@ -351,6 +357,7 @@ try {
     $_SESSION['login_error'] =
         'Unable to process your login at this time. Please try again.';
 
+    $_SESSION['login_error_username'] = $username;
     redirect('login');
 }
 
