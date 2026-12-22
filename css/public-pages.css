@@ -43,7 +43,7 @@ button:not(:disabled) { cursor: pointer; }
     gap: 12px;
 }
 .public-header-inner { justify-content: space-between; padding-block: 12px; }
-.public-brand { line-height: 1.25; }
+.public-brand { line-height: 1.25; text-decoration: none; }
 .public-brand img { flex: none; }
 .public-brand :is(strong, small) { display: block; }
 .public-header nav, .public-actions, .public-footer nav { flex-wrap: wrap; }
@@ -65,7 +65,9 @@ button:not(:disabled) { cursor: pointer; }
 a.public-button { text-decoration: none; }
 a.public-button:hover { text-decoration: underline; }
 .public-button:hover:not(:disabled) { background: color-mix(in srgb, var(--public-white) 92%, var(--public-navy)); }
-.public-primary { border-color: transparent; background: var(--public-gold); }
+.public-primary { background: var(--public-gold); }
+.public-header nav a { text-decoration: underline; }
+.public-header nav a[aria-current="page"] { font-weight: 700; text-decoration: none; }
 .public-primary:hover:not(:disabled) { background: color-mix(in srgb, var(--public-gold) 92%, var(--public-navy)); }
 .public-button:disabled { cursor: wait; }
 

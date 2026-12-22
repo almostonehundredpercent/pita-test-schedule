@@ -6,7 +6,7 @@
             <a href="/index.php#home">Home</a><span aria-hidden="true">&middot;</span>
             <a href="/index.php#how">How it works</a><span aria-hidden="true">&middot;</span>
             <a href="/login">Log in</a><span aria-hidden="true">&middot;</span>
-            <a href="mailto:registrar@example.com">registrar@example.com</a>
+            <a href="mailto:<?= $publicContactEmail ?>"><?= $publicContactEmail ?></a>
         </nav>
     </div>
 </footer>

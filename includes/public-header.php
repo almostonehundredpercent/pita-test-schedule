@@ -1,3 +1,4 @@
+<?php $publicContactEmail = 'pita.educ.888@gmail.com'; ?>
 <header class="public-header">
     <div class="public-container public-header-inner">
         <a class="public-brand" href="/index.php">

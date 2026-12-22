@@ -45,8 +45,8 @@ if (PHP_SAPI !== 'cli' && getenv('PITA_PROFILE_REQUESTS') === '1') {
     </section>
     <section class="public-section">
         <h2>Who can log in?</h2>
-        <p>Only scheduling administrators can log in. Need an account? Email the registrar at <a href="mailto:registrar@example.com">registrar@example.com</a>.</p>
-        <div class="public-actions"><a class="public-button" href="/login">Log in</a></div>
+        <p>Only scheduling administrators can log in. Need an account? Email the school at <a href="mailto:<?= $publicContactEmail ?>"><?= $publicContactEmail ?></a>.</p>
+        <div class="public-actions"><a class="public-button public-primary" href="/login">Log in</a></div>
     </section>
 </main>
 <?php require __DIR__ . '/includes/footer.php'; ?>

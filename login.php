@@ -96,7 +96,7 @@ if (session_status() === PHP_SESSION_ACTIVE) {
         </form>
         <div class="public-login-notes">
             <p>Only for scheduling administrators.</p>
-            <p>Forgot your password? Email the registrar at <a href="mailto:registrar@example.com">registrar@example.com</a>.</p>
+            <p>Forgot your password? Email the school at <a href="mailto:<?= $publicContactEmail ?>"><?= $publicContactEmail ?></a>.</p>
             <a class="public-back" href="/index.php">&larr; Back to home</a>
         </div>
     </div>
