@@ -6,7 +6,7 @@ require_once __DIR__ . '/../config/database.php';
 
 
 require_once __DIR__ . '/scheduling-term.php';
-$term = currentSchedulingTerm($pdo);
+$term = workingSchedulingTerm($pdo);
 
 
 date_default_timezone_set('Asia/Manila');
@@ -34,11 +34,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         $action = (string)($_POST['action'] ?? '');
         if ($action === 'delete') {
+            if (!$term || ($_POST['period'] ?? '') !== calendarKey($term)) {
+                throw new RuntimeException('The working semester changed. Reload the faculty hours.');
+            }
             $id = filter_var($_POST['id'] ?? null, FILTER_VALIDATE_INT);
             if (!$id || $id < 1) {
                 throw new RuntimeException('Choose a valid availability record.');
             }
-            $delete = $pdo->prepare('DELETE FROM instructor_availability WHERE id = ? AND ((academic_year_id = ? AND semester_id = ?) OR (academic_year_id IS NULL AND semester_id IS NULL)) RETURNING instructor_id');
+            $defaults = empty($term['planning']) ? ' OR (academic_year_id IS NULL AND semester_id IS NULL)' : '';
+            $delete = $pdo->prepare("DELETE FROM instructor_availability WHERE id = ? AND ((academic_year_id = ? AND semester_id = ?)$defaults) RETURNING instructor_id");
             $delete->execute([(int)$id, $term['year_id'] ?? 0, $term['semester_id'] ?? 0]);
             $instructorId = (int)$delete->fetchColumn();
             if (!$instructorId) throw new RuntimeException('This period has already been removed or the active term changed. Check the current hours.');
@@ -47,14 +51,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $instructorId = filter_var($_POST['instructor_id'] ?? null, FILTER_VALIDATE_INT);
             $yearId = filter_var($_POST['academic_year_id'] ?? null, FILTER_VALIDATE_INT);
             $semesterId = filter_var($_POST['semester_id'] ?? null, FILTER_VALIDATE_INT);
-            $type = (string)($_POST['availability'] ?? '');
+            $type = 'AVAILABLE';
             $selectedDays = $_POST['days'] ?? [];
             $hours = $_POST['hours'] ?? [];
             if (!$instructorId || !$term || $yearId !== (int)$term['year_id'] || $semesterId !== (int)$term['semester_id']) {
                 throw new RuntimeException('Select a faculty member and activate the academic year and semester.');
             }
-            if (!in_array($type, $availabilityTypes, true) || !is_array($selectedDays) || !$selectedDays || !is_array($hours)) {
-                throw new RuntimeException('Choose a time status and at least one teaching day.');
+            if (!is_array($selectedDays) || !$selectedDays || !is_array($hours)) {
+                throw new RuntimeException('Choose at least one teaching day.');
             }
 
             $newPeriods = [];
@@ -86,7 +90,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $insert->execute([$instructorId,$yearId,$semesterId,$day,$start,$end,$type]);
             }
             $pdo->commit();
-            $_SESSION['instructor_availability_flash'] = ['type'=>'success','message'=>'Weekly hours saved. Choose subject preferences separately.'];
+            $_SESSION['instructor_availability_flash'] = ['type'=>'success','message'=>'Weekly hours saved. Review Faculty Teaching Assignments.'];
         } else {
             throw new RuntimeException('Choose a valid action.');
         }
@@ -114,8 +118,6 @@ if (isset($_SESSION['instructor_availability_flash'])) {
 }
 
 $instructors = adminPreparedQuery($pdo, "SELECT id, employee_number, first_name, middle_name, last_name FROM instructors WHERE status = 'ACTIVE' ORDER BY last_name, first_name")->fetchAll(PDO::FETCH_ASSOC);
-$years = adminPreparedQuery($pdo, "SELECT id, academic_year FROM academic_years WHERE status = 'ACTIVE' ORDER BY academic_year DESC LIMIT 1")->fetchAll(PDO::FETCH_ASSOC);
-$semesters = adminPreparedQuery($pdo, "SELECT id, semester_name FROM semesters WHERE status = 'ACTIVE' ORDER BY id LIMIT 1")->fetchAll(PDO::FETCH_ASSOC);
 $formDays = is_array($_POST['days'] ?? null) ? $_POST['days'] : [];
 $periods = adminPreparedQuery($pdo, "
     SELECT ia.id, ia.instructor_id, ia.day_of_week, ia.start_time, ia.end_time, ia.availability,
@@ -172,7 +174,8 @@ require __DIR__ . '/includes/admin-header.php';
     <h1 class="faculty-hours-title">Faculty hours</h1>
 
     <section class="section">
-        <p class="availability-intro">Set when instructors can teach or mark time periods they cannot teach. The scheduling workflow checks these periods when generating and reviewing timetables.</p>
+        <?php if (!$term): ?><p class="alert alert-warning">No current term. <a href="semesters">Check semester dates</a> or <a href="schedule-workflow">plan ahead</a>.</p>
+        <?php elseif (!empty($term['planning'])): ?><p class="alert alert-warning">Planning ahead for <?= availabilityEscape($term['academic_year'].' · '.$term['semester_name']) ?>. All-semester defaults are shared.</p><?php endif; ?>
 
         <?php if ($message !== ''): ?>
             <div class="alert alert-<?= availabilityEscape($messageType) ?> alert-dismissible fade show" role="alert">
@@ -198,35 +201,14 @@ require __DIR__ . '/includes/admin-header.php';
                                     <?php endforeach; ?>
                                 </select>
                             </div>
-                            <div class="faculty-hours-pair"><div>
-                                    <label class="form-label" for="academic_year_id">Academic year</label>
-                                    <select class="form-select" id="academic_year_id" name="academic_year_id" required>
-                                        <option value="">Select year</option>
-                                        <?php foreach ($years as $year): ?>
-                                            <option value="<?= (int)$year['id'] ?>" selected><?= availabilityEscape($year['academic_year']) ?></option>
-                                        <?php endforeach; ?>
-                                    </select>
-                                </div>
-                                <div>
-                                    <label class="form-label" for="semester_id">Semester</label>
-                                    <select class="form-select" id="semester_id" name="semester_id" required>
-                                        <option value="">Select semester</option>
-                                        <?php foreach ($semesters as $semester): ?>
-                                            <option value="<?= (int)$semester['id'] ?>" selected><?= availabilityEscape(strtolower($semester['semester_name'])) ?></option>
-                                        <?php endforeach; ?>
-                                    </select>
-                                </div>
-                            </div>
                             <div class="faculty-hours-field">
-                                <label class="form-label" for="availability">Time status</label>
-                                <select class="form-select" id="availability" name="availability" required>
-                                    <option value="AVAILABLE">Available</option>
-                                    <option value="UNAVAILABLE" <?= ($_POST['availability'] ?? '') === 'UNAVAILABLE' ? 'selected' : '' ?>>Unavailable</option>
-                                </select>
+                                <strong><?= $term ? availabilityEscape($term['academic_year'].' · '.$term['semester_name']) : 'No active term' ?></strong>
+                                <input type="hidden" name="academic_year_id" value="<?= (int)($term['year_id'] ?? 0) ?>">
+                                <input type="hidden" name="semester_id" value="<?= (int)($term['semester_id'] ?? 0) ?>">
                             </div>
                             <fieldset class="faculty-hours-week">
                                 <legend>Weekly teaching hours</legend>
-                                <p class="availability-help">Select every teaching day. This term’s hours replace the weekly defaults. Blocked times still apply.</p>
+                                <p class="availability-help">Enter available hours only. Save another period for a split day. Once saved, only these hours apply this term. Existing blocked times still apply.</p>
                                 <details class="faculty-date-disclosure">
                                     <summary>Find a weekday by date</summary>
                                     <label for="preferred-date" class="small mt-2">Selects a repeating weekday for the semester.</label>
@@ -293,12 +275,16 @@ require __DIR__ . '/includes/admin-header.php';
                                             <td role="cell" class="faculty-time"><?= availabilityEscape($timeLabel) ?></td>
                                             <td role="cell" class="faculty-status"><span class="faculty-status-label <?= $isAvailable ? 'available' : 'unavailable' ?>"><?= $isAvailable ? 'Available' : 'Unavailable' ?></span></td>
                                             <td role="cell" class="text-end faculty-action">
+                                                <?php if (!$term || (!empty($term['planning']) && !$period['academic_year'])): ?>Shared hours
+                                                <?php else: ?>
                                                 <form method="post" class="d-inline" onsubmit="return confirm('Remove this instructor time period?');">
+                                                    <input type="hidden" name="period" value="<?= calendarKey($term) ?>">
                                                     <input type="hidden" name="csrf_token" value="<?= availabilityEscape($_SESSION['instructor_availability_csrf']) ?>">
                                                     <input type="hidden" name="action" value="delete">
                                                     <input type="hidden" name="id" value="<?= (int)$period['id'] ?>">
                                                     <button type="submit" class="btn faculty-delete" aria-label="<?= availabilityEscape('Delete period for ' . $instructorName . ', ' . $dayLabel . ' ' . $timeLabel) ?>"><i class="bi bi-trash" aria-hidden="true"></i><span class="visually-hidden">Remove</span></button>
                                                 </form>
+                                                <?php endif; ?>
                                             </td>
                                         </tr>
                                     <?php endforeach; ?>
@@ -401,11 +387,11 @@ const saveButton = availabilityForm.querySelector('button[type="submit"]');
 const saveHelp = document.getElementById('availability-save-help');
 function updateSaveState() {
     const hasDay = days.some(day => day.checked);
-    const hasPeriod = availabilityForm.elements.academic_year_id.value && availabilityForm.elements.semester_id.value;
+    const hasPeriod = Number(availabilityForm.elements.academic_year_id.value) > 0 && Number(availabilityForm.elements.semester_id.value) > 0;
     const missing = !faculty.value && !hasDay ? 'Select an instructor and at least one day.'
         : !faculty.value ? 'Select an instructor.'
         : !hasDay ? 'Select at least one day.'
-        : !hasPeriod ? 'Select an academic year and semester.'
+        : !hasPeriod ? 'Activate a semester in Academic setup.'
         : '';
     saveButton.disabled = Boolean(missing);
     saveHelp.hidden = !missing;

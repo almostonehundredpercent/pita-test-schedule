@@ -64,7 +64,7 @@ $currentPage = basename($_SERVER['PHP_SELF']);
     <ul class="sidebar-nav" id="sidebar-nav">
 
         <?php foreach ([
-            'Scheduling' => ['schedule-workflow'=>'Weekly timetable','instructor-availability'=>'Faculty hours','faculty-preferences'=>'Subject preferences','term-timetables'=>'View & print schedules'],
+            'Scheduling' => ['schedule-workflow'=>'Weekly timetable','instructor-availability'=>'Faculty hours','faculty-preferences'=>'Faculty Teaching Assignments','term-timetables'=>'View & print schedules'],
             'Academic setup' => ['academic-years'=>'Academic years','semesters'=>'Semesters','programs'=>'Programs','year-levels'=>'Year levels','subjects'=>'Subjects','program-subjects'=>'Curriculum'],
             'Resources' => ['instructors'=>'Faculty','sections'=>'Blocks','rooms'=>'Rooms']
         ] as $group => $pages): ?>

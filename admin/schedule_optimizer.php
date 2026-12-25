@@ -357,7 +357,9 @@ function schedulePlacementCost(array $candidate, array $placements, array $daily
     foreach ($attendees as $attendee) {
         $sameDay = [];
         foreach ($placements as $placed) {
-            $placedAttendees = $placed['student_ids'] ?: ['cohort:' . $placed['cohort_key']];
+            // Existing timetable rows may only identify the section.
+            $placedAttendees = ($placed['student_ids'] ?? [])
+                ?: ['cohort:' . ($placed['cohort_key'] ?? 'section:' . (int)$placed['section_id'])];
             if (in_array($attendee, $placedAttendees, true)
                 && strtoupper((string)$placed['day_of_week']) === strtoupper((string)$candidate['day_of_week'])) {
                 $sameDay[] = $placed;
@@ -445,7 +447,7 @@ function optimizeSchedule(array $input, int $budgetMs = 2500): array
                 'subject_code' => (string)($demand['subject_code'] ?? ''),
                 'session_type' => (string)($demand['session_type'] ?? 'CLASS'),
                 'reason' => ($demand['instructor_ids'] ?? null) === []
-                    ? 'No active instructor is qualified. Update Subject preferences.'
+                    ? 'No active instructor is qualified. Update Faculty Teaching Assignments.'
                     : sprintf('No matching %s with %d seats and %d continuous minutes fits faculty hours on %s.',
                     strtolower($demand['required_room_type'] ?? 'classroom'), $demand['required_capacity'] ?? 0,
                     $demand['duration_minutes'], implode(', ', scheduleSectionDays($demand) ?? ['available days'])),

@@ -6,7 +6,7 @@ require_once __DIR__.'/scheduling-term.php';
 function availabilityEscape(mixed $value): string {
     return htmlspecialchars((string)$value, ENT_QUOTES, 'UTF-8');
 }
-$term = currentSchedulingTerm($pdo);
+$term = workingSchedulingTerm($pdo);
 
 $terms=$pdo->query("SELECT DISTINCT ay.id AS year_id,sem.id AS semester_id,ay.academic_year,sem.semester_name FROM schedules s JOIN academic_years ay ON ay.id=s.academic_year_id JOIN semesters sem ON sem.id=s.semester_id WHERE s.status IN ('DRAFT','APPROVED','PUBLISHED') ORDER BY ay.academic_year DESC,sem.id")->fetchAll(PDO::FETCH_ASSOC);
 function periodKey(array $row): string { return $row['year_id'].'-'.$row['semester_id']; }
@@ -47,7 +47,12 @@ $firstName = $nameParts[0] ?? $fullname;
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link href="../css/admin-theme.min.css?v=3" rel="stylesheet">
     <link href="/css/term-timetables.css" rel="stylesheet">
-</head>
+<style>@media print{
+#main #schedule-list {width:100%!important;min-width:0!important;table-layout:fixed;font-size:9pt}
+#main #schedule-list :is(td,th) {padding:4pt 2pt!important;white-space:normal!important;overflow:visible!important;text-overflow:clip!important;overflow-wrap:anywhere;max-width:none!important}
+#main #schedule-list th:first-child{width:68pt!important}
+#main #schedule-list tr{break-inside:avoid}
+}</style></head>
 <body>
 
 <?php

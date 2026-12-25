@@ -2334,6 +2334,7 @@ foreach ($sections as $section) {
 
                                 <option
                                     value="<?= (int) $program['id'] ?>"
+                                    data-code="<?= htmlspecialchars($program['program_code'], ENT_QUOTES, 'UTF-8') ?>"
                                 >
 
                                     <?= htmlspecialchars(
@@ -2382,6 +2383,7 @@ foreach ($sections as $section) {
 
                                 <option
                                     value="<?= (int) $yearLevel['id'] ?>"
+                                    data-level="<?= (int)$yearLevel['year_number'] ?>"
                                 >
 
                                     <?= htmlspecialchars(

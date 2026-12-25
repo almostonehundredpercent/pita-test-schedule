@@ -563,6 +563,13 @@ if (
 
             // ---------------------------------------------
             $previousYear = beginTermChange($pdo);
+            require_once __DIR__.'/scheduling-term.php';
+            foreach (schedulingCalendar($pdo) as $period) {
+                if ((int)$period['year_id']===$id && ($startDate>$period['start_date'] || $endDate<$period['end_date'])) {
+                    throw new RuntimeException('Keep all semester dates inside this academic year.');
+                }
+            }
+
             // IF ACTIVE, CLOSE OTHER ACTIVE YEARS
             // ---------------------------------------------
 

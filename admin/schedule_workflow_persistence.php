@@ -1,6 +1,33 @@
 <?php
 declare(strict_types=1);
 
+function timetableRevision(array $rows): string
+{
+    $meetings = [];
+    foreach ($rows as $row) {
+        $meetings[(int)$row['id']] = [
+            $row['status'], (int)$row['section_id'], (int)$row['subject_id'],
+            (int)$row['instructor_id'], (int)$row['room_id'],
+            $row['day_of_week'], $row['start_time'], $row['end_time']
+        ];
+    }
+    ksort($meetings);
+    return hash('sha256', serialize($meetings));
+}
+
+// Call inside the workflow transaction after taking the schedules lock.
+function checkTimetableRevision(PDO $pdo, int $year, int $semester, string $revision): void
+{
+    $query = $pdo->prepare('SELECT s.id, s.status, s.section_id, s.subject_id, s.instructor_id,
+        s.room_id, t.day_of_week, t.start_time, t.end_time
+        FROM schedules s JOIN time_slots t ON t.id=s.time_slot_id
+        WHERE s.academic_year_id=? AND s.semester_id=?');
+    $query->execute([$year, $semester]);
+    if ($revision !== timetableRevision($query->fetchAll(PDO::FETCH_ASSOC))) {
+        throw new RuntimeException('The timetable changed. Review the latest classes before trying again. No changes were saved.');
+    }
+}
+
 /** Save PostgreSQL draft placements and their dependent records in the caller's transaction. */
 function insertPostgresWorkflowDraft(PDO $pdo, int $yearId, int $semesterId, int $userId, array $placements): int
 {

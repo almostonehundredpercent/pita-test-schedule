@@ -316,7 +316,7 @@ function loadScheduleOptimizationInput(PDO $pdo, int $yearId, int $semesterId): 
     $semesterStmt = $pdo->prepare('SELECT semester_name FROM semesters WHERE id = ?');
     $semesterStmt->execute([$semesterId]);
     $semesterName = (string)($semesterStmt->fetchColumn() ?: '');
-    $semesterCodes = semesterCodes($semesterName);
+    $semesterCodes = semesterCodes(termCurriculum($pdo,$yearId,$semesterId,$semesterName));
 
     $sections = adminPreparedQuery($pdo, "SELECT sec.id AS section_id, sec.program_id, sec.section_code, sec.capacity, sec.meeting_pattern, yl.year_number, p.department
         FROM sections sec JOIN year_levels yl ON yl.id = sec.year_level_id JOIN programs p ON p.id = sec.program_id AND p.status = 'ACTIVE'

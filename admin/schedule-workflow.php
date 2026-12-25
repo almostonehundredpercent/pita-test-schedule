@@ -4,7 +4,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/includes/require-admin.php';
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/schedule_conflict_helper.php';
-require_once __DIR__ . '/schedule_optimizer.php';
+require_once __DIR__ . '/faculty-assignments.php';
 require_once __DIR__ . '/schedule_optimizer_data.php';
 require_once __DIR__ . '/schedule_workflow_persistence.php';
 require_once __DIR__ . '/schedule_workflow_moves.php';
@@ -183,7 +183,7 @@ function verifyDraftForPublication(PDO $pdo, int $year, int $semester): void
         unset($matches);
         $teacher = (int)$row['instructor_id'];
         $label = $row['section_code'].' / '.$demand['subject_code'];
-        if (!in_array($teacher,$demand['instructor_ids'],true)) throw new RuntimeException($label.' requires a qualified instructor. Check Subject preferences.');
+        if (!in_array($teacher,$demand['instructor_ids'],true)) throw new RuntimeException($label.' requires a qualified instructor. Check Faculty Teaching Assignments.');
         $candidate = $row + $demand + ['room_capacity'=>$room['capacity'],'room_type'=>$room['type']];
         [$hours] = instructorAvailabilityForClass($state['instructor_availability'][$teacher],$candidate);
         if (!scheduleAvailabilityAllows($hours,$candidate,true) || !scheduleCandidateFits($candidate,$state)) {
@@ -227,7 +227,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $yearId = (int)($_POST['academic_year_id'] ?? 0);
         $semesterId = (int)($_POST['semester_id'] ?? 0);
 
-        $term = currentSchedulingTerm($pdo);
+        if ($action==='select_term') {
+            $requested = $_POST['planning_term'] ?? '';
+            $valid = $requested==='';
+            foreach (schedulingCalendar($pdo) as $row) {
+                if (calendarKey($row)===$requested && $row['start_date']>schoolDate() && $row['year_status']!=='CLOSED') $valid=true;
+            }
+            if (!$valid) throw new RuntimeException('Choose an upcoming semester from the calendar.');
+            $_SESSION['planning_term']=$requested;
+            unset($_SESSION['workflow_bulk_plan']);
+            flash($requested ? 'Planning a future draft. The current timetable is unchanged.' : 'Returned to the school calendar.');
+        }
+        $term = workingSchedulingTerm($pdo);
+        if (!empty($term['planning']) && in_array($action,['approve','publish','approve_publish'],true)) {
+            throw new RuntimeException('This is a future draft. Publish when the semester begins.');
+        }
+
         if (!$term || $yearId !== (int)$term['year_id'] || $semesterId !== (int)$term['semester_id']) {
             throw new RuntimeException('The active term changed. Reload the timetable before saving.');
         }
@@ -240,6 +255,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $pdo->beginTransaction();
             if ($pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'pgsql') {
                 $pdo->exec('LOCK TABLE schedules IN SHARE ROW EXCLUSIVE MODE');
+            }
+            if (!$addMissing && !empty($_POST['replace_drafts'])) {
+                checkTimetableRevision($pdo,$yearId,$semesterId,(string)($_POST['revision'] ?? ''));
             }
             $periodStmt = $pdo->prepare("SELECT id, status FROM schedules WHERE academic_year_id = ? AND semester_id = ? FOR UPDATE");
             $periodStmt->execute([$yearId, $semesterId]);
@@ -321,6 +339,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 throw new RuntimeException('Add active instructors before generating a timetable.');
             }
 
+            applyTeachingChoices($input,teachingChoices($pdo,$yearId,$semesterId));
             $hasInstructorHours = false;
             foreach ($input['instructors'] as $instructor) {
                 foreach (($instructor['availability'] ?? []) as $availability) {
@@ -343,7 +362,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 if (!$demand['instructor_ids']) $unqualified[$demand['subject_code']] = true;
             }
             if ($unqualified && !$addMissing) {
-                throw new RuntimeException('Mark at least one qualified instructor in Subject preferences for '.implode(', ',array_keys($unqualified)).'.');
+                throw new RuntimeException('Mark at least one qualified instructor in Faculty Teaching Assignments for '.implode(', ',array_keys($unqualified)).'.');
             }
             $result = optimizeSchedule($input, 10000);
             if (!$result['complete'] && (!$addMissing || !$result['placements'])) {
@@ -453,6 +472,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if ($pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'pgsql') {
                 $pdo->exec('LOCK TABLE schedules IN SHARE ROW EXCLUSIVE MODE');
             }
+            checkTimetableRevision($pdo,$yearId,$semesterId,(string)($_POST['revision'] ?? ''));
             verifyDraftForPublication($pdo,$yearId,$semesterId);
             syncScheduleConflicts($pdo);
             $conflicts = $pdo->prepare("
@@ -636,12 +656,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $option = $preview['options'][0];
             $slotId = (int)$option['id'];
             if (!$slotId) {
-                // The exact drop time may not have a row yet. Save it inside the move transaction.
-                $sql = "INSERT INTO time_slots (day_of_week, start_time, end_time, status) VALUES (?, ?, ?, 'AVAILABLE')";
-                $isPostgres = $pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'pgsql';
-                $insertSlot = $pdo->prepare($sql . ($isPostgres ? ' RETURNING id' : ''));
-                $insertSlot->execute([$option['day_of_week'], $option['start_time'], $option['end_time']]);
-                $slotId = (int)($isPostgres ? $insertSlot->fetchColumn() : $pdo->lastInsertId());
+                $slotId=workflowResolveSlot($pdo,['slots'=>[$option]],workflowSlotKey($option));
             }
             $update = $pdo->prepare('UPDATE schedules SET room_id = ?, time_slot_id = ? WHERE id = ?');
             $update->execute([$roomId, $slotId, $meetingId]);
@@ -675,50 +690,18 @@ $workflowQueryOptions = $pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'pgsql'
     ? [PDO::PGSQL_ATTR_DISABLE_PREPARES => true]
     : [];
 
-$years = $pdo->query("
-    SELECT id, academic_year, status
-    FROM academic_years
-    ORDER BY CASE WHEN status = 'ACTIVE' THEN 0 ELSE 1 END, academic_year DESC
-")->fetchAll(PDO::FETCH_ASSOC);
-$semesters = $pdo->query("
-    SELECT id, semester_name, status
-    FROM semesters
-    ORDER BY CASE WHEN status = 'ACTIVE' THEN 0 ELSE 1 END, id
-")->fetchAll(PDO::FETCH_ASSOC);
-
-$activeYearId = 0;
-foreach ($years as $year) {
-    if (strtoupper((string)$year['status']) === 'ACTIVE') {
-        $activeYearId = (int)$year['id'];
-        break;
-    }
-}
-$activeSemesterId = 0;
-foreach ($semesters as $semester) {
-    if (strtoupper((string)$semester['status']) === 'ACTIVE') {
-        $activeSemesterId = (int)$semester['id'];
-        break;
-    }
-}
-$selectedYearId = $activeYearId;
-$selectedSemesterId = $activeSemesterId;
-$selectedYearName = '';
-foreach ($years as $year) {
-    if ((int)$year['id'] === $selectedYearId) {
-        $selectedYearName = (string)$year['academic_year'];
-        break;
-    }
-}
-$selectedSemesterName = '';
-foreach ($semesters as $semester) {
-    if ((int)$semester['id'] === $selectedSemesterId) {
-        $selectedSemesterName = (string)$semester['semester_name'];
-        break;
-    }
-}
+$calendar=schedulingCalendar($pdo);
+$working=workingSchedulingTerm($pdo,$calendar);
+$selectedYearId=(int)($working['year_id'] ?? 0);
+$selectedSemesterId=(int)($working['semester_id'] ?? 0);
+$selectedYearName=$working['academic_year'] ?? '';
+$selectedSemesterName=$working['semester_name'] ?? '';
+$planning=!empty($working['planning']);
+$upcoming=array_filter($calendar,static fn($row)=>$row['start_date']>schoolDate() && $row['year_status']!=='CLOSED');
+if ($bulkPlan && ((int)$bulkPlan['year']!==$selectedYearId || (int)$bulkPlan['semester']!==$selectedSemesterId)) $bulkPlan=null;
 
 $readiness = $selectedSemesterId > 0
-    ? getWorkflowReadiness($pdo, $selectedSemesterName)
+    ? getWorkflowReadiness($pdo, $working['curriculum_code'] ?? $selectedSemesterName)
     : ['course_count' => 0, 'section_count' => 0, 'has_instructors' => false];
 
 $scheduleStmt = $pdo->prepare("
@@ -740,6 +723,7 @@ $scheduleStmt = $pdo->prepare("
 ", $workflowQueryOptions);
 $scheduleStmt->execute([$selectedYearId, $selectedSemesterId]);
 $schedules = $scheduleStmt->fetchAll(PDO::FETCH_ASSOC);
+$revision=timetableRevision($schedules);
 $unlistedRoomCodes = [];
 $unlistedScheduleCount = 0;
 foreach ($schedules as $schedule) {
@@ -945,7 +929,7 @@ if (!(int)$readiness['course_count']) {
     $setup['program-subjects.php'] = 'Assign curriculum subjects to the active sections for this semester.';
 }
 if (!$schedules && $selectedYearId && $selectedSemesterId && (int)$readiness['course_count']) {
-    $offerings = currentTeachingSubjects($pdo, ['semester_name'=>$selectedSemesterName]);
+    $offerings = currentTeachingSubjects($pdo, $working);
     $covered = array_column($offerings, 'section_id');
     $active = $pdo->query("SELECT sec.id,sec.section_code FROM sections sec JOIN programs p ON p.id=sec.program_id WHERE sec.status='ACTIVE' AND p.status='ACTIVE' ORDER BY sec.section_code")->fetchAll(PDO::FETCH_KEY_PAIR);
     $missing = array_diff_key($active,array_flip($covered));
@@ -984,7 +968,7 @@ if ($readiness['has_instructors'] && !$schedules) {
 }
 $periodQuery = http_build_query(['academic_year_id' => $selectedYearId, 'semester_id' => $selectedSemesterId]);
 $hasDraftToPublish = $counts['DRAFT'] + $counts['APPROVED'] > 0;
-$canPublish = $hasDraftToPublish && $openConflicts === 0 && $unlistedScheduleCount === 0;
+$canPublish = !$planning && $hasDraftToPublish && $openConflicts === 0 && $unlistedScheduleCount === 0;
 $movePreview = null;
 $moveError = '';
 $previewId = (int)($_GET['preview_move'] ?? 0);
@@ -1722,6 +1706,16 @@ html[data-theme="dark"] .schedule-workflow .workflow-preview-loading::after {
 <body>
 <?php $showSchedulingBreadcrumb = true; include __DIR__ . '/includes/admin-header.php'; ?>
 <main id="main" class="main schedule-workflow">
+<?php if ($upcoming): ?>
+<form method="post" class="d-flex flex-wrap gap-2 align-items-center mb-3">
+<input type="hidden" name="action" value="select_term"><input type="hidden" name="csrf_token" value="<?= $csrf ?>">
+<label for="plan-term">Work on</label>
+<select class="form-select w-auto" id="plan-term" name="planning_term">
+<option value="">Current semester</option>
+<?php foreach ($upcoming as $row): ?><option value="<?= calendarKey($row) ?>" <?= $planning && calendarKey($row)===calendarKey($working)?'selected':'' ?>><?= e($row['academic_year'].' · '.$row['semester_name']) ?></option><?php endforeach; ?>
+</select><button class="btn btn-primary">Open term</button>
+<?php if ($planning): ?>Planning ahead. Publish when the semester starts.<?php endif; ?>
+</form><?php endif; ?>
   <div class="page-heading scheduling-intro">
     <h1>Scheduling</h1>
     <p>Make and publish the school’s timetable.</p>
@@ -1763,7 +1757,7 @@ html[data-theme="dark"] .schedule-workflow .workflow-preview-loading::after {
             <form method="post" data-loading-action="schedule">
               <input type="hidden" name="csrf_token" value="<?= $csrf ?>"><input type="hidden" name="action" value="generate">
               <input type="hidden" name="academic_year_id" value="<?= $selectedYearId ?>"><input type="hidden" name="semester_id" value="<?= $selectedSemesterId ?>">
-              <input type="hidden" name="replace_drafts" value="1">
+              <input type="hidden" name="revision" value="<?= $revision ?>"><input type="hidden" name="replace_drafts" value="1">
               <p class="hero-help">The saved draft stays until a complete replacement is found.</p>
               <button type="submit" class="button secondary">Regenerate draft</button>
             </form>
@@ -1808,7 +1802,7 @@ html[data-theme="dark"] .schedule-workflow .workflow-preview-loading::after {
       <a href="sections.php">Classes and sections</a>
       <a href="instructors.php">Teachers</a>
       <a href="instructor-availability.php">Faculty hours</a>
-      <a href="faculty-preferences">Subject preferences</a>
+      <a href="faculty-preferences">Faculty Teaching Assignments</a>
       <a href="rooms.php">Rooms and seats</a>
       <a href="term-timetables">View and print schedules</a>
     </nav>
@@ -1930,7 +1924,7 @@ html[data-theme="dark"] .schedule-workflow .workflow-preview-loading::after {
         <summary class="button">Publish schedule</summary>
         <p>Publish <?= $counts['DRAFT'] + $counts['APPROVED'] ?> class meetings for <strong><?= e($selectedYearName . ' · ' . $selectedSemesterName) ?></strong>? The final timetable will be available to print or save as a PDF.</p>
         <form method="post">
-          <input type="hidden" name="csrf_token" value="<?= $csrf ?>"><input type="hidden" name="action" value="approve_publish">
+          <input type="hidden" name="csrf_token" value="<?= $csrf ?>"><input type="hidden" name="revision" value="<?= $revision ?>"><input type="hidden" name="action" value="approve_publish">
           <input type="hidden" name="academic_year_id" value="<?= $selectedYearId ?>"><input type="hidden" name="semester_id" value="<?= $selectedSemesterId ?>">
           <button class="button" type="submit">Confirm publication</button>
         </form>
@@ -2082,6 +2076,36 @@ html[data-theme="dark"] .schedule-workflow .workflow-preview-loading::after {
     <?php endif; ?>
   </section>
 
+<dialog id="edit-meeting" style="margin:auto;width:min(94vw,560px);max-height:85vh;overflow:auto;border:none;border-radius:12px;padding:20px">
+<button type="button" class="btn btn-outline-primary mb-2" onclick="this.closest('dialog').close()">Cancel</button>
+<section class="workflow-move" aria-live="polite"></section>
+</dialog>
+<script>
+(() => {
+ const dialog=document.getElementById('edit-meeting');
+ const panel=dialog.querySelector('section');
+ let request;
+ dialog.addEventListener('close',()=>request?.abort());
+ document.addEventListener('click',async event=>{
+   const link=event.target.closest('a.edit-class');
+   if(!link || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button!==0 || !dialog.showModal)return;
+   event.preventDefault();
+   const url=new URL(link.href);
+   url.searchParams.set('preview_fragment','1');
+   const token=request=new AbortController();
+   panel.textContent='Checking available times and rooms…';
+   dialog.showModal();
+   try {
+     const response=await fetch(url,{signal:token.signal});
+     const preview=new DOMParser().parseFromString(await response.text(),'text/html').querySelector('#move-preview');
+     if(!response.ok || !preview)throw Error();
+     if(!token.signal.aborted)panel.replaceChildren(...preview.childNodes);
+   } catch {
+     if(!token.signal.aborted)panel.textContent='Unable to load available times. Refresh and try again.';
+   }
+ });
+})();
+</script>
 <dialog id="timetable-drop-error" class="timetable-drop-error" aria-labelledby="timetable-drop-title" aria-describedby="timetable-drop-context timetable-drop-reasons">
     <h2 id="timetable-drop-title">Can't move this class</h2>
     <p id="timetable-drop-context" hidden></p>

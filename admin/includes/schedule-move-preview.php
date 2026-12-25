@@ -26,8 +26,11 @@ if (!empty($destination) && empty($movePreview['options'])) {
               <?php elseif ($movePreview): $meeting = $movePreview['meeting']; ?>
                 <h4>Edit <?= e($selectedMeeting['subject_code'] ?? '') ?> · <?= e($selectedMeeting['section_code'] ?? '') ?></h4>
                 <p class="workflow-current">Current: <?= e(ucfirst(strtolower($meeting['day_of_week']))) ?> · <?= e(scheduleTimeLabel($meeting['start_time'])) ?>–<?= e(scheduleTimeLabel($meeting['end_time'])) ?> · Room <?= e($selectedMeeting['room_code'] ?? '') ?></p>
+                <?php if (!empty($movePreview['qualification_missing'])): ?>
+                  <p class="alert alert-warning">No current qualification is recorded. This move keeps the existing instructor. <a href="faculty-preferences?faculty=<?= (int)$meeting['instructor_id'] ?>#qualifications">Review qualifications</a></p>
+                <?php endif; ?>
                 <?php if (!$movePreview['options']): ?>
-                  <p>That move is unavailable. Check the room, time slot and faculty hours. <?php if (!empty($destination)): ?><a href="?preview_move=<?= (int)$meeting['id'] ?>#move-preview">Show other options</a><?php endif; ?></p>
+                  <p><?= e($movePreview['rejections'][0] ?? 'No alternative time and room found. Check the meeting days, faculty hours and available rooms.') ?></p>
                 <?php else: ?>
                   <form method="post" data-loading-action="clash-move">
                     <input type="hidden" name="csrf_token" value="<?= $csrf ?>"><input type="hidden" name="action" value="move_clash">

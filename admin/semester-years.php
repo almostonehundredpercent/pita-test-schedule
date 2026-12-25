@@ -17,6 +17,9 @@ function semesterRecords(PDO $db): array
               WHERE a.status='ACTIVE' AND s.status='ACTIVE'
               UNION SELECT academic_year_id,semester_id FROM schedules
               UNION SELECT academic_year_id,semester_id FROM student_registrations";
+    if (function_exists('schedulingCalendar') && schedulingCalendar($db)) {
+        $links.=" UNION SELECT academic_year_id,semester_id FROM scheduling_calendar";
+    }
     if (semesterLinksExist($db)) {
         $links .= ' UNION SELECT academic_year_id,semester_id FROM semester_year_links';
     }
@@ -87,6 +90,13 @@ function changeSemester(PDO $db,array $form): void
         $match->execute([$name]);
         $existing=(int)$match->fetchColumn();
         $records=semesterRecords($db);
+        if (function_exists('schedulingCalendar')) {
+            foreach (schedulingCalendar($db) as $period) {
+                if (calendarKey($period)==="$oldYear-$id" && ($action==='delete' || $oldYear!==$year)) {
+                    throw new RuntimeException('This semester has calendar dates. Keep its academic year link.');
+                }
+            }
+        }
         $original=null;
         $shared=0;
         foreach ($records as $row) {

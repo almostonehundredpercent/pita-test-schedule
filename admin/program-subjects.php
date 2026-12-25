@@ -15,6 +15,12 @@ if (!isset($_SESSION['user_id'])) {
 // =====================================================
 
 require_once __DIR__ . '/../config/database.php';
+require_once __DIR__.'/scheduling-term.php';
+
+function curriculumVersion(array $row): string
+{
+    return hash('sha256', implode('|', [$row['id'], $row['year_level_id'], $row['semester_number']]));
+}
 
 // =====================================================
 // ACTIVITY LOG
@@ -56,7 +62,7 @@ function e($value)
 function semesterLabel($semester)
 {
     if ($semester === null || trim((string)$semester) === '') {
-        return 'Not specified';
+        return 'Needs semester';
     }
 
     switch ($semester) {
@@ -193,7 +199,8 @@ if (!$programId || $programId <= 0) {
 // MESSAGE
 // =====================================================
 
-$message = '';
+$message = $_SESSION['curriculum_saved'][$programId] ?? '';
+unset($_SESSION['curriculum_saved'][$programId]);
 $messageType = 'success';
 
 // =====================================================
@@ -230,6 +237,11 @@ if (!$program) {
 // =====================================================
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    try {
+    $pdo->beginTransaction();
+    $lock = $pdo->prepare("SELECT id FROM programs WHERE id=? AND status='ACTIVE' FOR UPDATE");
+    $lock->execute([$programId]);
+    if (!$lock->fetchColumn()) throw new DomainException('Activate this program before editing its curriculum.');
 
     $action = $_POST['action'] ?? '';
 
@@ -239,10 +251,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     if ($action === 'assign') {
 
-        $subjectId = filter_var(
-            $_POST['subject_id'] ?? '',
-            FILTER_VALIDATE_INT
-        );
+        $extra = $_POST['extra_subjects'] ?? [];
+        if (!is_array($extra) || ($extra && !empty($_POST['edit_id']))) {
+            throw new DomainException('Edit one existing assignment at a time.');
+        }
+        $batch = [$_POST['subject_id'] ?? '', ...array_values($extra)];
+        $seen = [];
+        foreach ($batch as $rawId) {
+        $subjectId = filter_var($rawId, FILTER_VALIDATE_INT);
+        if (isset($seen[$subjectId])) throw new DomainException('A subject was selected twice. Nothing was saved.');
+        $seen[$subjectId] = true;
 
         $yearLevelId = filter_var(
             $_POST['year_level_id'] ?? '',
@@ -338,65 +356,42 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             } else {
 
-                // -------------------------------------
-                // DUPLICATE CHECK
-                // -------------------------------------
-
-                $duplicateStmt = $pdo->prepare("
-                    SELECT id
-                    FROM program_subjects
-                    WHERE program_id = ?
-                      AND subject_id = ?
-                      AND year_level_id = ?
-                      AND semester_number = ?
-                    LIMIT 1
-                ");
-
-                $duplicateStmt->execute([
-                    $programId,
-                    $subjectId,
-                    $yearLevelId,
-                    $semesterNumber
-                ]);
-
-                $duplicate = $duplicateStmt->fetch(
-                    PDO::FETCH_ASSOC
-                );
-
-                if ($duplicate) {
-
-                    $message =
-                        'This subject is already assigned to the selected academic level and semester.';
-
+                $editId = (int)($_POST['edit_id'] ?? 0);
+                $aliases = semesterCodes($semesterNumber);
+                $lookup = $pdo->prepare("SELECT id,year_level_id,semester_number FROM program_subjects
+                    WHERE program_id=? AND subject_id=? ORDER BY id FOR UPDATE");
+                $lookup->execute([$programId,$subjectId]);
+                $editing = null;
+                $blank = [];
+                $duplicate = false;
+                foreach ($lookup as $row) {
+                    if ((int)$row['id'] === $editId) {
+                        $editing = $row;
+                        continue;
+                    }
+                    if ((int)$row['year_level_id'] !== $yearLevelId) continue;
+                    $code = strtoupper(trim((string)$row['semester_number']));
+                    if ($code === '') $blank[] = $row;
+                    if (in_array($code,$aliases,true)) $duplicate = true;
+                }
+                if ($editId && (!$editing || curriculumVersion($editing) !== ($_POST['edit_version'] ?? ''))) {
+                    $message = 'This assignment changed. Open it again to edit the latest version.';
                     $messageType = 'error';
-
+                } elseif ($duplicate) {
+                    $message = $subject['subject_code'].' is already assigned to that year and semester.';
+                    $messageType = 'error';
+                } elseif (!$editId && count($blank) > 1) {
+                    $message = 'Multiple rows need a semester. Use Edit on the row you want to complete.';
+                    $messageType = 'error';
                 } else {
-
-                    // ---------------------------------
-                    // INSERT ASSIGNMENT
-                    // ---------------------------------
-
-                    $insertStmt = $pdo->prepare("
-                        INSERT INTO program_subjects (
-                            program_id,
-                            subject_id,
-                            year_level_id,
-                            semester_number
-                        )
-                        VALUES (
-                            :program_id,
-                            :subject_id,
-                            :year_level_id,
-                            :semester_number
-                        )
-                    ");
-
-                    $insertStmt->execute([
-                        ':program_id'      => $programId,
-                        ':subject_id'      => $subjectId,
-                        ':year_level_id'   => $yearLevelId,
-                        ':semester_number' => $semesterNumber
-                    ]);
+                    $updateId = $editId ?: (int)($blank[0]['id'] ?? 0);
+                    if ($updateId) {
+                        $write = $pdo->prepare('UPDATE program_subjects SET year_level_id=?, semester_number=? WHERE id=? AND program_id=?');
+                        $write->execute([$yearLevelId,$semesterNumber,$updateId,$programId]);
+                    } else {
+                        $write = $pdo->prepare('INSERT INTO program_subjects (program_id,subject_id,year_level_id,semester_number) VALUES (?,?,?,?)');
+                        $write->execute([$programId,$subjectId,$yearLevelId,$semesterNumber]);
+                    }
 
                     // ---------------------------------
                     // ACTIVITY LOG
@@ -409,7 +404,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                             isset($_SESSION['user_id'])
                                 ? (int)$_SESSION['user_id']
                                 : null,
-                            'ASSIGN',
+                            $updateId ? 'UPDATE' : 'ASSIGN',
                             'PROGRAM_SUBJECTS',
                             sprintf(
                                 'Assigned subject %s - %s to program %s (%s), %s %s, %s.',
@@ -427,12 +422,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     }
 
                     $message =
-                        'Subject successfully assigned to the program.';
+                        $updateId ? 'Curriculum assignment updated.' : 'Subject assigned to the program.';
 
                     $messageType = 'success';
                 }
             }
         }
+        if ($messageType === 'error') throw new DomainException($message.' Nothing was saved.');
+        }
+        if (count($batch)>1) $message = count($batch).' subjects saved for '.semesterLabel($semesterNumber).'.';
     }
 
     // =================================================
@@ -510,6 +508,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 // DELETE ASSIGNMENT
                 // -------------------------------------
 
+                if (curriculumVersion($assignment) !== ($_POST['edit_version'] ?? '')) {
+                    throw new DomainException('This assignment changed. Review it before removing it.');
+                }
                 $deleteStmt = $pdo->prepare("
                     DELETE FROM program_subjects
                     WHERE id = ?
@@ -558,6 +559,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
         }
     }
+    if ($messageType === 'success' && $message !== '') {
+        $pdo->commit();
+        $_SESSION['curriculum_saved'][$programId] = $message;
+        header('Location: /admin/program-subjects?program_id='.$programId, true, 303);
+        exit;
+    }
+    $pdo->rollBack();
+    } catch (Throwable $ex) {
+        if ($pdo->inTransaction()) $pdo->rollBack();
+        $messageType = 'error';
+        $message = $ex instanceof DomainException ? $ex->getMessage() : 'Could not save the curriculum. Please retry.';
+        if (!($ex instanceof DomainException)) error_log($ex->getMessage());
+    }
 }
 
 // =====================================================
@@ -592,7 +606,9 @@ $yearLevels = $yearLevelStmt->fetchAll(
 // LOAD ACTIVE SUBJECTS
 // =====================================================
 
-$subjectStmt = adminPreparedQuery($pdo, "
+$fullCatalog = ($_GET['catalog'] ?? '')==='all';
+$catalogScope = $fullCatalog ? '' : ' AND EXISTS (SELECT 1 FROM program_subjects link WHERE link.subject_id=subjects.id AND link.program_id=?)';
+$subjectStmt = $pdo->prepare("
     SELECT
         id,
         subject_code,
@@ -603,8 +619,10 @@ $subjectStmt = adminPreparedQuery($pdo, "
         room_type
     FROM subjects
     WHERE status = 'ACTIVE'
+    $catalogScope
     ORDER BY subject_code ASC
 ");
+$subjectStmt->execute($fullCatalog ? [] : [$programId]);
 
 $subjects = $subjectStmt->fetchAll(
     PDO::FETCH_ASSOC
@@ -671,6 +689,20 @@ $assignedStmt->execute([
 $assignedSubjects = $assignedStmt->fetchAll(
     PDO::FETCH_ASSOC
 );
+$missingSemester = 0;
+foreach ($assignedSubjects as &$entry) {
+    $entry['version'] = curriculumVersion($entry);
+    $raw = strtoupper(trim((string)$entry['semester_number']));
+    $entry['semester_number'] = '';
+    foreach (['1ST','2ND','SUMMER'] as $termCode) {
+        if (in_array($raw,semesterCodes($termCode),true)) {
+            $entry['semester_number'] = $termCode;
+            break;
+        }
+    }
+    if (!$entry['semester_number']) $missingSemester++;
+}
+unset($entry);
 
 // =====================================================
 // STATISTICS
@@ -1864,7 +1896,7 @@ foreach ($assignedSubjects as $assignedSubject) {
     <div class="pagetitle">
 
         <h1>
-            Program Subjects Management
+                Curriculum
         </h1>
 
         <nav>
@@ -1989,7 +2021,7 @@ foreach ($assignedSubjects as $assignedSubject) {
 
 
                         <a
-                            href="programs.php"
+                            href="/admin/program-subjects"
                             class="btn btn-light btn-sm"
                             style="
                                 border-radius:8px;
@@ -2001,7 +2033,7 @@ foreach ($assignedSubjects as $assignedSubject) {
 
                             <i class="bi bi-arrow-left me-1"></i>
 
-                            Back to Programs
+                            Change program
 
                         </a>
 
@@ -2318,7 +2350,7 @@ foreach ($assignedSubjects as $assignedSubject) {
 
                     <div class="card-header">
 
-                        <h5 class="assign-card-title">
+                        <h5 class="assign-card-title" id="assignment-title">
 
                             <i class="bi bi-plus-circle me-1"></i>
 
@@ -2328,9 +2360,7 @@ foreach ($assignedSubjects as $assignedSubject) {
 
                         <p class="assign-card-subtitle">
 
-                            Add a subject to this program's
-                            curriculum and specify its academic
-                            level and semester.
+                            Choose the year and semester when the subject is taught.
 
                         </p>
 
@@ -2339,10 +2369,24 @@ foreach ($assignedSubjects as $assignedSubject) {
 
                     <div class="card-body">
 
-                        <form
-                            method="POST"
-                            action=""
-                        >
+                        <?php if ($missingSemester): ?>
+                        <div class="alert alert-warning d-flex flex-wrap gap-2 align-items-center justify-content-between">
+                            <span><?= $missingSemester ?> <?= $missingSemester === 1 ? 'subject needs' : 'subjects need' ?> a semester before scheduling.</span>
+                            <button type="button" class="btn btn-sm btn-outline-dark" id="show-missing">Review missing semesters</button>
+                        </div>
+                        <?php endif; ?>
+                        <div class="mb-3 small">
+                        <?php if ($fullCatalog): ?>
+                        Showing all active subjects. <a href="?program_id=<?= $programId ?>#curriculum-form">Show only <?= e($program['program_code']) ?></a>
+                        <?php else: ?>
+                        <?= $subjects ? 'Showing only '.e($program['program_code']).' subjects.' : 'No active subjects linked yet.' ?>
+                        <a href="?program_id=<?= $programId ?>&amp;catalog=all#curriculum-form">Add from full subject list</a>
+                        <?php endif; ?>
+                        </div>
+                        <form id="curriculum-form" method="POST" action="">
+                            <input type="hidden" name="edit_id" value="">
+                            <input type="hidden" name="edit_version" value="">
+                            <input type="hidden" id="locked-subject" name="subject_id" disabled>
 
                             <input
                                 type="hidden"
@@ -2505,10 +2549,7 @@ foreach ($assignedSubjects as $assignedSubject) {
 
                                 <div class="col-lg-3">
 
-                                    <button
-                                        type="submit"
-                                        class="btn btn-primary btn-assign w-100"
-                                    >
+                                    <button id="save-assignment" type="submit" class="btn btn-primary btn-assign w-100">
 
                                         <i class="bi bi-plus-lg"></i>
 
@@ -2516,10 +2557,13 @@ foreach ($assignedSubjects as $assignedSubject) {
 
                                     </button>
 
+                                    <button id="cancel-assignment" type="button" class="btn btn-link w-100" hidden>Cancel edit</button>
                                 </div>
 
                             </div>
 
+                            <div id="extra-subjects"></div>
+                            <button type="button" class="btn btn-outline-primary mt-3" id="add-another">+ Another subject for this year and semester</button>
                         </form>
 
                     </div>
@@ -2638,6 +2682,7 @@ foreach ($assignedSubjects as $assignedSubject) {
                                     <option value="ALL">
                                         All Semesters
                                     </option>
+                                    <option value="MISSING">Needs semester (<?= $missingSemester ?>)</option>
 
                                     <option value="1ST">
                                         1st Semester
@@ -3020,6 +3065,9 @@ foreach ($assignedSubjects as $assignedSubject) {
                                                 <td>
 
                                                     <div class="program-actions">
+                                                        <button type="button" class="btn btn-sm btn-outline-primary edit-assignment"
+                                                            data-id="<?= (int)$assigned['id'] ?>" data-subject="<?= (int)$assigned['subject_id'] ?>"
+                                                            data-version="<?= e($assigned['version']) ?>" aria-label="Edit <?= e($assigned['subject_code']) ?>">Edit</button>
 
                                                         <form
                                                             method="POST"
@@ -3038,6 +3086,7 @@ foreach ($assignedSubjects as $assignedSubject) {
                                                                 name="assignment_id"
                                                                 value="<?= (int)$assigned['id'] ?>"
                                                             >
+                                                            <input type="hidden" name="edit_version" value="<?= e($assigned['version']) ?>">
 
                                                             <button
                                                                 type="button"
@@ -3350,6 +3399,78 @@ document.addEventListener(
                 "yearFilter"
             );
 
+        document.getElementById('show-missing')?.addEventListener('click', () => {
+            searchInput.value = '';
+            yearFilter.value = 'ALL';
+            semesterFilter.value = 'MISSING';
+            semesterFilter.dispatchEvent(new Event('change'));
+            semesterFilter.scrollIntoView({block:'center'});
+            semesterFilter.focus({preventScroll:true});
+        });
+        const curriculumForm = document.getElementById('curriculum-form');
+        const subjectPicker = document.getElementById('subject_id');
+        const lockedSubject = document.getElementById('locked-subject');
+        const cancelEdit = document.getElementById('cancel-assignment');
+        const extra = document.getElementById('extra-subjects');
+        const another = document.getElementById('add-another');
+        function syncBatch() {
+            const selects = [subjectPicker,...extra.querySelectorAll('select')];
+            const selected = new Set(selects.map(s=>s.value).filter(Boolean));
+            for (const select of selects) {
+                for (const option of select.options) option.disabled = option.value!==select.value && selected.has(option.value);
+            }
+            if (!subjectPicker.disabled) document.getElementById('save-assignment').textContent =
+                selects.length===1 ? 'Assign subject' : 'Assign '+selects.length+' subjects';
+        }
+        another.addEventListener('click',()=>{
+            const line = document.createElement('div');
+            line.className='d-flex gap-2 mt-2';
+            const select = subjectPicker.cloneNode(true);
+            select.removeAttribute('id');
+            select.setAttribute('aria-label','Additional subject');
+            select.name='extra_subjects[]';
+            select.value='';
+            const remove=document.createElement('button');
+            remove.type='button';
+            remove.className='btn btn-outline-secondary';
+            remove.textContent='Remove';
+            remove.onclick=()=>{line.remove();syncBatch()};
+            line.append(select,remove);
+            extra.append(line);
+            syncBatch();
+            select.focus();
+        });
+        curriculumForm.addEventListener('change',syncBatch);
+        function setAssignment(button) {
+            if (button && extra.childElementCount && !confirm('Discard the unsaved group and edit this row?')) return;
+            extra.replaceChildren();
+            syncBatch();
+            const row = button?.closest('tr');
+            const subject = button?.dataset.subject || '';
+            subjectPicker.value = subject;
+            if (button && !subjectPicker.value) {
+                alert('Activate this subject in Subjects before editing its assignment.');
+                return;
+            }
+            lockedSubject.disabled = !button;
+            another.hidden = !!button;
+            lockedSubject.value = subject;
+            subjectPicker.disabled = !!button;
+            curriculumForm.elements.edit_id.value = button?.dataset.id || '';
+            curriculumForm.elements.edit_version.value = button?.dataset.version || '';
+            curriculumForm.elements.year_level_id.value = row?.dataset.year || '';
+            curriculumForm.elements.semester_number.value = row?.dataset.semester || '';
+            document.getElementById('assignment-title').textContent = button ? 'Edit assignment' : 'Assign subject';
+            document.getElementById('save-assignment').textContent = button ? 'Save changes' : 'Assign subject';
+            cancelEdit.hidden = !button;
+            curriculumForm.scrollIntoView({block:'center'});
+            (button ? curriculumForm.elements.semester_number : subjectPicker).focus({preventScroll:true});
+        }
+        document.querySelectorAll('.edit-assignment').forEach(button => {
+            button.addEventListener('click', () => setAssignment(button));
+        });
+        cancelEdit.addEventListener('click', () => setAssignment(null));
+
         const tableBody =
             document.getElementById(
                 "subjectTableBody"
@@ -3455,7 +3576,7 @@ document.addEventListener(
 
                     const matchesSemester =
                         selectedSemester === "ALL" ||
-                        rowSemester === selectedSemester;
+                    (rowSemester || 'MISSING') === selectedSemester;
 
 
                     const matchesYear =

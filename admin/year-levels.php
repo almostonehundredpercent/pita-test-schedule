@@ -142,21 +142,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         if ($action === 'add') {
 
-            $yearNumber = intval(
-                $_POST['year_number'] ?? 0
-            );
-
-            $yearName = trim(
-                $_POST['year_name'] ?? ''
-            );
-
-            $periodType = validatePeriodType(
-                strtoupper(
-                    trim(
-                        $_POST['period_type'] ?? 'YEAR'
-                    )
-                )
-            );
+            $yearNumber = filter_var($_POST['year_number'] ?? null,FILTER_VALIDATE_INT);
+            $periodType = 'YEAR';
+            $yearName = [1=>'1st Year',2=>'2nd Year',3=>'3rd Year',4=>'4th Year'][$yearNumber] ?? '';
+            if (!$yearName) throw new Exception('Choose 1st through 4th Year.');
 
             // ---------------------------------------------
             // VALIDATION
@@ -279,21 +268,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $_POST['id'] ?? 0
             );
 
-            $yearNumber = intval(
-                $_POST['year_number'] ?? 0
-            );
-
-            $yearName = trim(
-                $_POST['year_name'] ?? ''
-            );
-
-            $periodType = validatePeriodType(
-                strtoupper(
-                    trim(
-                        $_POST['period_type'] ?? 'YEAR'
-                    )
-                )
-            );
+            $yearNumber = filter_var($_POST['year_number'] ?? null,FILTER_VALIDATE_INT);
+            $periodType = 'YEAR';
+            $yearName = [1=>'1st Year',2=>'2nd Year',3=>'3rd Year',4=>'4th Year'][$yearNumber] ?? '';
+            if (!$yearName) throw new Exception('Choose 1st through 4th Year.');
 
             // ---------------------------------------------
             // VALIDATION
@@ -302,7 +280,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if ($id <= 0) {
 
                 throw new Exception(
-                    'Invalid academic level.'
+                    'Invalid year level.'
                 );
             }
 
@@ -397,7 +375,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if ($check->fetch(PDO::FETCH_ASSOC)) {
 
                 throw new Exception(
-                    'Another academic level already uses this level name for the selected period type.'
+                    'Another year level already uses this level name for the selected period type.'
                 );
             }
 
@@ -447,7 +425,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if ($id <= 0) {
 
                 throw new Exception(
-                    'Invalid academic level.'
+                    'Invalid year level.'
                 );
             }
 
@@ -502,7 +480,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 if ($usageCount > 0) {
 
                     throw new Exception(
-                        'This academic level cannot be deleted because it is already assigned to one or more program subjects.'
+                        'This year level cannot be deleted because it is already assigned to one or more program subjects.'
                     );
                 }
 
@@ -634,7 +612,7 @@ try {
 } catch (PDOException $e) {
 
     $message =
-        'Unable to load academic levels from the database: ' .
+        'Unable to load year levels from the database: ' .
         $e->getMessage();
 
     $messageType = 'danger';
@@ -703,12 +681,12 @@ $totalTerms = count(
     >
 
     <title>
-        Academic Levels Management - PITA Smart Scheduler
+        Year Levels Management - PITA Smart Scheduler
     </title>
 
     <meta
         name="description"
-        content="Academic Levels Management for Polytechnic Institute of Tabaco Smart Class Scheduling System"
+        content="Year Levels Management for Polytechnic Institute of Tabaco Smart Class Scheduling System"
     >
 
     <link
@@ -1617,7 +1595,7 @@ $totalTerms = count(
 
         <div class="row">
 
-            <div class="col-lg-3 col-md-6">
+            <div class="col-lg-6 col-md-6">
 
                 <div class="card year-level-card">
 
@@ -1671,7 +1649,7 @@ $totalTerms = count(
             </div>
 
 
-            <div class="col-lg-3 col-md-6">
+            <div class="col-lg-6 col-md-6">
 
                 <div class="card year-level-card">
 
@@ -1724,114 +1702,6 @@ $totalTerms = count(
 
             </div>
 
-
-            <div class="col-lg-3 col-md-6">
-
-                <div class="card year-level-card">
-
-                    <div class="card-body">
-
-                        <div class="d-flex align-items-center">
-
-                            <div
-                                class="rounded-circle d-flex align-items-center justify-content-center"
-                                style="
-                                    width:45px;
-                                    height:45px;
-                                    background:#eaf8f1;
-                                    color:#198754;
-                                "
-                            >
-
-                                <i class="bi bi-calendar-month"></i>
-
-                            </div>
-
-                            <div class="ms-3">
-
-                                <div
-                                    class="text-muted"
-                                    style="font-size:12px;"
-                                >
-                                    Month Levels
-                                </div>
-
-                                <div
-                                    class="fw-bold"
-                                    style="
-                                        font-size:22px;
-                                        color:#012970;
-                                    "
-                                >
-
-                                    <?= $totalMonths ?>
-
-                                </div>
-
-                            </div>
-
-                        </div>
-
-                    </div>
-
-                </div>
-
-            </div>
-
-
-            <div class="col-lg-3 col-md-6">
-
-                <div class="card year-level-card">
-
-                    <div class="card-body">
-
-                        <div class="d-flex align-items-center">
-
-                            <div
-                                class="rounded-circle d-flex align-items-center justify-content-center"
-                                style="
-                                    width:45px;
-                                    height:45px;
-                                    background:#fff7df;
-                                    color:#b58100;
-                                "
-                            >
-
-                                <i class="bi bi-journal-text"></i>
-
-                            </div>
-
-                            <div class="ms-3">
-
-                                <div
-                                    class="text-muted"
-                                    style="font-size:12px;"
-                                >
-                                    Term Levels
-                                </div>
-
-                                <div
-                                    class="fw-bold"
-                                    style="
-                                        font-size:22px;
-                                        color:#012970;
-                                    "
-                                >
-
-                                    <?= $totalTerms ?>
-
-                                </div>
-
-                            </div>
-
-                        </div>
-
-                    </div>
-
-                </div>
-
-            </div>
-
         </div>
 
     </section>
@@ -1863,7 +1733,7 @@ $totalTerms = count(
                                         type="text"
                                         id="yearLevelSearch"
                                         class="form-control"
-                                        placeholder="Search academic levels..."
+                                        placeholder="Search year levels..."
                                     >
 
                                 </div>
@@ -1879,7 +1749,7 @@ $totalTerms = count(
 
                                 <i class="bi bi-plus-lg"></i>
 
-                                Add Academic Level
+                                Add Year Level
 
                             </button>
 
@@ -1933,7 +1803,7 @@ $totalTerms = count(
                                                 class="text-center text-muted py-4"
                                             >
 
-                                                No academic levels have been added yet.
+                                                No year levels have been added yet.
 
                                             </td>
 
@@ -2134,11 +2004,11 @@ $totalTerms = count(
                             <i class="bi bi-layers"></i>
 
                             <h5>
-                                No Academic Levels Found
+                                No Year Levels Found
                             </h5>
 
                             <p>
-                                No academic levels match your current search.
+                                No year levels match your current search.
                             </p>
 
                         </div>
@@ -2178,11 +2048,11 @@ $totalTerms = count(
                     class="year-level-modal-title"
                     id="yearLevelModalTitle"
                 >
-                    Add Academic Level
+                    Add Year Level
                 </h5>
 
                 <p class="year-level-modal-subtitle">
-                    Configure a year, month, or term level.
+                    Choose a year level. The name is filled in automatically.
                 </p>
 
             </div>
@@ -2225,89 +2095,17 @@ $totalTerms = count(
 
                 <div class="row g-3">
 
-                    <div class="col-md-4">
-
-                        <label
-                            class="form-label"
-                            for="periodType"
-                        >
-                            Period Type
-                        </label>
-
-                        <select
-                            id="periodType"
-                            name="period_type"
-                            class="form-select"
-                            required
-                        >
-
-                            <option
-                                value="YEAR"
-                                selected
-                            >
-                                Year
-                            </option>
-
-                            <option
-                                value="MONTH"
-                            >
-                                Month
-                            </option>
-
-                            <option
-                                value="TERM"
-                            >
-                                Term
-                            </option>
-
-                        </select>
-
-                    </div>
-
-
-                    <div class="col-md-3">
-
-                        <label
-                            class="form-label"
-                            for="yearNumber"
-                        >
-                            Level Number
-                        </label>
-
-                        <input
-                            type="number"
-                            id="yearNumber"
-                            name="year_number"
-                            class="form-control"
-                            min="1"
-                            max="100"
-                            placeholder="e.g. 1"
-                            required
-                        >
-
-                    </div>
-
-
-                    <div class="col-md-5">
-
-                        <label
-                            class="form-label"
-                            for="yearName"
-                        >
-                            Level Name
-                        </label>
-
-                        <input
-                            type="text"
-                            id="yearName"
-                            name="year_name"
-                            class="form-control"
-                            placeholder="e.g. 1st Year"
-                            maxlength="100"
-                            required
-                        >
-
-                    </div>
+                    <div class="col-12">
+                            <input type="hidden" id="periodType" value="YEAR">
+                            <input type="hidden" id="yearName">
+                            <label class="form-label" for="yearNumber">Year level</label>
+                            <select class="form-select" id="yearNumber" name="year_number" required>
+                                <option value="">Select year level</option>
+                                <?php foreach ([1=>'1st Year',2=>'2nd Year',3=>'3rd Year',4=>'4th Year'] as $number=>$label): ?>
+                                <option value="<?= $number ?>"><?= $label ?></option>
+                                <?php endforeach; ?>
+                            </select>
+                        </div>
 
                 </div>
 
@@ -2336,7 +2134,7 @@ $totalTerms = count(
 
                 <i class="bi bi-check-lg me-1"></i>
 
-                Save Academic Level
+                Save Year Level
 
             </button>
 
@@ -2366,11 +2164,11 @@ $totalTerms = count(
             <div>
 
                 <h5 class="year-level-modal-title">
-                    Academic Level Information
+                    Year Level Information
                 </h5>
 
                 <p class="year-level-modal-subtitle">
-                    View academic level details.
+                    View year level details.
                 </p>
 
             </div>
@@ -2482,11 +2280,11 @@ $totalTerms = count(
             <div>
 
                 <h5 class="year-level-modal-title">
-                    Delete Academic Level
+                    Delete Year Level
                 </h5>
 
                 <p class="year-level-modal-subtitle">
-                    Confirm that you want to delete this academic level.
+                    Confirm that you want to delete this year level.
                 </p>
 
             </div>
@@ -2517,7 +2315,7 @@ $totalTerms = count(
                 <div class="delete-confirm-text">
 
                     <h5>
-                        Delete this academic level?
+                        Delete this year level?
                     </h5>
 
                     <p>
@@ -2534,7 +2332,7 @@ $totalTerms = count(
                     <p class="delete-warning-text">
 
                         This action will permanently remove
-                        this academic level from the database.
+                        this year level from the database.
 
                         <strong>
                             This cannot be undone.
@@ -2773,7 +2571,7 @@ function editYearLevel(yearLevel) {
         yearLevel.year_name || "";
 
     title.textContent =
-        "Edit Academic Level";
+        "Edit Year Level";
 
     // updateLevelPlaceholder() is inside DOMContentLoaded,
     // so update the placeholders directly here.
@@ -2833,7 +2631,7 @@ function deleteYearLevel(yearLevel) {
         " - " +
         (
             yearLevel.year_name ||
-            "Unnamed Academic Level"
+            "Unnamed Year Level"
         );
 
 
@@ -3119,7 +2917,7 @@ document.addEventListener(
                 periodType.value = "YEAR";
 
                 modalTitle.textContent =
-                    "Add Academic Level";
+                    "Add Year Level";
 
                 updateLevelPlaceholder();
 
@@ -3155,7 +2953,7 @@ document.addEventListener(
             periodType.value = "YEAR";
 
             modalTitle.textContent =
-                "Add Academic Level";
+                "Add Year Level";
 
             updateLevelPlaceholder();
         }
@@ -3554,7 +3352,7 @@ document.addEventListener(
                 endIndex +
                 " of " +
                 totalRows +
-                " academic levels";
+                " year levels";
 
 
             if (totalPages <= 1) {

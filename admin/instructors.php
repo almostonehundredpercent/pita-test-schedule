@@ -594,6 +594,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 
 $instructors = [];
+$instructorLoadFailed = false;
 
 try {
 
@@ -621,6 +622,7 @@ try {
 
 } catch (PDOException $e) {
 
+    $instructorLoadFailed = true;
     $message =
         'Unable to load instructors from the database: ' .
         $e->getMessage();
@@ -1756,7 +1758,7 @@ foreach ($instructors as $instructor) {
                                                 class="text-center text-muted py-4"
                                             >
 
-                                                No instructors have been added yet.
+                                                <?= $instructorLoadFailed ? 'Unable to load instructors. Please try again.' : 'No instructors have been added yet.' ?>
 
                                             </td>
 
@@ -1940,6 +1942,10 @@ foreach ($instructors as $instructor) {
                                                 <td>
 
                                                     <div class="instructor-actions">
+                                                        <?php if ($instructor['status']==='ACTIVE'): ?>
+                                                        <a class="instructor-action-btn" href="instructor-availability?instructor_id=<?= (int)$instructor['id'] ?>" title="Faculty hours" aria-label="Faculty hours"><i class="bi bi-clock"></i></a>
+                                                        <a class="instructor-action-btn" href="faculty-preferences?faculty=<?= (int)$instructor['id'] ?>" title="Faculty Teaching Assignments" aria-label="Faculty Teaching Assignments"><i class="bi bi-book"></i></a>
+                                                        <?php endif; ?>
 
                                                         <button
                                                             type="button"
@@ -2001,7 +2007,11 @@ foreach ($instructors as $instructor) {
                                             </tr>
 
                                         <?php endforeach; ?>
-
+                                        <tr id="instructorNoMatches" hidden>
+                                            <td colspan="8" class="text-center text-muted py-4">
+                                                <span role="status">No instructors found</span>
+                                            </td>
+                                        </tr>
                                     <?php endif; ?>
 
                                 </tbody>
@@ -3679,6 +3689,13 @@ function renderInstructors() {
 
     const totalRows =
         filteredRows.length;
+
+    // Only a successfully populated table has this row.
+    const noMatches = instructorTableBody.querySelector("#instructorNoMatches");
+    if (noMatches) {
+        noMatches.hidden = totalRows !== 0 || allRows.length === 0 ||
+            Boolean(instructorTableBody.closest('[aria-busy="true"]'));
+    }
 
     const totalPages =
         Math.max(
