@@ -492,6 +492,21 @@ function optimizeSchedule(array $input, int $budgetMs = 2500): array
                 }
                 $trial['placements'][] = $fit;
             }
+            // A greedy choice can block the next meeting of the same course.
+            // Retry that group with backtracking, keeping saved classes fixed.
+            $remaining = $budgetMs - (int)((microtime(true) - $startedAt) * 1000);
+            if (count($group)>1 && count($trial['placements']) < count($state['placements'])+count($group)
+                && $remaining >= 50 && !in_array([],array_column($group,'candidates'),true)) {
+                $retry=$input;
+                $retry['allow_partial']=false;
+                $retry['demands']=array_column($group,'demand');
+                $retry['existing']=$state['placements'];
+                $alternative=optimizeSchedule($retry,min(500,$remaining));
+                if ($alternative['complete']) {
+                    $trial=$state;
+                    array_push($trial['placements'],...$alternative['placements']);
+                }
+            }
             $incompleteGroup = count($trial['placements']) - count($state['placements']) !== count($group);
             foreach ($demands as $demand) {
                 if (($demand['recurrence_key'] ?? '') === $key && isset($failedRecurrences[$demand['demand_id']])) {

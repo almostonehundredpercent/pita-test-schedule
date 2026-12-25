@@ -5,6 +5,7 @@ require_once __DIR__ . '/includes/require-admin.php';
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/schedule_conflict_helper.php';
 require_once __DIR__ . '/faculty-assignments.php';
+require_once __DIR__ . '/schedule_reuse.php';
 require_once __DIR__ . '/schedule_optimizer_data.php';
 require_once __DIR__ . '/schedule_workflow_persistence.php';
 require_once __DIR__ . '/schedule_workflow_moves.php';
@@ -278,6 +279,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 throw new RuntimeException('Draft classes already exist for this period. Check “Replace existing draft meetings” to regenerate them.');
             }
 
+            $copied = 0;
+            if (!$existingRows && !$addMissing && !empty($_POST['reuse_hours'])) {
+                $copied = copyDraftHours($pdo, $term, (string)$_POST['reuse_hours']);
+            }
             $input = loadScheduleOptimizationInput($pdo, $yearId, $semesterId);
             $unmapped = [];
             if ($addMissing) {
@@ -461,7 +466,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     . count($unmapped) . ' sections have no curriculum mapped. '
                     . implode(' ', $details));
             }
-            flash('Your schedule draft is ready: ' . $inserted . ' class meetings across ' . $input['summary']['section_count'] . ' sections. Review the draft before publishing.');
+            flash(($copied ? 'Reused weekly hours for '.$copied.' instructor(s). ' : '').'Your schedule draft is ready: ' . $inserted . ' class meetings across ' . $input['summary']['section_count'] . ' sections. Review the draft before publishing.');
         }
 
         if (in_array($action, ['approve', 'publish', 'approve_publish'], true)) {
@@ -945,6 +950,7 @@ if (!$schedules && $selectedYearId && $selectedSemesterId && (int)$readiness['co
 if (!$readiness['has_instructors']) {
     $setup['instructors.php'] = 'Add an active instructor.';
 }
+$reuse = !$schedules ? reusableHours($pdo,$working,$calendar) : [];
 $missingHours = [];
 if ($readiness['has_instructors'] && !$schedules) {
     $instructorHoursStmt = $pdo->prepare("
@@ -960,7 +966,7 @@ if ($readiness['has_instructors'] && !$schedules) {
     ");
     $instructorHoursStmt->execute([$selectedYearId, $selectedSemesterId]);
     $instructorHours = $instructorHoursStmt->fetchAll(PDO::FETCH_ASSOC);
-    $missingHours = array_filter($instructorHours, static fn(array $row): bool => !(int)$row['has_hours']);
+    $missingHours = array_filter($instructorHours, static fn(array $row): bool => !(int)$row['has_hours'] && !isset($reuse[(int)$row['id']]));
     if ($instructorHours && count($missingHours) === count($instructorHours)) {
         $setup['instructor-availability.php'] = 'Add teaching hours for the instructors listed below.';
     }
@@ -1728,7 +1734,7 @@ html[data-theme="dark"] .schedule-workflow .workflow-preview-loading::after {
     <div class="schedule-hero-layout">
       <div class="schedule-hero-copy">
         <h2 id="schedule-title">Timetable generator</h2>
-        <p>Generate a weekly draft using faculty hours, subject preferences and available rooms.</p>
+        <p>Generate a draft, review it, then publish. Each block gets its semester subjects, qualified instructors, suitable rooms and conflict-free times automatically.</p>
         <div class="generator-controls">
           <div class="current-period">
             <span>Schedule for</span>
@@ -1742,7 +1748,7 @@ html[data-theme="dark"] .schedule-workflow .workflow-preview-loading::after {
       </div>
     <?php if ($schedules): ?>
       <div class="generate-panel"><a class="button generate" href="<?= $openConflicts > 0 ? '#fix-clashes' : '#review-title' ?>"><?= $openConflicts > 0 ? 'Fix clashes' : ($hasDraftToPublish ? 'Review draft' : 'View published schedule') ?> <span aria-hidden="true">→</span></a>
-        <?php if ($counts['APPROVED'] || $counts['PUBLISHED']): ?>
+        <?php if (!$openConflicts): ?>
           <form method="post" class="add-missing-action">
             <input type="hidden" name="csrf_token" value="<?= $csrf ?>">
             <input type="hidden" name="action" value="add_missing">
@@ -1772,6 +1778,20 @@ html[data-theme="dark"] .schedule-workflow .workflow-preview-loading::after {
       <input type="hidden" name="action" value="generate">
       <input type="hidden" name="academic_year_id" value="<?= $selectedYearId ?>">
       <input type="hidden" name="semester_id" value="<?= $selectedSemesterId ?>">
+      <?php if ($reuse): ?>
+        <label class="generate-note"><input type="checkbox" name="reuse_hours" checked value="<?= hash('sha256',serialize($reuse)) ?>">
+          Copy weekly hours from <?= e(reset($reuse)['source']) ?> for <?= count($reuse) ?> instructor(s) without hours.</label>
+        <details class="generate-note"><summary>Review hours to copy</summary>
+          <div style="max-height:14rem;overflow:auto;text-align:left">
+          <?php foreach ($reuse as $person): ?>
+            <strong><?= e($person['name']) ?></strong><br>
+            <?php foreach ($person['hours'] as $window): ?>
+              <?= e(ucfirst(strtolower($window['day_of_week'])).' '.scheduleTimeLabel($window['start_time']).' - '.scheduleTimeLabel($window['end_time']).($window['availability']==='AVAILABLE'?'':' (blocked)').($window['subject_id']?' · subject #'.$window['subject_id']:'')) ?><br>
+            <?php endforeach ?>
+          <?php endforeach ?>
+          </div>
+        </details>
+      <?php endif ?>
       <button class="button generate" type="submit" data-loading-label="Building your schedule…">Generate schedule</button>
       <p class="generate-note" aria-live="polite"><?= (int)$readiness['course_count'] ?> courses for <?= (int)$readiness['section_count'] ?> sections. You can check the draft before publishing.</p>
     </form>
@@ -1786,7 +1806,7 @@ html[data-theme="dark"] .schedule-workflow .workflow-preview-loading::after {
   </section>
 
   <section class="support-section scheduling-prep" aria-labelledby="before-generate-title">
-    <div><h2 id="before-generate-title">Before you start</h2><p>Check that these details are up to date. The schedule uses them to find a good fit.</p></div>
+    <div><h2 id="before-generate-title"><?= $setup ? 'Finish setup' : 'Scheduling details' ?></h2><p>Only change these settings when your records change. Assigning a specific instructor is optional.</p></div>
     <div>
       <?php if ($setup): ?>
         <ul><?php foreach ($setup as $route => $label): ?><li><a href="<?= e($route) ?>"><?= e($label) ?></a></li><?php endforeach; ?></ul>

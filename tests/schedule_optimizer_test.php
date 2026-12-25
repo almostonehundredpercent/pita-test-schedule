@@ -75,6 +75,24 @@ function runScheduleOptimizerTests(): void
     expect(count(array_unique(array_column($recurringResult['placements'], 'day_of_week'))) === 2, 'The repeated course should meet on two different weekdays.');
     expect(count(array_unique(array_column($recurringResult['placements'], 'start_time'))) === 1 && $recurringResult['placements'][0]['start_time'] === '17:30:00', 'Both weekly occurrences should share the sample start time.');
 
+    // Picking Tuesday first strands the last occurrence. Reconsider the
+    // first choice instead of discarding a valid three-meeting course.
+    $repeatDemand = ['recurrence_key'=>'lab','section_id'=>4,'duration_minutes'=>60,
+        'required_capacity'=>20,'student_ids'=>[404],'instructor_ids'=>[8],'room_ids'=>[4]];
+    $retry = optimizeSchedule([
+        'allow_partial'=>true,
+        'demands'=>[
+            $repeatDemand+['demand_id'=>'a','allowed_days'=>['TUESDAY','WEDNESDAY']],
+            $repeatDemand+['demand_id'=>'b','allowed_days'=>['TUESDAY','THURSDAY']],
+            $repeatDemand+['demand_id'=>'c','allowed_days'=>['TUESDAY','THURSDAY']],
+        ],
+        'instructors'=>[8=>['availability'=>[]]],
+        'rooms'=>[4=>['type'=>'CLASSROOM','capacity'=>30,'availability'=>[]]],
+        'slots'=>array_map(static fn($day,$id)=>['id'=>$id,'day_of_week'=>$day,'start_time'=>'09:00:00','end_time'=>'10:00:00'],
+            ['TUESDAY','WEDNESDAY','THURSDAY'],[1,2,3]),
+    ]);
+    expect($retry['complete'] && count($retry['placements'])===3,'Retry compatible weekday combinations before giving up.');
+
     $resourceInput = [
         'demands' => [],
         'instructors' => [],
