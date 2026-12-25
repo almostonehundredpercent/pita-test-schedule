@@ -55,6 +55,7 @@ $currentPage =
 // =====================================================
 
 require_once __DIR__ . '/../config/database.php';
+require_once __DIR__ . '/semester-years.php';
 
 // =====================================================
 // FLASH MESSAGE
@@ -299,6 +300,7 @@ if (
             }
 
             // ---------------------------------------------
+            $previousYear = beginTermChange($pdo);
             // IF ACTIVE, CLOSE OTHER ACTIVE YEARS
             // ---------------------------------------------
 
@@ -351,6 +353,7 @@ if (
 
             ]);
 
+            finishYearChange($pdo,$previousYear);
             setAcademicYearFlashMessage(
                 'Academic Year successfully added.',
                 'success'
@@ -559,6 +562,7 @@ if (
             }
 
             // ---------------------------------------------
+            $previousYear = beginTermChange($pdo);
             // IF ACTIVE, CLOSE OTHER ACTIVE YEARS
             // ---------------------------------------------
 
@@ -610,6 +614,7 @@ if (
 
             ]);
 
+            finishYearChange($pdo,$previousYear);
             setAcademicYearFlashMessage(
                 'Academic Year successfully updated.',
                 'success'
@@ -646,6 +651,7 @@ if (
                 );
             }
 
+            $previousYear = beginTermChange($pdo);
             $stmt =
                 $pdo->prepare(
                     "UPDATE academic_years
@@ -657,6 +663,7 @@ if (
                 $id
             ]);
 
+            finishYearChange($pdo,$previousYear);
             setAcademicYearFlashMessage(
                 'Academic Year has been closed.',
                 'success'
@@ -677,6 +684,7 @@ if (
     // =====================================================
 
     catch (PDOException $e) {
+        if ($pdo->inTransaction()) $pdo->rollBack();
 
         setAcademicYearFlashMessage(
             'Database error: ' .
@@ -698,6 +706,7 @@ if (
     // =====================================================
 
     catch (Exception $e) {
+        if ($pdo->inTransaction()) $pdo->rollBack();
 
         setAcademicYearFlashMessage(
             $e->getMessage(),
