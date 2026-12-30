@@ -300,6 +300,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 throw new RuntimeException('Draft classes already exist for this period. Check “Replace existing draft meetings” to regenerate them.');
             }
 
+            $testSummary='';
+            if (isset($_POST['fill_test_term'])) {
+                if ($existingRows || $addMissing) throw new RuntimeException('This term already has meetings.');
+                require_once __DIR__.'/term-inputs.php';
+                $testSummary=prepareTestTerm($pdo,$term);
+            }
             $copied = 0;
             if (!$existingRows && !$addMissing && !empty($_POST['reuse_hours'])) {
                 $copied = copyDraftHours($pdo, $term, (string)$_POST['reuse_hours']);
@@ -475,7 +481,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 }
             }
 
+            if ($testSummary) verifyDraftForPublication($pdo,$yearId,$semesterId);
             syncScheduleConflicts($pdo);
+            if ($testSummary) {
+                $check=$pdo->prepare("SELECT COUNT(*) FROM schedule_conflicts c JOIN schedules s ON s.id=c.schedule_id WHERE s.academic_year_id=? AND s.semester_id=? AND c.status='OPEN'");
+                $check->execute([$yearId,$semesterId]);
+                if ($check->fetchColumn()) throw new RuntimeException('Test draft failed conflict checks.');
+            }
             $pdo->commit();
             if ($addMissing) {
                 $details = array_map(static fn(array $item): string =>
@@ -487,7 +499,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     . count($unmapped) . ' sections have no curriculum mapped. '
                     . implode(' ', $details));
             }
-            flash(($copied ? 'Reused weekly hours for '.$copied.' instructor(s). ' : '').'Your schedule draft is ready: ' . $inserted . ' class meetings across ' . $input['summary']['section_count'] . ' sections. Review the draft before publishing.');
+            flash($testSummary.($copied ? 'Reused weekly hours for '.$copied.' instructor(s). ' : '').'Your schedule draft is ready: ' . $inserted . ' class meetings across ' . $input['summary']['section_count'] . ' sections. Review the draft before publishing.');
         }
 
         if (in_array($action, ['approve', 'publish', 'approve_publish'], true)) {
@@ -1897,6 +1909,17 @@ html[data-theme="dark"] .schedule-workflow .workflow-preview-loading::after {
     </div>
   </section>
 
+  <?php if (!$schedules && $selectedYearName==='2027-2028' && semesterCodes($selectedSemesterName)[0]==='1ST'): ?>
+    <form method="post" class="card p-3 my-3">
+      <input type="hidden" name="csrf_token" value="<?= $csrf ?>">
+      <input type="hidden" name="action" value="generate">
+      <input type="hidden" name="academic_year_id" value="<?= $selectedYearId ?>">
+      <input type="hidden" name="semester_id" value="<?= $selectedSemesterId ?>">
+      <input type="hidden" name="fill_test_term" value="1">
+      <p>Live 2027-2028 first semester test. Fill missing curriculum, qualifications, hours and correct the placeholder year dates. Save as draft only.</p>
+      <button class="button generate" type="submit">Fill test records and generate draft</button>
+    </form>
+  <?php endif ?>
   <section class="support-section scheduling-prep" aria-labelledby="before-generate-title">
     <div><h2 id="before-generate-title"><?= $setup ? 'Finish setup' : 'Scheduling details' ?></h2><p>Only change these settings when your records change. Assigning a specific instructor is optional.</p></div>
     <div>
