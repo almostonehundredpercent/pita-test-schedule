@@ -56,6 +56,8 @@ $currentPage =
 
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/semester-years.php';
+require_once __DIR__.'/scheduling-term.php';
+require_once __DIR__.'/setup-helpers.php';
 
 // =====================================================
 // FLASH MESSAGE
@@ -334,7 +336,7 @@ if (
                         :start_date,
                         :end_date,
                         :status
-                    )"
+                    ) RETURNING id"
                 );
 
             $stmt->execute([
@@ -353,9 +355,11 @@ if (
 
             ]);
 
+            $newYear=(int)$stmt->fetchColumn();
+            if (!empty($_POST['link_semesters'])) linkRegularSemesters($pdo,$newYear);
             finishYearChange($pdo,$previousYear);
             setAcademicYearFlashMessage(
-                'Academic Year successfully added.',
+                !empty($_POST['link_semesters']) ? 'Year and both semesters added. Confirm dates in Semesters.' : 'Academic Year successfully added.',
                 'success'
             );
 
@@ -2554,6 +2558,8 @@ foreach (
                 action=""
             >
 
+                <label id="link-semesters" class="mb-3 small"><input type="checkbox" name="link_semesters" value="1" checked>
+                    Create links for 1st and 2nd Semester. Confirm dates in Semesters.</label>
                 <input
                     type="hidden"
                     id="academicYearId"
@@ -3270,6 +3276,7 @@ function editAcademicYear(
         "academicYear"
     ).value =
         academicYear.academic_year || "";
+    document.getElementById("link-semesters").hidden=true;
 
 
     document.getElementById(
@@ -3547,6 +3554,10 @@ document.addEventListener(
             function () {
 
                 form.reset();
+                document.getElementById('link-semesters').hidden=false;
+                const suggestion=<?= json_encode(nextAcademicYear($academicYears)) ?>;
+                for (const [key,value] of Object.entries(suggestion)) document.getElementById(key).value=value;
+
 
 
                 document.getElementById(

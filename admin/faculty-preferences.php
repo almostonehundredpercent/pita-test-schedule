@@ -223,7 +223,13 @@ Missing a subject? Check the program, year and semester in <a href="program-subj
 <?php if (!$valid): ?><option value="">Select an active instructor</option><?php endif; ?>
 <?php foreach ($faculty as $person): ?><option value="<?= (int)$person['id'] ?>" <?= $id===(int)$person['id']?'selected':'' ?>><?= availabilityEscape($person['last_name'].', '.$person['first_name'].' · '.$person['department']) ?></option><?php endforeach; ?>
 </select><noscript><button class="btn btn-outline-primary">Load</button></noscript></form>
-<?php if ($valid && $subjects): ?>
+<?php if ($valid && $subjects):
+$historyQuery=$pdo->prepare("SELECT subject_id,COUNT(DISTINCT (academic_year_id,semester_id))
+    FROM schedules WHERE instructor_id=? AND status='PUBLISHED'
+    AND NOT (academic_year_id=? AND semester_id=?) GROUP BY subject_id");
+$historyQuery->execute([$id,$key[0],$key[1]]);
+$history=$historyQuery->fetchAll(PDO::FETCH_KEY_PAIR);
+?>
 <form id="choices" method="post" action="?faculty=<?= $id ?>">
 <input type="hidden" name="snapshot" value="<?= $snapshot ?>">
 <input type="hidden" name="csrf_token" value="<?= availabilityEscape($_SESSION['admin_csrf_token']) ?>"><input type="hidden" name="context" value="<?= implode('-', $key) ?>">
@@ -239,6 +245,9 @@ Missing a subject? Check the program, year and semester in <a href="program-subj
 <fieldset class="border rounded p-3 h-100">
 <legend class="fs-6"><strong><?= availabilityEscape($subject['subject_code']) ?></strong> &middot; <?= availabilityEscape($subject['subject_name']) ?></legend>
 <?php $sid=(int)$subject['id']; $eligible=in_array($sid,$approved); ?>
+<?php if (!$eligible && isset($history[$sid])): ?>
+<p class="small text-primary mb-2">Suggested for review · Taught in <?= (int)$history[$sid] ?> other published term(s). Confirm eligibility before checking Qualified.</p>
+<?php endif ?>
 <?php if (!empty($subject['schedule_only'])): ?>
 <p class="small mb-2">On this timetable only. Check the <a href="program-subjects">curriculum</a> before generating a new draft.</p>
 <?php endif; ?>

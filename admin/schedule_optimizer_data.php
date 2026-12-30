@@ -438,3 +438,23 @@ function loadScheduleOptimizationInput(PDO $pdo, int $yearId, int $semesterId): 
     $built['summary']['time_slot_count'] = count($slots);
     return $built;
 }
+
+// Compare the exact meeting requirements, including repeated labs and lectures.
+function missingTimetableMeetings(array $schedules,array $demands): array
+{
+    $coverage = [];
+    $missingMeetings = [];
+    foreach ($schedules as $meeting) {
+        if (!in_array($meeting['status'],['DRAFT','APPROVED','PUBLISHED'],true)) continue;
+        $kind = stripos($meeting['room_type'] ?? '', 'LAB') !== false ? 'LABORATORY' : 'CLASSROOM';
+        $duration = scheduleTimeMinutes($meeting['end_time'])-scheduleTimeMinutes($meeting['start_time']);
+        $key = implode(':',[$meeting['section_id'],$meeting['subject_id'],$kind,$duration]);
+        $coverage[$key]=($coverage[$key] ?? 0)+1;
+    }
+    foreach ($demands as $demand) {
+        $key=implode(':',[$demand['section_id'],$demand['subject_id'],$demand['required_room_type'],$demand['duration_minutes']]);
+        if (!empty($coverage[$key])) { $coverage[$key]--; continue; }
+        $missingMeetings[]=$demand['section_code'].' / '.$demand['subject_code'].' ('.$demand['duration_minutes'].' min)';
+    }
+    return $missingMeetings;
+}

@@ -44,6 +44,21 @@ $firstName = $nameParts[0] ?? $fullname;
 // =====================================================
 
 require_once __DIR__ . '/../config/database.php';
+require_once __DIR__.'/scheduling-term.php';
+require_once __DIR__.'/setup-helpers.php';
+$blockTerm=workingSchedulingTerm($pdo);
+function blockEnrollment(PDO $db,array $term): array {
+    if (!$term) return [];
+    $q=$db->prepare("SELECT program_id,year_level_id,COUNT(DISTINCT student_id) AS total
+        FROM student_registrations WHERE academic_year_id=? AND semester_id=?
+        AND status IN ('ACTIVE','APPROVED','ENROLLED') GROUP BY program_id,year_level_id");
+    $q->execute([$term['year_id'],$term['semester_id']]);
+    $counts=[];
+    foreach ($q as $row) $counts[$row['program_id'].'-'.$row['year_level_id']]=(int)$row['total'];
+    return $counts;
+}
+$blockCounts=blockEnrollment($pdo,$blockTerm);
+
 
 // =====================================================
 // FLASH MESSAGE
@@ -92,6 +107,31 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         // ADD SECTION
         // =================================================
 
+        if ($action==='generate_blocks') {
+            $program=(int)($_POST['program_id'] ?? 0);
+            $level=(int)($_POST['year_level_id'] ?? 0);
+            $total=filter_var($_POST['total'] ?? '',FILTER_VALIDATE_INT);
+            $limit=filter_var($_POST['limit'] ?? '',FILTER_VALIDATE_INT);
+            if (!$blockTerm || calendarKey($blockTerm)!==($_POST['period'] ?? '')) throw new DomainException('Reload the current semester.');
+            if (!$limit || !$total || $limit>999 || $total>25974) throw new DomainException('Check class size and enrollment.');
+            $pdo->beginTransaction();
+            $pdo->exec('LOCK TABLE sections IN SHARE ROW EXCLUSIVE MODE');
+            $q=$pdo->prepare("SELECT p.program_code,y.year_number FROM programs p CROSS JOIN year_levels y
+                WHERE p.id=? AND p.status='ACTIVE' AND y.id=? AND y.period_type='YEAR'");
+            $q->execute([$program,$level]);
+            $pair=$q->fetch(PDO::FETCH_ASSOC);
+            if (!$pair) throw new DomainException('Choose an active program and year level.');
+            $q=$pdo->prepare('SELECT section_name,status,capacity FROM sections WHERE program_id=? AND year_level_id=?');
+            $q->execute([$program,$level]);
+            $plan=planBlocks($total,$limit,$q->fetchAll(PDO::FETCH_ASSOC),$pair['program_code'].'-'.$pair['year_number']);
+            $insert=$pdo->prepare("INSERT INTO sections(program_id,year_level_id,section_name,section_code,capacity,meeting_pattern,status)
+                VALUES (?,?,?,?,?,'FLEX','ACTIVE')");
+            foreach ($plan as [$letter,$code,$size]) $insert->execute([$program,$level,$letter,$code,$size]);
+            $pdo->commit();
+            setSectionFlashMessage($plan ? 'Added '.implode(', ',array_column($plan,1)).'.' : 'Existing blocks already cover this enrollment.','success');
+            header('Location: sections.php',true,303);
+            exit;
+        }
         if ($action === 'add') {
 
             $programId = (int) ($_POST['program_id'] ?? 0);
@@ -554,9 +594,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
 
     } catch (PDOException $e) {
+        if ($pdo->inTransaction()) $pdo->rollBack();
 
         setSectionFlashMessage(
-            'Database error: ' . $e->getMessage(),
+            'Unable to save blocks. Check for a duplicate block code and try again.',
             'danger'
         );
 
@@ -567,6 +608,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         exit;
 
     } catch (Exception $e) {
+        if ($pdo->inTransaction()) $pdo->rollBack();
 
         setSectionFlashMessage(
             $e->getMessage(),
@@ -618,7 +660,7 @@ try {
         "SELECT
             id,
             year_number,
-            year_name
+            year_name,period_type
          FROM year_levels
          ORDER BY year_number ASC"
     );
@@ -1611,6 +1653,36 @@ foreach ($sections as $section) {
          STATISTICS
     ================================================== -->
 
+    <?php if ($blockTerm): ?>
+    <details class="card p-3 mb-3">
+        <summary class="fw-semibold text-primary">Generate blocks from enrollment</summary>
+        <p class="small my-2">Enrollment comes from <?= htmlspecialchars($blockTerm['academic_year'].' · '.$blockTerm['semester_name']) ?>.
+        Existing active headcounts count toward the total. New blocks are shared across terms. Students stay in their current blocks.</p>
+        <form id="block-batch" method="post" class="row g-2 align-items-end">
+            <input type="hidden" name="action" value="generate_blocks">
+            <input type="hidden" name="period" value="<?= calendarKey($blockTerm) ?>">
+            <label class="col-md-3">Program<select class="form-select" name="program_id" required>
+                <option value="">Select program</option>
+                <?php foreach ($programs as $p): ?><option value="<?= (int)$p['id'] ?>"><?= htmlspecialchars($p['program_code']) ?></option><?php endforeach ?>
+            </select></label>
+            <label class="col-md-2">Year<select class="form-select" name="year_level_id" required>
+                <option value="">Select year</option>
+                <?php foreach ($yearLevels as $y): if ($y['period_type']!=='YEAR') continue; ?><option value="<?= (int)$y['id'] ?>"><?= htmlspecialchars($y['year_name']) ?></option><?php endforeach ?>
+            </select></label>
+            <label class="col-md-2">Enrollment<input type="number" min="1" max="25974" name="total" required class="form-control"></label>
+            <label class="col-md-2">Max per block<input type="number" min="1" max="999" name="limit" required class="form-control"></label>
+            <div class="col-md-3"><button class="btn btn-primary">Generate blocks</button></div>
+        </form>
+        <script>
+        (() => {
+            const fields=document.getElementById('block-batch').elements,counts=<?= json_encode($blockCounts) ?>;
+            for(const el of [fields.program_id,fields.year_level_id]) el.addEventListener('change',()=>{
+                fields.total.value=counts[fields.program_id.value+'-'+fields.year_level_id.value] ?? '';
+            });
+        })();
+        </script>
+    </details>
+    <?php endif ?>
     <section class="section">
 
         <div class="row">

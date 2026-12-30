@@ -628,7 +628,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
             syncScheduleConflicts($pdo);
             $pdo->commit();
-            flash(sprintf('Moved %d class meetings and refreshed the clash list.', count($plan['moves'])));
+            flash(sprintf('Class meetings moved · %d. The clash list is up to date.', count($plan['moves'])));
         }
 
         if ($action === 'move_clash') {
@@ -687,6 +687,7 @@ $flashData = $_SESSION['schedule_workflow_flash'] ?? null;
 unset($_SESSION['schedule_workflow_flash']);
 $workflowCsrfToken = (string)$_SESSION['csrf_token'];
 $bulkPlan = $_SESSION['workflow_bulk_plan'] ?? null;
+if ($bulkPlan && empty($bulkPlan['rebalance'])) $bulkPlan=null;
 
 // This is now the read-only GET view; let other requests use the session.
 session_write_close();
@@ -713,7 +714,7 @@ $scheduleStmt = $pdo->prepare("
     SELECT s.id, s.status, s.section_id, s.subject_id, s.instructor_id, s.room_id,
            sec.section_code, sub.subject_code, sub.subject_name,
            CONCAT(i.first_name, ' ', CONCAT(COALESCE(i.middle_name, ''), ' '), i.last_name) AS instructor_name,
-           r.room_code, ts.day_of_week, ts.start_time, ts.end_time
+           r.room_type, r.room_code, ts.day_of_week, ts.start_time, ts.end_time
     FROM schedules s
     INNER JOIN sections sec ON sec.id = s.section_id
     INNER JOIN subjects sub ON sub.id = s.subject_id
@@ -842,7 +843,41 @@ $conflictStmt = $pdo->prepare("
 ", $workflowQueryOptions);
 $conflictStmt->execute([$selectedYearId, $selectedSemesterId]);
 $conflictRows = $conflictStmt->fetchAll(PDO::FETCH_ASSOC);
+$missingMeetings = [];
+if ($schedules && $working) {
+    $reviewInput = loadScheduleOptimizationInput($pdo,$selectedYearId,$selectedSemesterId);
+    $conflictRows = array_values(array_filter($conflictRows, static fn($c) => $c['conflict_type'] !== 'INSTRUCTOR_AVAILABILITY'));
+    foreach ($schedules as $meeting) {
+        if (!in_array($meeting['status'],['DRAFT','APPROVED','PUBLISHED'],true)) continue;
+        $hours = $reviewInput['instructors'][$meeting['instructor_id']]['availability'] ?? [];
+        [$hours] = instructorAvailabilityForClass($hours,$meeting);
+        if (!scheduleAvailabilityAllows($hours,$meeting,true)) {
+            $conflictRows[] = ['schedule_id'=>$meeting['id'],'conflict_type'=>'INSTRUCTOR_AVAILABILITY',
+                'description'=>'The instructor has no single AVAILABLE period covering this class.'];
+        }
+    }
+    $missingMeetings = missingTimetableMeetings($schedules,$reviewInput['demands']);
+    $reviewErrors=$reviewInput['preflight_errors'];
+    unset($reviewInput);
+}
 $openConflicts = count($conflictRows);
+// Prepare a read-only repair preview on the full page. Confirmed moves
+// are revalidated under the existing write locks before applying them.
+if ($openConflicts && !$bulkPlan
+    && !isset($_GET['drop_grid']) && !isset($_GET['preview_fragment'])) {
+    try {
+        $proposal=workflowBulkMovePlan($pdo,$selectedYearId,$selectedSemesterId,$officialRoomCodeSet,false,$conflictRows);
+        $bulkPlan=$proposal+['year'=>$selectedYearId,'semester'=>$selectedSemesterId,
+            'rebalance'=>false,'token'=>bin2hex(random_bytes(24))];
+        session_start();
+        $_SESSION['workflow_bulk_plan']=$bulkPlan;
+        session_write_close();
+    } catch (Throwable $error) {
+        error_log('Automatic repair preview failed: '.$error->getMessage());
+        $bulkPlan=null;
+    }
+}
+
 $meetingsById = array_column($schedules, null, 'id');
 $clashMeetings = [];
 $clashReasons = [];
@@ -926,14 +961,19 @@ foreach ($schedules as $schedule) {
     }
 }
 $setup = [];
-if ($selectedYearName === '' || $selectedSemesterName === '') {
-    if (!$selectedYearId) $setup['academic-years.php'] = 'Activate an academic year.';
-    if (!$selectedSemesterId) $setup['semesters.php'] = 'Activate a semester.';
+foreach ($reviewErrors ?? [] as $error) {
+    $route=str_contains($error,'headcount')?'sections.php':'program-subjects.php';
+    $setup[$route] ??= $error;
 }
-if (!(int)$readiness['course_count']) {
+if ($selectedYearName === '' || $selectedSemesterName === '') {
+    if ($calendar) $setup['semesters.php'] = 'No dates cover today. Check the semester calendar or select an upcoming term.';
+    elseif (!$selectedYearId) $setup['academic-years.php'] = 'Activate an academic year.';
+    if (!$calendar && !$selectedSemesterId) $setup['semesters.php'] = 'Activate a semester.';
+}
+if ($working && !(int)$readiness['course_count']) {
     $setup['program-subjects.php'] = 'Assign curriculum subjects to the active sections for this semester.';
 }
-if (!$schedules && $selectedYearId && $selectedSemesterId && (int)$readiness['course_count']) {
+if ($selectedYearId && $selectedSemesterId && (int)$readiness['course_count']) {
     $offerings = currentTeachingSubjects($pdo, $working);
     $covered = array_column($offerings, 'section_id');
     $active = $pdo->query("SELECT sec.id,sec.section_code FROM sections sec JOIN programs p ON p.id=sec.program_id WHERE sec.status='ACTIVE' AND p.status='ACTIVE' ORDER BY sec.section_code")->fetchAll(PDO::FETCH_KEY_PAIR);
@@ -947,12 +987,12 @@ if (!$schedules && $selectedYearId && $selectedSemesterId && (int)$readiness['co
         $setup['faculty-preferences'] = 'Select qualified faculty for '.implode(', ',array_slice($missingTeachers,0,6)).(count($missingTeachers)>6?' and '.(count($missingTeachers)-6).' more':'').'.';
     }
 }
-if (!$readiness['has_instructors']) {
+if ($working && !$readiness['has_instructors']) {
     $setup['instructors.php'] = 'Add an active instructor.';
 }
 $reuse = !$schedules ? reusableHours($pdo,$working,$calendar) : [];
 $missingHours = [];
-if ($readiness['has_instructors'] && !$schedules) {
+if ($readiness['has_instructors']) {
     $instructorHoursStmt = $pdo->prepare("
         SELECT i.id, i.first_name, i.last_name,
                CASE WHEN EXISTS (
@@ -974,7 +1014,7 @@ if ($readiness['has_instructors'] && !$schedules) {
 }
 $periodQuery = http_build_query(['academic_year_id' => $selectedYearId, 'semester_id' => $selectedSemesterId]);
 $hasDraftToPublish = $counts['DRAFT'] + $counts['APPROVED'] > 0;
-$canPublish = !$planning && $hasDraftToPublish && $openConflicts === 0 && $unlistedScheduleCount === 0;
+$canPublish = empty($reviewErrors) && !$missingMeetings && !$planning && $hasDraftToPublish && $openConflicts === 0 && $unlistedScheduleCount === 0;
 $movePreview = null;
 $moveError = '';
 $previewId = (int)($_GET['preview_move'] ?? 0);
@@ -1747,14 +1787,19 @@ html[data-theme="dark"] .schedule-workflow .workflow-preview-loading::after {
         </div>
       </div>
     <?php if ($schedules): ?>
-      <div class="generate-panel"><a class="button generate" href="<?= $openConflicts > 0 ? '#fix-clashes' : '#review-title' ?>"><?= $openConflicts > 0 ? 'Fix clashes' : ($hasDraftToPublish ? 'Review draft' : 'View published schedule') ?> <span aria-hidden="true">→</span></a>
-        <?php if (!$openConflicts): ?>
+      <?php if ($missingMeetings): ?>
+        <div class="notice error" role="alert"><strong>Missing meetings (<?= count($missingMeetings) ?>)</strong>
+        <?= e(implode(', ',array_slice($missingMeetings,0,6))) ?><?= count($missingMeetings)>6?' …':'' ?>.
+        <?= $openConflicts ? 'Resolve clashes first.' : 'Complete the draft to automatically place missing classes. Review changes before publishing.' ?></div>
+      <?php endif ?>
+      <div class="generate-panel"><a class="button generate" href="<?= $openConflicts > 0 ? ($bulkPlan ? '#bulk-clash-preview' : '#fix-clashes') : '#review-title' ?>"><?= $openConflicts > 0 ? 'Fix clashes' : ($hasDraftToPublish ? 'Review draft' : 'View published schedule') ?> <span aria-hidden="true">→</span></a>
+        <?php if (!$openConflicts && $missingMeetings): ?>
           <form method="post" class="add-missing-action">
             <input type="hidden" name="csrf_token" value="<?= $csrf ?>">
             <input type="hidden" name="action" value="add_missing">
             <input type="hidden" name="academic_year_id" value="<?= $selectedYearId ?>">
             <input type="hidden" name="semester_id" value="<?= $selectedSemesterId ?>">
-            <button class="button secondary" type="submit" data-loading-label="Finding time for missing classes…">Add missing classes</button>
+            <button class="button secondary" type="submit" data-loading-label="Finding time for missing classes…">Complete draft for review</button>
           </form>
         <?php endif; ?>
         <?php if ($counts['DRAFT'] && !$counts['APPROVED'] && !$counts['PUBLISHED']): ?>
@@ -1817,13 +1862,29 @@ html[data-theme="dark"] .schedule-workflow .workflow-preview-loading::after {
           <ul><?php foreach ($missingHours as $teacher): ?><li><a href="instructor-availability.php?instructor_id=<?= (int)$teacher['id'] ?>#add-availability"><?= e($teacher['first_name'] . ' ' . $teacher['last_name']) ?></a></li><?php endforeach; ?></ul>
         </details>
       <?php endif; ?>
+    <?php if ($working): ?>
+      <ul class="readiness-list" aria-label="Scheduling checklist">
+      <?php foreach ([
+        ['semesters.php','Semester',true],
+        ['sections.php','Blocks',$readiness['section_count']>0 && !isset($setup['sections.php'])],
+        ['program-subjects.php','Curriculum',$readiness['course_count']>0 && !isset($setup['program-subjects.php'])],
+        ['faculty-preferences','Faculty qualifications',!isset($setup['faculty-preferences']) && $readiness['has_instructors']],
+        ['instructor-availability.php','Faculty hours',!isset($setup['instructor-availability.php']) && !$missingHours && !in_array('INSTRUCTOR_AVAILABILITY',array_column($conflictRows,'conflict_type'),true)],
+        ['rooms.php','Rooms',(bool)$officialRoomCodeOrder && !$unlistedScheduleCount],
+        ['#review-title','Required meetings',$schedules && !$missingMeetings],
+        ['#fix-clashes','Clashes',!$openConflicts]
+      ] as [$href,$label,$ok]): ?>
+        <li><a href="<?= e($href==='#fix-clashes' && $ok?'#review-title':$href) ?>"><?= e($label) ?> <strong><?= !$schedules && str_starts_with($href,'#')?'Pending':($ok?'✓':'Review') ?></strong></a></li>
+      <?php endforeach ?>
+      </ul>
+    <?php endif ?>
+    <style>
+    .readiness-list{display:flex;gap:.45rem;flex-wrap:wrap;list-style:none;padding:0;margin:12px 0}
+    .readiness-list a{display:inline-block;padding:.4rem .65rem;background:#f1f6ff;color:#153e77;border-radius:.5rem;font-size:.85rem}
+    .readiness-list strong{margin-left:.25rem}
+    </style>
     <nav class="setup-links" aria-label="Scheduling information">
-      <a href="program-subjects.php">Semester subjects</a>
-      <a href="sections.php">Classes and sections</a>
-      <a href="instructors.php">Teachers</a>
-      <a href="instructor-availability.php">Faculty hours</a>
-      <a href="faculty-preferences">Faculty Teaching Assignments</a>
-      <a href="rooms.php">Rooms and seats</a>
+      <a href="instructors.php">Manage faculty</a>
       <a href="term-timetables">View and print schedules</a>
     </nav>
     </div>
@@ -1842,7 +1903,7 @@ html[data-theme="dark"] .schedule-workflow .workflow-preview-loading::after {
     <?php if ($bulkPlan && $bulkPlan['year'] === $selectedYearId && $bulkPlan['semester'] === $selectedSemesterId): ?>
       <section class="workflow-clashes workflow-bulk-preview" id="bulk-clash-preview" aria-labelledby="bulk-clash-title">
         <h3 id="bulk-clash-title"><?= $bulkPlan['rebalance'] ?? false ? 'Rebalance preview' : 'Auto-fix preview' ?></h3>
-        <p><?= count($bulkPlan['moves']) ?> proposed class moves · <?= count($bulkPlan['remaining']) ?> affected classes still need review.</p>
+        <p>Proposed moves · <?= count($bulkPlan['moves']) ?> &nbsp; Still need review · <?= count($bulkPlan['remaining']) ?></p>
         <?php if ($bulkPlan['moves']): ?>
           <p>Instructors and class lengths stay the same. Applying moves to published classes updates the published timetable immediately.</p>
           <div class="workflow-bulk-table">
@@ -1892,7 +1953,7 @@ html[data-theme="dark"] .schedule-workflow .workflow-preview-loading::after {
               <input type="hidden" name="academic_year_id" value="<?= $selectedYearId ?>">
               <input type="hidden" name="semester_id" value="<?= $selectedSemesterId ?>">
               <input type="hidden" name="action" value="preview_bulk_clashes">
-              <button class="button" type="submit" data-loading-label="Finding compatible moves…">Preview auto-fix</button>
+              <button class="button" type="submit" data-loading-label="Finding compatible moves…"><?= $bulkPlan ? 'Refresh suggestions' : 'Preview auto-fix' ?></button>
             </form>
 
           </div>

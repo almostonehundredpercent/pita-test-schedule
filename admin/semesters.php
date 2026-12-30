@@ -66,7 +66,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 throw new RuntimeException('Choose dates inside the selected academic year.');
             }
             $existing=null;
-            foreach (schedulingCalendar($pdo) as $row) {
+            $calendar = schedulingCalendar($pdo);
+            $today = schoolDate();
+            if (!$calendar && currentSchedulingTerm($pdo, $today, []) && ($start>$today || $end<$today)) {
+                throw new RuntimeException('Set dates covering today for the current semester first. Then add future or past semesters.');
+            }
+            foreach ($calendar as $row) {
                 if (calendarKey($row)==="$year-$semester") { $existing=$row; continue; }
                 if ($row['start_date']<=$end && $start<=$row['end_date']) throw new RuntimeException('Dates overlap '.$row['semester_name'].' in '.$row['academic_year'].'. Both boundary dates count.');
                 if ((int)$row['year_id']===$year && $row['curriculum_code']===$code) throw new RuntimeException('That curriculum semester is already scheduled for this year.');

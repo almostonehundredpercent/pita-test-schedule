@@ -64,4 +64,14 @@ $conflicts = getInstructorAvailabilityConflicts($pdo, $schedule, $availabilityBy
 cachedAvailabilityExpect(count($conflicts) === 1, 'A cached available period that excludes the class should create one conflict.');
 cachedAvailabilityExpect($conflicts[0]['mode'] === 'OUTSIDE_AVAILABLE', 'The outside-window conflict should keep its existing mode.');
 
+foreach ([[], $availabilityByInstructor[7]] as $hours) {
+    $outside = getInstructorAvailabilityConflicts($pdo, array_merge($schedule,['day_of_week'=>'WEDNESDAY']), [7=>$hours]);
+    cachedAvailabilityExpect(($outside[0]['mode']??null)==='OUTSIDE_AVAILABLE', 'An unsaved weekday must be unavailable.');
+}
+$split = [
+    ['day_of_week'=>'MONDAY','start_time'=>'07:00','end_time'=>'09:30','availability'=>'AVAILABLE'],
+    ['day_of_week'=>'MONDAY','start_time'=>'09:30','end_time'=>'18:00','availability'=>'AVAILABLE'],
+];
+cachedAvailabilityExpect(!getInstructorAvailabilityConflicts($pdo,$schedule,[7=>$split]), 'Adjacent hours should cover the meeting.');
+
 echo "schedule conflict availability cache tests passed\n";

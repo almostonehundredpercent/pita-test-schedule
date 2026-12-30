@@ -283,18 +283,21 @@ function workflowMoveOptions(PDO $pdo, int $yearId, int $semesterId, int $meetin
 }
 
 /** Plan compatible moves without writing to the timetable. */
-function workflowBulkMovePlan(PDO $pdo, int $yearId, int $semesterId, array $officialRooms, bool $rebalance = false): array
+function workflowBulkMovePlan(PDO $pdo, int $yearId, int $semesterId, array $officialRooms, bool $rebalance = false, ?array $liveConflicts = null): array
 {
-    $stmt = $pdo->prepare("
-        SELECT sc.schedule_id, sc.conflict_type, sc.description
-        FROM schedule_conflicts sc JOIN schedules s ON s.id = sc.schedule_id
-        WHERE s.academic_year_id = ? AND s.semester_id = ? AND sc.status = 'OPEN'
-          AND s.status IN ('DRAFT', 'APPROVED', 'PUBLISHED')
-        ORDER BY sc.id
-    ");
-    $stmt->execute([$yearId, $semesterId]);
+    if ($liveConflicts === null) {
+        $stmt = $pdo->prepare("
+            SELECT sc.schedule_id, sc.conflict_type, sc.description
+            FROM schedule_conflicts sc JOIN schedules s ON s.id = sc.schedule_id
+            WHERE s.academic_year_id = ? AND s.semester_id = ? AND sc.status = 'OPEN'
+              AND s.status IN ('DRAFT', 'APPROVED', 'PUBLISHED')
+            ORDER BY sc.id
+        ");
+        $stmt->execute([$yearId, $semesterId]);
+        $liveConflicts = $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
     $groups = [];
-    foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $conflict) {
+    foreach ($liveConflicts as $conflict) {
         $ids = [(int)$conflict['schedule_id']];
         if ($conflict['conflict_type'] !== 'INSTRUCTOR_AVAILABILITY') {
             preg_match_all('/Schedule #(\d+)/', (string)$conflict['description'], $references);

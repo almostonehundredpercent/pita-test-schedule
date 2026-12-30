@@ -6,6 +6,40 @@ require_once __DIR__ . '/../config/database.php';
 
 
 require_once __DIR__ . '/scheduling-term.php';
+require_once __DIR__ . '/schedule_conflict_helper.php';
+
+function hoursVersion(array $row): string
+{
+    return hash('sha256',implode('|',array_map(static fn($key)=>$row[$key] ?? '',
+        ['id','instructor_id','day_of_week','start_time','end_time','availability'])));
+}
+
+function uncoveredMeetings(PDO $pdo,int $instructor,?array $scope): array
+{
+    $sql="SELECT s.id,s.status,s.academic_year_id,s.semester_id,s.subject_id,t.day_of_week,
+        t.start_time,t.end_time,sub.subject_code,b.section_code
+        FROM schedules s JOIN time_slots t ON t.id=s.time_slot_id
+        JOIN subjects sub ON sub.id=s.subject_id JOIN sections b ON b.id=s.section_id
+        WHERE s.instructor_id=? AND s.status IN ('DRAFT','APPROVED','PUBLISHED')";
+    $params=[$instructor];
+    if ($scope) {
+        $sql.=' AND s.academic_year_id=? AND s.semester_id=?';
+        $params[]=$scope['year_id'];
+        $params[]=$scope['semester_id'];
+    }
+    $query=$pdo->prepare($sql);
+    $query->execute($params);
+    $hours=$pdo->prepare('SELECT * FROM instructor_availability WHERE instructor_id=?');
+    $hours->execute([$instructor]);
+    $records=$hours->fetchAll(PDO::FETCH_ASSOC);
+    $issues=[];
+    foreach ($query->fetchAll(PDO::FETCH_ASSOC) as $meeting) {
+        [$effective]=instructorAvailabilityForClass($records,$meeting);
+        if (!scheduleAvailabilityAllows($effective,$meeting,true)) $issues[$meeting['id']]=$meeting;
+    }
+    return $issues;
+}
+
 $term = workingSchedulingTerm($pdo);
 
 
@@ -33,7 +67,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
 
         $action = (string)($_POST['action'] ?? '');
-        if ($action === 'delete') {
+        $pdo->beginTransaction();
+        $pdo->exec('LOCK TABLE schedules IN SHARE ROW EXCLUSIVE MODE');
+        $pdo->exec('LOCK TABLE instructor_availability IN SHARE ROW EXCLUSIVE MODE');
+        $scope=$term;
+        if ($action === 'delete' || $action === 'edit') {
             if (!$term || ($_POST['period'] ?? '') !== calendarKey($term)) {
                 throw new RuntimeException('The working semester changed. Reload the faculty hours.');
             }
@@ -42,11 +80,36 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 throw new RuntimeException('Choose a valid availability record.');
             }
             $defaults = empty($term['planning']) ? ' OR (academic_year_id IS NULL AND semester_id IS NULL)' : '';
-            $delete = $pdo->prepare("DELETE FROM instructor_availability WHERE id = ? AND ((academic_year_id = ? AND semester_id = ?)$defaults) RETURNING instructor_id");
-            $delete->execute([(int)$id, $term['year_id'] ?? 0, $term['semester_id'] ?? 0]);
-            $instructorId = (int)$delete->fetchColumn();
-            if (!$instructorId) throw new RuntimeException('This period has already been removed or the active term changed. Check the current hours.');
-            $_SESSION['instructor_availability_flash'] = ['type' => 'success', 'message' => 'Availability record removed.'];
+            $find=$pdo->prepare("SELECT * FROM instructor_availability WHERE id=? AND ((academic_year_id=? AND semester_id=?)$defaults) FOR UPDATE");
+            $find->execute([$id,$term['year_id'],$term['semester_id']]);
+            $row=$find->fetch(PDO::FETCH_ASSOC);
+            if (!$row || !hash_equals(hoursVersion($row),(string)($_POST['version'] ?? ''))) {
+                throw new RuntimeException('This period changed. Refresh and try again.');
+            }
+            $instructorId=(int)$row['instructor_id'];
+            if (!$row['academic_year_id']) $scope=null;
+            $before=uncoveredMeetings($pdo,$instructorId,$scope);
+            if ($action==='delete') {
+                $pdo->prepare('DELETE FROM instructor_availability WHERE id=?')->execute([$id]);
+                $notice='Availability record removed.';
+            } else {
+                $day=$_POST['day'] ?? '';
+                $start=$_POST['start'] ?? '';
+                $end=$_POST['end'] ?? '';
+                $pattern='/^(?:[01][0-9]|2[0-3]):[0-5][0-9]$/D';
+                if (!in_array($day,$days,true) || !preg_match($pattern,$start) || !preg_match($pattern,$end) || $end<=$start) {
+                    throw new RuntimeException('Choose a day and a valid time range.');
+                }
+                $overlap=$pdo->prepare('SELECT 1 FROM instructor_availability
+                    WHERE id<>? AND instructor_id=? AND academic_year_id IS NOT DISTINCT FROM ?
+                    AND semester_id IS NOT DISTINCT FROM ? AND subject_id IS NOT DISTINCT FROM ?
+                    AND availability=? AND UPPER(day_of_week)=? AND start_time<CAST(? AS TIME) AND end_time>CAST(? AS TIME)');
+                $overlap->execute([$id,$instructorId,$row['academic_year_id'],$row['semester_id'],$row['subject_id'],$row['availability'],$day,$end,$start]);
+                if ($overlap->fetchColumn()) throw new RuntimeException('This overlaps another saved period.');
+                $pdo->prepare('UPDATE instructor_availability SET day_of_week=?,start_time=?,end_time=? WHERE id=?')
+                    ->execute([$day,$start,$end,$id]);
+                $notice='Weekly hours updated.';
+            }
         } elseif ($action === 'add') {
             $instructorId = filter_var($_POST['instructor_id'] ?? null, FILTER_VALIDATE_INT);
             $yearId = filter_var($_POST['academic_year_id'] ?? null, FILTER_VALIDATE_INT);
@@ -75,7 +138,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 }
                 $newPeriods[$day] = [$start, $end];
             }
-            $pdo->beginTransaction();
+            $before=uncoveredMeetings($pdo,$instructorId,$scope);
             $instructorCheck = $pdo->prepare("SELECT id FROM instructors WHERE id = ? AND status = 'ACTIVE' FOR UPDATE");
             $instructorCheck->execute([$instructorId]);
             if (!$instructorCheck->fetchColumn()) {
@@ -89,12 +152,31 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 if ($overlap->fetchColumn()) throw new RuntimeException('That period overlaps saved hours on '.ucfirst(strtolower($day)).'.');
                 $insert->execute([$instructorId,$yearId,$semesterId,$day,$start,$end,$type]);
             }
-            $pdo->commit();
-            $_SESSION['instructor_availability_flash'] = ['type'=>'success','message'=>'Weekly hours saved. Review Faculty Teaching Assignments.'];
+            $notice='Weekly hours saved.';
         } else {
             throw new RuntimeException('Choose a valid action.');
         }
 
+        $after=uncoveredMeetings($pdo,$instructorId,$scope);
+        $newIssues=array_diff_key($after,$before);
+        foreach ($newIssues as $issue) {
+            if ($issue['status']!=='DRAFT') {
+                throw new RuntimeException('Hours unchanged. Move '.$issue['section_code'].' / '.$issue['subject_code'].' on '.ucfirst(strtolower($issue['day_of_week'])).' at '.substr($issue['start_time'],0,5).' before changing these hours.');
+            }
+        }
+        // Keep historical terms and unrelated conflict types untouched.
+        $clear=$pdo->prepare("DELETE FROM schedule_conflicts WHERE schedule_id=?
+            AND conflict_type='INSTRUCTOR_AVAILABILITY' AND status='OPEN'");
+        $flag=$pdo->prepare("INSERT INTO schedule_conflicts (schedule_id,conflict_type,severity,description,status)
+            VALUES (?,'INSTRUCTOR_AVAILABILITY','CRITICAL',?,'OPEN')");
+        foreach (array_diff_key($before,$after) as $meetingId=>$issue) $clear->execute([$meetingId]);
+        foreach ($newIssues as $meetingId=>$issue) {
+            $clear->execute([$meetingId]);
+            $flag->execute([$meetingId,'Schedule #'.$meetingId.' falls outside faculty hours.']);
+        }
+        $pdo->commit();
+        $_SESSION['instructor_availability_flash']=['type'=>$newIssues?'warning':'success',
+            'message'=>$notice.($newIssues?' Review '.count($newIssues).' affected draft meeting(s) in Weekly timetable.':'')];
         header('Location: instructor-availability.php?instructor_id=' . $instructorId);
         exit;
     } catch (Throwable $exception) {
@@ -272,7 +354,15 @@ require __DIR__ . '/includes/admin-header.php';
                                             <td role="cell" class="faculty-subject"><span title="<?= availabilityEscape($subject) ?>"><?= availabilityEscape($subject) ?></span></td>
                                             <td role="cell" class="faculty-semester"><span title="<?= availabilityEscape($semester) ?>" aria-label="<?= availabilityEscape($semester) ?>"><?= availabilityEscape($semester) ?></span></td>
                                             <td role="cell" class="faculty-day"><?= availabilityEscape($dayLabel) ?></td>
-                                            <td role="cell" class="faculty-time"><?= availabilityEscape($timeLabel) ?></td>
+                                            <td role="cell" class="faculty-time"><?= availabilityEscape($timeLabel) ?>
+                                            <?php if ($term && (empty($term['planning']) || $period['academic_year'])): ?>
+                                            <button type="button" class="btn btn-link btn-sm p-0 d-block edit-hours"
+                                                data-id="<?= (int)$period['id'] ?>" data-version="<?= hoursVersion($period) ?>"
+                                                data-label="<?= availabilityEscape($instructorName.' · '.$semester.' · '.$subject.' · '.($isAvailable?'Available':'Unavailable')) ?>"
+                                                data-day="<?= availabilityEscape(strtoupper($period['day_of_week'])) ?>"
+                                                data-start="<?= availabilityEscape(substr($period['start_time'],0,5)) ?>"
+                                                data-end="<?= availabilityEscape(substr($period['end_time'],0,5)) ?>">Edit</button>
+                                            <?php endif ?></td>
                                             <td role="cell" class="faculty-status"><span class="faculty-status-label <?= $isAvailable ? 'available' : 'unavailable' ?>"><?= $isAvailable ? 'Available' : 'Unavailable' ?></span></td>
                                             <td role="cell" class="text-end faculty-action">
                                                 <?php if (!$term || (!empty($term['planning']) && !$period['academic_year'])): ?>Shared hours
@@ -281,6 +371,7 @@ require __DIR__ . '/includes/admin-header.php';
                                                     <input type="hidden" name="period" value="<?= calendarKey($term) ?>">
                                                     <input type="hidden" name="csrf_token" value="<?= availabilityEscape($_SESSION['instructor_availability_csrf']) ?>">
                                                     <input type="hidden" name="action" value="delete">
+                                                    <input type="hidden" name="version" value="<?= hoursVersion($period) ?>">
                                                     <input type="hidden" name="id" value="<?= (int)$period['id'] ?>">
                                                     <button type="submit" class="btn faculty-delete" aria-label="<?= availabilityEscape('Delete period for ' . $instructorName . ', ' . $dayLabel . ' ' . $timeLabel) ?>"><i class="bi bi-trash" aria-hidden="true"></i><span class="visually-hidden">Remove</span></button>
                                                 </form>
@@ -296,6 +387,35 @@ require __DIR__ . '/includes/admin-header.php';
         </div>
     </section>
 </main>
+<dialog id="edit-hours" class="border-0 rounded-4 shadow p-4" style="width:min(92vw,420px)" aria-labelledby="edit-hours-title">
+<form method="post">
+    <h2 class="h5" id="edit-hours-title">Edit weekly hours</h2>
+    <p class="small text-secondary"></p>
+    <input type="hidden" name="action" value="edit">
+    <input type="hidden" name="csrf_token" value="<?= availabilityEscape($_SESSION['instructor_availability_csrf']) ?>">
+    <input type="hidden" name="period" value="<?= calendarKey($term) ?>">
+    <input type="hidden" name="id"><input type="hidden" name="version">
+    <label class="d-block">Day<select class="form-select" name="day" required>
+    <?php foreach ($days as $day): ?><option value="<?= $day ?>"><?= ucfirst(strtolower($day)) ?></option><?php endforeach ?>
+    </select></label>
+    <div class="row g-2 my-2">
+        <label class="col-6">Start<input class="form-control" name="start" type="time" required></label>
+        <label class="col-6">End<input class="form-control" name="end" type="time" required></label>
+    </div>
+    <div class="d-flex justify-content-end gap-2 mt-4">
+        <button class="btn btn-light" type="button" onclick="this.closest('dialog').close()">Cancel</button>
+        <button class="btn btn-primary">Save hours</button>
+    </div>
+</form>
+</dialog>
+<script>
+document.querySelectorAll('.edit-hours').forEach(button=>button.addEventListener('click',()=>{
+    const modal=document.getElementById('edit-hours');
+    modal.querySelector('p').textContent=button.dataset.label;
+    for(const key of ['id','version','day','start','end']) modal.querySelector('form').elements[key].value=button.dataset[key];
+    modal.showModal();
+}));
+</script>
 
 <a href="#" class="back-to-top d-flex align-items-center justify-content-center" aria-label="Back to top"><i class="bi bi-arrow-up-short" aria-hidden="true"></i></a>
 <script src="../bootstrap/js/bootstrap.bundle.min.js"></script>

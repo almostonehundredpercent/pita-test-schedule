@@ -249,7 +249,37 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     // ASSIGN SUBJECT
     // =================================================
 
-    if ($action === 'assign') {
+    if ($action==='complete_semesters') {
+        $selected=$_POST['rows'] ?? [];
+        $target=$_POST['target'] ?? '';
+        if (!is_array($selected) || !$selected || !in_array($target,['1ST','2ND','SUMMER'],true)) {
+            throw new DomainException('Select subjects and a semester.');
+        }
+        $read=$pdo->prepare('SELECT id,subject_id,year_level_id,semester_number FROM program_subjects WHERE program_id=? FOR UPDATE');
+        $read->execute([$programId]);
+        $rows=array_column($read->fetchAll(PDO::FETCH_ASSOC),null,'id');
+        $occupied=[];
+        foreach ($rows as $row) {
+            if (in_array(strtoupper(trim((string)$row['semester_number'])),semesterCodes($target),true)) {
+                $occupied[$row['subject_id'].':'.$row['year_level_id']]=true;
+            }
+        }
+        $write=$pdo->prepare('UPDATE program_subjects SET semester_number=? WHERE id=? AND program_id=?');
+        foreach ($selected as $rowId=>$version) {
+            $row=$rows[$rowId] ?? null;
+            if (!$row || $version!==curriculumVersion($row)) throw new DomainException('Curriculum changed. Reload and review the selected subjects.');
+            $code=strtoupper(trim((string)$row['semester_number']));
+            foreach (['1ST','2ND','SUMMER'] as $known) {
+                if (in_array($code,semesterCodes($known),true)) throw new DomainException('Only subjects missing a semester can be selected.');
+            }
+            $key=$row['subject_id'].':'.$row['year_level_id'];
+            if (isset($occupied[$key])) throw new DomainException('Duplicate subject for that year and semester. Review the selection.');
+            $occupied[$key]=true;
+            $write->execute([$target,$rowId,$programId]);
+        }
+        $message=count($selected).' curriculum entries updated.';
+        $messageType='success';
+    } elseif ($action === 'assign') {
 
         $extra = $_POST['extra_subjects'] ?? [];
         if (!is_array($extra) || ($extra && !empty($_POST['edit_id']))) {
@@ -2370,6 +2400,23 @@ foreach ($assignedSubjects as $assignedSubject) {
                     <div class="card-body">
 
                         <?php if ($missingSemester): ?>
+                        <details class="border rounded p-3 mb-2">
+                            <summary class="fw-semibold text-primary">Set a semester for several subjects</summary>
+                            <form method="post" class="mt-2">
+                                <input type="hidden" name="action" value="complete_semesters">
+                                <label><input type="checkbox" onchange="this.form.querySelectorAll('[data-missing]').forEach(box=>box.checked=this.checked)"> Select all missing</label>
+                                <div class="my-2" style="max-height:15rem;overflow:auto">
+                                <?php foreach ($assignedSubjects as $entry): if ($entry['semester_number']) continue; ?>
+                                    <label class="d-block py-1"><input type="checkbox" data-missing name="rows[<?= (int)$entry['id'] ?>]" value="<?= e($entry['version']) ?>">
+                                    <?= e(($entry['year_name'] ?? 'All years').' · '.$entry['subject_code'].' · '.$entry['subject_name']) ?></label>
+                                <?php endforeach ?>
+                                </div>
+                                <div class="d-flex flex-wrap gap-2">
+                                <select class="form-select w-auto" name="target" aria-label="Assign semester" required>
+                                <option value="">Choose semester</option><option value="1ST">1st Semester</option><option value="2ND">2nd Semester</option><option value="SUMMER">Summer</option>
+                                </select><button class="btn btn-primary">Update selected subjects</button></div>
+                            </form>
+                        </details>
                         <div class="alert alert-warning d-flex flex-wrap gap-2 align-items-center justify-content-between">
                             <span><?= $missingSemester ?> <?= $missingSemester === 1 ? 'subject needs' : 'subjects need' ?> a semester before scheduling.</span>
                             <button type="button" class="btn btn-sm btn-outline-dark" id="show-missing">Review missing semesters</button>

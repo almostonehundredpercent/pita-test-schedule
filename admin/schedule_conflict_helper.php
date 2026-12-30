@@ -1,6 +1,6 @@
 <?php
 
-require_once __DIR__ . '/instructor_availability_scope.php';
+require_once __DIR__ . '/schedule_optimizer.php';
 
 function scheduleConflictFormatTime(?string $time): string
 {
@@ -506,77 +506,22 @@ function getInstructorAvailabilityConflicts(
     } else {
         $records = $availabilityByInstructor[$instructorId] ?? [];
     }
-    [$records, $requiresSubjectHours] = instructorAvailabilityForClass($records, $schedule);
-    $allAvailability = array_filter($records, static fn(array $record): bool =>
-        strtoupper((string)$record['day_of_week']) === strtoupper($dayOfWeek)
-    );
+    [$records] = instructorAvailabilityForClass($records, $schedule);
+    if (scheduleAvailabilityAllows($records, $schedule, true)) return [];
 
     $conflicts = [];
-
-    $unavailablePeriods =
-        getInstructorUnavailablePeriods(
-            $pdo,
-            $instructorId,
-            $dayOfWeek,
-            (string)$schedule['start_time'],
-            (string)$schedule['end_time'],
-            $allAvailability
-        );
-
-    foreach ($unavailablePeriods as $availability) {
-
-        $conflicts[] = [
-            'mode' => 'UNAVAILABLE',
-            'availability' => $availability
-        ];
-    }
-
-    $availablePeriods = [];
-
-    foreach ($allAvailability as $record) {
-
-        if (
-            strtoupper(
-                trim($record['availability'] ?? '')
-            ) === 'AVAILABLE'
-        ) {
-            $availablePeriods[] = $record;
+    foreach ($records as $window) {
+        if (strtoupper($window['availability'] ?? '') === 'UNAVAILABLE'
+            && scheduleIntervalsOverlap($schedule, $window)) {
+            $conflicts[] = ['mode'=>'UNAVAILABLE', 'availability'=>$window];
         }
     }
-
-    if ($availablePeriods || $requiresSubjectHours) {
-
-        $fitsAvailablePeriod = false;
-
-        foreach ($availablePeriods as $availability) {
-
-            if (
-                instructorScheduleFitsAvailablePeriod(
-                    $schedule,
-                    $availability
-                )
-            ) {
-                $fitsAvailablePeriod = true;
-                break;
-            }
-        }
-
-        if (!$fitsAvailablePeriod) {
-
-            $conflicts[] = [
-                'mode' => 'OUTSIDE_AVAILABLE',
-                'availability' => [
-                    'id' => 0,
-                    'instructor_id' => $instructorId,
-                    'day_of_week' => $dayOfWeek,
-                    'start_time' => $schedule['start_time'],
-                    'end_time' => $schedule['end_time'],
-                    'availability' => 'AVAILABLE'
-                ]
-            ];
-        }
+    if (!$conflicts) {
+        $conflicts[] = ['mode'=>'OUTSIDE_AVAILABLE', 'availability'=>[
+            'id'=>0, 'instructor_id'=>$instructorId, 'day_of_week'=>$dayOfWeek,
+            'start_time'=>$schedule['start_time'], 'end_time'=>$schedule['end_time'], 'availability'=>'AVAILABLE'
+        ]];
     }
-
     return $conflicts;
 }
 

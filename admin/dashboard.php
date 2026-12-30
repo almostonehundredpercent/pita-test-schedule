@@ -96,19 +96,17 @@ try {
             (SELECT COUNT(*) FROM rooms WHERE status = 'AVAILABLE') AS rooms,
             (SELECT COUNT(*) FROM schedules WHERE status = 'PUBLISHED') AS published,
             (SELECT COUNT(*) FROM schedule_conflicts WHERE status = 'OPEN') AS conflicts,
-            (SELECT COUNT(*) FROM student_registrations WHERE status = 'PENDING') AS registrations,
-            (SELECT academic_year FROM academic_years
-             WHERE status = 'ACTIVE' ORDER BY start_date DESC, id DESC LIMIT 1) AS active_year,
-            (SELECT semester_name FROM semesters
-             WHERE status = 'ACTIVE' ORDER BY id LIMIT 1) AS active_semester
+            (SELECT COUNT(*) FROM student_registrations WHERE status = 'PENDING') AS registrations
     ")->fetch(PDO::FETCH_ASSOC);
 
     if ($summary) {
         foreach ($dashboardMetricKeys as $key) {
             $dashboardCounts[$key] = isset($summary[$key]) ? (int)$summary[$key] : null;
         }
-        $activeYear = $summary['active_year'] ?: null;
-        $activeSemester = $summary['active_semester'] ?: null;
+        require_once __DIR__.'/scheduling-term.php';
+        $term = currentSchedulingTerm($pdo);
+        $activeYear = $term['academic_year'] ?? null;
+        $activeSemester = $term['semester_name'] ?? null;
     }
 } catch (Throwable $e) {
     error_log('Admin dashboard summary failed: ' . $e->getMessage());
