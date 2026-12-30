@@ -1897,32 +1897,6 @@ html[data-theme="dark"] .schedule-workflow .workflow-preview-loading::after {
     </div>
   </section>
 
-  <?php if (!$schedules && $setup): ?>
-  <section id="sample-run" class="card p-3 my-3">
-    <h2 class="h5">Try the scheduler with sample data</h2>
-    <p>Two fictional blocks, three instructors, two classrooms and one computer lab. This preview cannot be saved or published.</p>
-    <form method="get" action="#sample-run" class="d-flex align-items-center flex-wrap gap-3">
-      <label><input type="checkbox" name="late_lab" value="1" <?= isset($_GET['late_lab'])?'checked':'' ?>> Lab instructor available only after 1 PM</label>
-      <button type="submit" class="button secondary" name="example" value="1">Generate sample timetable</button>
-    </form>
-    <?php if (isset($_GET['example'])):
-        require_once __DIR__.'/schedule-example.php';
-        $example=exampleTimetable(isset($_GET['late_lab']));
-        if ($example['complete']): ?>
-        <h3 class="h6 mt-3">Sample only · <?= count($example['placements']) ?> meetings</h3>
-        <div class="table-responsive"><table class="table table-sm table-striped">
-          <thead><tr><th>Day</th><th>Time</th><th>Block</th><th>Subject</th><th>Instructor</th><th>Room</th></tr></thead>
-          <tbody><?php foreach ($example['placements'] as $row): ?>
-            <tr><td><?= e(ucfirst(strtolower($row['day_of_week']))) ?></td>
-            <td><?= e(scheduleTimeLabel($row['start_time']).' - '.scheduleTimeLabel($row['end_time'])) ?></td>
-            <td><?= e($row['section_code']) ?></td><td><?= e($row['subject_code']) ?></td>
-            <td>Demo <?= (int)$row['instructor_id'] ?></td><td><?= [1=>'101',2=>'102',3=>'Lab A'][$row['room_id']] ?></td></tr>
-          <?php endforeach ?></tbody>
-        </table></div>
-        <?php else: ?><p role="alert">No complete sample schedule found.</p><?php endif ?>
-    <?php endif ?>
-  </section>
-  <?php endif ?>
   <section class="support-section scheduling-prep" aria-labelledby="before-generate-title">
     <div><h2 id="before-generate-title"><?= $setup ? 'Finish setup' : 'Scheduling details' ?></h2><p>Only change these settings when your records change. Assigning a specific instructor is optional.</p></div>
     <div>
