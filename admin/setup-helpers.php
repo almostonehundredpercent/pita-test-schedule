@@ -1,6 +1,16 @@
 <?php
 declare(strict_types=1);
 
+function schoolYearDatesValid(string $label,string $start,string $end): bool
+{
+    if (!preg_match('/^(\d{4})-(\d{4})$/D',$label,$m) || (int)$m[2] !== (int)$m[1]+1) return false;
+    foreach ([$start,$end] as $date) {
+        if (!preg_match('/^(\d{4})-(\d{2})-(\d{2})$/D',$date,$parts)
+            || !checkdate((int)$parts[2],(int)$parts[3],(int)$parts[1])) return false;
+    }
+    return substr($start,0,4)===$m[1] && substr($end,0,4)===$m[2] && $start<$end;
+}
+
 function nextAcademicYear(array $years): array
 {
     $byStart=[];
@@ -13,12 +23,17 @@ function nextAcademicYear(array $years): array
     if (!$byStart) return [];
     $n=$active ?? max(array_keys($byStart));
     while (isset($byStart[$n+1])) $n++;
-    $base=$byStart[$n];
     $next=['academicYear'=>($n+1).'-'.($n+2)];
-    foreach (['start_date'=>'startDate','end_date'=>'endDate'] as $field=>$id) {
-        if (empty($base[$field])) continue;
-        $date=new DateTimeImmutable($base[$field]);
-        $next[$id]=$date->modify('+1 year')->format('Y-m-d');
+    for ($k=$n;$k>=min(array_keys($byStart));$k--) {
+        $base=$byStart[$k] ?? null;
+        if (!$base || !schoolYearDatesValid($base['academic_year'],$base['start_date']??'',$base['end_date']??'')) continue;
+        foreach (['start_date'=>'startDate','end_date'=>'endDate'] as $field=>$id) {
+            $date=new DateTimeImmutable($base[$field]);
+            $targetYear=$n+($field==='start_date'?1:2);
+            $first=$date->setDate($targetYear,(int)$date->format('m'),1);
+            $next[$id]=$first->format('Y-m-').sprintf('%02d',min((int)$date->format('d'),(int)$first->format('t')));
+        }
+        break;
     }
     return $next;
 }

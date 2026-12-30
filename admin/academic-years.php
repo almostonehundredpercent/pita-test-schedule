@@ -223,6 +223,9 @@ if (
             // VALIDATE DATES
             // ---------------------------------------------
 
+            if (!schoolYearDatesValid($academicYear,$startDate,$endDate)) {
+                throw new Exception('Use valid dates starting in '.$startYear.' and ending in '.$endYear.'.');
+            }
             $startDateObject =
                 DateTime::createFromFormat(
                     'Y-m-d',
@@ -482,6 +485,9 @@ if (
             // VALIDATE DATES
             // ---------------------------------------------
 
+            if (!schoolYearDatesValid($academicYear,$startDate,$endDate)) {
+                throw new Exception('Use valid dates starting in '.$startYear.' and ending in '.$endYear.'.');
+            }
             $startDateObject =
                 DateTime::createFromFormat(
                     'Y-m-d',
@@ -1764,6 +1770,12 @@ foreach (
          STATISTICS
     ================================================== -->
 
+    <?php foreach ($academicYears as $record): ?>
+        <?php if (!schoolYearDatesValid($record['academic_year'],$record['start_date']??'',$record['end_date']??'')): ?>
+            <div class="alert alert-warning">Check <?= htmlspecialchars($record['academic_year']) ?>. The dates do not match the academic year.
+            <button class="btn btn-sm btn-outline-dark" type="button" onclick="editAcademicYear(<?= htmlspecialchars(json_encode($record),ENT_QUOTES) ?>)">Correct dates</button></div>
+        <?php endif ?>
+    <?php endforeach ?>
     <section class="section">
 
         <div class="row">

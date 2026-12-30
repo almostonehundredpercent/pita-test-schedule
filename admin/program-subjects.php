@@ -2400,7 +2400,7 @@ foreach ($assignedSubjects as $assignedSubject) {
                     <div class="card-body">
 
                         <?php if ($missingSemester): ?>
-                        <details class="border rounded p-3 mb-2">
+                        <details id="semester-batch" class="border rounded p-3 mb-2" <?= isset($_GET['review'])?'open':'' ?>>
                             <summary class="fw-semibold text-primary">Set a semester for several subjects</summary>
                             <form method="post" class="mt-2">
                                 <input type="hidden" name="action" value="complete_semesters">
@@ -2430,7 +2430,8 @@ foreach ($assignedSubjects as $assignedSubject) {
                         <a href="?program_id=<?= $programId ?>&amp;catalog=all#curriculum-form">Add from full subject list</a>
                         <?php endif; ?>
                         </div>
-                        <form id="curriculum-form" method="POST" action="">
+                        <?php if (!$missingSemester): ?><span id="semester-batch"></span><?php endif ?>
+                        <form id="curriculum-form"  method="POST" action="">
                             <input type="hidden" name="edit_id" value="">
                             <input type="hidden" name="edit_version" value="">
                             <input type="hidden" id="locked-subject" name="subject_id" disabled>

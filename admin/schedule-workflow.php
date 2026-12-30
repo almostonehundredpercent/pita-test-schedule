@@ -6,6 +6,7 @@ require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/schedule_conflict_helper.php';
 require_once __DIR__ . '/faculty-assignments.php';
 require_once __DIR__ . '/schedule_reuse.php';
+require_once __DIR__.'/setup-helpers.php';
 require_once __DIR__ . '/schedule_optimizer_data.php';
 require_once __DIR__ . '/schedule_workflow_persistence.php';
 require_once __DIR__ . '/schedule_workflow_moves.php';
@@ -246,6 +247,26 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         if (!$term || $yearId !== (int)$term['year_id'] || $semesterId !== (int)$term['semester_id']) {
             throw new RuntimeException('The active term changed. Reload the timetable before saving.');
+        }
+        if ($action==='confirm_qualifications') {
+            $pairs=$_POST['teacher'] ?? [];
+            if (!is_array($pairs)) throw new RuntimeException('Choose instructors from the list.');
+            $pdo->beginTransaction();
+            $pdo->exec('LOCK TABLE faculty_qualifications IN SHARE ROW EXCLUSIVE MODE');
+            $allowed=array_column(currentTeachingSubjects($pdo,$term),null,'id');
+            $save=$pdo->prepare("INSERT INTO faculty_qualifications (subject_id,instructor_id)
+                SELECT ?,id FROM instructors WHERE id=? AND status='ACTIVE' ON CONFLICT DO NOTHING");
+            $count=0;
+            foreach ($pairs as $sid=>$teacher) {
+                if ($teacher==='') continue;
+                if (!isset($allowed[$sid]) || !filter_var($teacher,FILTER_VALIDATE_INT)) throw new RuntimeException('Reload the subject list.');
+                $save->execute([$sid,$teacher]);
+                if (!$save->rowCount()) throw new RuntimeException('Faculty records changed. Refresh and retry.');
+                $count++;
+            }
+            if (!$count) throw new RuntimeException('Choose at least one qualified instructor.');
+            $pdo->commit();
+            flash('Qualifications saved. The scheduler will check faculty hours when assigning classes.');
         }
         if (in_array($action, ['generate', 'add_missing'], true)) {
             $addMissing = $action === 'add_missing';
@@ -973,17 +994,43 @@ if ($selectedYearName === '' || $selectedSemesterName === '') {
 if ($working && !(int)$readiness['course_count']) {
     $setup['program-subjects.php'] = 'Assign curriculum subjects to the active sections for this semester.';
 }
-if ($selectedYearId && $selectedSemesterId && (int)$readiness['course_count']) {
-    $offerings = currentTeachingSubjects($pdo, $working);
-    $covered = array_column($offerings, 'section_id');
-    $active = $pdo->query("SELECT sec.id,sec.section_code FROM sections sec JOIN programs p ON p.id=sec.program_id WHERE sec.status='ACTIVE' AND p.status='ACTIVE' ORDER BY sec.section_code")->fetchAll(PDO::FETCH_KEY_PAIR);
-    $missing = array_diff_key($active,array_flip($covered));
+$missingPrograms=[];
+$missingTeachers=[];
+if ($working) {
+    $bounds=$pdo->prepare('SELECT start_date,end_date FROM academic_years WHERE id=?');
+    $bounds->execute([$selectedYearId]);
+    $dates=$bounds->fetch(PDO::FETCH_ASSOC);
+    if ($dates && !schoolYearDatesValid($selectedYearName,$dates['start_date']??'',$dates['end_date']??'')) {
+        $yearWarning='Check the start and end dates for '.$selectedYearName.'. They do not match the year label.';
+    }
+    $offerings = currentTeachingSubjects($pdo,$working);
+    $covered = array_fill_keys(array_column($offerings,'section_id'),true);
+    $missing=[];
+    foreach ($pdo->query("SELECT sec.id,sec.section_code,p.id AS program_id,p.program_code,yl.year_name
+        FROM sections sec JOIN programs p ON p.id=sec.program_id JOIN year_levels yl ON yl.id=sec.year_level_id
+        WHERE sec.status='ACTIVE' AND p.status='ACTIVE' ORDER BY p.program_code,yl.year_number,sec.section_code") as $block) {
+        if (isset($covered[$block['id']])) continue;
+        $missing[]=$block['section_code'];
+        $pid=$block['program_id'];
+        $missingPrograms[$pid]['code']=$block['program_code'];
+        $missingPrograms[$pid]['years'][$block['year_name']][]= $block['section_code'];
+    }
     if ($missing) {
-        $setup['program-subjects.php'] = 'Assign semester subjects to '.count($missing).' active block(s), including '.implode(', ',array_slice($missing,0,4)).'.';
+        $setup['program-subjects.php'] = count($missing).' blocks need semester subjects. Update each program once for all matching blocks.';
     }
     $qualifiedSubjects = $pdo->query("SELECT DISTINCT q.subject_id FROM faculty_qualifications q JOIN instructors i ON i.id=q.instructor_id WHERE i.status='ACTIVE'")->fetchAll(PDO::FETCH_COLUMN);
     $missingTeachers = array_diff_key(array_column($offerings,'subject_code','id'),array_flip($qualifiedSubjects));
     if ($missingTeachers) {
+        $facultyOptions=$pdo->query("SELECT i.id,i.first_name,i.last_name,EXISTS (
+            SELECT 1 FROM instructor_availability h WHERE h.instructor_id=i.id AND h.availability='AVAILABLE'
+            AND ((h.academic_year_id IS NULL AND h.semester_id IS NULL)
+              OR (h.academic_year_id=$selectedYearId AND h.semester_id=$selectedSemesterId))) AS has_hours
+            FROM instructors i WHERE i.status='ACTIVE' ORDER BY has_hours DESC,i.last_name,i.first_name")->fetchAll(PDO::FETCH_ASSOC);
+        $prior=[];
+        foreach ($pdo->query("SELECT DISTINCT instructor_id,subject_id FROM schedules WHERE status='PUBLISHED'
+            AND NOT (academic_year_id=$selectedYearId AND semester_id=$selectedSemesterId)") as $taught) {
+            $prior[$taught['subject_id']][$taught['instructor_id']]=true;
+        }
         $setup['faculty-preferences'] = 'Select qualified faculty for '.implode(', ',array_slice($missingTeachers,0,6)).(count($missingTeachers)>6?' and '.(count($missingTeachers)-6).' more':'').'.';
     }
 }
@@ -1850,15 +1897,73 @@ html[data-theme="dark"] .schedule-workflow .workflow-preview-loading::after {
     </div>
   </section>
 
+  <?php if (!$schedules && $setup): ?>
+  <section id="sample-run" class="card p-3 my-3">
+    <h2 class="h5">Try the scheduler with sample data</h2>
+    <p>Two fictional blocks, three instructors, two classrooms and one computer lab. This preview cannot be saved or published.</p>
+    <form method="get" action="#sample-run" class="d-flex align-items-center flex-wrap gap-3">
+      <label><input type="checkbox" name="late_lab" value="1" <?= isset($_GET['late_lab'])?'checked':'' ?>> Lab instructor available only after 1 PM</label>
+      <button type="submit" class="button secondary" name="example" value="1">Generate sample timetable</button>
+    </form>
+    <?php if (isset($_GET['example'])):
+        require_once __DIR__.'/schedule-example.php';
+        $example=exampleTimetable(isset($_GET['late_lab']));
+        if ($example['complete']): ?>
+        <h3 class="h6 mt-3">Sample only · <?= count($example['placements']) ?> meetings</h3>
+        <div class="table-responsive"><table class="table table-sm table-striped">
+          <thead><tr><th>Day</th><th>Time</th><th>Block</th><th>Subject</th><th>Instructor</th><th>Room</th></tr></thead>
+          <tbody><?php foreach ($example['placements'] as $row): ?>
+            <tr><td><?= e(ucfirst(strtolower($row['day_of_week']))) ?></td>
+            <td><?= e(scheduleTimeLabel($row['start_time']).' - '.scheduleTimeLabel($row['end_time'])) ?></td>
+            <td><?= e($row['section_code']) ?></td><td><?= e($row['subject_code']) ?></td>
+            <td>Demo <?= (int)$row['instructor_id'] ?></td><td><?= [1=>'101',2=>'102',3=>'Lab A'][$row['room_id']] ?></td></tr>
+          <?php endforeach ?></tbody>
+        </table></div>
+        <?php else: ?><p role="alert">No complete sample schedule found.</p><?php endif ?>
+    <?php endif ?>
+  </section>
+  <?php endif ?>
   <section class="support-section scheduling-prep" aria-labelledby="before-generate-title">
     <div><h2 id="before-generate-title"><?= $setup ? 'Finish setup' : 'Scheduling details' ?></h2><p>Only change these settings when your records change. Assigning a specific instructor is optional.</p></div>
     <div>
       <?php if ($setup): ?>
         <ul><?php foreach ($setup as $route => $label): ?><li><a href="<?= e($route) ?>"><?= e($label) ?></a></li><?php endforeach; ?></ul>
       <?php endif; ?>
+      <?php if (isset($yearWarning)): ?>
+        <p class="notice error"><a href="academic-years.php"><?= e($yearWarning) ?> Correct dates</a></p>
+      <?php endif ?>
+      <?php if ($missingPrograms): ?>
+        <details open><summary>Review by program (<?= count($missingPrograms) ?>)</summary>
+        <ul><?php foreach ($missingPrograms as $pid=>$group): ?>
+            <li><a href="program-subjects.php?program_id=<?= (int)$pid ?>&amp;review=1#semester-batch"><?= e($group['code']) ?> · <?= e(implode(', ',array_keys($group['years']))) ?></a>
+            (<?= array_sum(array_map('count',$group['years'])) ?> blocks)</li>
+        <?php endforeach ?></ul></details>
+      <?php endif ?>
+      <?php if ($missingTeachers): ?>
+        <details open><summary>Confirm qualified instructors</summary>
+        <form method="post" class="my-2">
+          <input type="hidden" name="csrf_token" value="<?= $csrf ?>">
+          <input type="hidden" name="action" value="confirm_qualifications">
+          <input type="hidden" name="academic_year_id" value="<?= $selectedYearId ?>">
+          <input type="hidden" name="semester_id" value="<?= $selectedSemesterId ?>">
+          <p>Confirm only approved qualifications. They carry forward. The scheduler checks availability separately.</p>
+          <?php foreach ($missingTeachers as $sid=>$code): ?>
+            <label class="d-block mb-2"><?= e($code) ?>
+              <select class="form-select" name="teacher[<?= (int)$sid ?>]">
+              <option value="">Choose an instructor</option>
+              <?php foreach ($facultyOptions as $person): ?>
+                <option value="<?= (int)$person['id'] ?>"><?= e($person['last_name'].', '.$person['first_name'].(isset($prior[$sid][$person['id']])?' · Previously taught':'').(!$person['has_hours']?' · Needs hours':'')) ?></option>
+              <?php endforeach ?>
+              </select>
+            </label>
+          <?php endforeach ?>
+          <button class="button secondary">Save selected qualifications</button>
+        </form></details>
+      <?php endif ?>
       <?php if ($missingHours): ?>
-        <details<?= isset($setup['instructor-availability.php']) ? ' open' : '' ?>>
+        <details open>
           <summary><?= count($missingHours) ?> <?= count($missingHours) === 1 ? 'instructor needs' : 'instructors need' ?> teaching hours</summary>
+          <p>Instructors without hours are skipped. You can proceed if other qualified instructors cover the classes.</p>
           <ul><?php foreach ($missingHours as $teacher): ?><li><a href="instructor-availability.php?instructor_id=<?= (int)$teacher['id'] ?>#add-availability"><?= e($teacher['first_name'] . ' ' . $teacher['last_name']) ?></a></li><?php endforeach; ?></ul>
         </details>
       <?php endif; ?>
